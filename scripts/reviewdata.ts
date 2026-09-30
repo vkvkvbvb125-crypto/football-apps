@@ -30,6 +30,7 @@
       KDPW=... npx tsx scripts/reviewdata.ts team      팀 + 설정 + 멤버 넷
       KDPW=... npx tsx scripts/reviewdata.ts matches   경기 둘(지난주·다음주) + 참석 투표
       KDPW=... npx tsx scripts/reviewdata.ts settle    지난 경기 정산 1건(한 명 미납)
+      KDPW=... npx tsx scripts/reviewdata.ts content   공지 2 · 게시글 2 · 투표 1
       KDPW=... npx tsx scripts/reviewdata.ts state     지금 상태만 본다
 */
 import { readFileSync } from 'node:fs';
@@ -232,15 +233,24 @@ async function membersByName(c: ReturnType<typeof client>, teamId: string) {
   return map;
 }
 
-async function cmdMatches() {
-  const admin = await signIn(ACCOUNTS[0].email);
+/**
+ * 그 팀의 id를 찾는다. 없으면 **선다** — 없는 채로 내려가면 undefined가 쿼리에 실려
+ * 「0건」으로 조용히 통과한다(이 저장소가 여러 번 본 모양).
+ */
+async function findTeam(admin: { c: ReturnType<typeof client>; userId: string }) {
   const { data: mine } = await admin.c
     .from('team_members')
     .select('team_id, teams(name)')
     .eq('user_id', admin.userId)
     .is('left_at', null);
-  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string | undefined;
   if (!teamId) throw new Error(`「${TEAM_NAME}」을 못 찾았다 — 먼저 team을 돌려라`);
+  return teamId;
+}
+
+async function cmdMatches() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const teamId = await findTeam(admin);
   await guard(admin.c, teamId);
 
   /*
@@ -342,12 +352,7 @@ async function cmdMatches() {
 /** 멤버 이름→멤버십 id가 실제로 무엇을 주는지 본다(조사용) */
 async function cmdMembers() {
   const admin = await signIn(ACCOUNTS[0].email);
-  const { data: mine } = await admin.c
-    .from('team_members')
-    .select('team_id, teams(name)')
-    .eq('user_id', admin.userId)
-    .is('left_at', null);
-  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+  const teamId = await findTeam(admin);
   const map = await membersByName(admin.c, teamId);
   for (const [name, id] of map) console.log('  ', name, '→', id.slice(0, 8));
 }
@@ -355,12 +360,7 @@ async function cmdMembers() {
 /** ⚠ H의 removed_by가 profiles 임베드를 깨뜨렸는지 **실제로 돌려서** 본다 */
 async function cmdEmbed() {
   const admin = await signIn(ACCOUNTS[0].email);
-  const { data: mine } = await admin.c
-    .from('team_members')
-    .select('team_id, teams(name)')
-    .eq('user_id', admin.userId)
-    .is('left_at', null);
-  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+  const teamId = await findTeam(admin);
 
   const probes: [string, () => Promise<{ error: { message: string } | null }>][] = [
     /* ⚠ 앱의 SELECT를 **파일에서 읽어** 쓴다 — 베껴 적으면 고친 뒤에도 옛 쿼리를 본다 */
@@ -385,15 +385,212 @@ async function cmdEmbed() {
   }
 }
 
+/** 이름으로 로그인한다 — 각자가 자기 글·자기 투표를 쓰게 하려고 */
+async function signInAs(name: string) {
+  const acc = ACCOUNTS.find((x) => x.name === name);
+  if (!acc) throw new Error(`계정에 없는 이름: ${name}`);
+  return signIn(acc.email);
+}
+
+async function cmdContent() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const teamId = await findTeam(admin);
+  await guard(admin.c, teamId);
+  const mem = await membersByName(admin.c, teamId);
+
+  /*
+    ⚠ **심사자가 읽는 글이다.** 「테스트」·「샘플」 느낌이 나면 안 되고, 날짜가 실제
+      경기(9/24 지난 · 10/1 · 10/8)와 맞아야 한다. 어긋나면 지어낸 티가 난다.
+
+    ⚠ **author_id가 표마다 다른 것을 가리킨다.** 앱 코드를 읽어 확인했다:
+        announcements.author_id  → team_members.id  (announcementsStore: membershipId)
+        polls.author_id          → team_members.id  (pollsStore: membershipId)
+        posts.author_id          → profiles.id      (BoardPanel: myUserId)
+        post_comments.author_id  → profiles.id      (PostComments: myUserId)
+      스키마만 보면 전부 uuid라 **틀려도 FK가 안 잡아준다** — 다른 사람 이름이 붙는다.
+  */
+
+  /* ── 공지 둘 ──────────────────────────────────────────────── */
+  const NOTICES = [
+    {
+      title: '10월 8일 구장 변경 — 천마풋살파크',
+      body: '8일은 더베이스가 예약이 차서 천마풋살파크(송파)로 갑니다.\n평소보다 머니까 시간 여유 두고 출발해주세요.',
+      pinned: true,
+    },
+    {
+      title: '10월 회비 안내',
+      body: '이번 달 회비는 1인 8,000원입니다.\n경기 끝나면 정산 탭에 올려두니 확인하고 입금 눌러주세요.',
+      pinned: false,
+    },
+  ];
+  for (const n of NOTICES) {
+    const { data: ex } = await admin.c
+      .from('announcements')
+      .select('id')
+      .eq('team_id', teamId)
+      .eq('title', n.title)
+      .maybeSingle();
+    if (ex) {
+      console.log('  공지 이미 있음:', n.title);
+      continue;
+    }
+    const { error } = await admin.c.from('announcements').insert({
+      team_id: teamId,
+      author_id: mem.get('정민우')!,
+      title: n.title,
+      body: n.body,
+      is_pinned: n.pinned,
+    });
+    if (error) throw new Error(`공지 실패(${n.title}): ${error.message}`);
+    console.log('  공지:', n.title, n.pinned ? '(고정)' : '');
+  }
+
+  /* ── 게시글 둘 + 댓글 + 좋아요 ────────────────────────────── */
+  /*
+    ⚠ 분류는 `PostCategory` 셋뿐이다: free · review · question
+      (boardService.ts:9). 다른 값을 넣으면 화면의 필터에 안 걸린다.
+    ⚠ **댓글·좋아요를 빼면 게시판이 죽어 보인다.** 심사자는 글이 두 개 떠 있고
+      반응이 0인 화면을 본다. 하나씩만 붙인다 — 많으면 그것대로 지어낸 티가 난다.
+  */
+  const POSTS = [
+    {
+      who: '한승우',
+      category: 'review',
+      body: '어제 경기 후기 남깁니다.\n전반은 좋았는데 후반에 다들 체력이 떨어지더라고요. 다음엔 로테이션 좀 돌려봐요.',
+      likedBy: ['정민우', '박태윤'],
+      comment: null as null | { who: string; body: string },
+    },
+    {
+      who: '박태윤',
+      category: 'question',
+      body: '천마풋살파크 주차 어떻게 하나요? 가보신 분 계실까요.',
+      likedBy: [] as string[],
+      comment: { who: '정민우', body: '구장 옆에 공영주차장 있어요. 두 시간까지는 무료입니다.' },
+    },
+  ];
+  for (const po of POSTS) {
+    let postId: string | undefined;
+    const { data: ex } = await admin.c
+      .from('posts')
+      .select('id')
+      .eq('team_id', teamId)
+      .eq('body', po.body)
+      .maybeSingle();
+    if (ex) {
+      postId = (ex as any).id;
+      console.log('  글 이미 있음:', po.who);
+    } else {
+      const w = await signInAs(po.who);
+      const { data, error } = await w.c
+        .from('posts')
+        .insert({ team_id: teamId, author_id: w.userId, category: po.category, body: po.body, image_url: null })
+        .select('id')
+        .single();
+      if (error) throw new Error(`글 실패(${po.who}): ${error.message}`);
+      postId = (data as any).id;
+      console.log('  글:', po.who, po.category);
+    }
+
+    /*
+      ⚠ **upsert를 쓰지 마라.** 처음에 그렇게 썼다가 두 번째 실행에서 걸렸다:
+
+          new row violates row-level security policy (USING expression)
+          for table "post_likes"
+
+        upsert는 이미 있는 행에 **UPDATE**를 던지는데 정책이 그걸 막는다.
+        앱은 애초에 update를 안 한다 — 눌린 상태면 delete, 아니면 insert다
+        (`boardService.toggleLike`). 같은 모양으로 맞춘다.
+      ⚠ 이걸 잡은 것은 **한 번 더 돌려본 것**이다. 한 번만 돌렸으면 통과했다.
+    */
+    for (const liker of po.likedBy) {
+      const l = await signInAs(liker);
+      const { data: exL } = await l.c
+        .from('post_likes')
+        .select('post_id')
+        .eq('post_id', postId!)
+        .eq('user_id', l.userId)
+        .maybeSingle();
+      if (exL) continue;
+      const { error } = await l.c.from('post_likes').insert({ post_id: postId!, user_id: l.userId });
+      if (error) throw new Error(`좋아요 실패(${liker}): ${error.message}`);
+    }
+    if (po.likedBy.length) console.log(`    좋아요 ${po.likedBy.length}`);
+
+    if (po.comment) {
+      const { data: exC } = await admin.c
+        .from('post_comments')
+        .select('id')
+        .eq('post_id', postId!)
+        .eq('body', po.comment.body)
+        .maybeSingle();
+      if (exC) {
+        console.log('    댓글 이미 있음');
+      } else {
+        const cw = await signInAs(po.comment.who);
+        const { error } = await cw.c
+          .from('post_comments')
+          .insert({ post_id: postId!, author_id: cw.userId, body: po.comment.body });
+        if (error) throw new Error(`댓글 실패: ${error.message}`);
+        console.log('    댓글:', po.comment.who);
+      }
+    }
+  }
+
+  /* ── 투표 하나 ────────────────────────────────────────────── */
+  /*
+    ⚠ **전원 응답으로 두지 마라.** 5명 중 3명만 답해야 「모으는 중」으로 보인다
+      (참석 투표에서와 같은 판단, 2026-09-30).
+    ⚠ 응답은 **각자 로그인해서** 넣는다. 앱은 castPollVote를 본인 세션으로 부르고,
+      poll_responses 정책이 본인 확인을 할 수 있다. 관리자로 몰아 넣으면
+      **정책을 안 지나는 경로**가 되어 앱과 다른 것을 판정하게 된다.
+  */
+  const Q = '11월부터 정기 모임 시간, 어느 쪽이 좋으세요?';
+  const { data: exPoll } = await admin.c
+    .from('polls')
+    .select('id')
+    .eq('team_id', teamId)
+    .eq('question', Q)
+    .maybeSingle();
+  let pollId = (exPoll as any)?.id as string | undefined;
+  if (pollId) {
+    console.log('  투표 이미 있음');
+  } else {
+    const { data, error } = await admin.c
+      .from('polls')
+      .insert({
+        team_id: teamId,
+        author_id: mem.get('정민우')!,
+        question: Q,
+        options: ['목요일 20:00 (지금대로)', '목요일 21:00', '금요일 20:00'],
+        deadline: new Date('2026-10-15T20:00:00+09:00').toISOString(),
+      })
+      .select('id')
+      .single();
+    if (error) throw new Error('투표 실패: ' + error.message);
+    pollId = (data as any).id;
+    console.log('  투표:', Q);
+  }
+  const ANSWERS: [string, number][] = [
+    ['정민우', 0],
+    ['한승우', 0],
+    ['박태윤', 1],
+  ];
+  for (const [name, idx] of ANSWERS) {
+    const v = await signInAs(name);
+    const { error } = await v.c
+      .from('poll_responses')
+      .upsert(
+        { poll_id: pollId!, team_member_id: mem.get(name)!, option_index: idx },
+        { onConflict: 'poll_id,team_member_id' }
+      );
+    if (error) throw new Error(`투표 응답 실패(${name}): ${error.message}`);
+  }
+  console.log(`  투표 응답 ${ANSWERS.length}명 / ${mem.size}명`);
+}
+
 async function cmdSettle() {
   const admin = await signIn(ACCOUNTS[0].email);
-  const { data: mine } = await admin.c
-    .from('team_members')
-    .select('team_id, teams(name)')
-    .eq('user_id', admin.userId)
-    .is('left_at', null);
-  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
-  if (!teamId) throw new Error(`「${TEAM_NAME}」을 못 찾았다`);
+  const teamId = await findTeam(admin);
   await guard(admin.c, teamId);
 
   const mem = await membersByName(admin.c, teamId);
@@ -492,7 +689,7 @@ async function cmdSettle() {
 
 const cmd = process.argv[2] ?? 'state';
 const run =
-  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmdState;
+  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmd === 'content' ? cmdContent : cmdState;
 run().catch((e) => {
   console.error('x', e.message);
   process.exit(1);

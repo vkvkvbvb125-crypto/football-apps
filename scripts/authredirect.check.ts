@@ -24,6 +24,15 @@
     node에서 안 열린다 — 값을 거기 두면 스크립트는 베껴 적는 수밖에 없고,
     베껴 적은 값은 갈린다. 그게 오늘 난 사고의 모양이다.
 
+  ⚠ **못 보는 것이 하나 더 있다 — 저장소 밖의 임시 스크립트.**
+    2026-09-30에 심사용 계정을 만들면서 스크래치패드 스크립트로 `/auth/v1/signup`을
+    **직접 불렀다.** `redirect_to`를 안 실어서 Site URL(`https://kickday.app`)로 떨어졌다 —
+    **2026-09-18과 같은 사고를 같은 방식으로 두 번째** 낸 것이다.
+    검사는 아무 말도 안 했다. **틀린 게 아니라 내가 범위 밖으로 나갔다.**
+    그래서 ⑷를 더한다: **저장소 스크립트가 auth 엔드포인트를 직접 부르지 않는다.**
+    스크래치패드까지는 못 닿지만, 「직접 부르지 마라」가 검사로 적혀 있으면
+    다음에 같은 우회를 할 때 근거가 남는다.
+
   ⚠ 못 보는 것: **그 주소가 Supabase 허용목록에 있는지**는 대시보드 값이라 못 본다.
     없으면 역시 조용히 Site URL로 떨어진다. authRedirects.ts 머리말에 적어 뒀고,
     그걸 지키는 것은 사람이다.
@@ -236,5 +245,38 @@ const NO_REDIRECT = new Set([
     `${SCRIPT}가 redirect_to를 본문에 넣는다 — GoTrue가 무시하고 Site URL로 떨어진다`
   );
 }
+
+/* ── ⑷ 저장소 스크립트가 auth 엔드포인트를 직접 부르지 않는가 ──── */
+/*
+  ⚠ 인증 메일을 내는 경로는 **둘뿐이다**: 앱, 그리고 `scripts/authmail.ts`.
+    그 밖에서 `/auth/v1/signup`·`/auth/v1/resend`·`/auth/v1/recover`를 직접 부르면
+    `redirect_to`를 손으로 실어야 하고, **손으로 싣는 값은 갈린다.**
+    이 저장소가 그 사고를 두 번 냈다(2026-09-18 resend, 2026-09-30 signup).
+  ⚠ `authmail.ts`는 예외다 — 거기가 그 일을 하라고 만든 자리이고,
+    앱 상수를 **import** 하므로 값이 갈릴 수 없다.
+  ⚠ 스크래치패드의 임시 스크립트는 여기서 **못 본다.** 그래서 이 단언의 값은
+    「막는 것」이 아니라 **「규칙이 적혀 있다」**는 데 있다.
+*/
+{
+  const AUTH_EP = ['/auth/v1/signup', '/auth/v1/resend', '/auth/v1/recover'];
+  const dir = new URL('../scripts/', import.meta.url);
+  const offenders: string[] = [];
+  for (const f of readdirSync(dir)) {
+    /* ⚠ 자기 자신은 뺀다 — 금지 목록을 **적어 둔 문자열**에 스스로 걸린다.
+       이 저장소가 여러 번 겪은 덫이다(formation.check가 해명 주석에 걸린 자리). */
+    if (!f.endsWith('.ts') || f === 'authmail.ts' || f === 'authredirect.check.ts') continue;
+    const src = strip(read(`scripts/${f}`));
+    for (const ep of AUTH_EP) {
+      if (src.includes(ep)) offenders.push(`scripts/${f}: ${ep}`);
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `저장소 스크립트가 auth 엔드포인트를 직접 부른다 — redirect_to를 손으로 싣게 되고 ` +
+      `그 값은 갈린다. scripts/authmail.ts를 쓰거나 거기에 더해라:\n  ` + offenders.join('\n  ')
+  );
+}
+
 
 console.log('authredirect ✓ auth 호출이 돌아올 주소를 명시하고 · 앱과 스크립트가 같은 상수를 쓴다');

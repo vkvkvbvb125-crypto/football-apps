@@ -3205,6 +3205,72 @@ md5 `48f807ea8b171759fa1c4cbd702da8f1` · 105,966,158 bytes · `versionCode=11` 
 흰색(vc 11)을 둘 다 봤다. 시스템 Alert은 **앱 테마가 아니라 시스템 테마**를 따르므로
 에뮬레이터 쪽 상태 차이로 보이지만 **확인하지 않았다.**
 
+## 서랍 27 — 실제 광고 판정 (2026-09-30, AAB에서 뽑은 universal APK)
+
+### 어떻게 실제 광고 ID로 설치했나
+
+`production` 프로필만 실제 광고를 주는데 그건 **AAB만** 뽑고, AAB는 설치가 안 된다.
+그래서 **AAB 자체에서** APK를 뽑았다 — 판정 대상이 실제 산출물이 된다:
+
+    java -jar bundletool.jar build-apks --bundle=kd-release.aab       --output=kd-universal.apks --mode=universal --overwrite       --ks=<일회용> --ks-pass=... --ks-key-alias=... --key-pass=...
+    python3 -c "zipfile … extract('universal.apk')"
+
+⚠ **서명이 없으면 설치가 안 된다**(bundletool이 경고로 알려 준다). 릴리스 키스토어는
+  EAS 서버에만 있고 **내릴 이유가 없다** — 광고 판정에 서명은 상관없다. `keytool`로
+  **일회용 키**를 만들어 서명했다. 서명이 다르므로 **기존 앱을 먼저 지워야** 한다
+  (데이터가 지워지므로 다시 로그인한다. 소셜 로그인은 SHA-1이 안 맞아 못 쓰고,
+  **이메일 로그인은 된다** — 그 경로에는 서명이 안 걸린다).
+
+설치 전에 확인했다: **실제 광고 단위 ID 있음 · 권한 35 · AD_ID 1 · SAW 0.**
+
+### 결과 — 카드가 **안 떴다**. 그리고 **앱이 아니다**
+
+서랍 27의 기준선은 「안 뜨면 그때는 앱 쪽을 의심한다」였다.
+**의심하고 로그를 읽었더니 반대쪽을 가리켰다.** 프로세스가 갈린다:
+
+    25582 (앱)  I Ads : This request is sent from a test device.
+                                            ← **요청이 앱에서 나갔다**
+     6359 (GMS) E WebViewFactory: error instantiating provider
+     6359 (GMS) java.lang.reflect.InvocationTargetException
+     6359 (GMS) E Ads : Error creating webview.        (두 번)
+    25582 (앱)  I Ads : Ad failed to load : 0
+
+⭐ **결정적인 것은 같은 WebView가 한쪽에서만 깨진다는 사실이다.**
+
+    25582 (앱)  I WebViewFactory: Loading com.google.android.webview
+                version 124.0.6367.219  ← **앱 프로세스에서는 잘 올라온다**
+     6359 (GMS) I WebViewFactory: Loading (같은 버전)
+     6359 (GMS) E WebViewFactory: error instantiating provider ← **여기서만 깨진다**
+
+**같은 WebView 패키지, 같은 버전인데 GMS 프로세스에서만 인스턴스화가 실패한다.**
+앱 코드가 닿을 수 없는 자리다. `Ad failed to load : 0`은 내부 오류이지
+미채움(코드 3)이 아니다 — **재고가 없어서가 아니라 렌더러를 못 만들어서**다.
+
+### 닫는 것과 못 닫는 것
+
+    ⓐ 광고 카드가 **아예 없다**            ✅ 닫는다
+    ⓑ 공지 아래가 **바로 화면 끝**이다      ✅ 닫는다
+
+이번에는 **진짜 로드 실패**(코드 0)가 났고 그때 화면이 정확히 이랬다 —
+빈 칸도, 플레이스홀더도, 제목만 남는 것도 없다. `HomeAdCard`가 로드 전·실패·미채움을
+**전부 같은 `null`로 보낸다**는 설계가 기기에서 확인됐다. 그게 ⓐⓑ가 보려던 것이다.
+
+    ⛔ 「실제 광고가 눈에 보인다」는 **못 닫는다.**
+
+이 에뮬레이터의 GMS WebView가 깨져 있어 **어떤 광고도 렌더될 수 없다.**
+그건 실기기가 생겨야 닫힌다. ⚠ **그날 할 일은 `adUnits.ts`에 이미 적혀 있다** —
+`adb logcat | grep setTestDeviceIds`로 기기 ID를 뽑아 `TEST_DEVICE_IDS`에 넣고
+다시 빌드한다. **자기 광고를 자기가 누르면 계정 정지다.**
+
+⚠ **이번 판정에서도 광고를 누르지 않았다. 화면만 봤다.**
+
+### 남은 것
+
+「에뮬레이터 탓」을 **두 번 쓰지 못하게** 막는 것이 이 항목의 원래 취지였다.
+이번엔 탓이 아니라 **프로세스가 갈리는 로그**가 근거다 — 앱 프로세스에서 요청이
+나갔고, 실패는 GMS 프로세스 안이며, 같은 WebView가 앱 쪽에서는 멀쩡히 올라온다.
+**다음에 실기기에서도 안 뜨면 그때는 근거가 없다 — 앱을 파라.**
+
 ## ⛔ 정산 — 돈 경로의 **0행 무음 실패** 일곱 자리 (2026-09-30, 고쳤다)
 
 `confirmPaid`에서 시작해 `settlementStore`의 **돈 만지는 쓰기를 전부** 훑었다.

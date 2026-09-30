@@ -19,7 +19,7 @@
 # ── AAB도 읽는다 (2026-09-30) ─────────────────────────────────────
 # `aapt2 dump permissions`는 **APK만** 받는다. AAB는 매니페스트가
 # `base/manifest/AndroidManifest.xml`에 **protobuf**로 들어 있어서
-# `dump xmltree --file`로 꺼내야 한다.
+# 정식 도구인 `bundletool dump manifest`로 읽는다(aapt2는 AAB에서 끊긴다).
 # 출력 모양이 다르므로 여기서 **APK와 같은 줄 모양으로 맞춰** 아래 셈을 그대로 쓴다 —
 # 세는 코드를 둘로 나누면 두 산출물의 판정 기준이 갈린다.
 #
@@ -56,16 +56,28 @@ fi
 case "$APK" in
   *.aab)
     KIND="aab"
-    # protobuf 매니페스트를 꺼내 APK와 **같은 줄 모양**으로 바꾼다
-    P="$("$AAPT" dump xmltree "$APK" --file base/manifest/AndroidManifest.xml 2>/dev/null | awk '
-      /^ *E: uses-permission/ { inperm = 1; next }
-      /^ *E: / { inperm = 0 }
-      inperm && /android:name/ {
-        if (match($0, /="[^"]*"/)) {
-          v = substr($0, RSTART + 2, RLENGTH - 3)
-          printf "uses-permission: name=%c%s%c\n", 39, v, 39
-          inperm = 0
-        }
+    # ⚠ **aapt2는 AAB를 못 읽는다** — `could not identify format of APK`로 끊긴다.
+    #   AAB 매니페스트는 protobuf라 정식 도구는 `bundletool`이다.
+    BT="${BUNDLETOOL:-}"
+    if [ -z "$BT" ]; then
+      for c in "$HOME/tools/bundletool.jar" "$HOME/bundletool.jar" /opt/bundletool.jar; do
+        if [ -f "$c" ]; then BT="$c"; break; fi
+      done
+    fi
+    if [ -z "$BT" ] || [ ! -f "$BT" ]; then
+      echo "x bundletool.jar을 못 찾았다. BUNDLETOOL=<경로>로 주거나 ~/tools/bundletool.jar에 둬라." >&2
+      echo "  (aapt2는 AAB를 못 읽는다. 숫자를 0으로 읽지 않으려고 여기서 끊는다)" >&2
+      exit 1
+    fi
+    if ! command -v java >/dev/null 2>&1; then
+      echo "x java가 없다 — bundletool을 못 돌린다. (WSL이면 '. ~/kdenv.sh' 먼저)" >&2
+      exit 1
+    fi
+    # 한 줄에 한 권한씩, **APK와 같은 모양**으로 맞춘다
+    P="$(java -jar "$BT" dump manifest --bundle "$APK" 2>/dev/null | awk '
+      /uses-permission/ && match($0, /android:name="[^"]*"/) {
+        v = substr($0, RSTART + 14, RLENGTH - 15)
+        printf "uses-permission: name=%c%s%c\n", 39, v, 39
       }')"
     ;;
   *)
@@ -92,5 +104,9 @@ echo "gms AD_ID                  : $(count 'gms.permission.AD_ID')"
 echo "ACCESS_ADSERVICES_*        : $(count 'ACCESS_ADSERVICES_')"
 echo "SYSTEM_ALERT_WINDOW        : $(count 'permission.SYSTEM_ALERT_WINDOW')"
 echo "FOREGROUND_SERVICE         : $(count 'permission.FOREGROUND_SERVICE')"
+# ⚠ aapt2는 뒤에 `' maxSdkVersion='32'` 같은 속성을 **같은 줄에** 붙인다.
+#   끝의 따옴표만 떼면 그게 이름에 섞여 bundletool 출력과 안 맞는다
+#   (2026-09-30에 그것 때문에 「권한 집합이 다르다」가 났다 — 산출물은 같았다).
+#   **첫 따옴표에서 끊는다.**
 echo "--- 전체 ---"
-printf '%s\n' "$P" | grep "^uses-permission" | sed "s/uses-permission: name='//; s/'$//" | sort | sed 's/^/  /'
+printf '%s\n' "$P" | grep "^uses-permission" | sed "s/uses-permission: name='//; s/'.*$//" | sort | sed 's/^/  /'

@@ -16,12 +16,19 @@
 #   ③이 핵심이다 — 이 앱은 최소 INTERNET을 갖는다. 0은 물리적으로 불가능하고,
 #   0이 나왔다면 그건 「권한이 없다」가 아니라 **「못 읽었다」**다.
 #
-# 쓰는 법:  bash scripts/apkperm.sh <apk 경로>
+# ── AAB도 읽는다 (2026-09-30) ─────────────────────────────────────
+# `aapt2 dump permissions`는 **APK만** 받는다. AAB는 매니페스트가
+# `base/manifest/AndroidManifest.xml`에 **protobuf**로 들어 있어서
+# `dump xmltree --file`로 꺼내야 한다.
+# 출력 모양이 다르므로 여기서 **APK와 같은 줄 모양으로 맞춰** 아래 셈을 그대로 쓴다 —
+# 세는 코드를 둘로 나누면 두 산출물의 판정 기준이 갈린다.
+#
+# 쓰는 법:  bash scripts/apkperm.sh <apk 또는 aab 경로>
 set -u
 
 APK="${1:-}"
 if [ -z "$APK" ]; then
-  echo "사용법: bash scripts/apkperm.sh <apk 경로>" >&2
+  echo "사용법: bash scripts/apkperm.sh <apk 또는 aab 경로>" >&2
   exit 2
 fi
 
@@ -40,27 +47,46 @@ if [ -z "$AAPT" ] || [ ! -x "$AAPT" ]; then
   exit 1
 fi
 
-# ② APK
+# ② 산출물
 if [ ! -f "$APK" ]; then
-  echo "x APK가 없다: $APK" >&2
+  echo "x 산출물이 없다: $APK" >&2
   exit 1
 fi
 
-P="$("$AAPT" dump permissions "$APK" 2>/dev/null)"
+case "$APK" in
+  *.aab)
+    KIND="aab"
+    # protobuf 매니페스트를 꺼내 APK와 **같은 줄 모양**으로 바꾼다
+    P="$("$AAPT" dump xmltree "$APK" --file base/manifest/AndroidManifest.xml 2>/dev/null | awk '
+      /^ *E: uses-permission/ { inperm = 1; next }
+      /^ *E: / { inperm = 0 }
+      inperm && /android:name/ {
+        if (match($0, /="[^"]*"/)) {
+          v = substr($0, RSTART + 2, RLENGTH - 3)
+          printf "uses-permission: name=%c%s%c\n", 39, v, 39
+          inperm = 0
+        }
+      }')"
+    ;;
+  *)
+    KIND="apk"
+    P="$("$AAPT" dump permissions "$APK" 2>/dev/null)"
+    ;;
+esac
 TOTAL="$(printf '%s\n' "$P" | grep -c "^uses-permission")"
 
 # ③ 0건은 「없다」가 아니라 「못 읽었다」다
 if [ "$TOTAL" -eq 0 ]; then
   echo "x 권한이 0건이다 — 이 앱은 최소 INTERNET을 갖는다. 못 읽은 것이지 없는 것이 아니다." >&2
   echo "  aapt2=$AAPT" >&2
-  echo "  apk=$APK" >&2
+  echo "  대상($KIND)=$APK" >&2
   exit 1
 fi
 
 count() { printf '%s\n' "$P" | grep -c "$1"; }
 
 echo "aapt2: $AAPT"
-echo "apk:   $APK"
+echo "$KIND:   $APK"
 echo "uses-permission 총수        : $TOTAL"
 echo "gms AD_ID                  : $(count 'gms.permission.AD_ID')"
 echo "ACCESS_ADSERVICES_*        : $(count 'ACCESS_ADSERVICES_')"

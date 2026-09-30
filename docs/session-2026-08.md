@@ -3205,6 +3205,63 @@ md5 `48f807ea8b171759fa1c4cbd702da8f1` · 105,966,158 bytes · `versionCode=11` 
 흰색(vc 11)을 둘 다 봤다. 시스템 Alert은 **앱 테마가 아니라 시스템 테마**를 따르므로
 에뮬레이터 쪽 상태 차이로 보이지만 **확인하지 않았다.**
 
+## AAB 판정 결과 — 첫 AAB (2026-09-30, `b1332be` · vc 15)
+
+산출물 둘을 **같은 커밋**에서 뽑았다: `kd-release.aab`(production) ·
+`kd-b1332be.apk`(production-apk). AAB는 설치가 안 되므로 **정적 판정**만,
+동작은 APK로 봤다.
+
+### 정적 (`bash scripts/aabcheck.sh <aab> <apk>`) — 전부 통과
+
+    권한 총수                35   ✓
+    SYSTEM_ALERT_WINDOW       0   ✓   (35에서 제거한 것이 AAB에도 유지된다)
+    gms AD_ID                 1   ✓
+    CAMERA · RECORD_AUDIO · FGS_MEDIA_PLAYBACK   0 ✓
+    INTERNET · ACCESS_FINE_LOCATION · POST_NOTIFICATIONS   1 ✓
+    AAB ↔ APK 권한 집합      완전히 같다 ✓
+    경로 구조                base/manifest · base/assets/index.android.bundle ·
+                             base/dex(5) · base/lib(80) · BundleConfig.pb ✓
+    번들 환경변수            supabase URL · anon key(sb_publishable_) ·
+                             /auth/confirm  모두 ✓
+    ⭐ 실제 광고 단위 ID      **aab=있음 · apk=없음** ✓
+    버전                     com.kickday.app · vc 15 · 1.0.0
+
+⭐ **광고 ID 판정은 한쪽만 보면 못 가른다.** AAB에 실제 ID가 있는 것만 보면
+「테스트 프로필도 그런 것 아닌가」를 못 배제한다. **APK에 없는 것**을 같이 봐야
+`EXPO_PUBLIC_ADS`가 실제로 가르고 있다는 판정이 된다.
+
+### 동작 (APK, 심사 계정 정민우 · 한강 목요FC)
+
+    홈      공지 배너 · 참석률 80% 히어로 · 이번주 경기(참석 3·미정 1·불참 1) ·
+            정산 1건/8,000원/80% · 최근 공지 2      ✓ 빈 자리 없다
+    일정    9/24에 점 · 다가오는 경기 2건(3/12 모집중 · 2/12)   ✓
+    정산    진행중 · 1명 미납 · 32,000원 · 1인당 8,000 · 75%    ✓
+    팀      멤버 5 · 매주 목요일 · 참여율 80% · 최근 게시글 2   ✓
+    공지    ⭐ **고정 공지가 한 번만 나온다** — 이번 고침이 출시 빌드에서 확인됐다
+
+### ⛔ 서랍 27은 **아직 못 닫는다** — 도구 구성의 한계
+
+`eas.json`에서 실제 광고를 주는 프로필은 **`production` 하나뿐이고 그건 AAB만
+뽑는다.** `production-apk`는 `EXPO_PUBLIC_ADS: "test"`다. 그래서
+**설치할 수 있는 APK는 전부 테스트 광고**이고, 「실제 광고가 뜨는지」를
+기기에서 볼 방법이 지금 없다.
+
+이번 APK에서도 **광고 카드가 안 떴다**(9/30에 적은 것과 같다). 로그에 광고
+오류 줄은 없고 GMS의 `split_AdsDynamite_installtime.apk` 적재만 보인다.
+`HomeAdCard`는 미채움·실패에 **아무것도 안 그리는 것이 설계**라 화면만으로는
+「앱이 접었다」와 「SDK가 못 받았다」가 안 갈린다 — 이 항목이 닫히지 않는
+그 벽 그대로다.
+
+닫는 길 둘. **사용자 판단 대기:**
+
+    ⓐ `bundletool build-apks --mode=universal`로 **이 AAB에서** APK를 뽑아 설치한다
+       → 판정 대상이 실제 산출물이라 가장 정확하다. 서명이 달라 먼저 지워야 한다.
+    ⓑ 실제 광고를 주는 APK 프로필을 `eas.json`에 하나 더 두고 커밋한다
+       → 간단하지만 「실제 광고가 나가는 APK」가 하나 더 생긴다. ⚠ 그걸 누르면
+         자기 클릭이다.
+
+⚠ 어느 쪽이든 **실제 광고를 누르지 마라. 화면만 본다.**
+
 ## ⚠ AAB 첫 판정에서 배운 것 (2026-09-30, `b1332be` · vc 15)
 
 ### 도구가 다르다 — aapt2는 AAB를 못 읽는다

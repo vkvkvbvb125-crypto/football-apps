@@ -145,6 +145,62 @@ ok(/console\.error\(`\[\$\{where\}\]`/.test(db),
 ok(passAt < db.indexOf('console.error'),
    '사람 말도 콘솔에 남는다 — 의도한 안내가 오류 로그를 채운다');
 
+/*
+  ── ①-c 던진 것을 **부르는 쪽이 받는가** (2026-10-01) ──────────────
+
+  위 HUMAN은 「리터럴로 던지는가」만 본다. 그런데 2026-10-01에 그 단언을 전부
+  통과시키고도 **문구가 화면에 못 오는** 자리가 셋 있었다:
+
+      onConfirmSelected  `await confirmPaid(ids)` — try/catch 없음
+      onMarkPaid         `markPaid(id, on)` — 반환 promise를 버림
+      onComplete         `completeSettlement(id)` — 반환 promise를 버림
+
+  스토어에 「0행이면 던진다」를 넣으면서 생긴 틈이다. **던지는 쪽만 고치면
+  삼켜진 거절이 된다** — 릴리스에서는 redbox도 없이 조용히 사라진다.
+  사용자는 눌렀는데 아무 일도 안 일어난 것을 본다.
+
+  ⚠ `errorseen.check`는 이걸 못 본다. 그 검사는 **`set({ error })`** 쪽을 보는데
+    `settlementStore`는 **던지기만** 한다.
+
+  그래서 **던지는 동작마다 그 화면에 catch가 있는지**를 이름으로 확인한다.
+  `toUserMessage(e, …, '<이름>')`의 세 번째 인자가 그 자리의 이름이다.
+*/
+{
+  const screen = read('src/features/settlement/screens/SettlementScreen.tsx');
+  /* settlementStore에서 UserFacingError를 던질 수 있는 동작 전부 */
+  const CAUGHT = [
+    'confirmPaid',
+    'markPaid',
+    'completeSettlement',
+    'updateDetails',
+    'exemptShare',
+    'createSettlement',
+  ];
+  /*
+    ⚠ **「있다」가 아니라 「개수」로 잰다.** 처음에 `includes`로 썼더니
+      `markPaid`가 **두 곳**이라 한쪽 catch를 지워도 통과했다(변이 시험이 잡았다).
+      부르는 자리마다 받는 자리가 있어야 한다.
+    ⚠ read()가 주석을 지우므로 주석 속 예시는 안 세어진다.
+  */
+  const count = (re: RegExp) => (screen.match(re) ?? []).length;
+  for (const name of CAUGHT) {
+    const calls = count(new RegExp(`${name}\\(`, 'g'));
+    const caught = count(new RegExp(`'${name}'\\)`, 'g'));
+    ok(calls > 0, `SettlementScreen에 ${name} 호출이 없다 — 이름이 바뀌었으면 이 목록도 고쳐라`);
+    ok(
+      caught >= calls,
+      `SettlementScreen: ${name} 호출 ${calls}곳 중 받는 곳이 ${caught}곳이다 — ` +
+        `안 받는 자리의 문구는 화면에 못 온다`
+    );
+  }
+  /* 받기만 하고 안 그리면 같은 일이다 */
+  const shown = count(/showError\(toUserMessage\(/g);
+  ok(
+    shown >= CAUGHT.length,
+    `showError(toUserMessage(…))가 ${shown}곳인데 던지는 동작은 ${CAUGHT.length}개다 — 받고 안 그리는 자리가 있다`
+  );
+}
+
 if (fails.length) {
   console.error(fails.map((f) => '  x ' + f).join(NL));
   process.exit(1);

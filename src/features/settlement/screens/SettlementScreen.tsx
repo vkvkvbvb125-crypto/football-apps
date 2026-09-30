@@ -284,7 +284,18 @@ export function SettlementScreen({ navigation, route }: BottomTabScreenProps<any
     const ids = Object.keys(selectedShareIds).filter((id) => selectedShareIds[id]);
     if (ids.length === 0) return;
     setSelectedShareIds({});
-    await confirmPaid(ids);
+    /*
+      ⚠ **전에는 `await confirmPaid(ids)`가 끝이었다.** 스토어가 던지면 여기서
+        아무도 안 받아 **삼켜진 거절**이 된다(릴리스에서는 조용히 사라진다).
+        2026-10-01에 스토어에 「0행이면 던진다」를 넣으면서 드러났다 —
+        **던지는 쪽만 고치면 문구가 화면에 못 온다.**
+    */
+    try {
+      await confirmPaid(ids);
+    } catch (e) {
+      showError(toUserMessage(e, {}, 'confirmPaid'));
+      reloadSettlements();
+    }
   };
 
   /*
@@ -563,12 +574,29 @@ export function SettlementScreen({ navigation, route }: BottomTabScreenProps<any
         onCopyAccount={(no) => copyAccount(no)}
         onToggleSelectShare={toggleSelectShare}
         onConfirmSelected={confirmSelected}
-        onMarkPaid={(id, on) => markPaid(id, on)}
+        onMarkPaid={(id, on) => {
+          markPaid(id, on).catch((e) => showError(toUserMessage(e, {}, 'markPaid')));
+        }}
         onSendMoney={openSendMoney}
         onRemindUnpaid={() => current && remindUnpaid(current)}
-        onComplete={() => current && completeSettlement(current.id)}
+        /*
+          ⚠ **마감하면 상세 시트를 같이 닫는다.** 스토어의 complete가 `current`를
+            null로 만드는데 `detailTarget`은 'current'로 남아, 아래 「정산을 찾을 수
+            없어요」 모달이 **성공 직후에** 떴다(2026-10-01 기기에서 봤다).
+            마감은 됐는데 「못 찾겠다」는 말이 나오는 셈이다.
+          ⚠ 실패하면 **닫지 않는다** — 문구를 띄우고 그 자리에 남는다.
+        */
+        onComplete={() => {
+          if (!current) return;
+          completeSettlement(current.id)
+            .then(() => setDetailTarget(null))
+            .catch((e) => {
+              showError(toUserMessage(e, {}, 'completeSettlement'));
+              reloadSettlements();
+            });
+        }}
         onConfirmSentVia={(id) => {
-          markPaid(id, true);
+          markPaid(id, true).catch((e) => showError(toUserMessage(e, {}, 'markPaid')));
           setSentVia(null);
         }}
         onRefresh={reloadSettlements}

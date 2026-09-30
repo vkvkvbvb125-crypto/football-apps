@@ -234,6 +234,29 @@ async function cmdTeam() {
     console.log('  합류:', a.name);
   }
 
+  /*
+    ⚠ **합류 시각을 지난 경기보다 앞으로 돌린다.** 안 돌리면 홈의 「이번 달 활동」이
+      **경기 0회 · 참여율 -**로 뜬다. 앱 결함이 아니다 — `attendanceRate.ts`의 분모가
+      **「그 경기 시점에 팀에 있던 멤버 수」**이고, 오늘 합류한 사람은 9/24 경기의
+      분모에 안 들어간다. 아무도 없으면 그 경기를 통째로 건너뛴다(`eligible === 0`).
+
+      즉 **「9월 24일에 경기를 한 팀인데 아무도 9월 30일에 들어왔다」는 앞뒤가
+      안 맞는 데이터**였다. 화면이 옳고 데이터가 틀렸다.
+
+    ⚠ 팀이 생긴 달(8월)로 돌린다 — 「지난 달 0회」는 그대로지만 8월에는 경기가
+      없으니 그게 맞다. 심사자에게 보일 이번 달 값이 채워지는 것이 요점이다.
+  */
+  const JOINED = '2026-08-20T10:00:00+09:00';
+  const { data: moved, error: jErr } = await admin.c
+    .from('team_members')
+    .update({ joined_at: JOINED })
+    .eq('team_id', teamId!)
+    .is('left_at', null)
+    .gt('joined_at', JOINED)
+    .select('id');
+  if (jErr) throw new Error('합류 시각 조정 실패: ' + jErr.message);
+  if ((moved ?? []).length) console.log(`  합류 시각 ${moved!.length}명을 ${JOINED.slice(0, 10)}로`);
+
   const { data: after } = await admin.c
     .from('team_members')
     .select('user_id')

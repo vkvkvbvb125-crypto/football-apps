@@ -31,6 +31,7 @@
       KDPW=... npx tsx scripts/reviewdata.ts matches   경기 둘(지난주·다음주) + 참석 투표
       KDPW=... npx tsx scripts/reviewdata.ts settle    지난 경기 정산 1건(한 명 미납)
       KDPW=... npx tsx scripts/reviewdata.ts content   공지 2 · 게시글 2 · 투표 1
+      KDPW=... npx tsx scripts/reviewdata.ts resettle  정산을 지우고 다시 만든다(시험 뒤 복원)
       KDPW=... npx tsx scripts/reviewdata.ts state     지금 상태만 본다
 */
 import { readFileSync } from 'node:fs';
@@ -724,6 +725,37 @@ async function cmdContent() {
   console.log(`  투표 응답 ${ANSWERS.length}명 / ${mem.size}명`);
 }
 
+/**
+ * 정산을 **전부 지우고** 다시 만든다.
+ *
+ * ⚠ **시험 뒤 복원용이다.** 2026-10-01에 정산 화면의 정상 경로(입금 표시·확인·
+ *   마감·몫 제외)를 앱에서 밟아야 했는데, 그 넷이 전부 **심사 데이터를 바꾼다.**
+ *   밟고 나서 이걸로 되돌린다.
+ * ⚠ 가드는 `cmdSettle`과 같다 — 팀 이름·멤버 수를 먼저 확인한다.
+ *   **실팀에서 이걸 돌리면 그 팀의 정산이 사라진다.**
+ */
+async function cmdResettle() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const teamId = await findTeam(admin);
+  await guard(admin.c, teamId);
+
+  const { data: gone, error } = await admin.c
+    .from('settlements')
+    .delete()
+    .eq('team_id', teamId)
+    .select('id');
+  if (error) throw new Error('정산 삭제 실패: ' + error.message);
+  console.log(`  지운 정산 ${gone?.length ?? 0}건`);
+  /* 몫은 FK cascade로 같이 지워진다 — 남아 있으면 다음 줄에서 드러난다 */
+  const { count } = await admin.c
+    .from('settlement_shares')
+    .select('*', { count: 'exact', head: true })
+    .in('settlement_id', (gone ?? []).map((g: any) => g.id));
+  if ((count ?? 0) > 0) throw new Error(`몫 ${count}개가 남았다 — cascade가 안 걸렸다`);
+
+  await cmdSettle();
+}
+
 async function cmdSettle() {
   const admin = await signIn(ACCOUNTS[0].email);
   const teamId = await findTeam(admin);
@@ -825,7 +857,7 @@ async function cmdSettle() {
 
 const cmd = process.argv[2] ?? 'state';
 const run =
-  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmd === 'content' ? cmdContent : cmdState;
+  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmd === 'content' ? cmdContent : cmd === 'resettle' ? cmdResettle : cmdState;
 run().catch((e) => {
   console.error('x', e.message);
   process.exit(1);

@@ -121,6 +121,47 @@ async function cmdState() {
     .is('left_at', null);
   console.log(`정민우 소속 팀 ${teams?.length ?? 0}개`);
   for (const t of teams ?? []) console.log('  ', (t as any).teams?.name, (t as any).role);
+
+  /*
+    ⚠ **심사 데이터는 「넣었다」가 아니라 「지금 무엇이 있나」로 재야 한다.**
+      2026-09-30에 이 명령을 넓히고서야 **참석 투표가 한 건도 안 들어가 있는 것**을 봤다.
+      넣을 때의 로그는 「참석 4 · 불참 1」이라고 찍혀 있었다 — 그건 **계획**이었다.
+  */
+  const teamId = (teams ?? []).find((t: any) => t.teams?.name === TEAM_NAME)?.team_id as string | undefined;
+  if (!teamId) return;
+  const [m, a, po, pl, st] = await Promise.all([
+    c.from('matches').select('id, match_date, location, status').eq('team_id', teamId).order('match_date'),
+    c.from('announcements').select('title, is_pinned').eq('team_id', teamId),
+    c.from('posts').select('category, body').eq('team_id', teamId),
+    c.from('polls').select('id, question').eq('team_id', teamId),
+    c.from('settlements').select('id, total_amount, per_person, surplus').eq('team_id', teamId),
+  ]);
+  const bad = [m, a, po, pl, st].find((r) => r.error);
+  if (bad) throw new Error('상태 조회 실패: ' + bad.error!.message);
+
+  console.log(`\n경기 ${m.data!.length}건`);
+  for (const r of m.data as any[]) {
+    const { data: v } = await c.from('attendance_votes').select('status').eq('match_id', r.id);
+    const tally = (v ?? []).reduce((o: any, x: any) => ((o[x.status] = (o[x.status] ?? 0) + 1), o), {});
+    console.log('   ', r.match_date, r.location, r.status, JSON.stringify(tally));
+  }
+  console.log(`공지 ${a.data!.length}건`);
+  for (const r of a.data as any[]) console.log('   ', r.is_pinned ? '[고정]' : '      ', r.title);
+  console.log(`게시글 ${po.data!.length}건`);
+  for (const r of po.data as any[]) console.log('   ', r.category, r.body.split('\n')[0].slice(0, 30));
+  console.log(`투표 ${pl.data!.length}건`);
+  for (const r of pl.data as any[]) {
+    const { count } = await c.from('poll_responses').select('*', { count: 'exact', head: true }).eq('poll_id', r.id);
+    console.log('   ', r.question, `— 응답 ${count}`);
+  }
+  console.log(`정산 ${st.data!.length}건`);
+  for (const r of st.data as any[]) {
+    const { count } = await c
+      .from('settlement_shares')
+      .select('*', { count: 'exact', head: true })
+      .eq('settlement_id', r.id);
+    console.log(`    총 ${r.total_amount} · 1인 ${r.per_person} · 남음 ${r.surplus} · 몫 ${count}개`);
+  }
 }
 
 async function cmdTeam() {
@@ -165,7 +206,13 @@ async function cmdTeam() {
   /* 정기 일정·회비 — team_settings (컬럼 이름은 teamSettingsService의 COLUMN과 같다) */
   const { error: setErr } = await admin.c.from('team_settings').upsert({
     team_id: teamId!,
-    default_weekdays: [4], // 목요일
+    /*
+      ⚠ **0=월이다.** `src/features/team/weekdays.ts`의 `WEEKDAYS`가 그렇고
+        `TeamHomeScreen:537`에 「DB가 그렇게 저장한다」고 적혀 있다.
+        JS `Date.getDay()` 기준(0=일)으로 `[4]`를 넣었더니 화면이 **「매주 금요일」**이
+        됐다 — 팀 이름이 「한강 **목요**FC」인데. 스키마는 int[]라 아무도 안 잡아준다.
+    */
+    default_weekdays: [3], // 목요일 (0=월)
     default_time: '20:00',
     default_capacity: 12,
     fee_mode: 'per_match',
@@ -322,6 +369,43 @@ async function cmdMatches() {
         다음주  참석 2 (아직 모으는 중)
   */
   const mem = memberIds;
+
+  /*
+    ⚠ **끝난 경기에는 표를 넣을 수 없다.** 정책이 그렇다
+      (`20260828_votes_deadline_policy.sql`):
+
+          m.status = 'open' and (m.vote_deadline is null or m.vote_deadline >= now())
+
+      지난 경기(9/24)는 `completed`이고 마감도 지났으니 **둘 다** 걸린다.
+      앱에서는 **열려 있을 때 표가 들어가고 그 뒤에 끝난다** — 그 순서를 밟는다.
+    ⚠ 되돌리기를 `finally`에 둔다. 중간에 죽으면 경기가 열린 채로 남아
+      심사자가 「끝난 경기인데 투표 버튼이 있다」를 본다.
+  */
+  async function withVotingOpen<T>(matchId: string, fn: () => Promise<T>): Promise<T> {
+    const { data: before, error } = await admin.c
+      .from('matches')
+      .select('status, vote_deadline')
+      .eq('id', matchId)
+      .single();
+    if (error) throw new Error('경기 상태 읽기 실패: ' + error.message);
+    const stale = before.vote_deadline != null && new Date(before.vote_deadline) < new Date();
+    if (before.status === 'open' && !stale) return fn();
+    const { error: oErr } = await admin.c
+      .from('matches')
+      .update({ status: 'open', vote_deadline: null })
+      .eq('id', matchId);
+    if (oErr) throw new Error('경기를 잠시 열지 못했다: ' + oErr.message);
+    try {
+      return await fn();
+    } finally {
+      const { error: rErr } = await admin.c
+        .from('matches')
+        .update({ status: before.status, vote_deadline: before.vote_deadline })
+        .eq('id', matchId);
+      if (rErr) console.error('x 경기 상태를 못 되돌렸다 — 손으로 고쳐라:', matchId, rErr.message);
+    }
+  }
+
   const PLAN: Record<string, { attend: string[]; absent: string[] }> = {
     '2026-09-24': { attend: ['정민우', '한승우', '박태윤', '오세영'], absent: ['임재현'] },
     '2026-10-01': { attend: ['정민우', '한승우', '박태윤'], absent: ['오세영'] },
@@ -339,13 +423,42 @@ async function cmdMatches() {
       console.log('  x 경기를 못 찾음:', date);
       continue;
     }
-    const rows = [
-      ...plan.attend.map((n) => ({ match_id: (m as any).id, team_member_id: mem.get(n)!, status: 'attend' })),
-      ...plan.absent.map((n) => ({ match_id: (m as any).id, team_member_id: mem.get(n)!, status: 'absent' })),
-    ].filter((r) => r.team_member_id);
-    const { error } = await admin.c.from('attendance_votes').upsert(rows, { onConflict: 'match_id,team_member_id' });
-    if (error) throw new Error(`${date} 투표 실패: ${error.message}`);
-    console.log(`  투표 ${date}: 참석 ${plan.attend.length} · 불참 ${plan.absent.length}`);
+    /*
+      ⚠ **`.filter(r => r.team_member_id)`로 거르던 자리다. 그것이 사고를 냈다.**
+        이 명령을 처음 돌린 시점의 `membersByName`은 깨진 임베드를 써서 **빈 Map**을
+        돌려줬다. 모든 행이 걸러져 **빈 배열을 upsert** — 오류 없이 성공했고,
+        로그는 **계획한 숫자**를 찍었다. 화면이 「미정 5」인 채로 몇 시간 갔다.
+      ⚠ 빈 배열은 정책도 안 지난다 — 보낼 행이 0개면 볼 것이 없다.
+        **고장 둘이 서로를 숨겼다**(빈 Map이 RLS 거부를 덮었다).
+      ⚠ 관리자로 몰아 넣을 수 없다. 정책이 남의 표를 막는다. 앱은
+        `attendanceService.castVote`를 **본인 세션**으로 부른다 — 같게 맞춘다.
+    */
+    const pick = (n: string) => {
+      const id = mem.get(n);
+      if (!id) throw new Error(`${date}: 팀원 「${n}」을 못 찾았다 — 거르면 투표가 조용히 0이 된다`);
+      return id;
+    };
+    const plans: [string, 'attend' | 'absent'][] = [
+      ...plan.attend.map((n) => [n, 'attend'] as [string, 'attend']),
+      ...plan.absent.map((n) => [n, 'absent'] as [string, 'absent']),
+    ];
+    let wrote = 0;
+    await withVotingOpen((m as any).id, async () => {
+      for (const [name, status] of plans) {
+        const v = await signInAs(name);
+        const { data, error } = await v.c
+          .from('attendance_votes')
+          .upsert(
+            { match_id: (m as any).id, team_member_id: pick(name), status },
+            { onConflict: 'match_id,team_member_id' }
+          )
+          .select('status');
+        if (error) throw new Error(`${date} 투표 실패(${name}): ${error.message}`);
+        wrote += (data ?? []).length;
+      }
+    });
+    if (wrote !== plans.length) throw new Error(`${date}: ${plans.length}건 중 ${wrote}건만 들어갔다`);
+    console.log(`  투표 ${date}: 참석 ${plan.attend.length} · 불참 ${plan.absent.length} (쓴 행 ${wrote})`);
   }
 }
 

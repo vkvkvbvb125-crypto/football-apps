@@ -42,6 +42,7 @@ ok(passAt < switchAt, '통과 갈래가 switch보다 뒤에 있다 — 사람 �
   ⚠ 문장까지 확인한다. 클래스만 세면 문구를 「저장 실패」로 바꿔도 통과하는데,
     그건 GENERIC과 다를 바 없어서 이 클래스로 던질 이유가 없어진다.
 */
+const ST: string = 'src/features/settlement/stores/settlementStore.ts';
 const HUMAN: [string, string][] = [
   ['src/features/settings/services/avatarService.ts', '사진 접근을 허용해야 바꿀 수 있어요'],
   ['src/features/settlement/stores/settlementStore.ts', '이미 입금 확인된 사람은 제외할 수 없어요'],
@@ -53,13 +54,32 @@ const HUMAN: [string, string][] = [
        막힌 쪽은 이미 한 번 헛수고한 사람이라 손으로 할 일을 더 주지 않는다.
        화면이 실패 직후 목록을 다시 읽고, 남은 할 일은 「다시 해주세요」 하나다. */
   ['src/features/settlement/stores/settlementStore.ts', '다른 총무가 방금 금액을 바꿨어요. 금액을 새로 불러왔어요 — 다시 해주세요'],
+  /*
+    ── 0행 무음 실패 (2026-09-30) ────────────────────────────────────
+    돈 만지는 쓰기가 **조건이 안 맞아 0행**이어도 supabase는 오류를 안 준다.
+    스토어는 곧바로 낙관적으로 화면을 덮으므로 **장부는 그대로인데 화면만 바뀐다.**
+    일곱 자리 전부에 `.select('id')` + 개수 비교를 넣고, 막혔을 때 사람 말로 던진다.
+
+    ⚠ 문구가 「저장 실패」 같은 일반 문장이면 GENERIC과 다를 바 없어 이 클래스로
+      던질 이유가 없다(이 파일 머리말). **무엇이 안 저장됐는지**를 각각 적는다.
+    ⚠ 「다」가 들어간 둘은 **부분 성공**도 잡는 자리다 — 절반만 바뀐 장부는
+      안 바뀐 장부보다 나쁘다.
+  */
+  ['src/features/settlement/stores/settlementStore.ts', '정산은 만들어졌는데 몫이 다 들어가지 않았어요. 정산을 지우고 다시 만들어주세요'],
+  ['src/features/settlement/stores/settlementStore.ts', '메모와 마감일이 저장되지 않았어요. 새로고침하고 다시 해주세요'],
+  ['src/features/settlement/stores/settlementStore.ts', '제외가 저장되지 않았어요. 새로고침하고 다시 해주세요'],
+  ['src/features/settlement/stores/settlementStore.ts', '남은 사람의 금액이 다 바뀌지 않았어요. 새로고침해서 금액을 확인해주세요'],
+  ['src/features/settlement/stores/settlementStore.ts', '입금 표시가 저장되지 않았어요. 새로고침하고 다시 해주세요'],
+  ['src/features/settlement/stores/settlementStore.ts', '입금 확인이 다 저장되지 않았어요. 새로고침해서 확인해주세요'],
+  ['src/features/settlement/stores/settlementStore.ts', '정산 마감이 저장되지 않았어요. 새로고침하고 다시 해주세요'],
 ];
 for (const [f, msg] of HUMAN) {
   const src = read(f);
   ok(src.includes(`UserFacingError('${msg}')`),
      `${f.split('/').pop()}: 「${msg.slice(0, 20)}…」이 UserFacingError로 안 던져진다 — 화면에서 덮인다`);
 }
-/* 던지는 자리가 다섯이다. 여섯째가 생기면 이 목록에 넣어야 한다 */
+/* 던지는 자리를 전부 센다. 하나가 더 생기면 이 목록에 넣어야 한다 —
+   그래야 「문구 없이 클래스만 바꾸기」가 통과하지 못한다 */
 const thrownCount = HUMAN.map(([f]) => f)
   .filter((f, i, a) => a.indexOf(f) === i)
   .reduce((n, f) => n + (read(f).match(/new UserFacingError\(/g) ?? []).length, 0);

@@ -269,6 +269,24 @@ export const useSettlementStore = create<State>((set, get) => ({
     }
   },
 
+  /*
+    ⚠ **0행은 오류가 아니다. 그게 이 저장소가 반복해 다친 자리다.**
+
+    조건이 안 맞거나 정책이 막으면 supabase는 **조용히 0행**을 돌려준다. 오류가
+    없으니 아래 `set(...)`이 낙관적으로 화면을 덮고, **장부는 안 바뀌었는데 화면만
+    바뀐다.** 새로고침하면 되돌아온다 — 그 사이 총무는 「입금 확인했다」고 믿는다.
+
+    같은 모양을 이미 두 번 겪었다:
+      · 강퇴 — `update … eq(…)`가 0행인데 성공으로 읽혔다
+      · `skip` — `update .eq('match_id')`가 행이 없어 0건 적용되던 조용한 버그
+        (그래서 지금은 insert다. 그 주석이 바로 위에 남아 있다)
+
+    같은 파일의 `exemptShare` 낙관적 잠금은 **이미 이 방식이다**
+    (`.select('id')` 뒤 0행이면 던진다). 그것을 **돈 만지는 호출 전부로 넓힌다.**
+
+    ⚠ 부분 성공도 실패다. 여러 행을 쓸 때는 **기대한 수와 같은지**를 본다 —
+      절반만 바뀐 장부는 안 바뀐 장부보다 나쁘다.
+  */
   async create(input) {
     const targets = input.targets.filter((t) => !t.teamMemberId || !input.exemptIds.includes(t.teamMemberId));
     const { perPerson, surplus } = splitAmount(input.totalAmount, targets.length);
@@ -301,8 +319,16 @@ export const useSettlementStore = create<State>((set, get) => ({
       guest_name: t.guestName ?? null,
       amount: perPerson,
     }));
-    const { error: shareError } = await supabase.from('settlement_shares').insert(shares);
+    const { data: wroteShares, error: shareError } = await supabase
+      .from('settlement_shares')
+      .insert(shares)
+      .select('id');
     if (shareError) throw shareError;
+    /* ⚠ 몫이 덜 들어간 정산은 「참석 1명 · 1인당 10,000원 · 20,000원」이 된다
+       (2026-09-19 Demo FC). 숫자가 그럴듯해서 아무도 안 본다 — 여기서 끊는다 */
+    if ((wroteShares?.length ?? 0) !== shares.length) {
+      throw new UserFacingError('정산은 만들어졌는데 몫이 다 들어가지 않았어요. 정산을 지우고 다시 만들어주세요');
+    }
 
     await get().load(input.teamId, input.createdBy);
   },
@@ -331,7 +357,14 @@ export const useSettlementStore = create<State>((set, get) => ({
     if ('dueDate' in patch) row.due_date = patch.dueDate ?? null;
     if (Object.keys(row).length === 0) return;
 
-    const { error } = await supabase.from('settlements').update(row).eq('id', settlementId);
+    const { data: wrote, error } = await supabase
+      .from('settlements')
+      .update(row)
+      .eq('id', settlementId)
+      .select('id');
+    if (!error && (wrote?.length ?? 0) === 0) {
+      throw new UserFacingError('메모와 마감일이 저장되지 않았어요. 새로고침하고 다시 해주세요');
+    }
     /*
       여기 「due_date가 없으면 20260806 마이그레이션을 적용하라」는 갈래가 있었다.
       **걷어냈다.** 두 가지 이유다:
@@ -440,18 +473,31 @@ export const useSettlementStore = create<State>((set, get) => ({
       throw new UserFacingError('다른 총무가 방금 금액을 바꿨어요. 금액을 새로 불러왔어요 — 다시 해주세요');
       }
 
-      const { error: delError } = await supabase.from('settlement_shares').delete().eq('id', shareId);
+      const { data: deleted, error: delError } = await supabase
+        .from('settlement_shares')
+        .delete()
+        .eq('id', shareId)
+        .select('id');
       if (delError) throw delError;
+      if ((deleted?.length ?? 0) === 0) {
+        throw new UserFacingError('제외가 저장되지 않았어요. 새로고침하고 다시 해주세요');
+      }
 
       // 남은 사람의 몫을 다시 나눈다 — 총액은 그대로이므로 1인당이 올라간다
-      const { error: shareError } = await supabase
+      const { data: reprice, error: shareError } = await supabase
         .from('settlement_shares')
         .update({ amount: perPerson })
         .in(
           'id',
           remaining.map((r) => r.id)
-        );
+        )
+        .select('id');
       if (shareError) throw shareError;
+      /* ⚠ 여기가 이 함수에서 가장 아픈 자리다. 위에서 settlements.per_person은 이미
+         바꿨으므로, 절반만 바뀌면 **1인당과 각자 금액이 갈린다.** 조용히 두지 않는다 */
+      if ((reprice?.length ?? 0) !== remaining.length) {
+        throw new UserFacingError('남은 사람의 금액이 다 바뀌지 않았어요. 새로고침해서 금액을 확인해주세요');
+      }
 
       set((s) =>
         s.current?.id === settlementId
@@ -473,8 +519,15 @@ export const useSettlementStore = create<State>((set, get) => ({
   async markPaid(shareId, on) {
     // 저장한 시각을 화면에도 그대로 써야 한다 — 여기서 새로 만들면 DB와 1초씩 어긋난다
     const at = on ? new Date().toISOString() : null;
-    const { error } = await supabase.from('settlement_shares').update({ marked_paid_at: at }).eq('id', shareId);
+    const { data: wrote, error } = await supabase
+      .from('settlement_shares')
+      .update({ marked_paid_at: at })
+      .eq('id', shareId)
+      .select('id');
     if (error) throw error;
+    if ((wrote?.length ?? 0) === 0) {
+      throw new UserFacingError('입금 표시가 저장되지 않았어요. 새로고침하고 다시 해주세요');
+    }
     set((s) =>
       s.current
         ? {
@@ -491,11 +544,15 @@ export const useSettlementStore = create<State>((set, get) => ({
 
   async confirmPaid(shareIds) {
     if (shareIds.length === 0) return;
-    const { error } = await supabase
+    const { data: wrote, error } = await supabase
       .from('settlement_shares')
       .update({ confirmed_at: new Date().toISOString() })
-      .in('id', shareIds);
+      .in('id', shareIds)
+      .select('id');
     if (error) throw error;
+    if ((wrote?.length ?? 0) !== shareIds.length) {
+      throw new UserFacingError('입금 확인이 다 저장되지 않았어요. 새로고침해서 확인해주세요');
+    }
     set((s) =>
       s.current
         ? {
@@ -509,11 +566,15 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async complete(settlementId) {
-    const { error } = await supabase
+    const { data: wrote, error } = await supabase
       .from('settlements')
       .update({ status: 'done', completed_at: new Date().toISOString() })
-      .eq('id', settlementId);
+      .eq('id', settlementId)
+      .select('id');
     if (error) throw error;
+    if ((wrote?.length ?? 0) === 0) {
+      throw new UserFacingError('정산 마감이 저장되지 않았어요. 새로고침하고 다시 해주세요');
+    }
     set((s) => ({
       current: null,
       past: s.current ? [{ ...s.current, status: 'done' }, ...s.past] : s.past,

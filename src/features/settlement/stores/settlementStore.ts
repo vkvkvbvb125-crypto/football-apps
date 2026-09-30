@@ -162,12 +162,34 @@ const mapSettlement = (s: any, myMemberId: string): Settlement => ({
 
 // 컬럼을 하나하나 적으면 아직 마이그레이션 안 한 환경에서 그 컬럼 때문에 쿼리 전체가
 // 400으로 죽는다(due_date로 실제로 겪었다). `*`는 있는 컬럼만 돌려주므로 안전하다.
+/*
+  ⚠ **힌트는 `profiles` 쪽에 붙인다** — `profiles!team_members_user_id_fkey`.
+
+  갈리는 것은 `team_members → profiles`이지 `settlement_shares → team_members`가
+  아니다(그쪽은 FK가 하나뿐이다). 처음에 `team_members!...`로 적었더니
+  「settlement_shares와 team_members 사이의 관계를 못 찾겠다」로 **다른 오류**가 났다 —
+  **힌트를 엉뚱한 층에 붙인 것**이다. 돌려 보고 알았다.
+
+  2026-09-29에 H(강퇴 재참여 차단)가 `team_members.removed_by`를 더하면서
+  `team_members → profiles` 경로가 **둘**이 됐다(`user_id`·`removed_by`).
+  PostgREST는 어느 쪽인지 못 정하면 거부한다:
+
+      Could not embed because more than one relationship was found
+      for 'team_members' and 'profiles'
+
+  **그때부터 이 쿼리가 조용히 실패하고 있었다.** 2026-09-30에 심사 데이터를 만들다
+  같은 오류를 스크립트에서 먼저 밟고서야 앱 코드를 훑어 찾았다.
+
+  ⚠ 같은 임베드가 `memberProfileService`에도 있는데 **거긴 멀쩡하다** —
+    `team_members_active` **뷰**를 읽기 때문이다(뷰에는 removed_by가 없어 관계가 하나).
+    「조회는 전부 뷰를 탄다」는 규칙이 우연히 방패가 됐다.
+*/
 const SELECT = `
   *,
   settlement_shares (
     id, team_member_id, guest_name, amount, exempt,
     marked_paid_at, confirmed_at,
-    team_members ( profiles ( display_name ) )
+    team_members ( profiles!team_members_user_id_fkey ( display_name ) )
   )
 `;
 

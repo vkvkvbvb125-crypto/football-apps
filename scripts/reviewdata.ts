@@ -28,12 +28,20 @@
 
   ── 쓰는 법 ──────────────────────────────────────────────────────
       KDPW=... npx tsx scripts/reviewdata.ts team      팀 + 설정 + 멤버 넷
+      KDPW=... npx tsx scripts/reviewdata.ts matches   경기 둘(지난주·다음주) + 참석 투표
+      KDPW=... npx tsx scripts/reviewdata.ts settle    지난 경기 정산 1건(한 명 미납)
       KDPW=... npx tsx scripts/reviewdata.ts state     지금 상태만 본다
 */
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 
-const TEAM_NAME = '뚝섬 목요FC';
+/*
+  ⚠ **이름·지역·홈구장이 한 줄로 맞아야 한다.** 처음엔 「뚝섬 목요FC · 성동구」였는데
+    구장 검색에서 성동구 구장을 못 골랐다 — 에뮬레이터에 한글을 못 넣고(adb input text가
+    한글에서 NullPointerException) 좌표도 못 넣어 「전국 결과」만 나온다.
+    그래서 목록에 실제로 있는 구장(더베이스 풋살장, 용산구)에 **팀을 맞췄다.**
+*/
+const TEAM_NAME = '한강 목요FC';
 /** 이 다섯 말고는 건드리지 않는다 */
 const ACCOUNTS = [
   { email: 'reviewer@kickday.app', name: '정민우', admin: true },
@@ -42,6 +50,18 @@ const ACCOUNTS = [
   { email: 'vkvkvbvb125+kdtest4@gmail.com', name: '오세영', admin: false },
   { email: 'vkvkvbvb125+kdtest5@gmail.com', name: '임재현', admin: false },
 ];
+
+/*
+  구장 — **앱의 카카오 장소 검색으로 골라** 경기에 실제로 들어간 값을 DB에서 읽은 것이다.
+  ⚠ **지어내지 않았다.** 손으로 적은 좌표는 틀려도 아무도 모른다.
+  ⚠ `address`는 **일부러 안 넣는다.** 앱의 `createMatch`가 그 컬럼을 안 넘긴다 —
+    스크립트만 채우면 앱이 만든 행과 달라져서 나중에 둘을 대조할 때 무엇이 원본인지
+    못 가린다(서랍 「matches.address 컬럼이 있는데 앱이 안 쓴다」).
+*/
+const VENUES = {
+  home: { location: '더베이스 풋살장', latitude: 37.5288346836791, longitude: 126.964487508166 },
+  away: { location: '천마풋살파크', latitude: 37.5026344291388, longitude: 127.153639862208 },
+} as const;
 
 /* ── 앱과 값이 갈리지 않게 못 박는다 ──────────────────────────── */
 /*
@@ -125,18 +145,21 @@ async function cmdTeam() {
   await guard(admin.c, teamId!);
 
   /* 팀 프로필 — Demo·테스트 느낌 없이 */
-  const { error: upErr } = await admin.c
-    .from('teams')
-    .update({
-      slogan: '목요일 저녁 8시에 모여요',
-      region_code: '11200',
-      region_label: '서울 성동구',
-      avg_headcount: 10,
-      skill_level: 'intermediate',
-    })
-    .eq('id', teamId!);
+  /*
+    ⚠ **로그는 값을 읽어서 찍는다.** 손으로 적어 두면 값과 갈린다 —
+      2026-09-30에 실제로 갈렸다(값은 용산구인데 로그는 성동구를 찍었다).
+      이 저장소가 여러 번 본 「베껴 적은 값은 갈린다」의 작은 판이다.
+  */
+  const profile = {
+    slogan: '목요일 저녁 8시에 모여요',
+    region_code: '11170',
+    region_label: '서울 용산구',
+    avg_headcount: 10,
+    skill_level: 'intermediate' as const,
+  };
+  const { error: upErr } = await admin.c.from('teams').update(profile).eq('id', teamId!);
   if (upErr) throw new Error('팀 프로필 실패: ' + upErr.message);
-  console.log('  프로필: 서울 성동구 · 중급 · 평균 10명');
+  console.log(`  프로필: ${profile.region_label} · ${profile.skill_level} · 평균 ${profile.avg_headcount}명`);
 
   /* 정기 일정·회비 — team_settings (컬럼 이름은 teamSettingsService의 COLUMN과 같다) */
   const { error: setErr } = await admin.c.from('team_settings').upsert({
@@ -172,8 +195,304 @@ async function cmdTeam() {
   console.log('teamId =', teamId);
 }
 
+/** 그 팀의 팀원 id를 이름으로 찾는다 */
+async function membersByName(c: ReturnType<typeof client>, teamId: string) {
+  /*
+    ⚠ **임베드(`profiles(display_name)`)를 쓰지 마라.** 2026-09-30에 이걸로 깨졌다:
+
+        Could not embed because more than one relationship was found
+        for 'team_members' and 'profiles'
+
+      H에서 `removed_by`를 넣으면서 `team_members → profiles` 관계가 **둘**이 됐다
+      (`user_id`와 `removed_by`). PostgREST가 어느 쪽인지 못 정해 거부한다.
+      **오류를 안 보고 넘겼더니** Map이 비었고, 정산 몫이 **0개**로 들어갔다 —
+      Demo FC에서 본 그 사고를 내 손으로 똑같이 냈다.
+
+    ⚠ **앱은 애초에 임베드를 안 쓴다**(`teamService:233-238`): profiles를 따로 읽어
+      Map으로 잇는다. 같은 방식으로 맞춘다.
+  */
+  const { data: rows, error } = await c
+    .from('team_members')
+    .select('id, user_id')
+    .eq('team_id', teamId)
+    .is('left_at', null);
+  if (error) throw new Error('멤버 조회 실패: ' + error.message);
+  const { data: profs, error: pErr } = await c
+    .from('profiles')
+    .select('id, display_name')
+    .in('id', (rows ?? []).map((r) => r.user_id));
+  if (pErr) throw new Error('프로필 조회 실패: ' + pErr.message);
+  const nameById = new Map((profs ?? []).map((p) => [p.id, p.display_name]));
+  const map = new Map<string, string>();
+  for (const r of rows ?? []) {
+    const n = nameById.get(r.user_id);
+    if (n) map.set(n, r.id);
+  }
+  if (map.size === 0) throw new Error('멤버 이름을 하나도 못 찾았다 — 조용히 넘어가면 몫이 0개가 된다');
+  return map;
+}
+
+async function cmdMatches() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const { data: mine } = await admin.c
+    .from('team_members')
+    .select('team_id, teams(name)')
+    .eq('user_id', admin.userId)
+    .is('left_at', null);
+  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+  if (!teamId) throw new Error(`「${TEAM_NAME}」을 못 찾았다 — 먼저 team을 돌려라`);
+  await guard(admin.c, teamId);
+
+  /*
+    ⚠ **앱과 같은 시각으로 맞춘다.** 앱은 기기 **로컬** 시각으로 20:00을 찍어 ISO로 보낸다
+      (`CreateMatchSheet`: `matchDate.setHours(h, m, 0, 0)` → `toISOString()`).
+      판정 에뮬레이터가 UTC라 앱이 만든 10/1 행은 `20:00+00`이다.
+      처음에 `+09:00`로 계산했더니 `11:00+00`이 되어 **앱 행과 한 시간이 아니라 아홉 시간**
+      어긋났고, 10/1을 키로 못 찾았다. 앱이 만든 행을 읽어서 맞췄다.
+  */
+  const iso = (d: string) => `${d}T20:00:00+00:00`;
+  /*
+    ⚠ **앱이 만든 10/1 행과 같은 컬럼만 쓴다.** 앱의 createMatch가 넘기는 것은
+      team_id · match_date · location · latitude · longitude · place_category ·
+      vote_deadline · quarter_minutes · created_by · location_pending · capacity 다.
+      여기서 더 넣으면 두 행의 모양이 갈린다.
+    ⚠ **지난 경기는 앱으로 못 만든다** — 달력에서 고를 수는 있는데 시트가 오늘로
+      바꿔 버린다(서랍 「과거 날짜를 고르면 말없이 오늘로 바뀐다」). 그래서 여기서 만든다.
+  */
+  /*
+    ⚠ `created_by`는 **user_id가 아니라 team_members.id**다.
+      앱이 쓴 10/1 행을 읽어서 알았다(공지의 author_id와 같은 모양).
+      추측하지 않고 앱이 만든 행을 봤다.
+  */
+  const memberIds = await membersByName(admin.c, teamId);
+  const adminMemberId = memberIds.get('정민우')!;
+
+  const WANT = [
+    /* ⚠ status 허용값은 open·locked·completed다(matches_status_check).
+       'closed'로 적었다가 걸렸다 — 제약을 먼저 읽고 적는다. */
+    { date: '2026-09-24', venue: VENUES.home, status: 'completed' as const },
+    { date: '2026-10-08', venue: VENUES.away, status: 'open' as const },
+  ];
+  for (const w of WANT) {
+    const at = iso(w.date);
+    const { data: exist } = await admin.c
+      .from('matches')
+      .select('id')
+      .eq('team_id', teamId)
+      .eq('match_date', at)
+      .maybeSingle();
+    if (exist) {
+      console.log('  이미 있다:', w.date, w.venue.location);
+      continue;
+    }
+    const { error } = await admin.c.from('matches').insert({
+      team_id: teamId,
+      match_date: at,
+      location: w.venue.location,
+      latitude: w.venue.latitude,
+      longitude: w.venue.longitude,
+      place_category: '풋살장',
+      vote_deadline: new Date(new Date(at).getTime() - 24 * 3600 * 1000).toISOString(),
+      quarter_minutes: 10,
+      created_by: adminMemberId,
+      location_pending: false,
+      capacity: 12,
+      status: w.status,
+    });
+    if (error) throw new Error(`${w.date} 경기 실패: ${error.message}`);
+    console.log('  경기:', w.date, w.venue.location, w.status);
+  }
+
+  /* ── 참석 투표 ─────────────────────────────────────────────── */
+  /*
+    ⚠ **전원 응답·전원 참석으로 두지 마라.** 참석률이 100%면 그 숫자가 계산된 것처럼
+      안 보이고, 미투표가 없으면 독촉 버튼이 뜻을 잃는다(2026-09-30 사용자 판단).
+        지난주  참석 4 · 불참 1        → 참석률 80%
+        이번주  참석 3 · 불참 1 · 미투표 1 → 독촉이 산다
+        다음주  참석 2 (아직 모으는 중)
+  */
+  const mem = memberIds;
+  const PLAN: Record<string, { attend: string[]; absent: string[] }> = {
+    '2026-09-24': { attend: ['정민우', '한승우', '박태윤', '오세영'], absent: ['임재현'] },
+    '2026-10-01': { attend: ['정민우', '한승우', '박태윤'], absent: ['오세영'] },
+    '2026-10-08': { attend: ['정민우', '임재현'], absent: [] },
+  };
+  for (const [date, plan] of Object.entries(PLAN)) {
+    const at = iso(date);
+    const { data: m } = await admin.c
+      .from('matches')
+      .select('id')
+      .eq('team_id', teamId)
+      .eq('match_date', at)
+      .maybeSingle();
+    if (!m) {
+      console.log('  x 경기를 못 찾음:', date);
+      continue;
+    }
+    const rows = [
+      ...plan.attend.map((n) => ({ match_id: (m as any).id, team_member_id: mem.get(n)!, status: 'attend' })),
+      ...plan.absent.map((n) => ({ match_id: (m as any).id, team_member_id: mem.get(n)!, status: 'absent' })),
+    ].filter((r) => r.team_member_id);
+    const { error } = await admin.c.from('attendance_votes').upsert(rows, { onConflict: 'match_id,team_member_id' });
+    if (error) throw new Error(`${date} 투표 실패: ${error.message}`);
+    console.log(`  투표 ${date}: 참석 ${plan.attend.length} · 불참 ${plan.absent.length}`);
+  }
+}
+
+/** 멤버 이름→멤버십 id가 실제로 무엇을 주는지 본다(조사용) */
+async function cmdMembers() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const { data: mine } = await admin.c
+    .from('team_members')
+    .select('team_id, teams(name)')
+    .eq('user_id', admin.userId)
+    .is('left_at', null);
+  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+  const map = await membersByName(admin.c, teamId);
+  for (const [name, id] of map) console.log('  ', name, '→', id.slice(0, 8));
+}
+
+/** ⚠ H의 removed_by가 profiles 임베드를 깨뜨렸는지 **실제로 돌려서** 본다 */
+async function cmdEmbed() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const { data: mine } = await admin.c
+    .from('team_members')
+    .select('team_id, teams(name)')
+    .eq('user_id', admin.userId)
+    .is('left_at', null);
+  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+
+  const probes: [string, () => Promise<{ error: { message: string } | null }>][] = [
+    /* ⚠ 앱의 SELECT를 **파일에서 읽어** 쓴다 — 베껴 적으면 고친 뒤에도 옛 쿼리를 본다 */
+    ['settlementStore (앱 SELECT 그대로)', async () => {
+      const src = readFileSync(
+        new URL('../src/features/settlement/stores/settlementStore.ts', import.meta.url), 'utf8');
+      const m = /const SELECT = `([\s\S]*?)`/.exec(src);
+      if (!m) throw new Error('settlementStore의 SELECT를 못 떴다');
+      return admin.c.from('settlements').select(m[1]).eq('team_id', teamId);
+    }],
+    ['memberProfileService  team_members_active → profiles', async () =>
+      admin.c.from('team_members_active')
+        .select('id, user_id, role, profiles ( display_name )')
+        .eq('team_id', teamId)],
+    ['(대조) team_members → profiles 직접', async () =>
+      admin.c.from('team_members').select('id, profiles ( display_name )').eq('team_id', teamId)],
+  ];
+  for (const [name, run] of probes) {
+    const { error } = await run();
+    console.log(error ? `  x ${name}
+      ${error.message}` : `  ok ${name}`);
+  }
+}
+
+async function cmdSettle() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const { data: mine } = await admin.c
+    .from('team_members')
+    .select('team_id, teams(name)')
+    .eq('user_id', admin.userId)
+    .is('left_at', null);
+  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string;
+  if (!teamId) throw new Error(`「${TEAM_NAME}」을 못 찾았다`);
+  await guard(admin.c, teamId);
+
+  const mem = await membersByName(admin.c, teamId);
+  const { data: past } = await admin.c
+    .from('matches')
+    .select('id')
+    .eq('team_id', teamId)
+    .eq('match_date', '2026-09-24T20:00:00+00:00')
+    .maybeSingle();
+  if (!past) throw new Error('지난 경기(9/24)를 못 찾았다 — 먼저 matches를 돌려라');
+
+  const { data: exist } = await admin.c
+    .from('settlements')
+    .select('id')
+    .eq('match_id', (past as any).id)
+    .maybeSingle();
+  if (exist) {
+    console.log('  정산이 이미 있다');
+    return;
+  }
+
+  /*
+    ── ⚠ 금액 관계를 먼저 적는다. 스키마만 보고 넣으면 갈린다 ──────
+
+    앱의 `settlementStore.create`가 지키는 것은 이것이다:
+
+        perPerson = ceil(total / count / 10) * 10     10원 단위 올림
+        surplus   = perPerson * count - total         올림 때문에 남는 돈
+        shares    = count개 · 각 amount = perPerson
+
+    ⚠ **셋의 출처가 달라서 모순이 그냥 통과한다.** 2026-09-19에 Demo FC에서 봤다:
+      `total 20,000 · per_person 10,000 · surplus 0`이면 **2인으로 만들어진 것**인데
+      `settlement_shares`에 행이 **하나뿐**이었다. 화면은
+      「참석 1명 · 1인당 10,000원」 아래에 20,000원을 찍었고 아무도 안 봤다.
+
+    그래서 여기서는 **shares 개수를 count로 못 박고** 위 식으로만 값을 만든다.
+    참석 4명 × 8,000원 = 32,000원 → surplus 0. 팀 기본 회비와도 맞는다.
+  */
+  const ATTENDED = ['정민우', '한승우', '박태윤', '오세영'];
+  const TOTAL = 32000;
+  const count = ATTENDED.length;
+  const perPerson = Math.ceil(TOTAL / count / 10) * 10;
+  const surplus = perPerson * count - TOTAL;
+  if (surplus !== perPerson * count - TOTAL) throw new Error('금액 관계가 깨졌다');
+  console.log(`  총액 ${TOTAL} · ${count}명 · 1인당 ${perPerson} · 남는 돈 ${surplus}`);
+
+  const { data: st, error } = await admin.c
+    .from('settlements')
+    .insert({
+      match_id: (past as any).id,
+      team_id: teamId,
+      total_amount: TOTAL,
+      per_person: perPerson,
+      surplus,
+      memo: '9월 24일 구장비',
+      bank_name: '국민은행',
+      account_no: '123456-01-234567',
+      account_holder: '정민우',
+      created_by: mem.get('정민우')!,
+    })
+    .select('id')
+    .single();
+  if (error) throw new Error('정산 실패: ' + error.message);
+
+  /* ⚠ shares는 **정확히 count개**. 하나라도 빠지면 위 사고와 같은 모양이 된다 */
+  const shares = ATTENDED.map((n) => ({
+    settlement_id: (st as any).id,
+    team_member_id: mem.get(n)!,
+    guest_name: null,
+    amount: perPerson,
+  }));
+  const { error: shErr } = await admin.c.from('settlement_shares').insert(shares);
+  if (shErr) throw new Error('몫 실패: ' + shErr.message);
+  console.log(`  몫 ${shares.length}개`);
+
+  /*
+    ⚠ **한 명은 미납으로 남긴다** — 미납 화면도 심사자가 봐야 한다(2026-09-30 사용자 판단).
+      셋만 낸 것으로 표시한다.
+  */
+  const PAID = ATTENDED.slice(0, 3);
+  /*
+    ⚠ **컬럼이 둘이고 뜻이 다르다**(settlementStore): `marked_paid_at`은 멤버가
+      「입금했어요」를 누른 시각이고, `confirmed_at`은 **총무가 확인한** 시각이다.
+      화면의 「입금 완료」는 `confirmed_at`을 본다 — 둘 다 채워야 실제 흐름과 같다.
+      처음에 `paid_at`으로 적었다가 「컬럼이 없다」로 걸렸다.
+  */
+  const paidAt = new Date('2026-09-25T10:00:00+00:00').toISOString();
+  const { error: payErr } = await admin.c
+    .from('settlement_shares')
+    .update({ marked_paid_at: paidAt, confirmed_at: paidAt })
+    .eq('settlement_id', (st as any).id)
+    .in('team_member_id', PAID.map((n) => mem.get(n)!));
+  if (payErr) throw new Error('입금 표시 실패: ' + payErr.message);
+  console.log(`  입금 ${PAID.length}명 · 미납 ${count - PAID.length}명 (${ATTENDED[3]})`);
+}
+
 const cmd = process.argv[2] ?? 'state';
-const run = cmd === 'team' ? cmdTeam : cmdState;
+const run =
+  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmdState;
 run().catch((e) => {
   console.error('x', e.message);
   process.exit(1);

@@ -36,3 +36,40 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 }
 
 console.log('announceread ok');
+
+/*
+  ⑵ **고정 공지를 한 화면에 두 번 그리지 않는가** (2026-09-30)
+
+  공지 탭은 고정 공지를 위쪽에 **본문까지 펼쳐** 세운다. 그런데 아래 목록도
+  `announcements` 전체를 돌면 같은 공지가 제목·본문까지 **연달아 두 번** 나온다.
+  심사 데이터로 고정 공지를 처음 넣고서야 봤다 — 그 전에는 고정한 공지가 하나도
+  없어서 **이 자리가 한 번도 안 그려졌다**(서랍 「판정이 닿지 않는 범위」).
+
+  ⚠ 「비었다」의 기준은 `rest`가 아니라 `announcements`다. 전부 고정이면 목록은
+    비지만 위에 카드가 서 있다 — `rest`로 재면 공지가 있는데 「없어요」가 뜬다.
+    그 실수까지 같이 붙든다.
+*/
+{
+  const tab = read('src/features/team/components/TeamNoticesTab.tsx');
+
+  assert.ok(
+    tab.includes('const pinned = announcements.filter((a) => a.is_pinned)'),
+    '고정 공지를 따로 가르지 않는다'
+  );
+  assert.ok(
+    tab.includes('const rest = announcements.filter((a) => !a.is_pinned)'),
+    '고정이 아닌 공지를 따로 가르지 않는다'
+  );
+  assert.ok(
+    tab.includes('{rest.map((a) => ('),
+    '아래 목록이 rest가 아닌 것을 돈다 — 고정 공지가 두 번 보인다'
+  );
+  assert.ok(
+    !tab.includes('{announcements.map((a) => ('),
+    '아래 목록이 announcements 전체를 돈다 — 고정 공지가 위 카드와 겹친다'
+  );
+  assert.ok(
+    tab.includes('{announcements.length === 0 ? ('),
+    '「등록된 공지가 없어요」의 기준이 announcements가 아니다 — 전부 고정이면 있는데 없다고 한다'
+  );
+}

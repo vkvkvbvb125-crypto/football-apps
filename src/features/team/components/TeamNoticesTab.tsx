@@ -55,6 +55,15 @@ export function TeamNoticesTab({
   confirm,
 }: Props) {
   const { colors, styles } = useThemed(makeStyles);
+  /*
+    ⚠ **고정 공지는 위 강조 카드에만 둔다.** 아래 목록에도 그리면 제목·본문이
+      같은 화면에 연달아 두 번 나온다 — 고장으로 보인다.
+      2026-09-30에 심사 데이터로 고정 공지를 처음 넣고서야 봤다. 그 전에는
+      **고정한 공지가 하나도 없어서 이 자리가 한 번도 안 그려졌다**
+      (서랍 「판정이 닿지 않는 범위」 — 데이터가 없으면 화면도 없다).
+  */
+  const pinned = announcements.filter((a) => a.is_pinned);
+  const rest = announcements.filter((a) => !a.is_pinned);
   return (
     <>
       {/* 공지사항 — 팀 홈에서는 "최근 공지" 미리보기, 공지 탭에서는 전체 */}
@@ -97,8 +106,7 @@ export function TeamNoticesTab({
             "지금 모두가 알아야 하는" 내용이라 제목만 보여주면 한 번 더 눌러야 한다.
             팀 홈에서는 목록에 배지로만 표시한다(자리를 많이 먹으면 미리보기가 아니게 된다). */}
         {
-          announcements
-            .filter((a) => a.is_pinned)
+          pinned
             .map((a) => (
               <Pressable
                 key={`pinned-${a.id}`}
@@ -119,22 +127,20 @@ export function TeamNoticesTab({
               </Pressable>
             ))}
 
+        {/* ⚠ 「비었다」의 기준은 `rest`가 아니라 **`announcements`**다 —
+            전부 고정이면 목록은 비지만 위에 카드가 서 있다. `rest`로 재면
+            공지가 있는데 「등록된 공지가 없어요」가 뜬다. */}
         {announcements.length === 0 ? (
           <Text style={styles.empty}>등록된 공지가 없어요</Text>
-        ) : (
+        ) : rest.length === 0 ? null : (
           <View>
-            {announcements.map((a) => (
+            {rest.map((a) => (
               <Pressable
                 key={a.id}
                 onPress={() => onSelectAnnouncement(a)}
                 accessibilityRole="button"
                 style={({ pressed }) => [styles.noticeRow, pressed && styles.pressed]}
               >
-                {a.is_pinned && (
-                  <View style={styles.pinBadge}>
-                    <Text style={styles.pinBadgeText}>고정</Text>
-                  </View>
-                )}
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.noticeTitle} numberOfLines={1}>
                     {a.title}
@@ -205,14 +211,6 @@ const makeStyles = (colors: Palette) =>
     borderTopColor: colors.borderSoft,
   },
   noticeTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  pinBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 5,
-    backgroundColor: 'rgba(34,197,94,0.14)',
-    marginTop: 1,
-  },
-  pinBadgeText: { color: colors.green, fontSize: 10, fontWeight: '800' },
   pinnedBody: { color: colors.textDim, fontSize: 12, lineHeight: 18 },
   pinnedCard: {
     gap: 6,

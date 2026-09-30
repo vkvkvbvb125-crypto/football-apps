@@ -24,7 +24,7 @@ import { Text } from '../../../components/nativeText';
 import { remindMessage, type RemindMessage } from '../../notifications/remindMessage';
 import type { NotifyResult } from '../../notifications/services/pushService';
 import { useReduceMotion } from '../../../lib/useReduceMotion';
-import { type Palette } from '../../../theme';
+import { motion, type Palette } from '../../../theme';
 import { useThemed } from '../../../lib/useThemed';
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -228,7 +228,7 @@ export function RosterSheet({
     if (collapsedH == null) return;
     Animated.timing(heightAnim, {
       toValue: expand ? expandedH : collapsedH,
-      duration: 220,
+      duration: motion.enter,
       useNativeDriver: false, // height는 네이티브 드라이버로 못 돌린다
     }).start();
   };
@@ -273,7 +273,7 @@ export function RosterSheet({
     currentH.current = next;
     // 높이가 움직이는 것도 동작이다 — 「동작 줄이기」면 그냥 바뀐 값으로 놓는다
     if (reduceMotion) heightAnim.setValue(next);
-    else Animated.timing(heightAnim, { toValue: next, duration: 180, useNativeDriver: false }).start();
+    else Animated.timing(heightAnim, { toValue: next, duration: motion.snap, useNativeDriver: false }).start();
   };
 
   const counts = useMemo(() => {
@@ -367,7 +367,7 @@ export function RosterSheet({
   useEffect(() => {
     if (!done) return;
     if (reduceMotion) checkScale.setValue(1);
-    else Animated.timing(checkScale, { toValue: 1, duration: 260, useNativeDriver: true }).start();
+    else Animated.timing(checkScale, { toValue: 1, duration: motion.pop, useNativeDriver: true }).start();
     const t = setTimeout(onClose, DONE_CLOSE_MS);
     return () => clearTimeout(t);
   }, [done, reduceMotion]);

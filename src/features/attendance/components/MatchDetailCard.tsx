@@ -4,12 +4,13 @@
 // - 날씨 (MatchWeatherBlock — D-day 규칙은 그쪽에서 처리)
 // - 참석 현황 바 + 투표 버튼 (정원 차면 "대기 신청" / "대기 N번")
 // - 대기 명단
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { radius, type Palette } from '../../../theme';
+import { motion, radius, type Palette } from '../../../theme';
 import { useThemed } from '../../../lib/useThemed';
+import { useReduceMotion } from '../../../lib/useReduceMotion';
 import { MatchWeatherBlock, type MatchWeather } from './MatchWeatherBlock';
 import { attendButtonLabel, type CapacityResult } from '../utils/capacity';
 import type { AttendanceStatus } from '../../../types/database';
@@ -67,8 +68,47 @@ const venueTagOf = (colors: Palette) =>
     pending: { label: '미정', bg: colors.goldTint, fg: colors.gold },
   }) as const;
 
+/*
+  알약에 transform을 걸려면 애니메이션 컴포넌트여야 한다. 모듈 스코프에 한 번만 만든다 —
+  렌더마다 만들면 그때마다 다른 타입이라 React가 트리를 새로 심는다.
+*/
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 export function MatchDetailCard(p: Props) {
   const { colors, styles } = useThemed(makeStyles);
+  const reduceMotion = useReduceMotion();
+
+  /*
+    ── 투표가 먹었다는 표시 ─────────────────────────────────────────
+
+    ⚠ **「myVote가 바뀌면 튄다」로 짜면 안 된다.** 목록을 처음 불러올 때도 값이
+      undefined → 'attend'로 바뀐다. 그러면 **화면을 열 때마다** 알약이 튀고,
+      그건 「무엇이 바뀌었는지」가 아니라 로딩을 덮는 장식이 된다.
+
+    ⚠ **내가 눌렀을 때만** 준다. 누름을 ref에 적어 두고 그다음 변화 한 번만 소비한다.
+      실패해서 되돌아갈 때는(스토어가 낙관 값을 롤백한다) ref가 이미 비어 있어
+      두 번 안 튄다 — 되돌아간 것은 **성공이 아니므로** 표시하지 않는 게 맞다.
+      실패 문구는 스토어의 error를 화면이 그린다.
+
+    ⚠ 투표는 **낙관적**이다(attendanceStore: makeOptimisticVote 뒤 실패 시 롤백).
+      그래서 「누를 때」와 「myVote가 바뀔 때」가 같은 순간이다 — 느린 망에서
+      기다리게 하지 않는다. 총무는 경기 전에 급하게 쓴다.
+  */
+  const pop = useRef(new Animated.Value(1)).current;
+  const iPressed = useRef(false);
+
+  useEffect(() => {
+    if (!iPressed.current) return;
+    iPressed.current = false;
+    if (p.myVote == null) return;
+    /* 「동작 줄이기」면 커지는 것만 건너뛴다 — 고른 칸의 색은 그대로 바뀐다
+       (RosterSheet의 체크와 같은 판단: 시간까지 없애면 누른 티가 안 난다) */
+    if (reduceMotion) return;
+    Animated.sequence([
+      Animated.timing(pop, { toValue: 1.12, duration: motion.pop / 2, useNativeDriver: true }),
+      Animated.timing(pop, { toValue: 1, duration: motion.pop / 2, useNativeDriver: true }),
+    ]).start();
+  }, [p.myVote, reduceMotion]);
   const menuRef = useRef<View>(null);
   const tag = venueTagOf(colors)[p.venueKind];
   const { attendCount, absentCount, pendingCount, isFull, myWaitPosition } = p.capacityResult;
@@ -102,10 +142,13 @@ export function MatchDetailCard(p: Props) {
     // 고르지 않은 칸만 내린다 — 고른 칸은 어느 상태에서도 또렷하다
     const dimmed = !on && (p.isLocked || answered);
     return (
-      <Pressable
+      <AnimatedPressable
         key={status}
         disabled={p.isLocked}
-        onPress={() => p.onVote(status)}
+        onPress={() => {
+          iPressed.current = true;
+          p.onVote(status);
+        }}
         accessibilityRole="button"
         accessibilityState={{ selected: on }}
         style={[
@@ -114,6 +157,8 @@ export function MatchDetailCard(p: Props) {
           on && status === 'absent' && styles.pillAbsent,
           on && status === 'undecided' && styles.pillUndecided,
           dimmed && styles.pillDim,
+          /* 고른 칸만 튄다 — 세 칸이 같이 움직이면 무엇이 골라졌는지 안 보인다 */
+          on && { transform: [{ scale: pop }] },
         ]}
       >
         <Text
@@ -127,7 +172,7 @@ export function MatchDetailCard(p: Props) {
         >
           {label}
         </Text>
-      </Pressable>
+      </AnimatedPressable>
     );
   };
 

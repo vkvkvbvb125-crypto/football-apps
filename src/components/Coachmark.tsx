@@ -17,7 +17,7 @@ import { Animated, Modal, Pressable, StyleSheet, View, useWindowDimensions } fro
 import Svg, { Defs, Mask, Rect } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './nativeText';
-import { radius, type Palette } from '../theme';
+import { motion, radius, type Palette } from '../theme';
 import { useThemed } from '../lib/useThemed';
 import { useReduceMotion } from '../lib/useReduceMotion';
 
@@ -97,7 +97,7 @@ export function Coachmark({ visible, spot, title, body, step, total, onNext, onS
       return;
     }
     rise.setValue(0);
-    Animated.timing(rise, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+    Animated.timing(rise, { toValue: 1, duration: motion.enter, useNativeDriver: true }).start();
   }, [visible, step, ready, reduceMotion]);
 
   const hole =

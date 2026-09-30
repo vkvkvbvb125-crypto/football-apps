@@ -23,7 +23,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './nativeText';
 import { alertMessage } from './Dialog';
-import { radius, type Palette } from '../theme';
+import { motion, radius, type Palette } from '../theme';
 import { useThemed } from '../lib/useThemed';
 import { relativeTime } from '../lib/relativeTime';
 import { toPlainText } from '../lib/mentions';
@@ -118,7 +118,7 @@ export const NotificationBell = forwardRef<NotificationBellHandle>(function Noti
     hasUnreadOnOpen.current = unreadCount > 0;
     setPanelVisible(true);
     translateX.setValue(screenW);
-    Animated.timing(translateX, { toValue: 0, duration: 260, useNativeDriver: true }).start();
+    Animated.timing(translateX, { toValue: 0, duration: motion.panel, useNativeDriver: true }).start();
   };
 
   useImperativeHandle(ref, () => ({ open: handleOpenBell }));
@@ -164,7 +164,7 @@ export const NotificationBell = forwardRef<NotificationBellHandle>(function Noti
       });
 
   const handleClosePanel = () => {
-    Animated.timing(translateX, { toValue: screenW, duration: 220, useNativeDriver: true }).start(() => {
+    Animated.timing(translateX, { toValue: screenW, duration: motion.enter, useNativeDriver: true }).start(() => {
       setPanelVisible(false);
       // 읽음 처리는 닫을 때 — 열자마자 지우면 무엇이 새 알림이었는지 알 수 없다
       if (hasUnreadOnOpen.current) {

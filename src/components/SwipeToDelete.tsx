@@ -7,7 +7,7 @@ import { useRef } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from './nativeText';
-import { radius, type Palette } from '../theme';
+import { motion, radius, type Palette } from '../theme';
 import { useThemed } from '../lib/useThemed';
 
 /** 카드가 밀려나는 거리 */
@@ -44,7 +44,7 @@ export function SwipeToDelete({ onDelete, children }: Props) {
     openRef.current = open;
     Animated.timing(translateX, {
       toValue: open ? -ACTION_W : 0,
-      duration: 180,
+      duration: motion.snap,
       useNativeDriver: true,
     }).start();
   };
@@ -53,7 +53,7 @@ export function SwipeToDelete({ onDelete, children }: Props) {
   const swipeAway = () => {
     openRef.current = false;
     const out = -(widthRef.current || ACTION_W * 4);
-    Animated.timing(translateX, { toValue: out, duration: 190, useNativeDriver: true }).start(() => {
+    Animated.timing(translateX, { toValue: out, duration: motion.snap, useNativeDriver: true }).start(() => {
       const result = onDelete();
       if (result && typeof (result as Promise<unknown>).then === 'function') {
         (result as Promise<boolean | void>).then((ok) => {

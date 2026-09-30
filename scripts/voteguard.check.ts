@@ -114,4 +114,30 @@ const home = read('src/features/home/screens/HomeScreen.tsx');
     'onVote가 vote()의 실패를 안 받는다 — unhandled rejection이 된다');
 }
 
+/*
+  ── 투표가 먹었다는 표시는 **내가 눌렀을 때만** 뜨는가 (2026-10-01) ──
+
+  알약이 튀는 것을 「myVote가 바뀌면」으로 짜면 **목록을 처음 불러올 때도** 튄다
+  (undefined → 'attend'). 화면을 열 때마다 튀는 것은 「무엇이 바뀌었는지」가 아니라
+  **로딩을 덮는 장식**이고, 이 저장소가 애니메이션을 넣으며 세운 기준에 어긋난다.
+
+  ⚠ 그리고 투표는 **낙관적**이다 — 실패하면 스토어가 되돌린다. 되돌아간 것은
+    성공이 아니므로 그때는 안 뜬다. 누름 ref를 **한 번만 소비**하면 둘 다 해결된다.
+
+  ⚠ 「동작 줄이기」면 커지는 것만 건너뛴다. 색은 그대로 바뀐다 —
+    시간까지 없애면 누른 티가 안 난다(RosterSheet 체크와 같은 판단).
+*/
+{
+  assert.ok(/iPressed\.current = true;/.test(card),
+    '투표 알약이 누름을 기록하지 않는다 — 팝이 목록 로딩에서도 뜬다');
+  assert.ok(/if \(!iPressed\.current\) return;/.test(card),
+    '팝이 누름과 무관하게 뜬다 — 화면을 열 때마다 알약이 튄다');
+  assert.ok(/iPressed\.current = false;/.test(card),
+    '누름 ref를 소비하지 않는다 — 롤백에서 한 번 더 뜬다');
+  assert.ok(/if \(reduceMotion\) return;/.test(card),
+    '「동작 줄이기」를 안 따른다');
+  assert.ok(/duration: motion\.pop/.test(card),
+    '팝이 motion.pop을 안 쓴다 — 값이 또 흩어진다');
+}
+
 console.log('voteguard ok');

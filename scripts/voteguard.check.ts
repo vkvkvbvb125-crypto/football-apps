@@ -128,16 +128,32 @@ const home = read('src/features/home/screens/HomeScreen.tsx');
     시간까지 없애면 누른 티가 안 난다(RosterSheet 체크와 같은 판단).
 */
 {
-  assert.ok(/iPressed\.current = true;/.test(card),
-    '투표 알약이 누름을 기록하지 않는다 — 팝이 목록 로딩에서도 뜬다');
-  assert.ok(/if \(!iPressed\.current\) return;/.test(card),
-    '팝이 누름과 무관하게 뜬다 — 화면을 열 때마다 알약이 튄다');
-  assert.ok(/iPressed\.current = false;/.test(card),
-    '누름 ref를 소비하지 않는다 — 롤백에서 한 번 더 뜬다');
+  /*
+    ⚠ **방아쇠는 훅에 있다.** 카드는 「무엇을 보여줄지」만 정한다 —
+      그래서 여기서는 **훅을 쓰는지**와 **arm을 누름에 거는지**를 본다.
+      「처음 도착한 값은 변화가 아니다」는 useChangeSignal이 자기 자리에서 지킨다.
+  */
+  assert.ok(/useChangeSignal\(p\.myVote/.test(card),
+    '투표 알약이 useChangeSignal을 안 쓴다 — 방아쇠가 다시 화면으로 흩어진다');
+  assert.ok(/armPop\(\);/.test(card),
+    'arm을 누름에 걸지 않는다 — 목록을 처음 불러올 때도 알약이 튄다');
   assert.ok(/if \(reduceMotion\) return;/.test(card),
     '「동작 줄이기」를 안 따른다');
   assert.ok(/duration: motion\.pop/.test(card),
     '팝이 motion.pop을 안 쓴다 — 값이 또 흩어진다');
+
+  /*
+    ⚠ 훅 자신이 세 갈래를 지키는지도 본다. 여기가 비면 카드 쪽 단언이
+      「훅을 부른다」까지만 말하고 **무엇을 하는 훅인지는 아무도 안 본다.**
+  */
+  const hook = read('src/lib/useChangeSignal.ts');
+  assert.ok(/if \(first\) return;/.test(hook),
+    'useChangeSignal이 첫 값을 변화로 센다 — 화면을 열 때마다 튄다');
+  assert.ok(/Object\.is\(prev, value\)/.test(hook),
+    'useChangeSignal이 같은 값을 걸러내지 않는다 — 다시 읽기만 해도 튄다');
+  assert.ok(/needsArm && !armed\.current/.test(hook),
+    'useChangeSignal이 arm을 안 본다 — 낙관 롤백에서 한 번 더 튄다');
 }
+
 
 console.log('voteguard ok');

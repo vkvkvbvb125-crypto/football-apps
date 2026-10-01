@@ -21,6 +21,7 @@
 */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { atEnd, bump } from './lib/gate';
 
 /* 이스케이프를 쓰지 않는다 — 이 저장소에서 문자열이 셸을 두 번 지나가며 열 번 넘게 샜다 */
 const BS = String.fromCharCode(92);   // 역슬래시
@@ -109,6 +110,7 @@ if (found.length < 20) {
 
 for (const f of found) {
   const where = `${f.file}:${f.line}`;
+  bump(); /* 모달 하나를 봤다 */
   if (!f.back) fails.push(`${where} — onRequestClose가 없다 (안드로이드 뒤로가기로 못 닫는다)`);
   if (!f.button && !f.scrim) fails.push(`${where} — 뒤로가기 말고 나갈 길이 없다`);
   // 머무는 모달(입력칸·목록·스크롤이 있는 것)에는 보이는 출구를 요구한다.
@@ -118,7 +120,11 @@ for (const f of found) {
   }
 }
 
-if (fails.length) {
-  console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
-  process.exit(1);
-}
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
+    process.exitCode = 1;
+      return;
+  }
+
+});

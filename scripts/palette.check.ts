@@ -17,9 +17,10 @@
 */
 import { readFileSync } from 'node:fs';
 import { palettes, type ThemeName } from '../src/theme';
+import { atEnd, bump } from './lib/gate';
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 /* WCAG 상대 휘도 */
 const chan = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
@@ -170,8 +171,11 @@ for (const name of NAMES) {
      'theme.ts에서 cardRaised의 사용 제한 주석이 사라졌다 — 검사의 예외만 남고 근거가 없어진다');
 }
 
-if (fails.length) {
-  console.error(fails.map((f) => '  x ' + f).join(String.fromCharCode(10)));
-  process.exit(1);
-}
-console.log('palette ok');
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  x ' + f).join(String.fromCharCode(10)));
+    process.exitCode = 1;
+      return;
+  }
+  console.log('palette ok');
+});

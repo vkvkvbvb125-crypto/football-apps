@@ -12,10 +12,11 @@
     그래서 **두 자리를 비교**한다. 한쪽만 세면 갈린 것을 못 잡는다.
 */
 import { readFileSync } from 'node:fs';
+import { atEnd, bump } from './lib/gate';
 
 const NL = String.fromCharCode(10);
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -88,8 +89,11 @@ ok(/setRefreshing\(false\)/.test(finallyBody),
 ok(/tintColor=\{colors\./.test(src) && /colors=\{\[colors\./.test(src),
    '스피너 색을 테마에서 안 가져온다 — 기본 회색이라 배경에 묻힌다');
 
-if (fails.length) {
-  console.error(fails.map((f) => '  x ' + f).join(NL));
-  process.exit(1);
-}
-console.log('refresh ok');
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  x ' + f).join(NL));
+    process.exitCode = 1;
+      return;
+  }
+  console.log('refresh ok');
+});

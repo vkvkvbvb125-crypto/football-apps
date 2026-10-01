@@ -12,6 +12,7 @@
   화면이 그 값을 안 읽으면 catch는 그냥 은폐가 된다.
 */
 import { readFileSync } from 'node:fs';
+import { atEnd, bump } from './lib/gate';
 
 const SVC = 'src/features/notifications/services/pushService.ts';
 const NAV = 'src/navigation/RootNavigator.tsx';
@@ -32,7 +33,7 @@ const set = strip(readFileSync(SET, 'utf8'));
 const myset = strip(readFileSync(MYSET, 'utf8'));
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 // ── ① 삼킨다 ──
 ok(/catch \(err\) \{/.test(svc), '토큰 발급에 catch가 없다 — 던지면 unhandled rejection이다');
@@ -100,7 +101,11 @@ ok(permAt > -1 && tokenAt > -1 && permAt < tokenAt,
 ok(/void registerForPushNotifications\(/.test(nav),
    'RootNavigator가 void 없이 부른다 — 버리는 것인지 잊은 것인지 구별이 안 된다');
 
-if (fails.length) {
-  console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
-  process.exit(1);
-}
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
+    process.exitCode = 1;
+      return;
+  }
+
+});

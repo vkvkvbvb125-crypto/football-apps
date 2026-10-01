@@ -18,6 +18,7 @@
     ② 서버가 실패해도 로컬은 지우고, 못 한 것은 사용자에게 말한다
 */
 import { readFileSync } from 'node:fs';
+import { atEnd, bump } from './lib/gate';
 
 const SVC = 'src/features/auth/services/authService.ts';
 const STORE = 'src/features/auth/stores/authStore.ts';
@@ -31,7 +32,7 @@ const store = strip(readFileSync(STORE, 'utf8'));
 const login = strip(readFileSync(LOGIN, 'utf8'));
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 /** signOut 함수 본문만 떼어낸다 — 파일 전체를 보면 다른 함수의 throw가 섞인다. */
 const signOutBody = (() => {
@@ -113,7 +114,11 @@ ok(deleteBody !== '', 'deleteAccount 본문을 못 찾았다');
 ok(/if \(error\) throw error/.test(deleteBody),
    'deleteAccount가 오류를 안 던진다 — 계정이 안 지워졌는데 지워진 것처럼 끝난다');
 
-if (fails.length) {
-  console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
-  process.exit(1);
-}
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
+    process.exitCode = 1;
+      return;
+  }
+
+});

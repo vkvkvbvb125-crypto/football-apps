@@ -20,6 +20,7 @@
   정산의 12만 근거가 없다(6d7d639에 딸려 왔다) — 그 사실도 주석에 적혀 있다.
 */
 import { readFileSync } from 'node:fs';
+import { atEnd, bump } from './lib/gate';
 
 const SCREENS: Array<[string, string, string, number]> = [
   ['홈',   'src/features/home/screens/HomeScreen.tsx',            'content', 16],
@@ -28,7 +29,7 @@ const SCREENS: Array<[string, string, string, number]> = [
 ];
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 const found = new Map<string, number>();
 for (const [name, file, style, want] of SCREENS) {
@@ -67,7 +68,11 @@ ok(home.includes('팀 화면의 10과'), '홈 주석이 팀을 안 가리킨다'
 ok(team.includes('홈 화면의 16과'), '팀 주석이 홈을 안 가리킨다');
 ok(settle.includes('근거 없이 흘러온 값'), '정산 주석에 근거 없음이 안 적혀 있다');
 
-if (fails.length) {
-  console.error(fails.map((f) => '  ✗ ' + f).join(String.fromCharCode(10)));
-  process.exit(1);
-}
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  ✗ ' + f).join(String.fromCharCode(10)));
+    process.exitCode = 1;
+      return;
+  }
+
+});

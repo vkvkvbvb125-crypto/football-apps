@@ -16,9 +16,10 @@
   ④가 제일 안 보인다. 앱이 켜져 있을 때는 잘 되고, 죽어 있을 때만 안 된다.
 */
 import { readFileSync } from 'node:fs';
+import { atEnd, bump } from './lib/gate';
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -352,9 +353,11 @@ ok(/clearPendingNotification\(\)/.test(tabs),
      '전환이 「동작 줄이기」를 안 따른다');
 }
 
-if (fails.length) {
-  console.error(fails.map((f) => '  x ' + f).join(NL));
-  process.exit(1);
-}
-
-console.log('deeplink ok');
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  x ' + f).join(NL));
+    process.exitCode = 1;
+      return;
+  }
+  console.log('deeplink ok');
+});

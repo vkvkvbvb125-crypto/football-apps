@@ -19,12 +19,13 @@
 */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { atEnd, bump } from './lib/gate';
 
 /* 이스케이프를 쓰지 않는다 — 이 저장소에서 문자열이 셸을 두 번 지나가며 열 번 넘게 샜다 */
 const BS = String.fromCharCode(92);
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -140,8 +141,11 @@ ok(/disabled=\{activeTeam\?\.role !== 'admin'\}/.test(DETAIL),
 ok(DETAIL.includes('실력은 총무가 정합니다'),
    '잠긴 이유를 말하는 문구가 없다 — 안 눌리는 칩만 남으면 고장으로 읽힌다');
 
-if (fails.length) {
-  console.error(fails.map((f) => '  x ' + f).join(String.fromCharCode(10)));
-  process.exit(1);
-}
-console.log('settingsnav ok');
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  x ' + f).join(String.fromCharCode(10)));
+    process.exitCode = 1;
+      return;
+  }
+  console.log('settingsnav ok');
+});

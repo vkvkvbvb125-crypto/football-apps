@@ -33,6 +33,7 @@
   전부 켜면 그 의도를 되돌리게 되므로, 여기서 그 둘만 걷어내고 나머지를 본다.
 */
 import { execFileSync } from 'node:child_process';
+import { atEnd, bump } from './lib/gate';
 
 const NL = String.fromCharCode(10);
 
@@ -95,15 +96,19 @@ if (themeBound === 0)
 
 const real = lines.filter((l) => !THEME_BINDINGS.test(l));
 
-if (real.length > MAX_UNUSED) {
-  console.error(
-    [
-      `  x 안 쓰는 선언이 ${real.length}곳 — 상한 ${MAX_UNUSED}을 넘었다.`,
-      '    「화면에서 지웠는데 코드가 남은」 자리일 수 있다. 부르는 자리가 사라진 것인지 보고 지워라.',
-      ...real.slice(0, 12).map((l) => '    ' + l.trim()),
-    ].join(NL)
-  );
-  process.exit(1);
-}
-
-console.log(`deadcode ok (안 쓰는 선언 ${real.length}/${MAX_UNUSED} · 테마 바인딩 ${lines.length - real.length}곳 제외)`);
+/* 본 것은 「안 쓰는 선언 수가 상한 안인가」 하나다 */
+bump();
+atEnd(() => {
+  if (real.length > MAX_UNUSED) {
+    console.error(
+      [
+        `  x 안 쓰는 선언이 ${real.length}곳 — 상한 ${MAX_UNUSED}을 넘었다.`,
+        '    「화면에서 지웠는데 코드가 남은」 자리일 수 있다. 부르는 자리가 사라진 것인지 보고 지워라.',
+        ...real.slice(0, 12).map((l) => '    ' + l.trim()),
+      ].join(NL)
+    );
+    process.exitCode = 1;
+      return;
+  }
+  console.log(`deadcode ok (안 쓰는 선언 ${real.length}/${MAX_UNUSED} · 테마 바인딩 ${lines.length - real.length}곳 제외)`);
+});

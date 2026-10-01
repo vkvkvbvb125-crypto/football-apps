@@ -25,6 +25,7 @@
 */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { atEnd, bump } from './lib/gate';
 const BS = String.fromCharCode(92), NL = String.fromCharCode(10);
 const files: string[] = [];
 (function w(d: string) {
@@ -61,8 +62,14 @@ for (const f of files) {
     }
   });
 }
-if (bad) {
-  console.error(`  x 훅이 컴포넌트 밖에 있다 — ${bad}곳. 목록이 바뀌면 「Rendered more hooks」로 터진다`);
-  process.exit(1);
-}
-console.log('hookplace ok');
+
+/* 본 것은 「컴포넌트 밖 훅이 0인가」 하나다 */
+bump();
+atEnd(() => {
+  if (bad) {
+    console.error(`  x 훅이 컴포넌트 밖에 있다 — ${bad}곳. 목록이 바뀌면 「Rendered more hooks」로 터진다`);
+    process.exitCode = 1;
+      return;
+  }
+  console.log('hookplace ok');
+});

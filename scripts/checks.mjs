@@ -124,7 +124,8 @@
 //
 // 쓰는 법:  node scripts/checks.mjs        (또는 npm run check)
 import { readdirSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
@@ -168,16 +169,57 @@ for (const { name, argv } of TOOLS) {
     failed.push({ name, out: `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() });
   }
 }
+/*
+  ── 단언이 **한 번도 안 돈** 검사를 잡는다 (2026-10-01) ───────────
+
+  이 저장소가 반복해 만난 모양이 둘 있다:
+
+    ⑴ **아무것도 안 봤는데 통과한다** — 단언이 빈 목록을 도는 루프 안에 있어서
+       한 번도 실행되지 않는다(「0건이 깨끗함으로 읽힌다」).
+    ⑵ **보긴 봤는데 결과를 아무도 안 읽었다** — 게이트 뒤에 붙은 블록.
+       2026-10-01에 **하루에 두 번** 했다.
+
+  ⚠ **둘은 다른 결함이고 처방도 다르다.** ⑵는 `scripts/lib/gate.ts`의 `atEnd`가
+    **구조로** 막는다(판정이 `process.on('exit')`에 있어 「뒤」라는 자리가 없다).
+    여기서 세는 것은 ⑴이다. 섞어서 「이걸로 다 막았다」고 읽지 마라.
+
+  어떻게 세나: `--import`로 `countassert.mjs`를 먼저 넣어 `assert.*`를 감싸고,
+  `ok()` 꼴은 그 함수 안의 `bump()`가 같은 전역을 올린다. 끝에 `[CHECKED] n`을
+  stderr로 찍는다.
+
+  ⚠ `execFileSync`는 성공했을 때 **stderr를 안 돌려준다.** 그래서 `spawnSync`로 바꿨다 —
+    세는 값이 성공한 검사에서만 나오므로 그걸 못 읽으면 이 장치가 통째로 죽는다.
+*/
+const COUNTER = pathToFileURL(join(SCRIPTS, 'lib', 'countassert.mjs')).href;
 for (const f of files) {
   const name = f.replace('.check.ts', '');
   process.stdout.write(name.padEnd(18));
-  try {
-    execFileSync('npx', ['tsx', join(SCRIPTS, f)], { cwd: ROOT, stdio: 'pipe', shell: true });
-    console.log('ok');
-  } catch (e) {
+  const r = spawnSync('npx', ['tsx', join(SCRIPTS, f)], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    shell: true,
+    env: { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --import=${COUNTER}`.trim() },
+  });
+  const out = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim();
+  if (r.status !== 0) {
     console.log('FAIL');
-    failed.push({ name, out: `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() });
+    failed.push({ name, out });
+    continue;
   }
+  /* 표식이 여럿이면(tsx가 일꾼 프로세스를 띄운다) 가장 큰 값이 그 검사의 것이다 */
+  const counts = [...out.matchAll(/\[CHECKED\] (\d+)/g)].map((m) => Number(m[1]));
+  const checked = counts.length ? Math.max(...counts) : -1;
+  if (checked === 0) {
+    console.log('FAIL');
+    failed.push({ name, out: `Error: 단언이 한 번도 안 돌았다 — 통과했는데 아무것도 안 봤다` });
+    continue;
+  }
+  if (checked < 0) {
+    console.log('FAIL');
+    failed.push({ name, out: `Error: [CHECKED] 표식이 없다 — 세는 장치가 안 붙었다` });
+    continue;
+  }
+  console.log(`ok  (${checked})`);
 }
 
 if (failed.length) {

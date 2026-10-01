@@ -16,10 +16,11 @@
     단언이 여러 번 새어나갔으므로 두 방향을 각각 단언한다.
 */
 import { readFileSync } from 'node:fs';
+import { atEnd, bump } from './lib/gate';
 
 const NL = String.fromCharCode(10);
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const read = (p: string) => strip(readFileSync(p, 'utf8'));
@@ -201,8 +202,11 @@ ok(passAt < db.indexOf('console.error'),
   );
 }
 
-if (fails.length) {
-  console.error(fails.map((f) => '  x ' + f).join(NL));
-  process.exit(1);
-}
-console.log('usererror ok');
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  x ' + f).join(NL));
+    process.exitCode = 1;
+      return;
+  }
+  console.log('usererror ok');
+});

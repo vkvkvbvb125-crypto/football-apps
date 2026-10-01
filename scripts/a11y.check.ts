@@ -14,6 +14,7 @@
 */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { atEnd, bump } from './lib/gate';
 const BS = String.fromCharCode(92), NL = String.fromCharCode(10);
 
 /*
@@ -186,14 +187,22 @@ for (const f of files) {
 }
 
 const fails: string[] = [];
+/* ⚠ 세는 자리는 **판정**이지 실패가 아니다. fails.push는 틀렸을 때만 돈다 —
+   그걸 세면 통과하는 날 0이 되어 「아무것도 안 봤다」로 읽힌다 */
+bump();
 if (noRole > MAX_NO_ROLE)
   fails.push(`role 없는 Pressable이 ${noRole}곳 — 상한 ${MAX_NO_ROLE}을 넘었다. 새로 만든 것에 role을 붙여라`);
+bump();
 if (iconNoLabel > MAX_ICON_NO_LABEL)
   fails.push(`아이콘만 있고 label 없는 것이 ${iconNoLabel}곳 — 상한 ${MAX_ICON_NO_LABEL}을 넘었다`);
+bump();
 for (const b of badState) fails.push(b);
 
-if (fails.length) {
-  console.error(fails.map((f) => '  x ' + f).join(NL));
-  process.exit(1);
-}
-console.log(`a11y ok (role 없음 ${noRole}/${MAX_NO_ROLE} · 아이콘 label 없음 ${iconNoLabel}/${MAX_ICON_NO_LABEL})`);
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  x ' + f).join(NL));
+    process.exitCode = 1;
+      return;
+  }
+  console.log(`a11y ok (role 없음 ${noRole}/${MAX_NO_ROLE} · 아이콘 label 없음 ${iconNoLabel}/${MAX_ICON_NO_LABEL})`);
+});

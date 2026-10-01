@@ -21,6 +21,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { nextIs } from './lib/anchor.ts';
+import { atEnd, bump } from './lib/gate';
 
 /* 이스케이프를 쓰지 않는다 — 이 저장소에서 문자열이 셸을 두 번 지나가며 열 번 넘게 샜다 */
 const BS = String.fromCharCode(92);
@@ -36,7 +37,7 @@ const svc = strip(readFileSync(SVC, 'utf8'));
 const fn = strip(readFileSync(FN, 'utf8'));
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 // ── ① 만드는 채널 이름을 뽑는다 ──
 const created = svc.match(/setNotificationChannelAsync\(\s*'([^']+)'/);
@@ -143,7 +144,11 @@ ok(
      기대: ${WHERE.join(', ')}`
 );
 
-if (fails.length) {
-  console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
-  process.exit(1);
-}
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
+    process.exitCode = 1;
+      return;
+  }
+
+});

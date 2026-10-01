@@ -13,6 +13,7 @@
 */
 import { readFileSync } from 'node:fs';
 import { onlyMatch } from './lib/anchor';
+import { atEnd, bump } from './lib/gate';
 
 const MODAL = 'src/features/attendance/components/PlaceSearchModal.tsx';
 const FN = 'supabase/functions/search-places/index.ts';
@@ -27,7 +28,7 @@ const code = modal
   .replace(/^\s*\/\/.*$/gm, '');
 
 const fails: string[] = [];
-const ok = (cond: boolean, msg: string) => { if (!cond) fails.push(msg); };
+const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 
 // ── ① 서버가 좌표를 실제로 카카오에 넘긴다 ──
 for (const p of ['x', 'y', 'radius', 'sort']) {
@@ -76,7 +77,11 @@ ok(onlyMatch(code, /type LocationState = [^\n]+/).includes("'ok'"),
 ok(!/'widened'/.test(onlyMatch(code, /type LocationState = [^\n]+/)),
    'widened를 LocationState에 섞었다 — 축이 다르다');
 
-if (fails.length) {
-  console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
-  process.exit(1);
-}
+atEnd(() => {
+  if (fails.length) {
+    console.error(fails.map((f) => '  ✗ ' + f).join('\n'));
+    process.exitCode = 1;
+      return;
+  }
+
+});

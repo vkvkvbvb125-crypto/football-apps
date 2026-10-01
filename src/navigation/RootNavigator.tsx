@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import {
+  createNativeStackNavigator,
+  type NativeStackNavigationOptions,
+} from '@react-navigation/native-stack';
+import { useReduceMotion } from '../lib/useReduceMotion';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
@@ -283,6 +287,26 @@ export function RootNavigator() {
     // 위와 같은 이유 — 토큰만 바뀐 것으로 리스너를 떼었다 붙일 이유가 없다
   }, [session?.user.id]);
 
+  /*
+    ── 화면 전환 (2026-10-01) ────────────────────────────────────────
+
+    ⚠ **`screenOptions`에 걸지 않는다.** 거기 걸면 `Main`·로그인·팀 로딩까지 전부
+      바뀐다 — `Main`은 **딥링크가 매달린 화면**이고(pendingNotificationStore ·
+      popTo · 투어 가드), 그 마운트 시점을 건드리는 것은 2026-09-29에 하루를 쓴
+      자리를 다시 흔드는 일이다. **밀어 넣는 상세 화면에만** 건다.
+
+    ⚠ 값을 한 곳에 둔다. 일곱 화면에 각자 적으면 그중 하나가 달라진다 —
+      그게 오늘 `motion` 토큰을 만든 이유다.
+
+    ⚠ 「동작 줄이기」면 **안 움직인다.** 화면이 바뀌었다는 사실은 새 화면 자체가
+      말하므로 시간을 없애도 잃는 것이 없다 — 명단 시트의 체크와는 다르다
+      (거기는 없애면 누른 티가 안 났다).
+  */
+  const reduceMotion = useReduceMotion();
+  const push: NativeStackNavigationOptions = {
+    animation: reduceMotion ? 'none' : 'slide_from_right',
+  };
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
       {/*
@@ -350,14 +374,14 @@ export function RootNavigator() {
               ⚠ 이름을 다시 합치지 마라. 합치는 순간 같은 증상이 돌아온다.
             */}
             <Stack.Screen name="TeamAddAnother" component={TeamStartScreen} />
-            <Stack.Screen name="TeamSettings" component={TeamSettingsScreen} />
-            <Stack.Screen name="MySettings" component={MySettingsScreen} />
-            <Stack.Screen name="ProfileDetail" component={ProfileDetailScreen} />
+            <Stack.Screen name="TeamSettings" component={TeamSettingsScreen} options={push} />
+            <Stack.Screen name="MySettings" component={MySettingsScreen} options={push} />
+            <Stack.Screen name="ProfileDetail" component={ProfileDetailScreen} options={push} />
             {/* 팀 분배 카드의 팀 헤더를 탭하면 열린다 — params는 { matchId, group } */}
-            <Stack.Screen name="Formation" component={FormationScreen} />
-            <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
-            <Stack.Screen name="Terms" component={TermsScreen} />
-            <Stack.Screen name="ThemeSettings" component={ThemeSettingsScreen} />
+            <Stack.Screen name="Formation" component={FormationScreen} options={push} />
+            <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} options={push} />
+            <Stack.Screen name="Terms" component={TermsScreen} options={push} />
+            <Stack.Screen name="ThemeSettings" component={ThemeSettingsScreen} options={push} />
           </>
         )}
           </Stack.Navigator>

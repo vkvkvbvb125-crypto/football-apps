@@ -322,8 +322,39 @@ ok(/usePendingNotificationStore/.test(tabs), 'MainTabNavigator가 대기 중인 
 ok(/clearPendingNotification\(\)/.test(tabs),
    '소비 후 안 비운다 — 탭을 옮겼다 오면 같은 화면이 또 열린다');
 
+/*
+  ── ⑩ 화면 전환이 **Main을 건드리지 않는가** (2026-10-01) ──────────
+
+  상세 화면에 밀어넣기 전환을 넣었다. 그걸 `screenOptions`에 걸면
+  **`Main`·로그인·팀 로딩까지 전부** 바뀐다 — `Main`은 이 파일이 지키는 바로 그
+  화면이다(pendingNotificationStore · popTo · 투어 가드). 전환에 시간이 붙으면
+  **네비게이터가 준비되는 시점이 달라지고**, 2026-09-29에 하루를 쓴 자리가 다시 흔들린다.
+
+  ⚠ 그래서 **밀어 넣는 상세 화면에만** 건다. 이 단언이 그것을 못 박는다.
+*/
+{
+  const root = read('src/navigation/RootNavigator.tsx');
+
+  ok(!/screenOptions=\{\{[^}]*animation/.test(root),
+     'screenOptions에 animation을 걸었다 — Main까지 바뀐다. 상세 화면에만 걸어라');
+
+  const pushed = root.match(/options=\{push\}/g) ?? [];
+  ok(pushed.length >= 7,
+     `밀어넣기 전환이 ${pushed.length}곳이다 — 2026-10-01에 상세 화면 일곱에 걸었다`);
+
+  /* Main 줄에 options가 붙으면 안 된다 */
+  const mainLine = root.split(NL).find((l) => l.includes('name="Main"')) ?? '';
+  ok(mainLine.length > 0, 'RootNavigator에서 Main 화면을 못 찾았다');
+  ok(!/options=/.test(mainLine),
+     'Main 화면에 전환 옵션이 붙었다 — 딥링크가 매달린 화면의 마운트 시점을 바꾸지 마라');
+
+  ok(/animation: reduceMotion \? 'none' :/.test(root),
+     '전환이 「동작 줄이기」를 안 따른다');
+}
+
 if (fails.length) {
   console.error(fails.map((f) => '  x ' + f).join(NL));
   process.exit(1);
 }
+
 console.log('deeplink ok');

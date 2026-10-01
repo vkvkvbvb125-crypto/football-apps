@@ -15,8 +15,15 @@
   이 파일은 앱이 쓰는 상수를 **그대로 import**하므로 값이 갈릴 수 없다.
 
   ── 쓰는 법 ────────────────────────────────────────────────────────
+      KDPW=... npx tsx scripts/authmail.ts signup <email> <표시이름>   시험 계정 만들기
       npx tsx scripts/authmail.ts confirm <email>     가입 확인 메일 재발송
       npx tsx scripts/authmail.ts reset   <email>     비밀번호 재설정 메일
+
+  ⚠ **`signup`도 여기 있다.** 2026-09-30에 심사용 계정 둘을 **스크래치패드에서**
+    `/auth/v1/signup`으로 직접 만들었다가 `redirect_to`가 Site URL로 떨어졌다.
+    `authredirect.check` ⑷가 저장소 스크립트의 직접 호출을 막는데 **이 파일만 예외**다 —
+    그러면 가입도 여기 있어야 한다. 밖에 두면 또 범위 밖에서 일하게 된다.
+  ⚠ 비밀번호는 **`KDPW` 환경변수**로만 받는다. 인자로 받으면 셸 기록에 남는다.
 
   ⚠ **재발송하면 앞 링크가 죽는다.** 사용자가 아직 안 눌렀으면 그 링크를 무효로
     만든다 — 2026-09-17에 kdtest2에서 실제로 그렇게 깨뜨렸다. 보내기 전에 물어라.
@@ -28,12 +35,16 @@
 import { readFileSync } from 'node:fs';
 import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT } from '../src/features/auth/authRedirects.ts';
 
-const [, , kind, email] = process.argv;
-const KINDS = ['confirm', 'reset'] as const;
+const [, , kind, email, displayName] = process.argv;
+const KINDS = ['confirm', 'reset', 'signup'] as const;
 type Kind = (typeof KINDS)[number];
 
 if (!email || !KINDS.includes(kind as Kind)) {
-  console.error('쓰는 법: npx tsx scripts/authmail.ts <confirm|reset> <email>');
+  console.error('쓰는 법: npx tsx scripts/authmail.ts <signup|confirm|reset> <email> [표시이름]');
+  process.exit(2);
+}
+if (kind === 'signup' && !displayName) {
+  console.error('signup에는 표시이름이 필요하다 — 심사자에게 보이는 이름이다');
   process.exit(2);
 }
 
@@ -55,7 +66,40 @@ if (!url || !key) {
 }
 
 
+/**
+ * 시험 계정을 만든다.
+ *
+ * ⚠ **앱의 가입과 같은 모양이어야 한다.** 앱은 `supabase.auth.signUp`에
+ *   `emailRedirectTo: EMAIL_CONFIRM_REDIRECT`와 `data: { display_name }`을 넘긴다.
+ *   여기서도 같은 상수를 import해 쓴다 — 값이 갈릴 수 없다.
+ * ⚠ 표시이름을 안 넣으면 프로필이 「멤버」로 뜬다. 심사자에게 보이는 이름이다.
+ */
+async function signup() {
+  const password = process.env.KDPW;
+  if (!password) {
+    console.error('KDPW 환경변수에 비밀번호를 넣어라 — 인자로 받으면 셸 기록에 남는다');
+    process.exit(2);
+  }
+  const target = `${url}/auth/v1/signup?redirect_to=${encodeURIComponent(EMAIL_CONFIRM_REDIRECT)}`;
+  console.log(`만든다: ${email}  (${displayName})`);
+  console.log(`  redirect   ${EMAIL_CONFIRM_REDIRECT}`);
+  const res = await fetch(target, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, data: { display_name: displayName } }),
+  });
+  const text = await res.text();
+  console.log(`  HTTP ${res.status}  ${text.slice(0, 200)}`);
+  /*
+    ⚠ **HTTP 200은 발송 근거가 아니다.** 판정은 Resend의 Emails 로그 `Delivered`다.
+      이 저장소가 두 번 적어 둔 규칙이다.
+  */
+  if (res.status >= 400) process.exit(1);
+  console.log('  ⚠ 확인 메일을 사람이 눌러야 끝난다. 링크 수명 1시간.');
+}
+
 async function main() {
+  if (kind === 'signup') return signup();
   const isConfirm = kind === 'confirm';
   const endpoint = isConfirm ? '/auth/v1/resend' : '/auth/v1/recover';
   const body = isConfirm ? { type: 'signup', email } : { email };

@@ -921,6 +921,14 @@ async function cmdRefresh() {
     ⚠ **본문·제목 속 날짜 문구도 옮긴다.** 숫자만 옮기고 글을 두면
       「10월 8일 구장 변경」 공지가 11월 경기를 가리킨다 — 심사자 눈에 바로 걸린다.
   */
+  /*
+    ⚠ **만든 시각을 미래로 두지 마라.** 처음에 「지난 경기 + 2일」로 뒀더니 그게
+      내일이 되어 화면에 **「방금 전」**이 떴다. 심사자는 2026-10-02에 「방금 전」
+      공지를 본다 — 글이 방금 쓰인 것처럼 보여 「준비한 데이터」 티가 난다.
+      지금보다 **앞**이 되게 자른다.
+  */
+  const beforeNow = (t: number) => new Date(Math.min(t, Date.now() - 2 * 36e5)).toISOString();
+
   const md = (d: Date) => {
     const k = new Date(d.getTime() + 9 * 36e5); // KST로 읽는다
     return { m: k.getUTCMonth() + 1, d: k.getUTCDate() };
@@ -950,7 +958,7 @@ async function cmdRefresh() {
   for (const [key, patch] of NOTICE_FIX) {
     const { data, error } = await admin.c
       .from('announcements')
-      .update({ ...patch, created_at: new Date(d0.getTime() + 2 * 864e5).toISOString() })
+      .update({ ...patch, created_at: beforeNow(d0.getTime() + 2 * 864e5) })
       .eq('team_id', teamId)
       .ilike('body', `%${key}%`)
       .select('id');
@@ -967,7 +975,7 @@ async function cmdRefresh() {
       「게시글 0건」만 찍히고 지나갔다 — 오늘 정산에서 고친 그 모양을 또 만들 뻔했다.
       **각자 세션으로** 고치고, 0행이면 선다.
   */
-  const postedAt = new Date(d0.getTime() + 864e5).toISOString();
+  const postedAt = beforeNow(d0.getTime() + 864e5);
   const { data: rows, error: rErr } = await admin.c
     .from('posts')
     .select('id, author_id')

@@ -4,6 +4,8 @@
 // 여기서 잡는 건 "두 곳이 서로 맞아야 하는데 한쪽만 바뀌면 조용히 깨지는 것"들이다.
 import assert from 'node:assert/strict';
 
+const NL = String.fromCharCode(10);
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { code, onlyIndexOf, onlyMatch } from './lib/anchor.ts';
@@ -350,19 +352,50 @@ const num = (src: string, re: RegExp, what: string) => {
   const half = blockOf('courtHalf');
   assert.ok(/top: 0, bottom: 0/.test(half) && /width: 1/.test(half),
     `하프라인이 세로가 아니다: ${half.replace(/\s+/g, ' ').slice(0, 80)}`);
-  for (const k of ['courtHalf', 'courtCircle']) {
-    assert.ok(/colors\.greenLine/.test(blockOf(k)), `${k}이 greenLine을 안 쓴다 — 선이 이름보다 튀면 안 된다`);
-  }
+  assert.ok(/colors\.greenLine/.test(half), 'courtHalf가 greenLine을 안 쓴다 — 선이 이름보다 튀면 안 된다');
   /*
-    ⚠ **히어로에 하드코딩 색을 두지 않는다.** 두 자리가 그랬고 둘 다 라이트에서 깨졌다:
-      엠블럼 바탕 rgba(7,16,13,0.55)   민트 위 검은 덩어리(L*49.5)
-      팀설정 테두리 rgba(255,255,255,0.22)  바탕과 대비 **1.02** — 없는 것과 같았다
-    로고가 있을 때의 스크림(검정 45%→85%)은 예외다 — 그건 **로고 이미지 위**라
-    테마와 무관하게 어두워야 한다.
+    ⚠ **센터서클은 뺐다** (2026-10-02, 기기에서 보고). 원의 왼쪽 호가 「Since」·「풋살」
+      글자 위를 지나 어수선했다. 오른쪽으로 옮기는 것은 답이 아니다 —
+      센터서클은 가운데 있을 때만 센터서클로 읽히고, 옮기면 그냥 원이다.
+      하프라인 하나로도 코트는 읽힌다. 포메이션과 **어휘가 같은 것**이 핵심이다.
   */
-  for (const k of ['emblem', 'settingsPill']) {
-    assert.ok(!/rgba\(/.test(blockOf(k)),
-      `${k}에 하드코딩 rgba가 있다 — 테마가 바뀌면 혼자 안 따라온다`);
+  assert.ok(!/courtCircle/.test(tab), '센터서클이 돌아왔다 — 글자 위를 지난다');
+  /*
+    ── 하드코딩 색 금지 — **파일 전체**다 (2026-10-02에 넓혔다) ────────────
+
+    처음엔 `emblem`·`settingsPill` **두 블록만** 봤다. 그 둘이 라이트에서 깨진 것을
+    찾아 고쳤는데, **같은 카드 안에 하나가 더 살아남았다**:
+
+        sloganInput  rgba(0,0,0,0.35)   라이트에서 민트 위 **회색 덩어리**,
+                                        안의 글자가 탁했다 (기기에서 보고 알았다)
+
+    ⚠ **범위가 틀렸던 것이다.** 고친 카드 안에서 같은 결함이 살아남으면 처방이 아니라
+      범위를 의심해야 한다 — 「두 자리를 고쳤다」가 「그 종류를 막았다」가 아니다.
+      서랍 「판정이 닿지 않는 범위」의 네 번째 축(처방이 한 자리에만) 그대로다.
+
+    ⚠ 그리고 **수치만 재면 못 잡는다.** sloganInput은 라이트에서 글자 대비 6.67로
+      AA를 넘었다. 결함은 대비가 아니라 **테마를 안 따라오는 것**이었다.
+      그래서 이 단언은 대비가 아니라 **하드코딩 자체**를 금지한다.
+
+    ⚠ 예외는 **로고 위 스크림 하나**다. 그건 사용자가 올린 이미지 위에 덮는 것이라
+      테마와 무관하게 어두워야 한다 — 밝게 하면 어떤 로고에서는 글자가 묻힌다.
+  */
+  {
+    const SCRIM = "colors={['rgba(0,0,0,0.45)', 'rgba(0,0,0,0.85)']}";
+    assert.equal(tab.split(SCRIM).length - 1, 1,
+      '로고 스크림이 하나가 아니다 — 예외는 그 한 줄뿐이라 자리를 고정한다');
+    const rest = tab.split(SCRIM).join('');
+    const bad = rest.split(NL)
+      .map((l, i) => ({ l: l.trim(), i: i + 1 }))
+      .filter(({ l }) => /rgba?\(\s*\d/.test(l));
+    assert.deepEqual(
+      bad.map(({ l, i }) => `${i}: ${l.slice(0, 66)}`),
+      [],
+      `TeamHomeTab에 하드코딩 색이 있다 — 테마가 바뀌면 혼자 안 따라온다. ` +
+        `theme.ts의 토큰을 써라(면 card/inputBg · 테두리 border/greenLine · ` +
+        `틴트 greenTint/goldTint/dangerTint · 덮개 overlay/overlaySoft/scrim):${NL}  ` +
+        bad.map(({ l, i }) => `${i}: ${l.slice(0, 66)}`).join(NL + '  ')
+    );
   }
 }
 

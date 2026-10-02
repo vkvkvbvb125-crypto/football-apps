@@ -258,7 +258,6 @@ export function TeamHomeTab({
                   선이 이름보다 튀면 안 된다.
               */}
               <View style={styles.courtHalf} />
-              <View style={styles.courtCircle} />
             </View>
           )}
           {/* 이 카드에만 있던 SoftTint를 뺐다 — 지금은 앱의 모든 카드에 같은 결이 깔려 있어서
@@ -477,32 +476,24 @@ export function TeamHomeTab({
           카드 밖으로 넘친 게 아니라(재 봤다: 카드 top 50/bottom 261, 그 줄 153~181)
           속한 데가 없어서 떠 보인 것이다. 지표와 한 카드에 두면 성격이 같아 붙는다.
         */}
-        <View style={styles.teamProfileCard}>
-  {profileBits.length > 0 && (
-    <Text style={styles.profileLine} numberOfLines={2}>
-      {profileBits.join(' · ')}
-    </Text>
-  )}
+        {/*
+          ── 팀 소개 줄. **카드가 아니라 평문이다** (2026-10-02) ──────────────
 
-  {/*
-    ── 누적 스트립(경기 · 멤버 · 참여율)을 걷어냈다 (2026-10-02) ──────
+          한때 히어로 안에 있었고, 그다음 「지표 카드」로 나왔고(누적 스트립과 한 묶음),
+          스트립을 걷어내자 **한 줄만 든 카드**가 남았다. 한 줄에 카드 하나는 무겁다 —
+          테두리와 그림자가 그 줄을 「따로 봐야 할 덩어리」로 만드는데 그럴 값이 아니다.
 
-    셋 중 둘이 **같은 화면에서 이미 말해지고 있었다**:
-      멤버 8   바로 아래 로스터 카드 제목이 「멤버 8명」이다
-      참여율    「이번 달 활동」의 참여 칸이 같은 수를 비율로 적는다
-    남는 것은 「경기(누적)」 하나뿐인데, 그 값 하나를 위해 칸 셋짜리 바를 세울 이유가 없다.
+          ⚠ 이건 범위를 넓힌 게 아니라 **H-1 정리의 마무리**다. 스트립을 지운 순간
+            그 카드는 존재 이유를 잃었는데, 지우는 작업이 거기서 멈춰 있었다.
 
-    ⚠ **간격이 안 맞아 보이던 것도 같은 원인이다.** 쓸 자리가 아닌데 들어가 있어서
-      위 소개 줄과 아래 로스터 사이에 낀 덩어리가 됐다 — 여백을 고칠 문제가 아니었다.
-
-    ⚠ 소개 줄(지역 · 정기모임 · 평균 인원 · 실력)은 **남긴다.** 그건 안 겹친다.
-
-    같이 없어진 것: ⓘ를 눌러 펴던 「이번 달 치른 경기 기준이에요」. 그 줄은 스트립의
-    참여율이 어느 창인지 말하려고 있었다. 창이 둘이라는 사실은 그대로지만
-    (팀=이번 달 · 개인=최근 3개월), 이제 팀 쪽 숫자는 **제목이 「이번 달 활동」인 카드
-    안에만** 있어서 자리가 기준을 진다. memberrow.check이 그 제목을 붙든다.
-  */}
-        </View>
+          히어로 바로 아래에 평문으로 둔다. 히어로가 「이 팀이 누구인가」고
+          이 줄은 그 설명이라 붙어 있는 것이 맞다.
+        */}
+        {profileBits.length > 0 && (
+          <Text style={styles.profileLine} numberOfLines={2}>
+            {profileBits.join(' · ')}
+          </Text>
+        )}
 
           {/* 다음 경기 카드를 걷어냈다 — 홈이 같은 경기를 더 자세히(참여 현황·CTA까지) 보여준다.
               팀 화면의 주인공은 멤버다. */}
@@ -1200,43 +1191,45 @@ const makeStyles = (colors: Palette) =>
     height: 32,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    /*
+      ⚠ **하드코딩 알파였다**(rgba(0,0,0,0.35)). 라이트에서 민트 위 **회색 덩어리**가
+        됐고 안의 글자가 탁했다 — 기기에서 보고 알았다(2026-10-02).
+      ⚠ **수치로는 통과였다**: 라이트에서 글자 대비 6.67로 AA를 넘는다.
+        그런데 눈에는 안 맞았다 — 결함은 대비가 아니라 **테마를 안 따라오는 것**이다.
+        대비만 재고 「통과」로 적었으면 못 잡았다.
+      card를 쓴다(글자 17.65 / 17.71). inputBg가 의미상 맞지만 라이트에서 면과
+      분리가 1.03이라 입력칸이 민트에 묻힌다 — card는 1.10에 **흰 면**이라 보인다.
+    */
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
     color: colors.text,
     fontSize: 12,
   },
+  /*
+    카드에서 나온 줄이라 **좌우 여백을 스스로 갖는다** — 카드의 padding 16이 사라졌다.
+    히어로(marginHorizontal 20)와 왼쪽 끝을 맞춘다. 안 맞추면 바로 위 카드와
+    글자 시작점이 어긋나 「왜 들쭉날쭉하지」가 된다.
+  */
   profileLine: {
     color: colors.textDim,
     fontSize: 12,
     fontWeight: '600',
     lineHeight: 18,
-  },
-  /* 히어로에서 나온 지표 카드. 자기 여백은 카드가 갖고, 안의 두 블록은 gap으로 띄운다 */
-  teamProfileCard: {
-    ...shadow.card,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderCurve: 'continuous',
-    padding: 16,
-    gap: 10,
+    marginHorizontal: 20,
   },
   /* 히어로 코트 — 면은 가라앉은 초록, 선은 greenLine (FormationView와 같은 어휘) */
   court: { backgroundColor: colors.greenTrack },
-  /* ⚠ 가로 카드다 — 하프웨이 라인은 **세로**로 선다 */
+  /*
+    ⚠ 가로 카드다 — 하프웨이 라인은 **세로**로 선다.
+    ⚠ **센터서클은 뺐다** (2026-10-02, 기기에서 보고). 원의 왼쪽 호가 「Since」·「풋살」
+      글자 위를 지나 어수선했고, **라이트에서 더 걸렸다**(선 대비는 1.61로 다크 1.80보다
+      낮은데 눈에는 더 보인다).
+    ⚠ **오른쪽으로 옮기는 것은 답이 아니다.** 센터서클은 가운데 있을 때만 센터서클로
+      읽힌다 — 옮기면 그냥 원이고, 「코트라는 걸 알린다」는 목적을 잃은 채 어수선함만 남는다.
+      하프라인 하나로도 코트는 읽힌다. **포메이션과 어휘가 같은 것**이 핵심이지 요소 개수가 아니다.
+  */
   courtHalf: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 1, backgroundColor: colors.greenLine },
-  courtCircle: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    width: 88,
-    height: 88,
-    marginTop: -44,
-    marginLeft: -44,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.greenLine,
-  },
   /* 초대 카드 — 아이콘+글 / 코드 / 두 동작. QR은 시트가 맡아 카드에서 빠졌다 */
   inviteCard: {
     /* content(padding 20, gap 10) 안으로 들어왔다 — 자기 marginHorizontal·marginTop을

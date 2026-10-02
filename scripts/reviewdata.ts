@@ -32,6 +32,7 @@
       KDPW=... npx tsx scripts/reviewdata.ts settle    지난 경기 정산 1건(한 명 미납)
       KDPW=... npx tsx scripts/reviewdata.ts content   공지 2 · 게시글 2 · 투표 1
       KDPW=... npx tsx scripts/reviewdata.ts resettle  정산을 지우고 다시 만든다(시험 뒤 복원)
+      KDPW=... npx tsx scripts/reviewdata.ts refresh   ⭐ **제출 직전** 날짜를 오늘 기준으로 옮긴다
       KDPW=... npx tsx scripts/reviewdata.ts state     지금 상태만 본다
 */
 import { readFileSync } from 'node:fs';
@@ -550,22 +551,30 @@ async function cmdContent() {
   /* ── 공지 둘 ──────────────────────────────────────────────── */
   const NOTICES = [
     {
+      /** 달이 안 들어가는 조각 — 중복 확인에 쓴다(제목은 refresh가 바꾼다) */
+      key: '예약이 차서',
       title: '10월 8일 구장 변경 — 천마풋살파크',
       body: '8일은 더베이스가 예약이 차서 천마풋살파크(송파)로 갑니다.\n평소보다 머니까 시간 여유 두고 출발해주세요.',
       pinned: true,
     },
     {
+      key: '회비는 1인',
       title: '10월 회비 안내',
       body: '이번 달 회비는 1인 8,000원입니다.\n경기 끝나면 정산 탭에 올려두니 확인하고 입금 눌러주세요.',
       pinned: false,
     },
   ];
   for (const n of NOTICES) {
+    /*
+      ⚠ **제목으로 찾지 마라.** 제목에 「10월」이 들어가는데 `refresh`가 그 달을
+        갱신한다 — 그 뒤에 이 명령을 돌리면 **같은 공지가 하나 더 생긴다.**
+        달이 안 들어가는 본문 조각으로 찾는다.
+    */
     const { data: ex } = await admin.c
       .from('announcements')
       .select('id')
       .eq('team_id', teamId)
-      .eq('title', n.title)
+      .ilike('body', `%${n.key}%`)
       .maybeSingle();
     if (ex) {
       console.log('  공지 이미 있음:', n.title);
@@ -734,6 +743,198 @@ async function cmdContent() {
  * ⚠ 가드는 `cmdSettle`과 같다 — 팀 이름·멤버 수를 먼저 확인한다.
  *   **실팀에서 이걸 돌리면 그 팀의 정산이 사라진다.**
  */
+/**
+ * ⭐ **제출 직전에 돌린다.** 날짜를 오늘 기준으로 옮긴다.
+ *
+ * ── 왜 필요한가 ───────────────────────────────────────────────────
+ * 심사 데이터는 **날짜에 매여 썩는다.** 9월에 만들었더니 10월이 되면서
+ * 홈의 「이번 달 참석률」이 **「경기 후 표시」**로 돌아갔다 — 지난 경기가
+ * 지난달이 됐기 때문이다. 심사자는 빈 타일을 본다.
+ *
+ * ⚠ **데이터를 새로 만들지 않는다. 날짜만 옮긴다.** 기존 행을 지우지 않는다 —
+ *   참석 투표·정산 몫·댓글·좋아요가 전부 그 id에 매달려 있다.
+ * ⚠ 참석 투표는 **안 건드린다.** `match_id`로 매여 있어 경기 날짜를 옮기면 따라온다.
+ *
+ * ── 어디에 놓나 ───────────────────────────────────────────────────
+ *     지난 경기   가장 가까운 지난 목요일 20:00 (치름 · 정산이 붙어 있다)
+ *     예정 ①      아직 안 지난 가장 가까운 목요일 (오늘이 목이고 20시 전이면 오늘)
+ *     예정 ②      그 다음 목요일
+ *
+ * ⚠ 요일을 지킨다 — 팀이 「매주 목요일」이고 화면의 「정기전」 배지가 거기 달렸다.
+ */
+async function cmdRefresh() {
+  const admin = await signIn(ACCOUNTS[0].email);
+  const teamId = await findTeam(admin);
+  await guard(admin.c, teamId);
+
+  /* 목요일 20:00(KST). 오늘이 목이고 아직 20시 전이면 오늘이 ①이다 */
+  const THU = 4; // 0=일
+  const now = new Date();
+  const at20 = (d: Date) => new Date(`${d.toISOString().slice(0, 10)}T20:00:00+09:00`);
+  const next = new Date(now);
+  while (true) {
+    const cand = at20(next);
+    if (next.getDay() === THU && cand.getTime() > now.getTime()) break;
+    next.setDate(next.getDate() + 1);
+  }
+  const d1 = at20(next);
+  const d2 = new Date(d1.getTime() + 7 * 864e5);
+  const d0 = new Date(d1.getTime() - 7 * 864e5);
+
+  const { data: ms, error: mErr } = await admin.c
+    .from('matches')
+    .select('id, location, status')
+    .eq('team_id', teamId);
+  if (mErr) throw new Error('경기 조회 실패: ' + mErr.message);
+  if ((ms ?? []).length !== 3) throw new Error(`경기가 ${ms?.length ?? 0}건이다 — 3건이어야 한다`);
+
+  const past = (ms ?? []).find((m: any) => m.status === 'completed');
+  const away = (ms ?? []).find((m: any) => m.location === VENUES.away.location && m.status !== 'completed');
+  const home = (ms ?? []).find(
+    (m: any) => m.status !== 'completed' && m.id !== away?.id
+  );
+  if (!past || !home || !away) throw new Error('지난 경기 / 예정 둘을 못 가렸다');
+
+  const PLAN: [any, Date, string][] = [
+    [past, d0, '지난'],
+    [home, d1, '예정 ①'],
+    [away, d2, '예정 ②'],
+  ];
+  for (const [m, when, label] of PLAN) {
+    const { data, error } = await admin.c
+      .from('matches')
+      .update({
+        match_date: when.toISOString(),
+        /* 마감은 하루 전. 지난 경기도 같이 옮겨야 「마감 종료」가 날짜와 맞는다 */
+        vote_deadline: new Date(when.getTime() - 864e5).toISOString(),
+      })
+      .eq('id', m.id)
+      .select('id');
+    if (error) throw new Error(`${label} 경기 날짜 실패: ${error.message}`);
+    if ((data ?? []).length !== 1) throw new Error(`${label} 경기가 0행 바뀌었다`);
+    console.log(`  ${label}  ${when.toISOString().slice(0, 10)}  ${m.location}`);
+  }
+
+  /*
+    합류 시각을 **지난 경기보다 앞**으로. 안 그러면 홈의 「이번 달 활동」이
+    경기 0회가 된다 — 분모가 「그 경기 시점에 팀에 있던 멤버 수」라서다(서랍).
+  */
+  const joined = new Date(d0.getTime() - 40 * 864e5).toISOString();
+  const { data: jm, error: jErr } = await admin.c
+    .from('team_members')
+    .update({ joined_at: joined })
+    .eq('team_id', teamId)
+    .is('left_at', null)
+    .gt('joined_at', joined)
+    .select('id');
+  if (jErr) throw new Error('합류 시각 실패: ' + jErr.message);
+  if ((jm ?? []).length) console.log(`  합류 시각 ${jm!.length}명 → ${joined.slice(0, 10)}`);
+
+  /* 입금 시각 — 지난 경기 다음날 */
+  const paidAt = new Date(d0.getTime() + 864e5).toISOString();
+  const { data: st } = await admin.c.from('settlements').select('id').eq('team_id', teamId);
+  for (const row of st ?? []) {
+    const { data, error } = await admin.c
+      .from('settlement_shares')
+      .update({ marked_paid_at: paidAt, confirmed_at: paidAt })
+      .eq('settlement_id', (row as any).id)
+      .not('confirmed_at', 'is', null)
+      .select('id');
+    if (error) throw new Error('입금 시각 실패: ' + error.message);
+    console.log(`  입금 시각 ${(data ?? []).length}건 → ${paidAt.slice(0, 10)}`);
+  }
+
+  /*
+    ⚠ **본문·제목 속 날짜 문구도 옮긴다.** 숫자만 옮기고 글을 두면
+      「10월 8일 구장 변경」 공지가 11월 경기를 가리킨다 — 심사자 눈에 바로 걸린다.
+  */
+  const md = (d: Date) => {
+    const k = new Date(d.getTime() + 9 * 36e5); // KST로 읽는다
+    return { m: k.getUTCMonth() + 1, d: k.getUTCDate() };
+  };
+  const a2 = md(d2);
+  const a0 = md(d0);
+  const nowM = md(d1).m;
+
+  const NOTICE_FIX: [string, { title: string; body: string }][] = [
+    [
+      '예약이 차서',
+      {
+        title: `${a2.m}월 ${a2.d}일 구장 변경 — ${VENUES.away.location}`,
+        body:
+          `${a2.d}일은 ${VENUES.home.location.replace(' 풋살장', '')}가 예약이 차서 ` +
+          `${VENUES.away.location}(송파)로 갑니다.\n평소보다 머니까 시간 여유 두고 출발해주세요.`,
+      },
+    ],
+    [
+      '회비는 1인',
+      {
+        title: `${nowM}월 회비 안내`,
+        body: `이번 달 회비는 1인 8,000원입니다.\n경기 끝나면 정산 탭에 올려두니 확인하고 입금 눌러주세요.`,
+      },
+    ],
+  ];
+  for (const [key, patch] of NOTICE_FIX) {
+    const { data, error } = await admin.c
+      .from('announcements')
+      .update({ ...patch, created_at: new Date(d0.getTime() + 2 * 864e5).toISOString() })
+      .eq('team_id', teamId)
+      .ilike('body', `%${key}%`)
+      .select('id');
+    if (error) throw new Error(`공지(${key}) 실패: ${error.message}`);
+    if ((data ?? []).length !== 1) throw new Error(`공지(${key})가 ${data?.length ?? 0}행 바뀌었다`);
+  }
+  console.log('  공지 2건 날짜·문구');
+
+  /*
+    글은 지난 경기 다음날 — 「어제 경기 후기」가 참이 된다.
+
+    ⚠ **총무로 몰아 고칠 수 없다.** posts 정책이 **글쓴이 본인만** 고치게 한다
+      (앱의 `updatePost`도 그렇다). 처음에 admin으로 돌렸더니 **0행인데 오류가 없어서**
+      「게시글 0건」만 찍히고 지나갔다 — 오늘 정산에서 고친 그 모양을 또 만들 뻔했다.
+      **각자 세션으로** 고치고, 0행이면 선다.
+  */
+  const postedAt = new Date(d0.getTime() + 864e5).toISOString();
+  const { data: rows, error: rErr } = await admin.c
+    .from('posts')
+    .select('id, author_id')
+    .eq('team_id', teamId);
+  if (rErr) throw new Error('게시글 조회 실패: ' + rErr.message);
+  if ((rows ?? []).length === 0) throw new Error('게시글이 하나도 없다 — content를 먼저 돌려라');
+  let moved = 0;
+  for (const acc of ACCOUNTS) {
+    const mine = (rows ?? []).filter((r: any) => r.author_id);
+    if (mine.length === 0) break;
+    const w = await signIn(acc.email);
+    const { data, error } = await w.c
+      .from('posts')
+      .update({ created_at: postedAt })
+      .eq('author_id', w.userId)
+      .eq('team_id', teamId)
+      .select('id');
+    if (error) throw new Error(`게시글(${acc.name}) 실패: ${error.message}`);
+    moved += (data ?? []).length;
+  }
+  if (moved !== (rows ?? []).length) {
+    throw new Error(`게시글 ${rows!.length}건 중 ${moved}건만 옮겼다 — 글쓴이가 ACCOUNTS 밖인가`);
+  }
+  console.log(`  게시글 ${moved}건 → 지난 경기 다음날`);
+
+  /* 투표 마감은 예정 ② 다음날 — 아직 모으는 중으로 보인다 */
+  const { data: vw, error: vErr } = await admin.c
+    .from('polls')
+    .update({
+      deadline: new Date(d2.getTime() + 864e5).toISOString(),
+      question: `${md(d2).m + 1}월부터 정기 모임 시간, 어느 쪽이 좋으세요?`,
+    })
+    .eq('team_id', teamId)
+    .select('id');
+  if (vErr) throw new Error('투표 실패: ' + vErr.message);
+  console.log(`  투표 ${(vw ?? []).length}건 마감·문구`);
+
+  console.log(`\n  ⚠ 지난 경기가 ${a0.m}/${a0.d}다 — 이번 달이 아니면 홈 참석률이 빈다.`);
+}
+
 async function cmdResettle() {
   const admin = await signIn(ACCOUNTS[0].email);
   const teamId = await findTeam(admin);
@@ -857,7 +1058,7 @@ async function cmdSettle() {
 
 const cmd = process.argv[2] ?? 'state';
 const run =
-  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmd === 'content' ? cmdContent : cmd === 'resettle' ? cmdResettle : cmdState;
+  cmd === 'team' ? cmdTeam : cmd === 'matches' ? cmdMatches : cmd === 'settle' ? cmdSettle : cmd === 'members' ? cmdMembers : cmd === 'embed' ? cmdEmbed : cmd === 'content' ? cmdContent : cmd === 'resettle' ? cmdResettle : cmd === 'refresh' ? cmdRefresh : cmdState;
 run().catch((e) => {
   console.error('x', e.message);
   process.exit(1);

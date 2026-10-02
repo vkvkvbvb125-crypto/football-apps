@@ -11,11 +11,12 @@
 // 그래서 여기서 보는 것은 값도 모양도 아니고 **「그리는 코드와 여는 코드가 둘 다
 // 있는가」**다. 하나만 있으면 실패한다 — 그게 이 사고의 모양이었다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyMatch } from './lib/anchor.ts';
+
+import { onlyMatch, raw } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+/* ⚠ raw다 — 이 검사는 **근거 주석이 남아 있는가**를 본다. code()면 볼 것이 사라진다 */
+const read = (p: string) => raw(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const screen = read('src/features/attendance/screens/AttendanceScreen.tsx');
 const card = read('src/features/attendance/components/MatchDetailCard.tsx');
 const modal = read('src/features/attendance/components/PlaceDetailModal.tsx');

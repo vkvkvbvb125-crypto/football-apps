@@ -29,12 +29,12 @@
   ⚠ 못 보는 것: 다른 파일의 네비게이터는 안 본다. `MainTabNavigator`의 탭 이름은
     별개 네비게이터라 여기와 겹쳐도 문제가 아니다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const NAV = 'src/navigation/RootNavigator.tsx';
 
-const src = readFileSync(NAV, 'utf8')
+const src = code(NAV)
   .split('\r')
   .join('')
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -65,7 +65,7 @@ assert.ok(
 );
 
 /* 부르는 자리가 살아 있는가. 이름만 바꾸고 caller를 안 고치면 아무 데도 안 간다 */
-const home = readFileSync('src/features/team/screens/TeamHomeScreen.tsx', 'utf8');
+const home = code('src/features/team/screens/TeamHomeScreen.tsx');
 assert.ok(
   /navigate\('TeamAddAnother'\)/.test(home),
   'TeamHomeScreen이 TeamAddAnother로 안 간다 — 팀 전환 시트의 「새 팀 만들기」가 죽는다'

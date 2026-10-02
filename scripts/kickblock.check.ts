@@ -18,13 +18,13 @@
   ⚠ **「뷰가 막아준다」는 오해를 특히 붙든다.** team_members_removed는
     security_invoker라 팀원도 읽는다. 총무 전용은 화면이 가른다.
 */
+import { code, raw } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const read = (p: string) => strip(readFileSync(p, 'utf8'));
-const raw = (p: string) => readFileSync(p, 'utf8');
+const read = (p: string) => strip(code(p));
+const raw = (p: string) => code(p);
 
 const service = read('src/features/team/services/teamService.ts');
 const modal = read('src/features/team/components/MemberListModal.tsx');

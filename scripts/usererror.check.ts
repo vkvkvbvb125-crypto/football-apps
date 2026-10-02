@@ -15,7 +15,8 @@
     다섯 난다. 전부 그대로 두면 ①은 0이지만 ②가 샌다. 이 저장소에서 한쪽만 보는
     단언이 여러 번 새어나갔으므로 두 방향을 각각 단언한다.
 */
-import { readFileSync } from 'node:fs';
+
+import { code } from './lib/anchor';
 import { atEnd, bump } from './lib/gate';
 
 const NL = String.fromCharCode(10);
@@ -23,7 +24,7 @@ const fails: string[] = [];
 const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const read = (p: string) => strip(readFileSync(p, 'utf8'));
+const read = (p: string) => strip(code(p));
 
 // ── ⓪ 통로가 있는가 ──
 const db = read('src/lib/dbError.ts');

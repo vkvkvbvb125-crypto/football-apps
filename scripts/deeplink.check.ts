@@ -15,7 +15,8 @@
 
   ④가 제일 안 보인다. 앱이 켜져 있을 때는 잘 되고, 죽어 있을 때만 안 된다.
 */
-import { readFileSync } from 'node:fs';
+
+import { code } from './lib/anchor';
 import { atEnd, bump } from './lib/gate';
 
 const fails: string[] = [];
@@ -24,7 +25,7 @@ const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg);
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-const read = (p: string) => strip(readFileSync(p, 'utf8'));
+const read = (p: string) => strip(code(p));
 
 // ── ① Edge Function이 data를 싣는다 ──
 const fn = read('supabase/functions/notify-team/index.ts');

@@ -20,13 +20,13 @@
 // 있는가」를 묻는 단언은 노드 포함 관계로 본다 — jsxcomment.check가 정규식 휴리스틱에서
 // 오탐 9건을 내고 파서로 옮겼을 때와 같은 처방이다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { onlyIndexOf, onlyMatch } from './lib/anchor.ts';
+import { code, onlyIndexOf, onlyMatch } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 const screen = read('src/features/team/screens/TeamSettingsScreen.tsx');
 const home = read('src/features/team/screens/TeamHomeScreen.tsx');
@@ -57,7 +57,7 @@ const home = read('src/features/team/screens/TeamHomeScreen.tsx');
 // 아래 4번과 같은 방식으로 노드 포함 관계를 본다 — 어디로 옮겨도 판정이 같다.
 {
   const file = fileURLToPath(new URL('../src/features/team/components/TeamHomeTab.tsx', import.meta.url));
-  const src = readFileSync(file, 'utf8');
+  const src = code(file);
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
   /** isAdmin(또는 role === 'admin')으로 감싼 JSX 구간들 */
@@ -128,7 +128,7 @@ const home = read('src/features/team/screens/TeamHomeScreen.tsx');
   assert.ok(/const isAdmin = activeTeam\?\.role === 'admin';/.test(screen), '화면이 역할을 안 본다');
 
   const file = fileURLToPath(new URL('../src/features/team/screens/TeamSettingsScreen.tsx', import.meta.url));
-  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const sf = ts.createSourceFile(file, code(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
   /** isAdmin으로 감싼 JSX 구간들 */
   const gates: ts.Node[] = [];
@@ -149,7 +149,7 @@ const home = read('src/features/team/screens/TeamHomeScreen.tsx');
 
   const inGate = (pos: number) => gates.some((g) => pos >= g.getStart() && pos < g.getEnd());
 
-  const src = readFileSync(file, 'utf8');
+  const src = code(file);
   const leave = onlyIndexOf(src, 'accessibilityLabel="팀 나가기"', '팀 나가기 버튼');
   const save = onlyIndexOf(src, 'onPress={handleSave}', '저장 버튼');
 
@@ -199,7 +199,7 @@ const home = read('src/features/team/screens/TeamHomeScreen.tsx');
 // ── 5. 팀원 화면이 편집 폼도, 저장 문구도 안 보여준다 ──────────────
 {
   const file = fileURLToPath(new URL('../src/features/team/screens/TeamSettingsScreen.tsx', import.meta.url));
-  const src = readFileSync(file, 'utf8').split('\r').join('');
+  const src = code(file).split('\r').join('');
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
   // 읽기 구간을 먼저 고정한다. 부정 단언은 대상이 틀리면 늘 통과한다(anchor.ts 다섯 번째 구분)

@@ -2,10 +2,11 @@
 //
 // 여기 있는 건 전부 "빠져도 앱은 멀쩡히 돌지만 심사에서 막히거나 첫인상이 깨지는" 것들이다.
 // 화면을 열어봐도 안 보이니까 사람이 알아채는 시점이 제출 거절 메일이다 — 그래서 묶어 둔다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 const app = JSON.parse(read('app.json')).expo;
 
 // ── 1. 약관을 가입 후에도 볼 수 있는가 ────────────────────────────────
@@ -110,7 +111,10 @@ const app = JSON.parse(read('app.json')).expo;
   const bg = read('src/theme.ts').match(/bgScreen:\s*'(#[0-9A-Fa-f]{6})'/)![1];
   assert.equal(cfg.backgroundColor.toUpperCase(), bg.toUpperCase(),
     `스플래시 배경(${cfg.backgroundColor})이 theme.bgScreen(${bg})과 다르다 — 켤 때 번쩍인다`);
-  readFileSync(new URL(`../${cfg.image}`, import.meta.url)); // 없으면 여기서 던진다
+  assert.ok(
+    existsSync(new URL(`../${cfg.image}`, import.meta.url)),
+    `스플래시 이미지가 없다: ${cfg.image}`
+  );
 }
 
 console.log('storeready ok');

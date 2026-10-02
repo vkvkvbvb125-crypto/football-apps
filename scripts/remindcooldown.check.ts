@@ -15,10 +15,10 @@
     실제로 2026-09-14에 그 자리에서 멈췄다 — 시험 전에 `functions download`로
     받아 대조하는 절차는 anchor.ts에 규칙으로 적었다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
+const read = (p: string) => code(p).split('\r').join('');
 const strip = (s: string) =>
   s
     .replace(/\/\*[\s\S]*?\*\//g, '')

@@ -6,10 +6,10 @@
 // 기록 3건이 전부 「작성자가 자기 공지를 읽음」이었다.
 //
 // 값이 아니라 무엇과 무엇을 비교하는지를 본다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 
 {
   const svc = read('src/features/announcements/services/announcementsService.ts');

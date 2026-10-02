@@ -14,12 +14,12 @@
 //   2. 두 화면의 진행바 분모가 같은가 (같은 모양이 두 뜻이 되는 게 이 항목의 핵심이다)
 //   3. 「대기 N번」을 만드는 자리가 하나인가
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyMatch } from './lib/anchor.ts';
+
+import { code, onlyMatch } from './lib/anchor.ts';
 import { resolveCapacity, attendButtonLabel } from '../src/features/attendance/utils/capacity.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const home = read('src/features/home/screens/HomeScreen.tsx');
 const card = read('src/features/attendance/components/MatchDetailCard.tsx');
 const util = read('src/features/attendance/utils/capacity.ts');

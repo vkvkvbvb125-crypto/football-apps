@@ -20,8 +20,9 @@
   ⚠ 자리마다 규칙을 통일하지도 않는다 — 큰 칸과 겹침 줄은 목적이 다르다(서랍 4).
     여기서 붙드는 것은 **첫 글자 상실**뿐이다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 const walk = (d: string, out: string[] = []): string[] => {
@@ -40,7 +41,7 @@ assert.ok(files.length > 50, `src를 못 훑었다(${files.length}개) — 경�
 const bad: string[] = [];
 let sites = 0;
 for (const file of files) {
-  const src = readFileSync(file, 'utf8').split('\r').join('');
+  const src = code(file).split('\r').join('');
   for (const m of src.matchAll(/<Text style=\{styles\.avatarText\}>\{([^}]*)\}<\/Text>/g)) {
     sites += 1;
     if (/\.slice\(\s*1\s*\)/.test(m[1])) {

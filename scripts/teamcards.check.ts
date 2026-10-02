@@ -9,11 +9,11 @@
 //
 // 그래서 여기서 보는 것은 값도 모양도 아니고 **「있는가, 그 순서인가」**다.
 // 카드 하나가 조용히 사라지는 것을 소스에서 잡는 마지막 그물이다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 
 /* 주석에 적힌 이름이 아니라 **그리는 자리**를 집는다. 카드마다 그 카드에만 있는

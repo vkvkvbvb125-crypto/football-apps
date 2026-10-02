@@ -14,12 +14,12 @@
     종류의 다음 자리는 또 못 잡는다 — 화면을 봐야 안다. 그래도 걸어 두는 이유는
     **이미 두 자리에서 같은 일이 있었기 때문**이다(참여율·다음 경기).
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const read = (p: string) => strip(readFileSync(p, 'utf8'));
+const read = (p: string) => strip(code(p));
 
 const NL = String.fromCharCode(10);
 

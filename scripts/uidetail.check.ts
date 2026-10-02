@@ -3,12 +3,12 @@
 // 값 하나하나가 맞는지 재확인하는 건 의미가 없다(소스에 쓴 걸 소스에서 읽는 동어반복).
 // 여기서 잡는 건 "두 곳이 서로 맞아야 하는데 한쪽만 바뀌면 조용히 깨지는 것"들이다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { onlyIndexOf, onlyMatch } from './lib/anchor.ts';
+import { code, onlyIndexOf, onlyMatch } from './lib/anchor.ts';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 const num = (src: string, re: RegExp, what: string) => {
   const m = src.match(re);
   assert.ok(m, `못 찾음: ${what}`);

@@ -9,8 +9,9 @@
 //
 // 그래서 TypeScript 파서에게 묻는다. 주석이 자식 자리에 놓이면 파서가 그걸 주석이 아니라
 // JsxText 노드로 만든다 — 그게 곧 「글자로 그려진다」는 뜻이라, 판정이 추측이 아니다.
+import { raw } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, join } from 'node:path';
 import ts from 'typescript';
@@ -31,7 +32,7 @@ function walk(dir: string): string[] {
 const offenders: string[] = [];
 
 for (const file of walk(SRC)) {
-  const src = readFileSync(file, 'utf8');
+  const src = raw(file);
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
   const visit = (node: ts.Node) => {

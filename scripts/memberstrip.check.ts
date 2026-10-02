@@ -38,11 +38,11 @@
 //   3. 내 칸이 구분되는가 — 크기가 아니라 링과 뱃지로
 //   4. 포지션이 없을 때 빈칸을 안 그리는가
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyMatch } from './lib/anchor.ts';
+
+import { code, onlyMatch } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 
 // ── 1. 인원수로 모양이 갈리지 않는다 ────────────────────────────────

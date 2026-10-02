@@ -11,12 +11,13 @@
 // 문구 쪽은 함수로 빼지 않았다. matches.length와 isAdmin으로 제목·부제·버튼이 함께
 // 갈리는 한 덩어리라, 제목만 떼면 한 판단이 두 곳으로 나뉜다. 그래서 화면 소스를
 // 집어서 본다 — score.check가 scoreStore를 보는 방식과 같다. 사본만 아니면 된다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { upcomingFrom } from '../src/features/attendance/utils/upcoming.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const screen = readFileSync(new URL('../src/features/attendance/screens/AttendanceScreen.tsx', import.meta.url), 'utf8')
+const screen = code(new URL('../src/features/attendance/screens/AttendanceScreen.tsx', import.meta.url))
   .split('\r')
   .join('');
 

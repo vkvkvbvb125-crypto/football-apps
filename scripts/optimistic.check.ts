@@ -22,8 +22,8 @@
 // 실패를 강제한 렌더 확인을 반드시 함께 돌린다. 여기 단언들은 그 확인이 한 번 잡아낸
 // 것을 다시 새지 않게 붙들어 두는 역할이다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyIndexOf, onlyMatch } from './lib/anchor.ts';
+
+import { onlyIndexOf, onlyMatch, raw } from './lib/anchor.ts';
 import type { MatchWithVotes, VoteRow } from '../src/features/attendance/services/attendanceService';
 import {
   OPTIMISTIC_ID_PREFIX,
@@ -34,7 +34,8 @@ import {
 } from '../src/features/attendance/utils/optimisticVote';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+/* ⚠ raw다 — 이 검사는 **근거 주석이 남아 있는가**를 본다. code()면 볼 것이 사라진다 */
+const read = (p: string) => raw(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const store = read('src/features/attendance/stores/attendanceStore.ts');
 const screen = read('src/features/attendance/screens/AttendanceScreen.tsx');
 const util = read('src/features/attendance/utils/optimisticVote.ts');

@@ -26,8 +26,9 @@
     같아서 여기서 못 가른다. 집합의 출처는 `members`(team_members_active 뷰)여야
     하고, 그건 `memberview.check.ts`가 다른 각도에서 붙든다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 const walk = (d: string, out: string[] = []): string[] => {
@@ -49,7 +50,7 @@ let calls = 0;
 for (const file of files) {
   /* 정의 파일 자신은 건너뛴다 — 거기 있는 것은 호출이 아니라 선언이다 */
   if (file.endsWith(`utils${sep}capacity.ts`)) continue;
-  const src = readFileSync(file, 'utf8');
+  const src = code(file);
 
   for (let at = src.indexOf('resolveCapacity('); at !== -1; at = src.indexOf('resolveCapacity(', at + 1)) {
     /* import 줄의 이름은 호출이 아니다 */

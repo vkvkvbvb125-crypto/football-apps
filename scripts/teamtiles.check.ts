@@ -13,13 +13,13 @@
 // 팀 설정 진입을 총무 전용으로 감쌌다가 팀원이 팀을 나갈 수 없게 됐던 것과 같은 실수라,
 // 좋은 뜻으로 다시 붙는 것을 막는다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { onlyMatch } from './lib/anchor.ts';
+import { code, onlyMatch } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 const home = read('src/features/team/screens/TeamHomeScreen.tsx');
 const nav = read('src/navigation/MainTabNavigator.tsx');

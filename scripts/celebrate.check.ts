@@ -21,27 +21,15 @@
   **입자가 실제로 보이는지는 안 본다.** 색이 배경과 같거나 화면 밖으로 떨어지는 것은
   여기서 못 가른다 — 그건 기기에서 영상으로 잡는다(서랍 「짧은 움직임을 영상으로」).
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const NL = String.fromCharCode(10);
 
-/*
-  ⚠ **주석을 벗기고 본다.** 처음엔 안 벗겼더니 `pointerEvents="none"`을 JSX에서
-    지워도 통과했다 — 이 파일들의 **머리말이 자기가 지키는 규칙을 그대로 적어 둬서**
-    검사가 그 문장을 읽고 「있다」고 답했다. 변이 시험이 잡았다.
-    주석이 좋을수록 이 함정이 커진다.
-*/
-const strip = (s: string) =>
-  s
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
-
 const C = 'src/components/Confetti.tsx';
 const S = 'src/features/settlement/screens/SettlementScreen.tsx';
-const confetti = strip(readFileSync(C, 'utf8'));
-const screen = strip(readFileSync(S, 'utf8'));
+const confetti = code(C);
+const screen = code(S);
 
 /* ── ⑴ 탭을 막지 않는다 ── */
 assert.ok(

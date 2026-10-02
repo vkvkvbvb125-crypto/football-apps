@@ -32,12 +32,12 @@
 //
 // ⚠ 「RPC를 부르는가 · 오류를 삼키지 않는가」는 memberview.check ⑶이 본다.
 //   여기서 또 보지 않는다 — 같은 것을 두 검사가 보면 한쪽을 고칠 때 다른 쪽이 남는다.
+import { code, raw } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 // 줄끝이 CRLF라 정규식의 개행이 안 맞는다. 못 찾으면 「없음」으로 실패하는데,
 // 그 상태에서는 어떤 변이를 넣어도 똑같이 실패해서 변이 시험이 통째로 헛돈다 — 겪었다.
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const store = read('src/features/team/stores/teamStore.ts');
 
 /* ── ① 클라이언트가 마지막-총무 규칙을 다시 들고 있지 않은가 ────── */
@@ -86,7 +86,7 @@ const store = read('src/features/team/stores/teamStore.ts');
      참이다. 한 화면의 두 문장이 갈리므로 조건이 분명해야 한다.
 */
 {
-  const screen = readFileSync(
+  const screen = code(
     new URL('../src/features/team/screens/TeamSettingsScreen.tsx', import.meta.url),
     'utf8'
   ).split('\r').join('');
@@ -147,7 +147,7 @@ const store = read('src/features/team/stores/teamStore.ts');
       .map((l) => l.replace(/\/\/.*$/, ''))
       .join('\n');
   const svc = strip(
-    readFileSync(new URL('../src/features/team/services/teamService.ts', import.meta.url), 'utf8')
+    code(new URL('../src/features/team/services/teamService.ts', import.meta.url))
   );
 
   /* ⑴ 하드 DELETE 경로가 없다 */
@@ -177,8 +177,8 @@ const store = read('src/features/team/stores/teamStore.ts');
     'src/features/team/components/MemberListModal.tsx',
   ]) {
     /* ⚠ 주석은 뺀다 — 왜 두지 않는지를 적은 **내 주석**이 앵커에 걸린다 */
-    const code = strip(readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8'));
-    if (/마지막 총무는 내보낼 수 없어요/.test(code)) dup.push(rel);
+    const src = code(new URL(`../${rel}`, import.meta.url));
+    if (/마지막 총무는 내보낼 수 없어요/.test(src)) dup.push(rel);
   }
   assert.deepEqual(
     dup,
@@ -188,8 +188,8 @@ const store = read('src/features/team/stores/teamStore.ts');
   );
 
   /* ⑷ 확인 문구가 「남는다」를 말한다 — 뜻이 정반대가 됐다 */
-  const modal = readFileSync(
-    new URL('../src/features/team/components/MemberListModal.tsx', import.meta.url), 'utf8'
+  const modal = code(
+    new URL('../src/features/team/components/MemberListModal.tsx', import.meta.url)
   ).split('\r').join('');
   /*
     ⚠ **handleRemove 본문만 본다.** 전에는 파일에서 **첫** `message:`를 떴는데,

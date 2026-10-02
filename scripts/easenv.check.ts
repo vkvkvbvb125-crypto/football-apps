@@ -34,10 +34,10 @@
     ⚠ 한글 문구로 찾을 때는 **UTF-16LE로도** 찾아야 한다. Hermes가 비ASCII를
       그렇게 저장해서, utf8로만 세면 **있는 것을 없다고** 읽는다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 
 /* EAS가 아는 환경 이름. 오타는 「없는 환경」이라 값이 안 실린다 */
 const KNOWN = ['production', 'preview', 'development'];

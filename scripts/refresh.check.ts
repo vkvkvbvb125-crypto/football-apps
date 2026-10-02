@@ -11,7 +11,8 @@
     처음 열 때는 맞게 뜨고 당겼을 때만 그 카드가 안 바뀐다.
     그래서 **두 자리를 비교**한다. 한쪽만 세면 갈린 것을 못 잡는다.
 */
-import { readFileSync } from 'node:fs';
+
+import { code } from './lib/anchor';
 import { atEnd, bump } from './lib/gate';
 
 const NL = String.fromCharCode(10);
@@ -20,7 +21,7 @@ const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg);
 
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-const src = strip(readFileSync('src/features/home/screens/HomeScreen.tsx', 'utf8'));
+const src = strip(code('src/features/home/screens/HomeScreen.tsx'));
 
 /** 함수 본문을 괄호 균형으로 떼어낸다 */
 function bodyAfter(marker: string): string {

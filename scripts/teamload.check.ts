@@ -24,10 +24,10 @@
   ⚠ 못 보는 것: **값이 적절한지**는 안 본다. 12초가 3초로 바뀌어도 통과한다.
     근거는 teamStore의 상수 주석에 있고, 그걸 지키는 것은 사람이다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
+const read = (p: string) => code(p).split('\r').join('');
 const strip = (s: string) =>
   s
     .replace(/\/\*[\s\S]*?\*\//g, '')

@@ -4,8 +4,9 @@
 //
 // 이 저장소에는 테스트 러너가 없다. 여기는 돈이 나가는 길목이라 조용히 틀리면
 // 사람이 엉뚱한 계좌나 빈 금액으로 송금 화면을 마주한다. 앱을 켜지 않고 확인해 둔다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { SEND_APPS, directSend } from '../src/features/settlement/sendApps.ts';
 
@@ -73,7 +74,7 @@ for (const a of SEND_APPS) {
   const renderers: string[] = [];
   for (const f of files) {
     if (f.endsWith('SendMoneySheet.tsx')) continue; // 정의부는 뺀다
-    const src = strip(readFileSync(f, 'utf8'));
+    const src = strip(code(f));
     if (!/<SendMoneySheet[\s>]/.test(src)) continue;
     renderers.push(f);
 

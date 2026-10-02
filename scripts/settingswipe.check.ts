@@ -7,11 +7,12 @@
 //   3) catch가 삼켜서 폼이 빈 기본값으로 뜸 — "아직 설정 안 한 팀"과 구분 불가
 //   4) 저장이 12칸을 전부 실어 보냄 → 읽지도 못한 계좌를 null로 덮음
 // 각 고리마다 검사를 하나씩 둔다. 하나만 되살아나도 다시 지워진다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { diffSettings, settingsToRow, hhmm, type TeamSettings } from '../src/features/team/utils/teamSettingsPatch.ts';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 
 const saved: TeamSettings = {
   teamId: 't1',

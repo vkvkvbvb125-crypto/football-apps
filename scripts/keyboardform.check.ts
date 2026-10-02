@@ -47,8 +47,8 @@
   ⚠ **주석을 걷어내고 본다.** 안 걷으면 위 설명의 `</ScrollView>`·`behavior=` 글자가
     코드로 잡힌다. 2026-09-17에 실제로 그랬다 — 코드가 아니라 **내가 쓴 주석**이 원인이었다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 /*
   ⚠ **주석을 걷어내고 본다.** 안 걷으면 이 검사가 지키려는 구조를 설명하는 주석의
@@ -59,7 +59,7 @@ import { readFileSync } from 'node:fs';
      적어 둔 축을 같은 날 다시 밟았다.)
 */
 const read = (p: string) =>
-  readFileSync(p, 'utf8')
+  code(p)
     .split('\r')
     .join('')
     .replace(/\{\s*\/\*[\s\S]*?\*\/\s*\}/g, '') // JSX 주석 {/* … */}

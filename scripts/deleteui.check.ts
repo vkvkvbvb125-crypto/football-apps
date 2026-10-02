@@ -5,8 +5,9 @@
 //
 // 실제 흐름은 계정을 지워야 확인되고 마이그레이션이 배포돼야 도는데, describeBlockers는
 // 순수 함수라 그냥 부를 수 있다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { describeBlockers, type DeletionStatus } from '../src/features/settings/services/accountBlockers';
 
 const team = (over: Partial<DeletionStatus['admin_teams'][number]> = {}) => ({
@@ -66,7 +67,7 @@ const team = (over: Partial<DeletionStatus['admin_teams'][number]> = {}) => ({
 // ── 6. 화면이 판정을 다시 계산하지 않는다 ───────────────────────────
 // 규칙이 두 벌이면 화면은 된다고 하고 서버는 거절한다 (D-5와 같은 이유).
 {
-  const s = readFileSync(new URL('../src/features/settings/screens/MySettingsScreen.tsx', import.meta.url), 'utf8');
+  const s = code(new URL('../src/features/settings/screens/MySettingsScreen.tsx', import.meta.url));
   assert.ok(s.includes('!status.can_delete'), '서버 판정(can_delete)을 안 본다');
   assert.ok(!/unpaid_own\s*[><]/.test(s), '화면에서 미납 건수를 다시 판단한다');
   assert.ok(!/needs_handover\s*(&&|\|\||===)/.test(s), '화면에서 위임 조건을 다시 판단한다');

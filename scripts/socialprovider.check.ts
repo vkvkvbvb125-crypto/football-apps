@@ -19,18 +19,16 @@
     이 검사는 그 값과 화면이 어긋나지 않는지만 본다.
     provider를 실제로 켠 뒤에는 플래그를 true로 바꾸는 것이 사람의 몫이다.
 */
+import { code, raw } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 /* CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다 */
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
-const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const read = (p: string) => code(p).split('\r').join('');
 
 const login = read('src/features/auth/screens/LoginScreen.tsx');
-const code = strip(login);
 
 /* ── 1. 플래그가 있고, 값을 읽을 수 있다 ── */
-const m = code.match(/const APPLE_LOGIN_ENABLED = (true|false);/);
+const m = login.match(/const APPLE_LOGIN_ENABLED = (true|false);/);
 assert.ok(m, 'APPLE_LOGIN_ENABLED를 못 찾았다 — 이름이 바뀌었으면 이 검사도 고쳐라');
 const enabled = m![1] === 'true';
 
@@ -39,7 +37,7 @@ const enabled = m![1] === 'true';
 // ⚠ 「'apple'이라는 글자가 있는가」를 묻지 않는다. 주석에 남아 있어야 하고,
 //   SocialProvider 타입에도 있다(iOS에서 되살릴 것이라 타입에서 빼지 않았다).
 //   묻는 것은 **배열에 무조건 들어가는가**다.
-const arr = code.slice(code.indexOf('}[] = ['), code.indexOf('];', code.indexOf('}[] = [')));
+const arr = login.slice(login.indexOf('}[] = ['), login.indexOf('];', login.indexOf('}[] = [')));
 assert.ok(arr.length > 0, 'SOCIALS 배열을 못 찾았다');
 
 const unconditional = /\{\s*key:\s*'apple'/.test(arr);
@@ -58,7 +56,7 @@ if (!enabled) {
 // 안 쓰는 제공사를 적으면 「거기서 정보를 제공받는다」가 거짓이 된다.
 // 반대로 되살리고 방침을 안 고치면 고지 없이 받는 것이 된다 — 양쪽 다 본다.
 {
-  const terms = strip(read('src/features/auth/terms.ts'));
+  const terms = read('src/features/auth/terms.ts');
   const mentions = /카카오·네이버·구글·애플/.test(terms);
   assert.equal(
     mentions,

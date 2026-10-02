@@ -19,11 +19,11 @@
   ⚠ 이 검사는 **문구가 같은가**만 본다. 「이 문구가 좋은가」는 안 묻는다 —
     바꾸고 싶으면 BoardPanel에서 바꾸고, 그러면 이 검사가 팀 홈을 가리킨다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 /* CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다 */
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
+const read = (p: string) => code(p).split('\r').join('');
 
 const board = read('src/features/board/components/BoardPanel.tsx');
 const teamHome = read('src/features/team/components/TeamHomeTab.tsx');

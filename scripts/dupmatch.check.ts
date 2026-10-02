@@ -4,11 +4,12 @@
 //   1) 캘린더에서 고른 날짜를 그대로 써서 지난 날짜로 만들어짐 (upcoming.check가 잡는다)
 //   2) 제출 중에도 버튼이 눌려 같은 요청이 두 번 감  ← 여기
 //   3) DB에 unique 제약이 없어 무엇도 막지 않음      ← 여기
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { createResultLabel } from '../src/features/attendance/utils/createResult.ts';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 
 // ── 반복 생성 안내 문구 ────────────────────────────────────────
 // 총무가 궁금한 건 개수가 아니라 어느 날짜가 빠졌나다.

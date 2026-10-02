@@ -4,14 +4,14 @@
 // 0=일. 한 번 섞이면 표시가 하루씩 밀린 채로 조용히 굴러간다 — 화면에 "매주 화요일"이
 // 뜨는데 실제 경기는 수요일이면 아무도 버그로 신고하지 않는다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { onlyMatch } from './lib/anchor.ts';
+import { code, onlyMatch } from './lib/anchor.ts';
 import { WEEKDAYS, regularLabel } from '../src/features/team/weekdays.ts';
 import { recentAvgHeadcount } from '../src/features/attendance/utils/attendanceRate.ts';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 
 // ── 0=월 ───────────────────────────────────────────────────────
 // DB에서 수요일을 저장하면 [2]가 들어간다 (실측 2026-08-22)

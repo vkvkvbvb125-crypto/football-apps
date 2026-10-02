@@ -3,10 +3,11 @@
 // 여기서 잡는 건 「두 번째 팀에 못 들어가던」 버그가 되살아나는 경로들이다.
 // 화면으로는 안 보인다 — 팀이 하나뿐인 계정에서는 무엇을 망가뜨려도 똑같이 돈다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { bodyFrom, onlyMatch } from './lib/anchor.ts';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+import { bodyFrom, onlyMatch, raw } from './lib/anchor.ts';
+
+/* ⚠ raw다 — 이 검사는 **근거 주석이 남아 있는가**를 본다. code()면 볼 것이 사라진다 */
+const read = (p: string) => raw(new URL(`../${p}`, import.meta.url));
 const store = read('src/features/team/stores/teamStore.ts');
 const root = read('src/navigation/RootNavigator.tsx');
 const screen = read('src/features/team/screens/TeamHomeScreen.tsx');

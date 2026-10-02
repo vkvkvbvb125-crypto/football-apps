@@ -6,10 +6,10 @@
 //
 // 실행해서 잡을 수도 없다 — 실제로 계정을 지워야 확인되는 코드다. 그래서 소스를 본다.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { bodyFrom } from './lib/anchor.ts';
 
-const src = readFileSync(new URL('../supabase/functions/delete-account/index.ts', import.meta.url), 'utf8');
+import { bodyFrom, code } from './lib/anchor.ts';
+
+const src = code(new URL('../supabase/functions/delete-account/index.ts', import.meta.url));
 const at = (needle: string, what: string) => {
   const i = src.indexOf(needle);
   assert.notEqual(i, -1, `못 찾음: ${what} (${needle})`);

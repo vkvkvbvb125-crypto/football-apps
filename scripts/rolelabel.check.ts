@@ -22,8 +22,9 @@
 //
 // 뱃지를 문자열로 세면 새로 생긴 뱃지를 모른다. 삼항 노드를 전수로 돈다 —
 // 「JSX 구조를 보는 단언은 파서로」 규칙은 teamsettings.check 머리말에 있다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { basename, join } from 'node:path';
 import ts from 'typescript';
@@ -60,7 +61,7 @@ const badges: { at: string; other: string }[] = [];
 const fallbacks: { at: string; word: string }[] = [];
 
 for (const file of walk(SRC)) {
-  const src = readFileSync(file, 'utf8');
+  const src = code(file);
   const sf = ts.createSourceFile(file, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const where = (n: ts.Node) => `${basename(file)}:${sf.getLineAndCharacterOfPosition(n.getStart()).line + 1}`;
 
@@ -136,7 +137,7 @@ for (const file of walk(SRC)) {
 // 「하나로 밀지 않기로 했다」가 주석에만 있으면 다음 사람이 기계적으로 통일한다.
 // 각 층위의 대표 문구를 집어서, 바뀌면 여기서 멈추게 한다.
 {
-  const read = (p: string) => readFileSync(join(SRC, p), 'utf8').split('\r').join('');
+  const read = (p: string) => code(join(SRC, p)).split('\r').join('');
 
   // ② 명단·집합 — 「멤버」
   assert.ok(
@@ -179,7 +180,7 @@ for (const file of walk(SRC)) {
 
   const hits: string[] = [];
   for (const f of walk('src')) {
-    const src = strip(readFileSync(f, 'utf8'));
+    const src = strip(code(f));
     src.split(NL).forEach((line, i) => {
       if (line.includes('팀장')) hits.push(`${f}:${i + 1} ${line.trim().slice(0, 70)}`);
     });

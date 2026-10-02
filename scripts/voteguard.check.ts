@@ -7,12 +7,13 @@
 //
 // 그래서 스토어와 화면이 **같은 함수**를 보는지를 한자리에서 묶는다. 셰브론 조건과
 // 모달의 편집 권한을 한 단언으로 묶은 것과 같은 방식이다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { isVotingOpen, votingLockNote } from '../src/features/attendance/utils/voting';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 「가드 없음」으로 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const store = read('src/features/attendance/stores/attendanceStore.ts');
 const card = read('src/features/attendance/components/MatchDetailCard.tsx');
 const screen = read('src/features/attendance/screens/AttendanceScreen.tsx');
@@ -154,6 +155,5 @@ const home = read('src/features/home/screens/HomeScreen.tsx');
   assert.ok(/needsArm && !armed\.current/.test(hook),
     'useChangeSignal이 arm을 안 본다 — 낙관 롤백에서 한 번 더 튄다');
 }
-
 
 console.log('voteguard ok');

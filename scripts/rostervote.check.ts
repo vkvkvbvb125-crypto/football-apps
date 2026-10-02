@@ -5,12 +5,12 @@
 // 시트가 자기 문구를 안 그리면 홈에서는 실패가 어디에도 안 뜬다.
 //
 // 마감 판정(스토어 ↔ 카드 ↔ 시트)은 여기가 아니라 voteguard.check.ts가 한자리에서 본다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다.
 // (leaveteam.check가 이것 때문에 항상 실패하면서 변이 3건을 전부 「잡음」으로 냈다)
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const sheet = read('src/features/attendance/components/RosterSheet.tsx');
 const screen = read('src/features/attendance/screens/AttendanceScreen.tsx');
 const home = read('src/features/home/screens/HomeScreen.tsx');

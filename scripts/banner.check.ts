@@ -2,8 +2,9 @@
 //
 // 화면으로는 잘 안 갈린다. 슬라이드가 빠졌는지 그냥 안 넘어간 건지, D-day가 하루 틀렸는지는
 // 눈으로 못 본다. 조건이 다섯 갈래라 여기서 돌린다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { buildBannerSlides } from '../src/features/home/components/bannerSlides';
 
 const NOW = new Date(2026, 7, 24, 15, 0, 0); // 2026-08-24 15:00
@@ -89,13 +90,13 @@ const stat = (s: ReturnType<typeof buildBannerSlides>, i: number) => {
   });
   assert.ok(!s.some((x) => x.kind === 'ad'), '광고 슬라이드가 배열에 들어갔다');
 
-  const slot = readFileSync(new URL('../src/features/home/components/HomeBanner.tsx', import.meta.url), 'utf8');
+  const slot = code(new URL('../src/features/home/components/HomeBanner.tsx', import.meta.url));
   assert.ok(/export function AdSlot[\s\S]{0,200}?return null;/.test(slot), 'AdSlot이 null을 안 돌려준다');
 }
 
 // ── 7. 배너 자체의 불변식 ───────────────────────────────────────────
 {
-  const src = readFileSync(new URL('../src/features/home/components/HomeBanner.tsx', import.meta.url), 'utf8');
+  const src = code(new URL('../src/features/home/components/HomeBanner.tsx', import.meta.url));
 
   /*
     한 장이면 인디케이터를 안 그린다.
@@ -129,7 +130,7 @@ const stat = (s: ReturnType<typeof buildBannerSlides>, i: number) => {
     훅을 부르면서 값을 안 쓰는 상태를 못 잡으므로, 값을 만드는 줄을 양쪽에서 집어 본다.
   */
   assert.ok(/const reduceMotion = useReduceMotion\(\);/.test(src), '배너가 「동작 줄이기」 훅을 부르지 않는다');
-  const hook = readFileSync(new URL('../src/lib/useReduceMotion.ts', import.meta.url), 'utf8');
+  const hook = code(new URL('../src/lib/useReduceMotion.ts', import.meta.url));
   assert.ok(hook.includes('isReduceMotionEnabled'), '훅이 「동작 줄이기」를 읽지 않는다');
   assert.ok(
     hook.includes("addEventListener('reduceMotionChanged'"),

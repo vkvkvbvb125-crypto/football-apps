@@ -15,13 +15,14 @@
 //   1. 팀 화면에 미납 금액이 없다 (되살아나면 점과 칸이 다시 갈린다)
 //   2. 탭 뱃지는 살아 있다 (둘 다 사라지면 미납을 알 방법이 없어진다)
 //   3. 공용 정의는 그대로다 (탭 뱃지가 그것을 쓴다)
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 const screen = read('src/features/team/screens/TeamHomeScreen.tsx');
 const nav = read('src/navigation/MainTabNavigator.tsx');

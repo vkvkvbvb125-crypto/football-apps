@@ -23,8 +23,8 @@
   ⑷ TeamStart가 안내를 그린다
   ⑸ 안내가 **강퇴인지 해체인지 단정하지 않는다** — 클라이언트는 알 수 없다
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 const strip = (t: string) =>
   t
@@ -35,7 +35,7 @@ const strip = (t: string) =>
     .map((l) => l.replace(/\/\/.*$/, ''))
     .join('\n');
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 
 /* ── ⑴⑵⑶ 스토어가 한 자리에서 판정한다 ────────────────────────── */
 {

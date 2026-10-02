@@ -19,7 +19,8 @@
   안 건드렸다. 홈의 16은 0a9cbb3에서 14 → 16으로 올린 값이다.
   정산의 12만 근거가 없다(6d7d639에 딸려 왔다) — 그 사실도 주석에 적혀 있다.
 */
-import { readFileSync } from 'node:fs';
+
+import { code, raw } from './lib/anchor';
 import { atEnd, bump } from './lib/gate';
 
 const SCREENS: Array<[string, string, string, number]> = [
@@ -33,7 +34,7 @@ const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg);
 
 const found = new Map<string, number>();
 for (const [name, file, style, want] of SCREENS) {
-  const src = readFileSync(file, 'utf8');
+  const src = code(file);
   /*
     스타일 한 줄을 통째로 집는다. `gap: 16`만 찾으면 화면 안의 다른 곳
     (아이콘 줄·칩 줄 등)이 걸린다 — 이 파일들에는 gap이 여럿 있다.
@@ -61,9 +62,10 @@ ok(new Set(vals).size === vals.length,
 
 // ── 근거가 주석으로 남아 있어야 한다 ──
 //    값만 지키면 「왜 다른가」가 사라진다. 서로를 가리키는 문장이 있는지 본다.
-const home = readFileSync(SCREENS[0][1], 'utf8');
-const team = readFileSync(SCREENS[2][1], 'utf8');
-const settle = readFileSync(SCREENS[1][1], 'utf8');
+/* ⚠ raw다 — 이 검사는 **근거 주석이 남아 있는가**를 본다. code()면 볼 것이 사라진다 */
+const home = raw(SCREENS[0][1]);
+const team = raw(SCREENS[2][1]);
+const settle = raw(SCREENS[1][1]);
 ok(home.includes('팀 화면의 10과'), '홈 주석이 팀을 안 가리킨다');
 ok(team.includes('홈 화면의 16과'), '팀 주석이 홈을 안 가리킨다');
 ok(settle.includes('근거 없이 흘러온 값'), '정산 주석에 근거 없음이 안 적혀 있다');

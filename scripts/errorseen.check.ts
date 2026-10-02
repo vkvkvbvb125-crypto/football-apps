@@ -32,8 +32,9 @@
     이 검사는 **「아무 길도 없는」 경우**만 막는다 — 가장 나쁜 경우이고,
     스토어가 하나 늘 때 자동으로 걸린다. 그게 이 검사를 만든 이유다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 const strip = (t: string) =>
@@ -56,7 +57,7 @@ const walk = (d: string, out: string[] = []): string[] => {
 };
 
 const files = walk('src');
-const screens = files.filter((f) => f.endsWith('.tsx')).map((f) => strip(readFileSync(f, 'utf8')));
+const screens = files.filter((f) => f.endsWith('.tsx')).map((f) => strip(code(f)));
 
 /* ⚠ 윈도는 경로 구분자가 `\`다 — 정규식에 섞어 쓰지 말고 **먼저 정규화**한다.
      처음에 `[\/]`로 쓰다가 0개를 찾았다 */
@@ -66,7 +67,7 @@ assert.ok(stores.length >= 5, `스토어를 ${stores.length}개밖에 못 찾았
 
 const mute: string[] = [];
 for (const file of stores) {
-  const src = strip(readFileSync(file, 'utf8'));
+  const src = strip(code(file));
 
   /* 값을 세우는 곳만 센다 — `error: null`(지우기)과 타입 선언은 아니다 */
   const sets = [...src.matchAll(/set\(\{[^}]*\berror:\s*(?!null)[^}]*\}/g)];

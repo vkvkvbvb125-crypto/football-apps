@@ -29,11 +29,12 @@
 
   ⚠ 못 보는 것: 몫이 사라지는 **원인**. 그건 DB 쪽 이야기고 이 검사는 화면만 본다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 
 /* ── ⑴⑵ 패널이 몫의 합을 찍고, 갈리면 차이를 적는가 ──────────────── */
 {
@@ -76,7 +77,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
 
   const producers: string[] = [];
   for (const file of walk('src')) {
-    const src = readFileSync(file, 'utf8').split('\r').join('');
+    const src = code(file).split('\r').join('');
     /*
       값을 **만드는** 두 꼴만 센다:
         const/let sharesTotal = …        계산해서 변수에 담는다

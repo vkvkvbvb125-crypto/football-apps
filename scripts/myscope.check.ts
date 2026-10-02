@@ -24,11 +24,12 @@
     user_id가 필요한 자리는 ①의 이름 규칙으로만 걸린다. 이름이 「my」가 아닌
     「내 것」 조회가 생기면 이 검사는 조용하다 — 그때는 이 목록에 손으로 넣어라.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
+const read = (p: string) => code(p).split('\r').join('');
 const strip = (s: string) =>
   s
     .replace(/\/\*[\s\S]*?\*\//g, '')

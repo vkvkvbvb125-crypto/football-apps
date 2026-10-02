@@ -37,12 +37,13 @@
   ⚠ 이 검사는 **부정 단언**이 많다. 대상 파일을 먼저 고정하고 그 위에서 본다
     (anchor.ts 「부정 단언을 쓸 때」).
 */
+import { code, raw } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BS = String.fromCharCode(92);
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
+const read = (p: string) => code(p).split('\r').join('');
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const FIXTURE = 'src/dev/screenshotFixtures.ts';
@@ -146,12 +147,11 @@ const entry = strip(read(ENTRY));
 }
 
 
-
 // ── ⑥ 그 변수를 주는 프로필이 APK만 뽑는가 ─────────────────────────
 //    「번들에 없다」를 대신하는 구조적 차단이다. Play는 신규 앱에 AAB만 받으므로,
 //    픽스처가 켜지는 빌드가 APK뿐이면 그건 스토어에 올라갈 수가 없다.
 {
-  const eas = JSON.parse(readFileSync('eas.json', 'utf8')) as {
+  const eas = JSON.parse(raw('eas.json')) as {
     build: Record<string, { extends?: string; env?: Record<string, string>; android?: { buildType?: string } }>;
   };
   const profiles = eas.build ?? {};

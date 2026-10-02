@@ -9,12 +9,13 @@
 // 검사는 자기 사본을 보고 통과한다 — 깨진 적이 없는 게 아니라 깨질 수가 없었다.
 // 타이머 식은 화면이 쓰는 함수를 그대로 부르고, 스토어의 낙관 반영·롤백은 스토어
 // 소스를 집어서 본다(순수 함수로 뺄 수 있는 모양이 아니다).
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { secondsLeft } from '../src/features/timer/utils/timer.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const store = readFileSync(new URL('../src/features/timer/stores/scoreStore.ts', import.meta.url), 'utf8')
+const store = code(new URL('../src/features/timer/stores/scoreStore.ts', import.meta.url))
   .split('\r')
   .join('');
 
@@ -105,10 +106,10 @@ assert.equal(secondsLeft(endsAt + 60_000, 600, t0 + 60_000), 600, '+1분 뒤 남
 
 // ── 화면: 점수만 잠기고 타이머는 돈다 ──────────────────────────────
 {
-  const panel = readFileSync(new URL('../src/features/timer/components/ScoreboardPanel.tsx', import.meta.url), 'utf8')
+  const panel = code(new URL('../src/features/timer/components/ScoreboardPanel.tsx', import.meta.url))
     .split('\r')
     .join('');
-  const screen = readFileSync(new URL('../src/features/assignment/screens/AssignmentScreen.tsx', import.meta.url), 'utf8')
+  const screen = code(new URL('../src/features/assignment/screens/AssignmentScreen.tsx', import.meta.url))
     .split('\r')
     .join('');
 

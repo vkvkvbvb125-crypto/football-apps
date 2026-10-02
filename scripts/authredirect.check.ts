@@ -37,11 +37,12 @@
     없으면 역시 조용히 Site URL로 떨어진다. authRedirects.ts 머리말에 적어 뒀고,
     그걸 지키는 것은 사람이다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { readdirSync } from 'node:fs';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 /*
   ⚠ **URL의 `//`를 줄 주석으로 읽으면 안 된다.** 이 검사가 보는 값이 바로 URL이라
     `'https://kickday.app/auth/confirm'`이 `'https:`로 잘려서 **있는데 없다고** 읽었다.
@@ -277,7 +278,6 @@ const NO_REDIRECT = new Set([
       `그 값은 갈린다. scripts/authmail.ts를 쓰거나 거기에 더해라:\n  ` + offenders.join('\n  ')
   );
 }
-
 
 /*
   ── ⑸ 가입 메타데이터 키를 **양쪽이 적지 않는가** (2026-10-02) ──────

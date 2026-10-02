@@ -23,7 +23,8 @@
   「무엇을 후보로 삼는가」를 세 번 바꾼 끝에 맞았다. 앞의 둘을 지우지 않고 적어
   두는 이유는, 다시 이 검사를 손볼 때 같은 두 길로 먼저 가기 때문이다.
 */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { code } from './lib/anchor';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { atEnd, bump } from './lib/gate';
 const BS = String.fromCharCode(92), NL = String.fromCharCode(10);
@@ -38,7 +39,7 @@ const files: string[] = [];
 
 let bad = 0;
 for (const f of files) {
-  const s = readFileSync(f, 'utf8');
+  const s = code(f);
   const lines = s.split(NL);
   lines.forEach((line, idx) => {
     if (!/=\s*use(Themed|ReelStyles|Colors|ThemeName)\(/.test(line)) return;

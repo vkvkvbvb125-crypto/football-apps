@@ -17,7 +17,8 @@
     `onPress={signOut}`이 빠진다 — 실제로 전수 조사가 그것 때문에 한 번 틀렸다
     (anchor.ts 아홉째 구분).
 */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { code } from './lib/anchor';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { atEnd, bump } from './lib/gate';
 
@@ -31,7 +32,7 @@ const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
 const HEADER = 'src/components/TabHeader.tsx';
-const header = strip(readFileSync(HEADER, 'utf8'));
+const header = strip(code(HEADER));
 
 // ── ① 톱니는 화면으로 간다 ──
 ok(/export function SettingsButton\(\)/.test(header),
@@ -58,7 +59,7 @@ const files: string[] = [];
 const CALL = /(?<![A-Za-z])signOut\s*\(\s*\)/;          // signOut()
 const ATTR = /=\{\s*signOut\s*\}/;                       // onPress={signOut}
 const callers = files
-  .filter((f) => { const s = strip(readFileSync(f, 'utf8')); return CALL.test(s) || ATTR.test(s); })
+  .filter((f) => { const s = strip(code(f)); return CALL.test(s) || ATTR.test(s); })
   .sort();
 
 /*
@@ -86,7 +87,7 @@ ok(callers.join(' | ') === EXPECTED.join(' | '),
     펼치면 진입로가 셋이 된다(팀 히어로 · 팀 화면 타일 · 여기). 같은 값을 세
     곳에서 고치게 되고 어느 화면이 최신인지 모르게 된다.
 */
-const SETTINGS = strip(readFileSync('src/features/settings/screens/MySettingsScreen.tsx', 'utf8'));
+const SETTINGS = strip(code('src/features/settings/screens/MySettingsScreen.tsx'));
 
 const rows = [...SETTINGS.matchAll(/label="([^"]+)"/g)].map((m) => m[1]);
 /*
@@ -135,7 +136,7 @@ ok(!/styles\.signOut\b/.test(SETTINGS), '로그아웃이 다시 버튼이 됐다
   ⚠ 이 단언은 기기에서 팀원 계정으로 확인하지 못한 자리를 대신 붙드는 것이다.
     실계정 둘로 확인할 수 있게 되면 그때 눈으로도 한 번 봐야 한다.
 */
-const DETAIL = strip(readFileSync('src/features/settings/screens/ProfileDetailScreen.tsx', 'utf8'));
+const DETAIL = strip(code('src/features/settings/screens/ProfileDetailScreen.tsx'));
 ok(/disabled=\{activeTeam\?\.role !== 'admin'\}/.test(DETAIL),
    '실력 칩의 총무 전용 잠금이 사라졌다 — 팀원이 자기 실력을 고칠 수 있게 된다');
 ok(DETAIL.includes('실력은 총무가 정합니다'),

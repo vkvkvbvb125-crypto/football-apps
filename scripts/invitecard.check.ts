@@ -17,11 +17,11 @@
 //   3. 시트가 남아 있고, 시트에만 있는 것이 그대로인가
 //   4. 제목·설명이 있는가
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyIndexOf } from './lib/anchor.ts';
+
+import { code, onlyIndexOf } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 const sheet = read('src/features/team/components/InviteSheet.tsx');
 const screen = read('src/features/team/screens/TeamHomeScreen.tsx');

@@ -5,11 +5,12 @@
 // 말하는 건지 알 수 없다. 「내 기록」과 멤버 행이 같은 값을 다르게 적던 것과 같은 구조다.
 //
 // 화면으로는 잘 안 갈린다 — 한 화면씩 보면 둘 다 그럴듯하다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { matchDateTimeLabel, matchLabel } from '../src/features/attendance/utils/matchLabel';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const home = read('src/features/home/screens/HomeScreen.tsx');
 const attendance = read('src/features/attendance/screens/AttendanceScreen.tsx');
 const sheet = read('src/features/attendance/components/RosterSheet.tsx');

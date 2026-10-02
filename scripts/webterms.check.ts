@@ -25,8 +25,9 @@
     거기서 Cloudflare Pages로 올리는 것은 사람이 한다. 「올렸는가」를 여기서
     묻는 척하면 그게 항상 참인 단언이 된다(anchor.ts 「단언을 넣기 전에」).
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -62,7 +63,7 @@ async function main() {
       continue;
     }
     /* 줄바꿈을 맞춘다 — 체크아웃 설정에 따라 CRLF로 떨어질 수 있고, 그건 내용 차이가 아니다 */
-    const onDisk = readFileSync(abs, 'utf8').split('\r\n').join('\n');
+    const onDisk = code(abs).split('\r\n').join('\n');
     const fresh = expected[rel].split('\r\n').join('\n');
     if (onDisk !== fresh) stale.push(rel);
   }

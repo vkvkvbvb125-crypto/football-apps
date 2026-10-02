@@ -22,8 +22,9 @@
   ⚠ **화면 헤더도 같이 붙든다.** 전에는 「6명 · 골키퍼 포함」이라 배지(2-2-1=5)와
     숫자가 안 맞았다. 「골키퍼 1 · 필드 N」으로 바꿨고, 그 표현이 되살아나면 FAIL이다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { FORMATIONS, formationHint, formationsFor } from '../src/features/team/positions';
 
 /*
@@ -113,7 +114,7 @@ assert.equal(formationHint(3)?.adminOnly, false, `3명 안내는 모두에게 �
     포메이션 상세 화면이 그린다. 단언도 같이 옮긴다 — 안 옮기면 옛 파일을 보며
     통과해 버리고, 정작 새 화면이 조용히 비어도 모른다.
 */
-const detail = strip(readFileSync('src/features/assignment/screens/FormationScreen.tsx', 'utf8'));
+const detail = strip(code('src/features/assignment/screens/FormationScreen.tsx'));
 assert.ok(
   /formationHint\(/.test(detail),
   `FormationScreen이 formationHint를 안 쓴다 — 범위 밖에서 다시 조용히 비게 된다(서랍 25)`
@@ -124,7 +125,7 @@ assert.ok(
   칩(조작)이 분배 카드에도 있으면 선택 상태가 둘로 갈리고 어느 쪽이 진짜인지 모른다.
   카드에는 **읽기 전용 배지**만 둔다.
 */
-const card = strip(readFileSync('src/features/assignment/screens/AssignmentScreen.tsx', 'utf8'));
+const card = strip(code('src/features/assignment/screens/AssignmentScreen.tsx'));
 assert.ok(
   !/=>\s*s\.pick\b/.test(card),
   `AssignmentScreen이 포메이션 **고르기 동작을 구독한다**. 고르는 자리는 FormationScreen ` +
@@ -141,7 +142,7 @@ assert.ok(
     강조해야 할 CTA·활성 탭·**선택된 칩**의 초록이 바탕에 섞인다.
     코트는 greenTrack(가라앉은 초록) + greenLine(옅은 선)으로만 그린다.
 */
-const field = strip(readFileSync('src/features/assignment/components/FormationView.tsx', 'utf8'));
+const field = strip(code('src/features/assignment/components/FormationView.tsx'));
 /*
   ⚠ **면만 본다.** §02는 「모든 **배경**에 Green 금지」다. 칩의 「나」 표시처럼
     점으로 찍는 강조는 앱 전체가 초록으로 통일돼 있어(playerRowMe) 그것까지 막으면
@@ -167,7 +168,7 @@ assert.ok(
   ⚠ 전에는 「6명 · 골키퍼 포함」이라 배지(2-2-1=5)와 숫자가 안 맞아
     읽는 사람이 하나를 잃었다. 「골키퍼 1 · 필드 N」이면 두 숫자가 서로 검산된다.
 */
-const view = strip(readFileSync('src/features/assignment/screens/FormationScreen.tsx', 'utf8'));
+const view = strip(code('src/features/assignment/screens/FormationScreen.tsx'));
 assert.ok(
   /골키퍼 1 · 필드/.test(view),
   `FormationScreen 헤더가 「골키퍼 1 · 필드 N」이 아니다`

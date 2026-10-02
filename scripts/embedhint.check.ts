@@ -27,8 +27,9 @@
     같은 일이 또 난다 — 그건 서랍의 규칙(「스키마를 바꾸면 그 테이블을 읽는 곳을
     전부 훑는다」)이 맡는다. 검사는 이미 겪은 모양만 붙든다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -53,7 +54,7 @@ const NL = String.fromCharCode(10);
 const offenders: string[] = [];
 
 for (const file of walk(root)) {
-  const src = strip(readFileSync(file, 'utf8'));
+  const src = strip(code(file));
   /* `profiles (` 또는 `profiles(` — 단, `.from('profiles')`는 임베드가 아니다 */
   const re = /profiles\s*\(/g;
   let m: RegExpExecArray | null;

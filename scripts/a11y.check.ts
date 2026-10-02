@@ -12,7 +12,8 @@
     97 · 81 · 38 · 0. 어느 커밋의 결과인지는 아래 이력에 적혀 있다.
     **지금은 0이다.** 새로 만든 Pressable에 role이 없으면 그날 걸린다.
 */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { code } from './lib/anchor';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { atEnd, bump } from './lib/gate';
 const BS = String.fromCharCode(92), NL = String.fromCharCode(10);
@@ -61,7 +62,7 @@ let noRole = 0, iconNoLabel = 0;
 const badState: string[] = [];
 
 for (const f of files) {
-  const src = readFileSync(f, 'utf8');
+  const src = code(f);
   let i = src.indexOf('<Pressable');
   while (i >= 0) {
     /* 여는 태그의 끝 — 중괄호 안의 >는 건너뛴다 */

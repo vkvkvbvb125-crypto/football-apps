@@ -25,8 +25,9 @@
   ⚠ 이 검사는 **값이 맞는지는 안 본다.** 220이 좋은 값인지는 눈으로 볼 일이다.
     여기가 막는 것은 「같은 일에 다른 숫자가 생기는 것」뿐이다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('../src', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1');
@@ -50,7 +51,7 @@ const offenders: string[] = [];
 for (const file of walk(root)) {
   /* theme.ts가 값을 갖는 자리다 */
   if (file.endsWith(join('src', 'theme.ts'))) continue;
-  const src = strip(readFileSync(file, 'utf8'));
+  const src = strip(code(file));
   const re = /\b(duration|delay)\s*:\s*(\d+)/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(src)) !== null) {
@@ -73,7 +74,7 @@ assert.deepEqual(
 */
 const uses = walk(root)
   .filter((f) => !f.endsWith(join('src', 'theme.ts')))
-  .reduce((n, f) => n + (strip(readFileSync(f, 'utf8')).match(/duration:\s*motion\./g) ?? []).length, 0);
+  .reduce((n, f) => n + (strip(code(f)).match(/duration:\s*motion\./g) ?? []).length, 0);
 /*
   ⚠ **`>=`가 아니라 「정확히 몇 곳인가」다.** 처음엔 8 이상으로 뒀다가 둘이 늘어
     10으로 올렸는데, **그 뒤로 넷이 더 늘도록 아무도 안 올렸다**(2026-10-02에 15에서

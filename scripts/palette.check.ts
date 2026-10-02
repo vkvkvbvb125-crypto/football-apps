@@ -15,7 +15,8 @@
   ⚠ 여기서 쓰는 값은 theme.ts에서 직접 읽는다. 검사가 자기 사본을 시험하면
     팔레트를 고쳐도 통과한다 — 이 저장소에서 세 번 걷어낸 구조다.
 */
-import { readFileSync } from 'node:fs';
+
+import { code, raw } from './lib/anchor';
 import { palettes, type ThemeName } from '../src/theme';
 import { atEnd, bump } from './lib/gate';
 
@@ -166,7 +167,8 @@ for (const name of NAMES) {
   모르고 쓴다.
 */
 {
-  const theme = readFileSync('src/theme.ts', 'utf8');
+  /* ⚠ raw다 — 이 검사는 **근거 주석이 남아 있는가**를 본다. code()면 볼 것이 사라진다 */
+  const theme = raw('src/theme.ts');
   ok(theme.includes('이 면 위에서는 textDim·textFaint를 쓰지 않는다'),
      'theme.ts에서 cardRaised의 사용 제한 주석이 사라졌다 — 검사의 예외만 남고 근거가 없어진다');
 }

@@ -35,8 +35,9 @@
     react-hooks/rules-of-hooks가 볼 자리고, 이 검사는 **그 규칙이 못 보는 모양**
     — 「함수를 거쳐 조건부가 되는 것」 — 을 본다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import ts from 'typescript';
 
@@ -59,7 +60,7 @@ const offenders: string[] = [];
 for (const file of files) {
   const src = ts.createSourceFile(
     file,
-    readFileSync(file, 'utf8'),
+    code(file),
     ts.ScriptTarget.Latest,
     true,
     file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS

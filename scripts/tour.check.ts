@@ -24,12 +24,13 @@
     (`attendance.create`)는 이 검사를 통과했을 것이다. 검사가 잡는 것은 첫 번째뿐이고,
     그건 「검사가 있으니 봤다」로 읽으면 안 된다는 뜻이다.
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 /* CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다 */
-const read = (p: string) => readFileSync(p, 'utf8').split('\r').join('');
+const read = (p: string) => code(p).split('\r').join('');
 
 const steps = read('src/features/tour/steps.ts');
 

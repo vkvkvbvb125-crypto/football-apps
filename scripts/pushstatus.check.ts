@@ -11,7 +11,8 @@
   「catch가 있는가」만 보지 않는다 — 삼킨 것이 어딘가에서 다시 보이는지까지 본다.
   화면이 그 값을 안 읽으면 catch는 그냥 은폐가 된다.
 */
-import { readFileSync } from 'node:fs';
+
+import { code } from './lib/anchor';
 import { atEnd, bump } from './lib/gate';
 
 const SVC = 'src/features/notifications/services/pushService.ts';
@@ -27,10 +28,10 @@ const MYSET = 'src/features/settings/screens/MySettingsScreen.tsx';
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-const svc = strip(readFileSync(SVC, 'utf8'));
-const nav = strip(readFileSync(NAV, 'utf8'));
-const set = strip(readFileSync(SET, 'utf8'));
-const myset = strip(readFileSync(MYSET, 'utf8'));
+const svc = strip(code(SVC));
+const nav = strip(code(NAV));
+const set = strip(code(SET));
+const myset = strip(code(MYSET));
 
 const fails: string[] = [];
 const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };

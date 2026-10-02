@@ -17,7 +17,8 @@
     ① 던지지 않는다 (부르는 자리가 넷이고 아무도 안 잡는다)
     ② 서버가 실패해도 로컬은 지우고, 못 한 것은 사용자에게 말한다
 */
-import { readFileSync } from 'node:fs';
+
+import { code } from './lib/anchor';
 import { atEnd, bump } from './lib/gate';
 
 const SVC = 'src/features/auth/services/authService.ts';
@@ -27,9 +28,9 @@ const LOGIN = 'src/features/auth/screens/LoginScreen.tsx';
 const strip = (s: string) =>
   s.replace(/\{\/\*[\s\S]*?\*\/\}/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-const svc = strip(readFileSync(SVC, 'utf8'));
-const store = strip(readFileSync(STORE, 'utf8'));
-const login = strip(readFileSync(LOGIN, 'utf8'));
+const svc = strip(code(SVC));
+const store = strip(code(STORE));
+const login = strip(code(LOGIN));
 
 const fails: string[] = [];
 const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
@@ -88,7 +89,7 @@ ok(warns.every((w) => w.includes('[auth]')),
 
 // ── ⑤ 계정 삭제는 이 규칙을 따르지 않는다 ──
 //    거기는 로컬만 지우면 안 된다. 서버가 실패하면 실패로 끝나야 한다.
-const acct = strip(readFileSync('src/features/settings/services/accountService.ts', 'utf8'));
+const acct = strip(code('src/features/settings/services/accountService.ts'));
 /*
   창(N자)으로 보지 않는다. 이 파일에는 `if (error) throw error`가 둘이고
   (fetchDeletionStatus·deleteAccount), 창으로 보면 옆 함수의 throw가 대신

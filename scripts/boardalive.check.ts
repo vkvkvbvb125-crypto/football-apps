@@ -12,11 +12,11 @@
 //   3. 카드가 좁은 조회를 쓰는가 (전체 조회로 돌아가면 왕복이 다섯이 된다)
 //   4. 제목 자리를 문자열로 자르지 않는가
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyMatch } from './lib/anchor.ts';
+
+import { code, onlyMatch } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const boardTab = read('src/features/team/components/TeamBoardTab.tsx');
 const tab = read('src/features/team/components/TeamHomeTab.tsx');
 const screen = read('src/features/team/screens/TeamHomeScreen.tsx');

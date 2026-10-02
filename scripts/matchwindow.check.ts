@@ -11,13 +11,13 @@
 //   2. 여집합이 같은 경계를 쓰는가 (정산이 자기 now를 다시 만들면 3시간이 다시 벌어진다)
 //   3. 일정 목록은 여기 안 들어왔는가 (다른 물음이라 모으면 한쪽이 틀린다)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { onlyMatch } from './lib/anchor.ts';
+
+import { code, onlyMatch } from './lib/anchor.ts';
 import { MATCH_GRACE_MS, isLiveMatch, liveSince, liveMatchesFrom } from '../src/features/attendance/utils/matchWindow.ts';
 import { upcomingFrom } from '../src/features/attendance/utils/upcoming.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 const assign = read('src/features/assignment/screens/AssignmentScreen.tsx');
 const home = read('src/features/home/screens/HomeScreen.tsx');
 const store = read('src/features/settlement/stores/settlementStore.ts');

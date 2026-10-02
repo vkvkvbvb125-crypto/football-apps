@@ -21,11 +21,12 @@
      두 뜻이 되지 않는다.
   ⑶ RosterSheet를 부르는 **모든** 자리가 넘긴다 (하나만 이으면 화면마다 다르게 동작한다)
 */
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url)).split('\r').join('');
 
 /* ── ⑴⑵ 시트가 막는가 · 판정을 스스로 만들지 않는가 ─────────────── */
 {
@@ -69,7 +70,7 @@ const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'u
   const callers: string[] = [];
   const missing: string[] = [];
   for (const file of walk('src')) {
-    const src = readFileSync(file, 'utf8').split('\r').join('');
+    const src = code(file).split('\r').join('');
     let at = src.indexOf('<RosterSheet');
     while (at !== -1) {
       callers.push(file.split(sep).join('/'));

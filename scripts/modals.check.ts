@@ -19,7 +19,8 @@
    오류가 입력을 가로채고 있었다. 기기에서 재보니 중첩 모달의 뒤로가기는
    정상이고 안쪽만 닫힌다.)
 */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { code } from './lib/anchor';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { atEnd, bump } from './lib/gate';
 
@@ -51,7 +52,7 @@ interface Found { file: string; line: number; back: boolean; scrim: boolean; but
 const found: Found[] = [];
 
 for (const file of files) {
-  const src = readFileSync(file, 'utf8');
+  const src = code(file);
   for (const m of src.matchAll(/<Modal\b/g)) {
     const start = m.index!;
     // 여는 태그의 끝 `>` — 속성 안의 중괄호를 세며 넘어간다

@@ -18,8 +18,9 @@
   `scripts/`를 훑는 대상에서 빼는 이유가 그것이다 — 2026-09-19에 「해명 주석에
   검사 앵커가 들어가 통과해 버린」 다섯 건을 겪은 것과 같은 계열의 덫이다.
 */
+import { code, raw } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join, sep } from 'node:path';
 
 const rel = (f: string) => f.split(sep).join('/');
@@ -48,7 +49,7 @@ const srcFiles = walk('src');
 assert.ok(srcFiles.length > 50, `src 파일을 ${srcFiles.length}개밖에 못 찾았다 — 경로 규칙이 바뀌었나`);
 
 const UNITS = 'src/features/ads/adUnits.ts';
-const unitsSrc = readFileSync(UNITS, 'utf8');
+const unitsSrc = code(UNITS);
 
 /* ── ⑴ 실제 단위 ID는 adUnits.ts에만 있다 ───────────────────────── */
 /*
@@ -62,7 +63,7 @@ assert.ok(
   `실제 단위 ID가 ${UNITS}에 없다 — 옮겼다면 이 검사도 같이 옮겨라`
 );
 
-const leaked = srcFiles.filter((f) => rel(f) !== UNITS && readFileSync(f, 'utf8').includes(REAL_UNIT));
+const leaked = srcFiles.filter((f) => rel(f) !== UNITS && code(f).includes(REAL_UNIT));
 assert.deepEqual(
   leaked,
   [],
@@ -79,7 +80,7 @@ assert.ok(
     `__DEV__로 되돌리지 마라 — 릴리스 빌드가 두 종류(판정 APK · 비공개 테스트 AAB)라 안 갈린다`
 );
 
-const eas = JSON.parse(readFileSync('eas.json', 'utf8')) as {
+const eas = JSON.parse(raw('eas.json')) as {
   build: Record<string, { extends?: string; env?: Record<string, string> }>;
 };
 const profiles = Object.entries(eas.build);
@@ -118,7 +119,7 @@ const MONEY = /^src\/features\/settlement\//;
 const adImport = /from\s+'[^']*\/ads\/[^']*'|from\s+'react-native-google-mobile-ads'/;
 const moneyWithAds = srcFiles
   .filter((f) => MONEY.test(rel(f)))
-  .filter((f) => adImport.test(strip(readFileSync(f, 'utf8'))));
+  .filter((f) => adImport.test(strip(code(f))));
 assert.deepEqual(
   moneyWithAds.map(rel),
   [],
@@ -134,7 +135,7 @@ assert.deepEqual(
     (terms.ts가 원본이고 build-web-terms.mjs가 웹을 만든다).
     거짓 고지는 정책 위반이자 법 위반이다 — 사람 기억에 맡기지 않는다.
 */
-const terms = readFileSync('src/features/auth/terms.ts', 'utf8');
+const terms = code('src/features/auth/terms.ts');
 assert.ok(
   !/광고 식별자[^\n]*사용하지 않습니다/.test(terms),
   `terms.ts가 아직 「광고 식별자를 사용하지 않습니다」라고 말한다. ` +

@@ -791,6 +791,7 @@
 // score·timerring·upcoming에서 「검사가 자기 사본을 시험한다」를 셋 걷어낸 직후였다.
 // 한쪽만 고치면 다른 쪽이 옛 방식으로 남는다.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 /**
  * indexOf인데, 두 번 이상 나오면 실패한다.
@@ -908,3 +909,68 @@ export const balancedFrom = (src: string, from: number, open: string, close: str
  */
 export const nextIs = (src: string, from: number, needle: string) =>
   src.slice(from).trimStart().startsWith(needle);
+
+/*
+  ── 소스를 읽는 **유일한 통로** ────────────────────────────────────
+
+  2026-10-02에 `celebrate.check`가 `pointerEvents="none"`을 JSX에서 지워도 통과했다.
+  그 파일 **머리말이 자기가 지키는 규칙을 그대로 적어 뒀고**, 검사가 그 문장을 읽었다.
+  변이 시험이 잡았지만, 변이를 안 돌렸으면 「막았다」고 적힌 채 안 막는 검사가 남았다.
+
+  ⚠ **처방을 그 검사에만 넣는 것이 함정이다.** 당시 `const strip = …`이 검사마다
+    **스물여덟 벌** 복사돼 있었고, `readFileSync`를 그냥 부르는 자리가 190곳이었다.
+    고치는 쪽이 「이번 검사」면 다음 검사는 또 모른다 — 서랍 「판정이 닿지 않는 범위」의
+    네 번째 축(처방이 한 자리에만)이 그대로 재현된 모양이다.
+
+  그래서 **읽는 자리 자체를 바꾼다.** `code()`가 돌려주는 것은 **이미 주석이 걷힌** 소스다.
+  잊는 것이 불가능해진다 — 안 걷힌 것을 받으려면 `raw()`라고 **따로 적어야** 한다.
+  `readsource.check.ts`가 검사 안의 `readFileSync` 직접 호출을 막는다.
+
+  ⚠ **줄 번호가 안 밀린다.** 주석을 지우는 게 아니라 **줄바꿈만 남기고 비운다.**
+    기존 복사본들은 통째로 지워서, 그 위에서 센 줄 번호가 실제 파일과 어긋났다
+    (오류 문구에 엉뚱한 줄을 찍는다). 모아 두니 한 번에 고쳐진다.
+
+  ⚠ **문자열 안의 `//`는 안 건드린다.** 줄 맨 앞의 `//`만 주석으로 본다 —
+    `'https://…'`를 지우면 URL을 보는 단언이 조용히 통과한다.
+*/
+const blankOut = (m: string) => m.replace(/[^\n]/g, '');
+
+/**
+ * 주석을 걷는다. **줄 수는 그대로 둔다** — 줄 번호를 세는 검사가 있다.
+ *
+ * ⚠ **JSX 주석을 따로 처리하지 않는다.** 복사본 스물여덟 벌이 전부
+ *   `{\s*\/\*[\s\S]*?\*\/\s*\}`를 **먼저** 돌렸는데, 이게 JSX 주석이 아닌
+ *   「`{` 다음 줄에 블록 주석이 오는 보통 코드」를 만나면 **다음 `*​/}`까지 삼킨다.**
+ *   HomeScreen에서 `<RefreshControl` 블록이 통째로 사라졌고, `refresh.check`가
+ *   「당겨서 새로고침이 없다」고 했다. 블록 주석을 **먼저** 걷으면 `{/* *​/}`는
+ *   `{  }`로 남아 중괄호 균형도 그대로다 — 따로 볼 이유가 없다.
+ *
+ * ⚠ 줄 주석은 `^[ 	]*`다. `^\s*`로 쓰면 `\s`가 **앞 줄바꿈까지** 먹어서
+ *   줄이 밀린다(HomeScreen에서 21줄). 이것도 스물여덟 벌이 같이 갖고 있던 것이다.
+ */
+export const stripComments = (src: string) =>
+  src.replace(/\/\*[\s\S]*?\*\//g, blankOut).replace(/^[ 	]*\/\/.*$/gm, '');
+
+/**
+ * **검사가 소스를 읽는 기본 통로.** `.ts`/`.tsx`면 주석을 걷어서 돌려준다.
+ *
+ * ⚠ 다른 확장자는 **그대로** 돌려준다. JSON·SQL·HTML에 `//` 규칙을 적용하면
+ *   엉뚱한 것이 지워진다. 처음엔 여기서 단언으로 막았는데, 검사들의 `read(p)`
+ *   헬퍼가 **TS와 .sql을 같이 받는 자리**라 호출자마다 갈라야 했다 —
+ *   가르는 자리를 늘리는 것이 이 함수를 만든 이유와 반대였다.
+ *   확장자를 보는 책임을 여기 둔다.
+ */
+export const code = (path: string | URL) => {
+  const p = typeof path === 'string' ? path : path.pathname;
+  const src = readFileSync(path, 'utf8');
+  return /\.tsx?$/.test(p) ? stripComments(src) : src;
+};
+
+/**
+ * 주석까지 **그대로** 읽는다.
+ *
+ * ⚠ 이름이 길고 눈에 띄는 것이 요점이다. 주석을 보는 것이 **의도**인 자리에만 써라 —
+ *   `jsxcomment.check`(JSX 안의 `/* *​/`를 잡는다)와 .json 읽기가 그 경우다.
+ *   그 밖에서 쓰면 검사가 **자기 머리말을 읽고 통과한다.**
+ */
+export const raw = (path: string | URL) => readFileSync(path, 'utf8');

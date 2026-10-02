@@ -40,11 +40,11 @@
     쪽 사실**이라 못 본다. 없으면 조회가 404로 죽으므로 조용히 틀리지는 않는다.
 */
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { bodyFrom } from './lib/anchor.ts';
+import { readdirSync, statSync } from 'node:fs';
+import { bodyFrom, code } from './lib/anchor.ts';
 
 const root = new URL('../', import.meta.url);
-const read = (p: string) => readFileSync(new URL(p, root), 'utf8').split('\r').join('');
+const read = (p: string) => code(new URL(p, root)).split('\r').join('');
 const strip = (s: string) =>
   s
     .replace(/\/\*[\s\S]*?\*\//g, '')

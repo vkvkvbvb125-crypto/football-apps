@@ -24,8 +24,8 @@
   ⚠ 못 보는 것: 시트 안에 실제로 두 줄이 보이는지. 그건 기기에서 본다.
 */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { balancedFrom } from './lib/anchor.ts';
+
+import { balancedFrom, code } from './lib/anchor.ts';
 
 const strip = (t: string) =>
   t
@@ -36,7 +36,7 @@ const strip = (t: string) =>
     .map((l) => l.replace(/\/\/.*$/, ''))
     .join('\n');
 
-const read = (p: string) => strip(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
+const read = (p: string) => strip(code(new URL(`../${p}`, import.meta.url)));
 
 /* ── ⑴ 팀이 하나여도 제목이 눌린다 ──────────────────────────────── */
 {

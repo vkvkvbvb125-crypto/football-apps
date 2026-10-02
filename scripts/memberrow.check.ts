@@ -2,13 +2,14 @@
 //
 // 화면으로는 잘 안 갈린다. 셰브론 조건이 틀려도 총무 계정에서는 똑같이 보이고,
 // 포지션이 전원 비어 있는 팀에서는 「미지정」을 지웠는지 안 지웠는지가 안 드러난다.
+import { code } from './lib/anchor';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { formatRecentAttendance } from '../src/features/attendance/utils/attendanceRate';
 
-const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const read = (p: string) => code(new URL(`../${p}`, import.meta.url));
 const tab = read('src/features/team/components/TeamMembersTab.tsx');
 const modal = read('src/features/team/components/MemberListModal.tsx');
 const screen = read('src/features/team/screens/TeamHomeScreen.tsx');

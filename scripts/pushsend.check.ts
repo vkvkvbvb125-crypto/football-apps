@@ -18,9 +18,9 @@
   하나다. 둘 중 하나만 바꿔도 조용히 끊긴다. 그 문자열을 여기서 마주 보게 한다.
   이 저장소에서 SQL과 TS를 한 단언으로 묶었던 것(voteguard)과 같은 모양이다.
 */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { nextIs } from './lib/anchor.ts';
+import { code, nextIs } from './lib/anchor.ts';
 import { atEnd, bump } from './lib/gate';
 
 /* 이스케이프를 쓰지 않는다 — 이 저장소에서 문자열이 셸을 두 번 지나가며 열 번 넘게 샜다 */
@@ -33,8 +33,8 @@ const FN = 'supabase/functions/notify-team/index.ts';
 const strip = (s: string) =>
   s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
-const svc = strip(readFileSync(SVC, 'utf8'));
-const fn = strip(readFileSync(FN, 'utf8'));
+const svc = strip(code(SVC));
+const fn = strip(code(FN));
 
 const fails: string[] = [];
 const ok = (cond: boolean, msg: string) => { bump(); if (!cond) fails.push(msg); };
@@ -89,7 +89,7 @@ let calls = 0;
 const sites: string[] = [];
 for (const f of all) {
   if (f.endsWith('pushService.ts')) continue;   // 정의부는 뺀다
-  const src = strip(readFileSync(f, 'utf8'));
+  const src = strip(code(f));
   for (const m of src.matchAll(/notifyTeam\(/g)) {
     calls += 1;
     sites.push(f);
@@ -157,7 +157,7 @@ ok(
     베낀 값은 갈린다 — 이 저장소가 여러 번 본 것이다. 그래서 **키를 마주 본다.**
 */
 {
-  const probe = strip(readFileSync('scripts/pushprobe.ts', 'utf8'));
+  const probe = strip(code('scripts/pushprobe.ts'));
 
   /* ⚠ 정규식 이스케이프를 쓰지 않는다 — 셸 층을 지나며 무너진 적이 있다.
      양쪽에서 **키 집합을 뽑아** 비교한다. */

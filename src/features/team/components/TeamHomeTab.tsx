@@ -743,69 +743,73 @@ export function TeamHomeTab({
 
                   {nextMatch ? (
                     <>
-                      <View style={styles.nextRow}>
+                      {/*
+                        ── 핀 타일을 걷어냈다 (2026-10-03) ──────────────────────────
+
+                        원래 요청은 **「작은 지도」**였다. 카카오에 정적 지도 이미지가 없고
+                        WebView 지도는 자동 노출이라 쿼터를 먹어서(2026-10-02) 안 넣기로 했는데,
+                        **그 자리를 초록 사각형으로 채워 뒀다.** 플레이스홀더를 다른
+                        플레이스홀더로 바꾼 것이다.
+
+                        ⚠ **핀이 중복이었다.** 타일 안에 핀(location 18), 바로 오른쪽 줄에
+                          또 핀(location-outline 12 + 구장 이름). 같은 뜻이 가로로 나란히 있었다.
+
+                        ⚠ **테두리를 세게 줘서 「상자가 보이게」 만든 적이 있다**(greenCore,
+                          카드와 4.25 / 9.11). 보이게는 됐는데 **그 상자가 말하는 것은 그대로 0**이었다 —
+                          보이는 것과 뜻이 있는 것은 다르다. 재서 고친 것이 **틀린 질문에 대한
+                          옳은 답**이었던 자리다.
+
+                        안 고른 길 둘:
+                          날씨 아이콘   팀 화면은 날씨를 안 불러온다 — 홈·일정이 각자 부르는
+                                      API를 세 번째로 부르게 된다
+                          D-6          바로 옆 「10월 8일 (목) 11:00」에서 나오는 파생값이라
+                                      지금 핀 중복과 **같은 모양**이 된다
+
+                        ⚠ 타일이 빠지면서 머리말과 본문이 붙던 것도 같이 풀린다 —
+                          타일이 자기 높이(56dp)를 꽉 채워서 다른 카드에 있는 줄 간
+                          여유가 여기만 없었다(재 봤다: 머리말 아래 빈칸 8px,
+                          「이번 달 활동」 13px · 「최근 게시글」 19px).
+                          그래도 모자라서 marginTop을 준다 — 아래 nextBody.
+                      */}
+                      <View style={styles.nextBody}>
+                        <Text style={styles.nextWhen}>{nextMatchWhenLabel}</Text>
                         {/*
-                          ⚠ **여기는 지도가 아니다.** 한때 그라데이션을 깐 92×64 상자에
-                            핀 하나였다 — 「구장 사진이 올 자리」처럼 보이는데 그런 컬럼이 없다.
-                            플레이스홀더가 제품에 남아 있던 것이다.
+                          구장 이름이 지도로 가는 문이다.
 
-                          진짜 지도를 넣는 길은 재 봤고 **안 넣는다**(2026-10-02):
-                            ⑴ 카카오에 **정적 지도 이미지 URL이 없다.** StaticMap은 JS SDK의
-                               클래스다 — `<Image>` 한 장으로 끝낼 방법이 카카오에는 없다.
-                            ⑵ WebView + JS SDK는 **이미 돈다**(PlaceDetailModal). 그런데 그건
-                               구장 이름을 **눌러야** 열린다. 이 카드는 팀 탭을 열 때마다
-                               **자동으로** 뜬다 — 같은 지도가 쿼터를 사용자당 몇 배로 먹는다
-                               (JS SDK 일 30만 건 무료, 초과 0.1원/건).
-                            ⑶ 카카오 타일은 **밝다.** 다크에서 카드 안에 흰 사각형이 박힌다.
-                               광고 소재에서는 「덧칠하지 않고 모서리만 자른다」로 갔는데,
-                               그건 **우리가 못 정하는 소재**라서다. 지도는 우리가 그리는 것이고
-                               어둡게 덮으면 읽기 어려워진다 — 푸는 게 아니라 **안 만든다.**
+                          ⚠ **지도를 걷어낸 자리의 보상 경로다.** 지도를 안 넣기로 하면서
+                            (쿼터·다크 때문에 자동 노출을 안 한다) 팀 탭에서 지도로 가는 길이
+                            **아예 없어졌다** — 「작은 지도로 해달라」에 지도를 없앤 결과만
+                            남는 모양이다. 눌러서 여는 것이라 쿼터는 안 먹는다.
+                            피했던 이유가 **자동** 노출이었다.
 
-                          지도를 **진짜 보고 싶은 사람**에게는 이미 길이 있다 —
-                          일정 탭에서 구장 이름을 누르면 지도와 길찾기가 나온다.
-                          같은 것을 두 자리에 두면 쿼터는 두 배가 되고 값은 안 는다.
+                          ⚠ **좌표가 없으면 안 누르게 둔다.** 판단은 부모가 한다 —
+                            `MatchDetailCard`가 같은 모양이고, 좌표 없이 열면
+                            「눌렀더니 아무것도 없다」가 된다(placemap.check ②).
                         */}
-                        <View style={styles.nextThumb}>
-                          <Ionicons name="location" size={18} color={colors.green} />
-                        </View>
-                        <View style={styles.nextBody}>
-                          <Text style={styles.nextWhen}>{nextMatchWhenLabel}</Text>
-                          {/*
-                            구장 이름이 지도로 가는 문이다.
-
-                            ⚠ **지도를 걷어낸 자리의 보상 경로다.** 썸네일을 평면 핀으로
-                              줄이면서(쿼터·다크 때문에 자동 노출을 안 한다) 팀 탭에서
-                              지도로 가는 길이 **아예 없어졌다.** 눌러서 여는 것이라
-                              쿼터는 안 먹는다 — 피했던 이유가 자동 노출이었다.
-
-                            ⚠ **좌표가 없으면 안 누르게 둔다.** 판단은 부모가 한다 —
-                              `MatchDetailCard`가 같은 모양이고, 좌표 없이 열면
-                              「눌렀더니 아무것도 없다」가 된다(placemap.check ②).
-                          */}
-                          {onOpenPlace ? (
-                            <Pressable
-                              onPress={onOpenPlace}
-                              hitSlop={4}
-                              accessibilityRole="button"
-                              /* 안의 글자가 구장 이름뿐이라 그것만 읽으면 무엇을 하는 버튼인지 모른다 */
-                              accessibilityLabel={`${nextMatch.location ?? '구장'} 지도 보기`}
-                              style={({ pressed }) => [styles.nextWhereRow, pressed && styles.pressed]}
-                            >
-                              <Ionicons name="location-outline" size={12} color={colors.green} />
-                              <Text style={[styles.nextWhere, styles.nextWhereLink]} numberOfLines={1}>
-                                {nextMatch.location ?? '구장 미정'}
-                              </Text>
-                            </Pressable>
-                          ) : (
-                            <View style={styles.nextWhereRow}>
-                              <Ionicons name="location-outline" size={12} color={colors.textMuted} />
-                              <Text style={styles.nextWhere} numberOfLines={1}>
-                                {nextMatch.location ?? '구장 미정'}
-                              </Text>
-                            </View>
-                          )}
-                        </View>
+                        {onOpenPlace ? (
+                          <Pressable
+                            onPress={onOpenPlace}
+                            hitSlop={4}
+                            accessibilityRole="button"
+                            /* 안의 글자가 구장 이름뿐이라 그것만 읽으면 무엇을 하는 버튼인지 모른다 */
+                            accessibilityLabel={`${nextMatch.location ?? '구장'} 지도 보기`}
+                            style={({ pressed }) => [styles.nextWhereRow, pressed && styles.pressed]}
+                          >
+                            <Ionicons name="location-outline" size={12} color={colors.green} />
+                            <Text style={[styles.nextWhere, styles.nextWhereLink]} numberOfLines={1}>
+                              {nextMatch.location ?? '구장 미정'}
+                            </Text>
+                          </Pressable>
+                        ) : (
+                          <View style={styles.nextWhereRow}>
+                            <Ionicons name="location-outline" size={12} color={colors.textMuted} />
+                            <Text style={styles.nextWhere} numberOfLines={1}>
+                              {nextMatch.location ?? '구장 미정'}
+                            </Text>
+                          </View>
+                        )}
                       </View>
+
 
                       {/* 세 수 — 점 색이 라벨을 대신하지 않는다. 색맹인 사람에게는 글자만 남는다 */}
                       <View style={styles.nextCounts}>
@@ -1378,35 +1382,20 @@ const makeStyles = (colors: Palette) =>
   monthLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
   monthValue: { color: colors.green, ...font.title, ...font.num },
   monthSub: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
-  /* 좌 썸네일, 우 언제·어디. 썸네일은 카드 폭의 1/3쯤 */
-  nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  /* 핀 한 칸. 지도가 아니므로 사진 비율(92×64)을 흉내 낼 이유가 없다 — 정사각으로 줄였다 */
-  nextThumb: {
-    width: 56,
-    height: 56,
-    backgroundColor: colors.greenTrack,
-    borderWidth: 1,
-    /*
-      ⚠ **테두리가 상자를 그린다 — 면이 못 그린다.** 재 보니 면으로 쓸 수 있는 토큰 중
-        카드와 3:1을 넘는 것이 **하나도 없다**(최대 greenDeep 1.72 / 1.40).
-        greenTrack은 카드와 1.20 / 1.10이라 **라이트에서 상자가 카드에 묻혔다**
-        (기기에서 보고 알았다) — A에서 고친 「한 테마에서 면이 사라진다」와 같은 모양이다.
+  /*
+    ⚠ **marginTop이 세로 리듬이다.** `card`에는 gap이 없고, 다른 카드들은 글자의
+      lineHeight 여유가 우연히 그 자리를 만들어 준다. 여기는 그 여유가 모자라
+      머리말과 본문이 붙어 보였다 — **재서 맞췄다**(물리px, 머리말 잉크 → 본문 잉크):
 
-      greenCore는 카드와 **4.25 / 9.11**로 두 테마 다 비텍스트 기준(3:1)을 넘는다.
-      green(7.75 / 5.79)도 넘지만 그건 **CTA 자리**라 안 쓴다.
+        다음 경기(전)   8     ← 혼자 좁았다
+        이번 달 활동    13
+        최근 게시글     19
+        다음 경기(후)  ≈16    8 + 3dp
 
-      ⚠ 히어로 코트는 greenLine인데 여기만 greenCore인 것이 어휘가 갈리는 게 아니다 —
-        코트는 **큰 면**이라 선이 약해도 면이 자기를 말하고, 이건 **56px 상자**라
-        테두리 말고 자기를 말할 것이 없다. 크기가 다르면 같은 역할에 다른 세기가 든다.
-    */
-    borderColor: colors.greenCore,
-    borderRadius: radius.button,
-    borderCurve: 'continuous',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nextBody: { flex: 1, gap: 4 },
+    ⚠ `card`에 gap을 주지 않는다 — 그 스타일은 카드 **여섯**이 같이 쓴다.
+      한 카드의 리듬을 고치려고 나머지 다섯을 움직일 이유가 없다.
+  */
+  nextBody: { flex: 1, gap: 4, marginTop: 3 },
   nextWhen: { color: colors.textStrong, fontSize: 15, fontWeight: '800' },
   nextWhereRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   nextWhereLink: { color: colors.green },

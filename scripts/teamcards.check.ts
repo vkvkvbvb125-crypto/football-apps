@@ -24,7 +24,8 @@ const ANCHORS: [string, string][] = [
   ['2 팀 소개', 'style={styles.profileLine}'],
   ['3 멤버', 'contentContainerStyle={styles.memberStrip}'],
   ['4 이번 달 활동', '<View style={styles.monthCols}>'],
-  ['5 다음 경기', '<View style={styles.nextRow}>'],
+  /* 핀 타일과 그걸 감싸던 nextRow를 걷어냈다(2026-10-03) — 본문이 바로 온다 */
+  ['5 다음 경기', '<View style={styles.nextBody}>'],
   ['6 최근 게시글', '<View style={styles.postBody}>'],
   ['7 초대', '<View style={styles.inviteActions}>'],
   ['8 4버튼', '<View style={styles.tiles}>'],

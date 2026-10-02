@@ -86,7 +86,14 @@ async function signup() {
   const res = await fetch(target, {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, data: { display_name: displayName } }),
+    /*
+      ⚠ **키 이름이 `full_name`이다.** 앱의 `signUpWithPassword`가 그렇게 넘긴다
+        (`authService.ts`). 2026-10-02에 `display_name`으로 적었다가 새 계정 셋이
+        전부 **「멤버」**로 들어왔다 — 프로필 트리거가 `full_name`을 읽는다.
+      ⚠ 이 파일이 생긴 이유가 「앱과 같은 것을 쓴다」인데 **키 이름을 베껴 적다 갈렸다.**
+        우회한 쪽이 책임을 흘린다는 그 말이 여기서도 맞았다.
+    */
+    body: JSON.stringify({ email, password, data: { full_name: displayName } }),
   });
   const text = await res.text();
   console.log(`  HTTP ${res.status}  ${text.slice(0, 200)}`);

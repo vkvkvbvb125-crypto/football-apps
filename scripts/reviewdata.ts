@@ -52,6 +52,16 @@ const ACCOUNTS = [
   { email: 'vkvkvbvb125+kdtest3@gmail.com', name: '박태윤', admin: false },
   { email: 'vkvkvbvb125+kdtest4@gmail.com', name: '오세영', admin: false },
   { email: 'vkvkvbvb125+kdtest5@gmail.com', name: '임재현', admin: false },
+  /*
+    ⚠ **2026-10-02에 셋을 더했다. 왜 8명인가** — `matches_team_count_check`가
+      `team_count >= 2`라 5명이면 한 팀에 최대 3명이고, 포메이션은 4~7명이어야 뜬다.
+      **심사자가 팀 분배에 들어가도 포메이션 화면에 영영 못 닿았다.**
+      8명이면 자동 분배가 4+4라 열린다. 팀 설정의 「평균 10명」과도 가까워진다.
+    ⚠ 이름은 기존 다섯과도, 스크린샷 픽스처 여덟과도 안 겹치게 골랐다.
+  */
+  { email: 'vkvkvbvb125+kdtest6@gmail.com', name: '강태호', admin: false },
+  { email: 'vkvkvbvb125+kdtest7@gmail.com', name: '노기현', admin: false },
+  { email: 'vkvkvbvb125+kdtest8@gmail.com', name: '배종원', admin: false },
 ];
 
 /*
@@ -259,6 +269,27 @@ async function cmdTeam() {
   if (jErr) throw new Error('합류 시각 조정 실패: ' + jErr.message);
   if ((moved ?? []).length) console.log(`  합류 시각 ${moved!.length}명을 ${JOINED.slice(0, 10)}로`);
 
+  /*
+    ⚠ **표시 이름이 비면 전부 「멤버」가 된다.** 2026-10-02에 가입 때 메타데이터 키를
+      `display_name`으로 적었는데 앱은 `full_name`을 쓴다 — 트리거가 못 읽어 새 셋이
+      전부 「멤버」로 들어왔고, 이름이 겹쳐 `membersByName`의 Map이 하나로 뭉갰다.
+      `authmail.ts`는 고쳤지만 **이미 만들어진 계정은 여기서 맞춘다.**
+    ⚠ 프로필은 **본인만** 고친다(앱의 `memberProfileService`와 같은 경로).
+  */
+  for (const a of ACCOUNTS) {
+    const me = await signIn(a.email);
+    const { data: prof } = await me.c.from('profiles').select('display_name').eq('id', me.userId).single();
+    if ((prof as any)?.display_name === a.name) continue;
+    const { data: fixed, error } = await me.c
+      .from('profiles')
+      .update({ display_name: a.name })
+      .eq('id', me.userId)
+      .select('id');
+    if (error) throw new Error(`${a.name} 이름 실패: ${error.message}`);
+    if ((fixed ?? []).length !== 1) throw new Error(`${a.name} 이름이 0행 바뀌었다`);
+    console.log('  이름 고침:', a.name);
+  }
+
   const { data: after } = await admin.c
     .from('team_members')
     .select('user_id')
@@ -266,6 +297,42 @@ async function cmdTeam() {
     .is('left_at', null);
   console.log(`멤버 ${after?.length ?? 0}명`);
   console.log('teamId =', teamId);
+}
+
+/**
+ * 목요일 셋 — **지난 · 예정① · 예정②**.
+ *
+ * ⚠ **날짜를 코드에 박지 마라.** 2026-10-02에 `refresh`가 경기를 옮긴 뒤
+ *   `matches`·`settle`이 옛 날짜로 찾다가 **경기를 중복 생성할 뻔했다.**
+ *   만드는 쪽과 옮기는 쪽이 **같은 함수**를 봐야 갈리지 않는다.
+ * ⚠ 요일을 지킨다 — 팀이 「매주 목요일」이고 화면의 「정기전」 배지가 거기 달렸다.
+ */
+function thursdays(now = new Date()) {
+  const THU = 4; // 0=일
+  const at20 = (d: Date) => new Date(`${d.toISOString().slice(0, 10)}T20:00:00+09:00`);
+  const cur = new Date(now);
+  while (!(cur.getDay() === THU && at20(cur).getTime() > now.getTime())) {
+    cur.setDate(cur.getDate() + 1);
+  }
+  const d1 = at20(cur);
+  return { d0: new Date(d1.getTime() - 7 * 864e5), d1, d2: new Date(d1.getTime() + 7 * 864e5) };
+}
+
+/**
+ * 경기 셋을 **역할로** 집는다 — 지난(치름) · 예정①(홈) · 예정②(원정).
+ * 날짜가 아니라 `status`와 구장으로 가른다. 그래야 `refresh`가 옮긴 뒤에도 같은 것을 집는다.
+ */
+async function matchesByRole(c: ReturnType<typeof client>, teamId: string) {
+  const { data, error } = await c.from('matches').select('id, location, status').eq('team_id', teamId);
+  if (error) throw new Error('경기 조회 실패: ' + error.message);
+  const all = (data ?? []) as { id: string; location: string; status: string }[];
+  return {
+    all,
+    past: all.find((m) => m.status === 'completed') ?? null,
+    away: all.find((m) => m.status !== 'completed' && m.location === VENUES.away.location) ?? null,
+    home:
+      all.find((m) => m.status !== 'completed' && m.location === VENUES.home.location) ?? null,
+  };
 }
 
 /** 그 팀의 팀원 id를 이름으로 찾는다 */
@@ -349,22 +416,23 @@ async function cmdMatches() {
   const memberIds = await membersByName(admin.c, teamId);
   const adminMemberId = memberIds.get('정민우')!;
 
+  /*
+    ⚠ **날짜가 아니라 역할로 본다.** `refresh`가 경기를 옮긴 뒤 옛 날짜로 찾으면
+      「없다」가 되어 **하나 더 만든다.** 둘이 같은 `thursdays()`를 본다.
+    ⚠ status 허용값은 open·locked·completed다(matches_status_check).
+      'closed'로 적었다가 걸렸다 — 제약을 먼저 읽고 적는다.
+  */
+  const T = thursdays();
+  const role = await matchesByRole(admin.c, teamId);
   const WANT = [
-    /* ⚠ status 허용값은 open·locked·completed다(matches_status_check).
-       'closed'로 적었다가 걸렸다 — 제약을 먼저 읽고 적는다. */
-    { date: '2026-09-24', venue: VENUES.home, status: 'completed' as const },
-    { date: '2026-10-08', venue: VENUES.away, status: 'open' as const },
+    { have: role.past, when: T.d0, venue: VENUES.home, status: 'completed' as const, label: '지난' },
+    { have: role.home, when: T.d1, venue: VENUES.home, status: 'open' as const, label: '예정 ①' },
+    { have: role.away, when: T.d2, venue: VENUES.away, status: 'open' as const, label: '예정 ②' },
   ];
   for (const w of WANT) {
-    const at = iso(w.date);
-    const { data: exist } = await admin.c
-      .from('matches')
-      .select('id')
-      .eq('team_id', teamId)
-      .eq('match_date', at)
-      .maybeSingle();
-    if (exist) {
-      console.log('  이미 있다:', w.date, w.venue.location);
+    const at = w.when.toISOString();
+    if (w.have) {
+      console.log('  이미 있다:', w.label, w.venue.location);
       continue;
     }
     const { error } = await admin.c.from('matches').insert({
@@ -381,8 +449,8 @@ async function cmdMatches() {
       capacity: 12,
       status: w.status,
     });
-    if (error) throw new Error(`${w.date} 경기 실패: ${error.message}`);
-    console.log('  경기:', w.date, w.venue.location, w.status);
+    if (error) throw new Error(`${w.label} 경기 실패: ${error.message}`);
+    console.log('  경기:', w.label, at.slice(0, 10), w.venue.location, w.status);
   }
 
   /* ── 참석 투표 ─────────────────────────────────────────────── */
@@ -431,23 +499,28 @@ async function cmdMatches() {
     }
   }
 
+  /*
+    ⚠ **예정 ①은 여덟 전원 참석이다.** 그래야 자동 분배가 **4+4**가 되고
+      포메이션 화면이 열린다 — 그게 안 되면 **앱 기능 하나가 심사자에게 영영 안 보인다**
+      (2026-10-02에 발견). 「전원 참석으로 두지 마라」보다 이쪽이 크다.
+    ⚠ 대신 지난 경기와 예정 ②에 불참·미투표를 남겨 둔다 — 참석률이 계산된 것처럼
+      보이고 독촉 버튼도 뜻을 갖는다.
+  */
+  const ALL8 = ACCOUNTS.map((a) => a.name);
   const PLAN: Record<string, { attend: string[]; absent: string[] }> = {
-    '2026-09-24': { attend: ['정민우', '한승우', '박태윤', '오세영'], absent: ['임재현'] },
-    '2026-10-01': { attend: ['정민우', '한승우', '박태윤'], absent: ['오세영'] },
-    '2026-10-08': { attend: ['정민우', '임재현'], absent: [] },
+    '지난': { attend: ALL8.slice(0, 6), absent: ALL8.slice(6) },
+    '예정 ①': { attend: ALL8, absent: [] },
+    '예정 ②': { attend: ALL8.slice(0, 3), absent: [ALL8[3]] },
+  };
+  const after = await matchesByRole(admin.c, teamId);
+  const BY: Record<string, { id: string } | null> = {
+    '지난': after.past,
+    '예정 ①': after.home,
+    '예정 ②': after.away,
   };
   for (const [date, plan] of Object.entries(PLAN)) {
-    const at = iso(date);
-    const { data: m } = await admin.c
-      .from('matches')
-      .select('id')
-      .eq('team_id', teamId)
-      .eq('match_date', at)
-      .maybeSingle();
-    if (!m) {
-      console.log('  x 경기를 못 찾음:', date);
-      continue;
-    }
+    const m = BY[date];
+    if (!m) throw new Error(`${date} 경기를 못 찾았다 — 조용히 넘어가면 투표가 0이 된다`);
     /*
       ⚠ **`.filter(r => r.team_member_id)`로 거르던 자리다. 그것이 사고를 냈다.**
         이 명령을 처음 돌린 시점의 `membersByName`은 깨진 임베드를 써서 **빈 Map**을
@@ -963,13 +1036,9 @@ async function cmdSettle() {
   await guard(admin.c, teamId);
 
   const mem = await membersByName(admin.c, teamId);
-  const { data: past } = await admin.c
-    .from('matches')
-    .select('id')
-    .eq('team_id', teamId)
-    .eq('match_date', '2026-09-24T20:00:00+00:00')
-    .maybeSingle();
-  if (!past) throw new Error('지난 경기(9/24)를 못 찾았다 — 먼저 matches를 돌려라');
+  /* ⚠ 날짜가 아니라 역할로 — refresh가 옮긴 뒤에도 같은 경기를 집는다 */
+  const past = (await matchesByRole(admin.c, teamId)).past;
+  if (!past) throw new Error('지난 경기를 못 찾았다 — 먼저 matches를 돌려라');
 
   const { data: exist } = await admin.c
     .from('settlements')
@@ -998,8 +1067,9 @@ async function cmdSettle() {
     그래서 여기서는 **shares 개수를 count로 못 박고** 위 식으로만 값을 만든다.
     참석 4명 × 8,000원 = 32,000원 → surplus 0. 팀 기본 회비와도 맞는다.
   */
-  const ATTENDED = ['정민우', '한승우', '박태윤', '오세영'];
-  const TOTAL = 32000;
+  /* 지난 경기 참석 여섯과 맞춘다 — 화면의 「참석 N명」과 정산 「참여 인원」이 같아야 한다 */
+  const ATTENDED = ACCOUNTS.slice(0, 6).map((a) => a.name);
+  const TOTAL = 48000;
   const count = ATTENDED.length;
   const perPerson = Math.ceil(TOTAL / count / 10) * 10;
   const surplus = perPerson * count - TOTAL;
@@ -1039,7 +1109,10 @@ async function cmdSettle() {
     ⚠ **한 명은 미납으로 남긴다** — 미납 화면도 심사자가 봐야 한다(2026-09-30 사용자 판단).
       셋만 낸 것으로 표시한다.
   */
-  const PAID = ATTENDED.slice(0, 3);
+  /* ⚠ **한 명만 미납이다.** 미납 화면도 심사자가 봐야 하지만, 절반이 미납이면
+     「총무가 일을 안 했다」로 읽힌다. 참석 인원이 늘어도 미납은 하나로 둔다. */
+  const PAID = ATTENDED.slice(0, -1);
+  const UNPAID = ATTENDED[ATTENDED.length - 1];
   /*
     ⚠ **컬럼이 둘이고 뜻이 다르다**(settlementStore): `marked_paid_at`은 멤버가
       「입금했어요」를 누른 시각이고, `confirmed_at`은 **총무가 확인한** 시각이다.
@@ -1053,7 +1126,7 @@ async function cmdSettle() {
     .eq('settlement_id', (st as any).id)
     .in('team_member_id', PAID.map((n) => mem.get(n)!));
   if (payErr) throw new Error('입금 표시 실패: ' + payErr.message);
-  console.log(`  입금 ${PAID.length}명 · 미납 ${count - PAID.length}명 (${ATTENDED[3]})`);
+  console.log(`  입금 ${PAID.length}명 · 미납 ${count - PAID.length}명 (${UNPAID})`);
 }
 
 const cmd = process.argv[2] ?? 'state';

@@ -279,4 +279,31 @@ const NO_REDIRECT = new Set([
 }
 
 
+/*
+  ── ⑸ 가입 메타데이터 키를 **양쪽이 적지 않는가** (2026-10-02) ──────
+
+  2026-10-02에 시험 계정 셋이 전부 **「멤버」**로 들어왔다. 스크립트가
+  `display_name`으로 넘겼는데 앱은 `full_name`을 쓴다 — 프로필 트리거가 못 읽었다.
+
+  ⚠ **원인은 「상수는 import했는데 키는 손으로 적었다」다.** `authRedirects.ts`가
+    생긴 이유가 바로 그걸 막는 것이었는데 **한 칸이 빠져나갔다.**
+
+  그래서 키를 내보내지 않고 **객체를 만드는 함수**(`signUpMetadata`)를 둔다 —
+  쓰는 쪽이 키를 적을 일이 아예 없다. 이 단언은 **그 모양이 유지되는지**만 본다.
+  ⚠ 문자열 둘을 비교하지 않는다. 비교는 두 벌이 있다는 뜻이고, 여기는 한 벌이다.
+*/
+{
+  const shared = read('src/features/auth/authRedirects.ts');
+  assert.ok(/export function signUpMetadata\(/.test(shared),
+    'authRedirects에 signUpMetadata가 없다 — 가입 메타데이터 키가 다시 흩어진다');
+
+  for (const f of ['src/features/auth/services/authService.ts', 'scripts/authmail.ts']) {
+    const src = read(f);
+    assert.ok(src.includes('signUpMetadata('),
+      `${f}: signUpMetadata를 안 쓴다 — 키를 손으로 적으면 또 갈린다`);
+    assert.ok(!/full_name/.test(src),
+      `${f}: 메타데이터 키를 직접 적었다 — authRedirects의 signUpMetadata를 써라`);
+  }
+}
+
 console.log('authredirect ✓ auth 호출이 돌아올 주소를 명시하고 · 앱과 스크립트가 같은 상수를 쓴다');

@@ -33,7 +33,11 @@
     「요청이 접수됐다」까지지 발송 근거가 아니다.
 */
 import { readFileSync } from 'node:fs';
-import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT } from '../src/features/auth/authRedirects.ts';
+import {
+  EMAIL_CONFIRM_REDIRECT,
+  PASSWORD_RESET_REDIRECT,
+  signUpMetadata,
+} from '../src/features/auth/authRedirects.ts';
 
 const [, , kind, email, displayName] = process.argv;
 const KINDS = ['confirm', 'reset', 'signup'] as const;
@@ -87,13 +91,12 @@ async function signup() {
     method: 'POST',
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     /*
-      ⚠ **키 이름이 `full_name`이다.** 앱의 `signUpWithPassword`가 그렇게 넘긴다
-        (`authService.ts`). 2026-10-02에 `display_name`으로 적었다가 새 계정 셋이
-        전부 **「멤버」**로 들어왔다 — 프로필 트리거가 `full_name`을 읽는다.
-      ⚠ 이 파일이 생긴 이유가 「앱과 같은 것을 쓴다」인데 **키 이름을 베껴 적다 갈렸다.**
-        우회한 쪽이 책임을 흘린다는 그 말이 여기서도 맞았다.
+      ⚠ **키를 여기서 적지 않는다.** 앱과 **같은 함수**를 부른다 —
+        2026-10-02에 `display_name`으로 적었다가 새 계정 셋이 전부
+        「멤버」로 들어왔다. 「상수는 import했는데 키는 손으로 적었다」가
+        원인이었고, 이 파일이 생긴 이유가 바로 그걸 막는 것이었다.
     */
-    body: JSON.stringify({ email, password, data: { full_name: displayName } }),
+    body: JSON.stringify({ email, password, data: signUpMetadata(displayName) }),
   });
   const text = await res.text();
   console.log(`  HTTP ${res.status}  ${text.slice(0, 200)}`);

@@ -8,7 +8,7 @@ import { supabase } from '../../../lib/supabase';
 // 웹에서 팝업으로 열린 카카오 인증 창이 리다이렉트 완료를 opener 창에 알리기 위해 필요 (네이티브에서는 no-op)
 WebBrowser.maybeCompleteAuthSession();
 
-import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT } from '../authRedirects';
+import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT, signUpMetadata } from '../authRedirects';
 
 const KAKAO_REST_API_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY;
 const NAVER_CLIENT_ID = process.env.EXPO_PUBLIC_NAVER_CLIENT_ID;
@@ -267,7 +267,7 @@ export async function signUpWithPassword(email: string, password: string, displa
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    options: { data: { full_name: displayName.trim() }, emailRedirectTo: emailConfirmRedirectTo },
+    options: { data: signUpMetadata(displayName), emailRedirectTo: emailConfirmRedirectTo },
   });
   if (error) throw error;
   return { session: data.session, needsEmailConfirm: !data.session };

@@ -1,4 +1,4 @@
-// src/features/auth/authRedirects.ts — 인증 메일이 돌아올 **웹** 주소들
+// src/features/auth/authRedirects.ts — 가입·인증에서 **앱과 스크립트가 같이 봐야 하는 값들**
 //
 // ── 왜 따로 있나 ───────────────────────────────────────────────────
 // 이 값들을 **앱 밖에서도 읽어야 한다.** 시험용 메일 재발송 스크립트가 앱과 같은
@@ -46,3 +46,23 @@ export const EMAIL_CONFIRM_REDIRECT = 'https://kickday.app/auth/confirm';
  * 이 주소가 그리는 페이지: `web/auth/reset/index.html`
  */
 export const PASSWORD_RESET_REDIRECT = 'https://kickday.app/auth/reset';
+
+/**
+ * 가입할 때 넘기는 **사용자 메타데이터**.
+ *
+ * ⚠ **키 이름이 갈리면 프로필이 「멤버」가 된다.** 2026-10-02에 그렇게 깨졌다 —
+ *   스크립트가 `display_name`으로 넘겼는데 앱은 `full_name`을 쓴다.
+ *   프로필 트리거가 `full_name`을 읽으므로 **표시 이름이 비었고**, 새 계정 셋이
+ *   전부 「멤버」로 들어왔다. 이름이 겹쳐 멤버 Map이 하나로 뭉개졌고
+ *   투표와 정산이 거기서 터졌다.
+ *
+ * ⚠ **원인은 「상수는 import했는데 키는 손으로 적었다」다.** 이 파일이 생긴 이유가
+ *   바로 그걸 막는 것이었는데 **한 칸이 빠져나갔다.** 그래서 키만 내보내지 않고
+ *   **객체를 만드는 함수**로 둔다 — 쓰는 쪽이 키를 적을 일이 아예 없어진다.
+ *
+ * ⚠ **문자열 둘을 검사로 비교하는 것보다 확실하다.** 비교는 두 벌이 있다는 뜻이고,
+ *   이건 한 벌이다.
+ */
+export function signUpMetadata(displayName: string) {
+  return { full_name: displayName.trim() };
+}

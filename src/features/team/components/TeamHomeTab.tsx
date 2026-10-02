@@ -1386,7 +1386,20 @@ const makeStyles = (colors: Palette) =>
     height: 56,
     backgroundColor: colors.greenTrack,
     borderWidth: 1,
-    borderColor: colors.greenLine,
+    /*
+      ⚠ **테두리가 상자를 그린다 — 면이 못 그린다.** 재 보니 면으로 쓸 수 있는 토큰 중
+        카드와 3:1을 넘는 것이 **하나도 없다**(최대 greenDeep 1.72 / 1.40).
+        greenTrack은 카드와 1.20 / 1.10이라 **라이트에서 상자가 카드에 묻혔다**
+        (기기에서 보고 알았다) — A에서 고친 「한 테마에서 면이 사라진다」와 같은 모양이다.
+
+      greenCore는 카드와 **4.25 / 9.11**로 두 테마 다 비텍스트 기준(3:1)을 넘는다.
+      green(7.75 / 5.79)도 넘지만 그건 **CTA 자리**라 안 쓴다.
+
+      ⚠ 히어로 코트는 greenLine인데 여기만 greenCore인 것이 어휘가 갈리는 게 아니다 —
+        코트는 **큰 면**이라 선이 약해도 면이 자기를 말하고, 이건 **56px 상자**라
+        테두리 말고 자기를 말할 것이 없다. 크기가 다르면 같은 역할에 다른 세기가 든다.
+    */
+    borderColor: colors.greenCore,
     borderRadius: radius.button,
     borderCurve: 'continuous',
     overflow: 'hidden',

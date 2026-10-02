@@ -144,6 +144,48 @@ ok(
      기대: ${WHERE.join(', ')}`
 );
 
+/*
+  ── 판정용 발송 스크립트가 **앱과 같은 본문**을 보내는가 (2026-10-02) ──
+
+  딥링크 판정은 `notify-team`을 **앱이 아닌 곳**에서 불러야 한다(보내는 사람이
+  excludeUserId로 빠지므로 계정 둘이 필요하다). 그 일을 2026-09-29·30에
+  **스크래치패드**에서 했고, 2026-10-02에 다시 밟으려 하자 **스크립트가 없어서**
+  나는 「기기 둘이 필요하다」는 틀린 결론을 냈다.
+
+  ⚠ 그래서 `scripts/pushprobe.ts`로 저장소에 넣었다. 다만 앱 코드를 import하지
+    못해(`src/lib/supabase.ts`가 react-native를 문다) **본문 모양을 베껴 적었다.**
+    베낀 값은 갈린다 — 이 저장소가 여러 번 본 것이다. 그래서 **키를 마주 본다.**
+*/
+{
+  const probe = strip(readFileSync('scripts/pushprobe.ts', 'utf8'));
+
+  /* ⚠ 정규식 이스케이프를 쓰지 않는다 — 셸 층을 지나며 무너진 적이 있다.
+     양쪽에서 **키 집합을 뽑아** 비교한다. */
+  const bodyKeys = (src: string) => {
+    const at = src.indexOf('body: {');
+    if (at < 0) return [];
+    const close = src.indexOf('}', at);
+    return src
+      .slice(at + 'body: {'.length, close)
+      .split(',')
+      .map((k) => k.trim().split(':')[0].trim())
+      .filter(Boolean)
+      .sort();
+  };
+  const appKeys = bodyKeys(svc);
+  const probeKeys = bodyKeys(probe);
+  ok(appKeys.length >= 6, `앱 본문의 키가 ${appKeys.length}개다 — 일곱쯤이어야 한다`);
+  const missing = appKeys.filter((k) => !probeKeys.includes(k));
+  ok(missing.length === 0, `pushprobe에 없는 키: ${missing.join(' · ')} — 앱과 본문이 갈렸다`);
+  const extra = probeKeys.filter((k) => !appKeys.includes(k));
+  ok(extra.length === 0, `pushprobe에만 있는 키: ${extra.join(' · ')} — 함수가 모르는 값을 보낸다`);
+
+  ok(probe.includes("const TEAM_NAME = '한강 목요FC'"),
+     'pushprobe에 팀 이름 가드가 없다 — 실팀에 푸시가 나갈 수 있다');
+  ok(probe.includes('sent === 0'),
+     'pushprobe가 sent 0을 안 본다 — 「오류가 없었다」를 도착 근거로 쓰게 된다');
+}
+
 atEnd(() => {
   if (fails.length) {
     console.error(fails.map((f) => '  ✗ ' + f).join('\n'));

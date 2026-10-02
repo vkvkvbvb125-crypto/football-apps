@@ -114,97 +114,35 @@ const homeTab = read('src/features/team/components/TeamHomeTab.tsx');
     `팀 지표가 개인 창을 센다: ${teamRateLine![0]} — 스탯 바 옆의 「이번 달 …」이 거짓이 된다`);
   assert.ok(!/memberAttendanceRate\(/.test(teamRateLine![0]), `팀 지표가 개인 창을 센다: ${teamRateLine![0]}`);
 
-  // 그 기준 문구가 실제로 화면에 있어야 붙들 것이 있다
-  assert.ok(/이번 달 치른 경기 기준이에요/.test(homeTab),
-    '스탯 바 옆 기준 안내가 없다 — 한 화면에 창이 둘인데 어느 쪽인지 말하지 않는다');
+  /*
+    기준을 지는 자리가 **문구에서 제목으로** 옮겨갔다 (2026-10-02).
+
+    예전에는 스탯 바 옆 ⓘ를 눌러 펴는 「이번 달 치른 경기 기준이에요」가 그 몫이었다.
+    스탯 바를 걷어내면서 그 줄도 같이 없어졌는데, **창이 둘이라는 사실은 그대로다** —
+    팀 지표는 이번 달이고 멤버 행의 참여율은 최근 3개월이다.
+
+    이제 팀 쪽 숫자는 제목이 「이번 달 활동」인 카드 안에만 있다. **자리가 기준을 진다.**
+    그 제목이 바뀌면 화면에 창을 말하는 것이 아무것도 안 남으므로 여기서 붙든다.
+  */
+  assert.ok(/<Text style={styles.sectionTitle}>이번 달 활동<\/Text>/.test(homeTab),
+    '「이번 달 활동」 제목이 없다 — 팀 참여율이 어느 창인지 화면에서 아무도 말하지 않는다');
 }
 
-// ── 5. 스탯 바와 로스터 카드가 같은 말을 두 번 하지 않는가 ────────
+// ── 5. 누적 스탯 바가 돌아오지 않는가 ─────────────────────────────
 //
-// 둘 다 멤버 수를 말한다. 문구까지 같으면 화면에 같은 문장이 두 줄 뜨고, 진입까지
-// 양쪽에 걸면 같은 곳으로 가는 입구가 셋(제목 셰브론 · 로스터 칩 · 스탯 바)이 된다.
-// 지표는 스탯 바, 명단은 로스터 카드로 역할을 갈랐다.
+// 2026-10-02에 걷어냈다. 셋 중 둘이 같은 화면에서 이미 말해지고 있었다 —
+// 「멤버 N」은 바로 아래 로스터 제목이, 「참여율」은 「이번 달 활동」의 참여 칸이.
+// 남는 「경기(누적)」 하나를 위해 칸 셋짜리 바를 세울 이유가 없었다.
+//
+// ⚠ **지운 자리에 단언을 안 두면 조용히 돌아온다.** 옛 단언들(StatRow의 자리 ·
+//   라벨 셋 · 진입 없음)은 바가 있을 때만 뜻이 있었다. 이제 볼 것은 「없는가」다.
 {
-  /*
-    StatRow가 이 파일에 둘이다 — 히어로의 스탯 바와 「내 기록」. 예전엔 두 곳 다
-    문자열로 재고 있었고, 둘 다 지금 맞는 것이 **우연**이었다.
-
-      indexOf('<StatRow>')            앞의 것을 집는다. 스탯 바가 위에 있어서 맞았다.
-                                      내 기록이 위로 가면 조용히 뒤집힌다.
-      /<StatTile label="…"/ 전수      내 기록의 StatTile은 label이 다음 줄이라 정규식이
-                                      못 봤다. 포맷이 한 줄로 바뀌면 라벨 넷이 잡힌다.
-
-    둘 다 파서로 본다 — 어느 StatRow인지는 감싸는 View의 스타일 이름으로 가른다.
-    (규칙: JSX 구조를 보는 단언은 파서로 — teamsettings.check 머리말)
-  */
   const file = fileURLToPath(new URL('../src/features/team/components/TeamHomeTab.tsx', import.meta.url));
   const sf = ts.createSourceFile(file, homeTab, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
-  /** 이 노드를 감싸는 가장 가까운 styles.X 이름 */
-  const ownerStyle = (n: ts.Node): string | null => {
-    for (let p = n.parent; p; p = p.parent) {
-      const tag = ts.isJsxElement(p) ? p.openingElement.getText() : null;
-      const m = tag?.match(/styles\.(\w+)/);
-      if (m) return m[1];
-    }
-    return null;
-  };
-
-  const rows = new Map<string, ts.JsxElement>();
-  const collectRows = (n: ts.Node) => {
-    if (ts.isJsxElement(n) && n.openingElement.tagName.getText() === 'StatRow') {
-      const owner = ownerStyle(n);
-      assert.ok(owner, 'StatRow를 감싸는 스타일을 못 찾았다');
-      rows.set(owner as string, n);
-    }
-    ts.forEachChild(n, collectRows);
-  };
-  collectRows(sf);
-
-  /*
-    한때 둘이었다: teamStats와 myRecord. 그 카드는 지금 화면에 없다 —
-    레퍼런스 구성으로 좌 성적 · 우 미납이 됐다가(그때 StatRow를 안 쓰게 됐고)
-    다음 레퍼런스에서 카드 자체가 빠졌다. 미납이 팀 화면에서 사라진 판단은
-    myrecord.check이 따로 붙들고 있다.
-  */
-  assert.deepEqual([...rows.keys()].sort(), ['teamStats'], `StatRow의 자리가 바뀌었다: ${[...rows.keys()].join(' / ')}`);
-
-  const bar = rows.get('teamStats')!;
-  const labelsOf = (root: ts.Node) => {
-    const out: string[] = [];
-    const visit = (n: ts.Node) => {
-      const open = ts.isJsxSelfClosingElement(n) ? n : ts.isJsxElement(n) ? n.openingElement : null;
-      if (open && open.tagName.getText() === 'StatTile') {
-        const a = open.attributes.properties.find(
-          (x) => ts.isJsxAttribute(x) && x.name.getText() === 'label'
-        ) as ts.JsxAttribute | undefined;
-        const init = a?.initializer;
-        if (init && ts.isStringLiteral(init)) out.push(init.text);
-        else out.push(`(문자열이 아님: ${init?.getText() ?? '없음'})`);
-      }
-      ts.forEachChild(n, visit);
-    };
-    visit(root);
-    return out;
-  };
-  /*
-    이 방식은 「내 기록의 StatTile을 한 줄로 정리」 같은 변이를 **일부러 안 잡는다.**
-    무해한 포맷 변경이고, 옛 정규식은 그걸 라벨 넷으로 읽어 엉뚱하게 실패했다.
-    포맷만 바꿔도 깨지는 검사는 다음 사람이 검사를 무르게 만든다 —
-    「또 그 검사네」가 되는 순간 단언을 지우는 쪽이 쉬워진다.
-  */
-  const tiles = labelsOf(bar);
-  /* 「총 경기」였다. 계산이 matches.length(팀 생성 이래 전부)라 「총」이 값과 맞았지만,
-     기간이 없는 「경기」도 누적을 가리키는 데 거짓이 아니고 옆 두 칸과 길이가 맞는다.
-     계산은 그대로다 — 라벨만 값에 맞춰 줄였다. */
-  /*
-    「참석」이었다. 레퍼런스에 맞춰 「참여율」로 바꿨다.
-
-    기준 안내 줄(「이번 달 치른 경기 기준이에요」)이 상시 노출에서 ⓘ를 눌러 펴는
-    것으로 바뀌면서, 라벨이 그 몫을 일부 져야 했다 — 「참석」은 횟수로도 읽히지만
-    「참여율」은 이름에 비율이 들어 있어 안 눌러도 종류가 읽힌다.
-  */
-  assert.deepEqual(tiles, ['경기', '멤버', '참여율'], `스탯 바 라벨이 바뀌었다: ${tiles.join(' / ')}`);
+  assert.ok(!/StatRow/.test(homeTab),
+    '팀 홈에 스탯 바가 돌아왔다 — 멤버 수는 로스터 제목이, 참여율은 「이번 달 활동」이 이미 말한다');
+  assert.ok(!/styles\.teamStats\b/.test(homeTab), '스탯 바 스타일이 돌아왔다');
 
   /*
     로스터 제목에는 숫자를 안 적는다.
@@ -267,20 +205,12 @@ const homeTab = read('src/features/team/components/TeamHomeTab.tsx');
     `로스터 제목이 「멤버 N명」이 아니다: ${titleText}`);
 
   /*
-    스탯 바에는 **화면을 옮기는** 진입이 없다.
+    ⚠ **「스탯 바에는 진입이 없다」는 단언도 같이 걷어냈다** (2026-10-02).
 
-    예전엔 `!/Pressable|onPress/`로 봤다. 값 옆 ⓘ가 눌리는 것이 되면서 그 단언이
-    ⓘ까지 잡는다 — 막으려던 것과 다른 것을 막게 됐다. 막으려던 것은 「스탯 바를
-    눌러 멤버 탭으로 간다」이고, 그건 제목·아바타 줄에 이미 둘 있어서 셋이 되면
-    어느 것이 무엇인지 흐려진다. ⓘ는 아무 데도 안 간다.
-
-    그래서 「누르는가」가 아니라 「어디로 보내는가」를 본다.
+    막으려던 것은 「멤버 탭으로 가는 입구가 셋이 되는 것」(제목 · 아바타 줄 · 스탯 바)이었다.
+    바가 없어져 입구는 둘이다. 바가 돌아오면 위 ⑤의 `!/StatRow/`가 먼저 걸린다 —
+    그때 이 단언도 같이 되살려라.
   */
-  const barText = bar.getText();
-  assert.ok(!/onGoMembers|onGoTile|navigation\./.test(barText), '스탯 바에 진입이 붙었다 — 멤버 탭 입구가 셋이 된다');
-  // StatTile을 Pressable로 감싸는 것도 같은 일이다 — 칸 전체가 눌리면 그게 입구가 된다
-  assert.ok(!/<Pressable[\s\S]*?<StatTile/.test(barText), '스탯 바의 칸이 통째로 눌린다 — 입구가 된다');
-
   /*
     제목의 진입은 남아 있어야 한다.
 

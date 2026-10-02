@@ -7,11 +7,9 @@
 // 가로 로스터(rosterRow)는 STEP 3의 제거 후보다 — 스탯 바의 「멤버 N명」과 역할이
 // 겹치는지 판단이 남아 있어서, 지금은 옮기기만 하고 다듬지 않았다.
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SoftTint } from '../../../components/BentoCard';
-import { StatRow, StatTile } from '../../../components/Surface';
 import { Text, TextInput } from '../../../components/nativeText';
 import { font, radius, shadow, type Palette } from '../../../theme';
 import { useThemeName, useThemed } from '../../../lib/useThemed';
@@ -29,7 +27,6 @@ import {
   type MemberRateMatch,
 } from '../../attendance/utils/attendanceRate';
 import type { TeamMembership, TeamMemberWithProfile } from '../services/teamService';
-import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 
 /**
  * 팀 화면 하단의 진입 타일 넷.
@@ -97,9 +94,6 @@ interface Props {
   logoUploading: boolean;
   sloganEditing: boolean;
   sloganText: string;
-  /** 스탯 바의 「총 경기」 — 팀 생성 이래 전부다 */
-  matches: MatchWithVotes[];
-  teamRate: AttendanceRate;
   /** 4자리씩 끊은 초대 코드. 복사·QR은 원문을 쓴다 */
   inviteCodeDisplay: string;
   /** invite-redirect 함수 URL — 카드의 QR에 담긴다. 시트가 쓰는 것과 같은 값이다 */
@@ -135,10 +129,6 @@ interface Props {
   lastMonthRate: AttendanceRate;
   /** 이번 달 내가 참석한 횟수 */
   myMonthCount: number;
-  /** 「8/30 (토)」 — 없으면 null */
-  nextMatchDateLabel: string | null;
-  /** 「20:00 · A구장」 — 없으면 null */
-  nextMatchPlaceLabel: string | null;
   onGoSchedule: () => void;
   /** 다음 경기 — 없으면 null. 카드는 그래도 그린다 */
   nextMatch: { location: string | null } | null;
@@ -162,8 +152,6 @@ export function TeamHomeTab({
   logoUploading,
   sloganEditing,
   sloganText,
-  matches,
-  teamRate,
   inviteCodeDisplay,
   copied,
   onPickEmblem,
@@ -186,8 +174,6 @@ export function TeamHomeTab({
   thisMonthRate,
   lastMonthRate,
   myMonthCount,
-  nextMatchDateLabel,
-  nextMatchPlaceLabel,
   onGoSchedule,
   nextMatch,
   nextMatchWhenLabel,
@@ -202,7 +188,6 @@ export function TeamHomeTab({
   const themeName = useThemeName();
   const { colors, styles } = useThemed(makeStyles);
   /* 기준 안내는 ⓘ를 눌러 편다 — 레퍼런스가 값 옆에 아이콘만 두기 때문이다 */
-  const [rateNoteOpen, setRateNoteOpen] = useState(false);
 
   /* 나를 맨 앞에 — 명단에서 자기를 먼저 찾는다. 나머지는 원래 순서 그대로 */
   const orderedMembers = [
@@ -241,64 +226,36 @@ export function TeamHomeTab({
               />
             </View>
           ) : (
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <View style={[StyleSheet.absoluteFill, styles.court]} pointerEvents="none">
               {/*
-                밑색. 방향이 우상 → 좌하다 — 예전엔 반대(좌상 → 우하)였다.
-                오른쪽 위가 밝고 왼쪽 아래로 갈수록 어두워진다.
+                ── 코트. 질감이 아니라 **선**이다 ──────────────────────────
+
+                한때 여기는 그라데이션 두 겹이었다: 밑색(greenDeep → cardRaised)에
+                우상단에서 뻗는 초록 빛줄기(알파 0.40)를 얹었다. 그 알파는 재서 정한
+                값이었고 기록도 남겼는데, **세다**는 판단이 났다(2026-10-02).
+
+                ⚠ **「잔디 질감」으로 가지 않는다.** 스펙 §02가 「모든 배경에 Green 금지」고,
+                  포메이션 코트에서 이미 같은 문제를 풀었다 —
+                  **가라앉은 초록 면(greenTrack) + 선(greenLine)**이 그 답이다.
+                  같은 답을 쓰면 팀 히어로와 포메이션 화면의 시각 언어가 하나가 되고,
+                  **강조 초록(green)은 CTA에만** 남는다.
+
+                ⚠ **하프라인이 세로다.** 포메이션 코트는 세로 화면이라 가로줄이지만
+                  이 카드는 **가로**다 — 가로 코트의 하프웨이 라인은 세로로 선다.
+                  가로로 그으면 축구장이 아니라 그냥 줄이 되고, 글자 위를 지난다.
+
+                ⚠ 대비는 재고 바꿨다(두 테마, greenTrack 위):
+                    팀명 text        14.74 / 16.13   AA
+                    메타 textDim      3.92 /  4.84
+                    배지 textFaint    3.76 /  4.70
+                    배지(총무) gold    6.38 /  5.39   AA
+                    팀설정 textStrong 12.34 / 13.38   AA
+                    엠블럼 테두리 green  6.47 /  5.27   AA
+                  선 자신은 1.80 / 1.61이다 — **낮아야 맞다.** 포메이션과 같은 판단으로,
+                  선이 이름보다 튀면 안 된다.
               */}
-              <LinearGradient
-                colors={[colors.greenDeep, colors.cardRaised]}
-                start={{ x: 1, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                style={StyleSheet.absoluteFill}
-              />
-              {/*
-                우상단에서 대각으로 뻗는 빛줄기. 밑색 위에 한 겹 더 얹는다.
-
-                알파는 재서 정했다. 눈대중으로 잡았다가 「안 보인다」를 두 번 들은 자리가
-                있어서다(배경 L* 2.81에 +2.3을 얹은 적이 있다 — 매끈한 그라디언트에는
-                비교할 경계가 없어 확실히 안 보이는 크기였다).
-
-                이 카드의 밑색은 우상단 L* 25.83 → 좌하단 12.69다. 카드 자신의 명도 폭이
-                13.1이라, 얹는 빛이 그보다 한참 작으면 밑색의 기울기에 묻힌다.
-
-                  greenTint (0.12)  ΔL* 5.76   「오른쪽이 조금 밝다」로만 읽혔다
-                  green   에 0.22   ΔL* 10.45  줄기는 서지만 폭이 없다 — 모서리에서 바로 꺼진다
-                  green   에 0.40   ΔL* 17.51  띠로 읽힌다. 이걸 쓴다
-
-                ⚠ **이 자리의 알파는 0.40이다.** 위 표의 0.22는 기각된 후보다.
-                  나중에 이 값을 0.22로 잘못 부른 적이 있다. 이유가 있다 —
-                  저장소에 0.22가 둘 있고 **둘 다 기각된 값**이다:
-                    여기            0.22  줄기에 폭이 안 났다
-                    ScreenGradient  0.22  헤더 글씨를 묻었다
-                  둘 다 「0.22로 안 됐다」는 기록이라, 떼어놓고 보면 어느 쪽 이야기인지
-                  갈리지 않는다. 기각값을 표에 남기는 것은 다시 밟지 않으려는 것이니
-                  없애지 말고, 대신 쓰는 값이 무엇인지 여기서 못 박아 둔다.
-
-                토큰 재사용(greenTint)이 새 값 0이라 먼저 그려 봤는데, 두 번 렌더해서
-                나란히 놓고 보니 줄기가 안 섰다. 새로 정한 값은 알파 하나뿐이다 —
-                색은 colors.green 그대로고, 이 파일이 이미 일회성 오버레이를 인라인
-                rgba로 쓰고 있다(스크림 0.45/0.85, 엠블럼 바탕 0.55).
-
-                스톱이 셋인 이유는 **띠에 폭을 주기 위해서**다. 둘이면 모서리가 가장 밝고
-                거기서 바로 꺼져서 「모서리가 밝다」로만 보인다. 0.30까지 0.40 → 0.16으로
-                빠르게 떨어뜨려 밝은 코어를 만들고, 거기서 0.72까지 길게 끌어 꼬리를 둔다.
-                코어가 띠의 폭이고 꼬리가 방향이다.
-
-                마지막 스톱 0.72는 줄기의 길이다. 1.0이면 카드 전체가 초록으로 물들어
-                밑색의 어두운 쪽이 사라진다 — 대각선이 아니라 그냥 밝은 카드가 된다.
-
-                0.40을 쓸 수 있게 된 건 「팀 설정 ›」이 우상단에서 내려왔기 때문이다.
-                그 초록 글자가 모서리에 있을 때는 대비가 3.34:1까지 떨어졌다.
-                지금 자리에서는 4.75:1로 본문 기준(4.5)을 넘는다.
-              */}
-              <LinearGradient
-                colors={['rgba(34,197,94,0.40)', 'rgba(34,197,94,0.16)', 'transparent']}
-                start={{ x: 1, y: 0 }}
-                end={{ x: 0, y: 1 }}
-                locations={[0, 0.3, 0.72]}
-                style={StyleSheet.absoluteFill}
-              />
+              <View style={styles.courtHalf} />
+              <View style={styles.courtCircle} />
             </View>
           )}
           {/* 이 카드에만 있던 SoftTint를 뺐다 — 지금은 앱의 모든 카드에 같은 결이 깔려 있어서
@@ -524,77 +481,24 @@ export function TeamHomeTab({
     </Text>
   )}
 
-  {/* 경기 / 멤버 / 이번 달 참석률 — 팀 프로필의 요약 지표.
-      「공지」였다. 공지 개수는 팀이 어떤지 말해주지 않는다 — 세 개든 서른 개든
-      그 팀이 잘 모이는지와 무관하다. 참석률로 바꾼다.
-      계산은 홈의 통계 타일과 같은 함수(attendanceRate)를 쓴다.
-      공통 StatTile을 쓴다: 라벨이 위, 숫자가 아래라 격자를 훑을 때 숫자끼리 같은
-      높이에서 비교된다. 숫자만 초록으로 둬서 라벨은 조용히 물러난다. */}
-  <View style={styles.teamStats}>
-    <StatRow>
-      {/*
-        「경기」는 matches.length — 팀 생성 이래 전부다. 라벨을 「이번 달 경기」로
-        바꾸려면 계산도 바꿔야 하고, 그러면 참석률의 「이번 달」·멤버 지표의
-        「최근 3개월」에 이어 세 번째 창이 생긴다. 계산을 두고 라벨을 값에 맞춘다.
+  {/*
+    ── 누적 스트립(경기 · 멤버 · 참여율)을 걷어냈다 (2026-10-02) ──────
 
-        0은 「-」로 바꾸지 않는다. 경기 0회와 멤버 0명은 실제로 0이지 데이터가
-        없는 게 아니다. 「-」는 셀 것이 없어 비율을 못 내는 참석률에만 쓴다.
+    셋 중 둘이 **같은 화면에서 이미 말해지고 있었다**:
+      멤버 8   바로 아래 로스터 카드 제목이 「멤버 8명」이다
+      참여율    「이번 달 활동」의 참여 칸이 같은 수를 비율로 적는다
+    남는 것은 「경기(누적)」 하나뿐인데, 그 값 하나를 위해 칸 셋짜리 바를 세울 이유가 없다.
 
-        「멤버」에는 진입을 걸지 않는다 — 아래 로스터 카드 제목이 이미 멤버 탭의
-        문이고, 같은 화면에 같은 곳으로 가는 입구가 둘이면 어느 쪽이 무엇인지
-        흐려진다. 여기는 지표, 저기는 명단이다.
-      */}
-      <StatTile label="경기" value={String(matches.length)} icon="calendar-outline" accent />
-      {/*
-        「멤버」는 하단 탭 「팀」의 people-outline을 쓰지 않는다.
-        거기는 눌러서 가는 화면 이름이고 여기는 아무 데도 안 가는 지표다 —
-        스탯 바에 진입이 없다는 건 검사가 이미 붙들고 있다. 같은 그림을 쓰면
-        그림이 「누를 수 있다」고 거짓말한다. 한 겹 안쪽인 person-outline을 쓴다.
-      */}
-      <StatTile label="멤버" value={String(members.length)} icon="person-outline" accent />
-      {/*
-        trending-up이 아니다 — 값이 내려가도 화살표가 위를 가리켜 거짓말이 된다.
-        checkmark 계열도 아니다. 앱에서 그건 「했다」는 동작 완료를 뜻해서
-        지표 칸에 쓰면 이미 끝난 일로 읽힌다.
-      */}
-      {/*
-        ⚠ 경기를 치르기 전에는 **낼 수 없는 값**이다. 큰 글씨로 「-」만 두면
-          「못 불러왔다」로 읽힌다 — 그래서 말로 적는다(muted: 작게 물러나게).
-          공용 formatRate는 안 건드린다: 멤버 줄처럼 좁은 자리에서는 「-」가 맞다.
-      */}
-      <StatTile
-        label="참여율"
-        value={teamRate.rate == null ? '경기 후 표시' : formatRate(teamRate)}
-        muted={teamRate.rate == null}
-        icon="stats-chart-outline"
-        accent
-        hint
-        onPressHint={() => setRateNoteOpen((v: boolean) => !v)}
-      />
-    </StatRow>
+    ⚠ **간격이 안 맞아 보이던 것도 같은 원인이다.** 쓸 자리가 아닌데 들어가 있어서
+      위 소개 줄과 아래 로스터 사이에 낀 덩어리가 됐다 — 여백을 고칠 문제가 아니었다.
 
-    {/*
-      기준 안내 — 자리를 옮겼다. 레퍼런스에 맞춰 뒤집은 판단이다.
+    ⚠ 소개 줄(지역 · 정기모임 · 평균 인원 · 실력)은 **남긴다.** 그건 안 겹친다.
 
-      예전 근거는 이랬고 지금도 사실이다: 「이 화면에는 참석률 창이 둘 있다. 위는
-      monthlyAttendanceRate(이번 달)이고 아래 멤버 행과 「내 기록」은
-      memberAttendanceRate(최근 3개월)다. 둘 다 근거가 있어 합치지 않는다
-      (attendanceRate.ts 머리말). 그래서 접어두지 않는다 — 눌러야 보이는 안내는
-      안 누른 사람이 계속 오해하는데, 두 창이 한 화면에 같이 서 있어서 오해가
-      기본값이 된다.」
-
-      레퍼런스는 「참여율 67% ⓘ」로 값 옆에 아이콘만 둔다. 자리를 그렇게 옮기되,
-      아무 일도 안 하는 아이콘은 두지 않았다 — 누르면 이 줄이 펼쳐진다.
-      상시 노출을 잃은 만큼 라벨을 「참석」에서 「참여율」로 바꿨다. 이름에 「율」이
-      들어가면 적어도 「비율이다」는 안 눌러도 읽힌다.
-    */}
-    {rateNoteOpen && (
-      <View style={styles.statNote}>
-        <Ionicons name="information-circle-outline" size={13} color={colors.textFaint} />
-        <Text style={styles.statNoteText}>이번 달 치른 경기 기준이에요</Text>
-      </View>
-    )}
-  </View>
+    같이 없어진 것: ⓘ를 눌러 펴던 「이번 달 치른 경기 기준이에요」. 그 줄은 스트립의
+    참여율이 어느 창인지 말하려고 있었다. 창이 둘이라는 사실은 그대로지만
+    (팀=이번 달 · 개인=최근 3개월), 이제 팀 쪽 숫자는 **제목이 「이번 달 활동」인 카드
+    안에만** 있어서 자리가 기준을 진다. memberrow.check이 그 제목을 붙든다.
+  */}
         </View>
 
           {/* 다음 경기 카드를 걷어냈다 — 홈이 같은 경기를 더 자세히(참여 현황·CTA까지) 보여준다.
@@ -796,19 +700,12 @@ export function TeamHomeTab({
                       <Text style={styles.monthSub}>참여율 {formatRate(thisMonthRate)}</Text>
                     </View>
 
-                    <View style={styles.monthCol}>
-                      <View style={styles.cardHeadLeft}>
-                        <Ionicons name="calendar-clear-outline" size={13} color={colors.textMuted} />
-                        <Text style={styles.monthLabel}>다음 경기</Text>
-                      </View>
-                      {/* 없으면 「-」다. 「없음」이라고 쓰면 값의 자리에 문장이 들어와
-                          옆 두 칸의 숫자와 높이가 안 맞는다 */}
-                      {/* 「-」는 고장으로 읽힌다 — 예정이 없다는 사실을 말로 적는다 */}
-                      <Text style={styles.monthValue}>{nextMatchDateLabel ?? '예정 없음'}</Text>
-                      <Text style={styles.monthSub} numberOfLines={1}>
-                        {nextMatchPlaceLabel ?? '예정 없음'}
-                      </Text>
-                    </View>
+                    {/*
+                      ⚠ **세 번째 칸(다음 경기)을 뺐다** (2026-10-02). 바로 아래 「다음 경기」
+                        카드가 같은 말을 더 자세히 한다(시간 · 구장 · 참석 현황까지).
+                        두 칸만 남으면 「팀이 N번 모였고 나는 M번 갔다」가 한 줄로 읽히고,
+                        간격도 같이 풀린다 — 셋째 칸이 들어오면서 어긋나 있었다.
+                    */}
                   </View>
                 </Pressable>
 
@@ -1179,7 +1076,13 @@ const makeStyles = (colors: Palette) =>
     height: 76,
     borderRadius: radius.pill,
     overflow: 'hidden',
-    backgroundColor: 'rgba(7,16,13,0.55)',
+    /*
+      ⚠ **하드코딩 알파였다**(rgba(7,16,13,0.55)). 히어로가 코트 면(greenTrack)으로
+        바뀌면서 라이트에서 **민트 위 검은 덩어리**가 됐다(L*49.5, 안의 글자 3.88).
+        테마 토큰으로 바꾼다 — 다크에서 어두운 원, 라이트에서 흰 원이고
+        글자 대비는 17.65 / 17.71이다. 분리는 바탕색이 아니라 green 테두리가 한다.
+    */
+    backgroundColor: colors.card,
     // 내 행 아바타(selfAvatar)와 같은 링이다 — 값도 같다. 앱에서 「이 동그라미가
     // 주인공이다」를 이미 그렇게 말하고 있어서 새 어휘를 만들 이유가 없다.
     //
@@ -1235,7 +1138,14 @@ const makeStyles = (colors: Palette) =>
     borderRadius: radius.pill,
     borderWidth: 1,
     /* 채우지 않는다 — 히어로 배경의 빛줄기가 알약 뒤로 그대로 흘러야 한 카드로 읽힌다 */
-    borderColor: 'rgba(255,255,255,0.22)',
+    /*
+      ⚠ **흰색 22%를 박아 뒀다.** 라이트 테마에서 바탕과 대비 **1.02** —
+        있으나 마나였다(다크에서도 2.02). 코트로 바뀐 김에 **코트 선과 같은 토큰**을 쓴다:
+        1.80 / 1.61로 여전히 조용하지만 두 테마에서 **같은 정도로** 보인다.
+      ⚠ 3:1을 넘기려면 greenCore·green뿐인데, 그 초록은 CTA 자리다 —
+        이 알약은 안의 「팀 설정 ›」이 12.34 / 13.38로 또렷해서 테두리가 대비를 질 필요가 없다.
+    */
+    borderColor: colors.greenLine,
   },
   settingsPillText: { color: colors.textStrong, fontSize: 12, fontWeight: '700' },
   sloganEditRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -1265,7 +1175,22 @@ const makeStyles = (colors: Palette) =>
     padding: 16,
     gap: 10,
   },
-  teamStats: { gap: 10 },
+  /* 히어로 코트 — 면은 가라앉은 초록, 선은 greenLine (FormationView와 같은 어휘) */
+  court: { backgroundColor: colors.greenTrack },
+  /* ⚠ 가로 카드다 — 하프웨이 라인은 **세로**로 선다 */
+  courtHalf: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 1, backgroundColor: colors.greenLine },
+  courtCircle: {
+    position: 'absolute',
+    top: '50%',
+    left: '50%',
+    width: 88,
+    height: 88,
+    marginTop: -44,
+    marginLeft: -44,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.greenLine,
+  },
   /* 초대 카드 — 아이콘+글 / 코드 / 두 동작. QR은 시트가 맡아 카드에서 빠졌다 */
   inviteCard: {
     /* content(padding 20, gap 10) 안으로 들어왔다 — 자기 marginHorizontal·marginTop을
@@ -1498,8 +1423,6 @@ const makeStyles = (colors: Palette) =>
   /* 빈 칸의 글자는 값이 아니라 안내다 — 숫자 자리의 크기·색을 쓰지 않는다 */
   /* 값 아래 한 줄. 레퍼런스의 「최근 30일 기준」 자리인데 문장은 사실로 적는다 */
   /* 기준 안내 — 스탯 바 바로 아래. 값보다 물러나야 하므로 가장 옅은 글자색이다 */
-  statNote: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 10 },
-  statNoteText: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 
   /*
     1×4다. 한 줄에 넷.

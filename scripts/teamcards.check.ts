@@ -20,7 +20,8 @@ const tab = read('src/features/team/components/TeamHomeTab.tsx');
    JSX 조각을 앵커로 쓴다 — 근거 주석에는 카드 이름이 남아 있어야 한다 */
 const ANCHORS: [string, string][] = [
   ['1 히어로', '<View style={styles.banner}>'],
-  ['2 스탯', '<View style={styles.teamStats}>'],
+  /* 누적 스탯 바를 걷어냈다(2026-10-02) — 이 카드에 남은 것은 소개 줄뿐이다 */
+  ['2 팀 소개', 'style={styles.profileLine}'],
   ['3 멤버', 'contentContainerStyle={styles.memberStrip}'],
   ['4 이번 달 활동', '<View style={styles.monthCols}>'],
   ['5 다음 경기', '<View style={styles.nextRow}>'],

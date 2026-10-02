@@ -531,27 +531,6 @@ export function TeamHomeScreen({ navigation, route }: any) {
       })()
     : '';
 
-  const nextMatchDateLabel = nextMatch
-    ? (() => {
-        const d = new Date(nextMatch.match_date);
-        /* Date.getDay()는 0=일이고 WEEKDAYS는 0=월이다(DB가 그렇게 저장한다).
-           그 둘을 그냥 이으면 요일이 하루씩 밀린다 — 여기서 옮겨 맞춘다 */
-        return `${d.getMonth() + 1}/${d.getDate()} (${WEEKDAYS[(d.getDay() + 6) % 7]})`;
-      })()
-    : null;
-  const nextMatchPlaceLabel = nextMatch
-    ? [
-        new Date(nextMatch.match_date).toLocaleTimeString('ko-KR', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }),
-        nextMatch.location,
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : null;
-
   const myRate = me ? memberAttendanceRate(memberRateMatches, me) : null;
 
   return (
@@ -632,13 +611,9 @@ export function TeamHomeScreen({ navigation, route }: any) {
             logoUploading={logoUploading}
             sloganEditing={sloganEditing}
             sloganText={sloganText}
-            matches={matches}
-            teamRate={teamRate}
             thisMonthRate={thisMonthRate}
             lastMonthRate={lastMonthRate}
             myMonthCount={myMonthCount}
-            nextMatchDateLabel={nextMatchDateLabel}
-            nextMatchPlaceLabel={nextMatchPlaceLabel}
             onGoSchedule={() => navigation.navigate('Attendance')}
             nextMatch={nextMatch}
             nextMatchWhenLabel={nextMatchWhenLabel}

@@ -266,13 +266,6 @@ const num = (src: string, re: RegExp, what: string) => {
   );
 
   /*
-    밑색과 빛줄기가 같은 방향인가.
-
-    빛줄기는 밑색의 밝은 쪽(우상단)에서 뻗어 나간다. 한쪽만 뒤집히면 어두운 구석에서
-    빛이 시작해 카드가 두 방향으로 갈린다 — 눈으로는 「뭔가 탁하다」로만 보이고
-    원인이 안 보인다. 두 겹 다 우상 → 좌하여야 한다.
-  */
-  /*
     히어로 여백 — 위아래가 같아야 한다.
 
     paddingTop만 20이고 아래가 없던 시절엔 엠블럼과 소개 줄이 카드 바닥에 그대로
@@ -324,20 +317,53 @@ const num = (src: string, re: RegExp, what: string) => {
   assert.ok(/settingsSlot: \{ alignSelf: 'center', marginTop: \d+ \}/.test(tab),
     '팀 설정 칸이 가운데보다 아래에 안 선다 — flex-end면 소개 줄과 한 줄로 읽힌다');
 
-  // 빛줄기는 스톱이 셋이다. 둘이면 모서리에서 바로 꺼져 「띠」가 아니라 「밝은 모서리」가 된다
-  const beam = onlyMatch(tab, /colors=\{\['rgba\(34,197,94,[\d.]+\)', 'rgba\(34,197,94,[\d.]+\)', 'transparent'\]\}/, '빛줄기 색');
-  assert.ok(beam.length > 0);
-  const stops = onlyMatch(tab, /locations=\{\[0, 0\.3, 0\.72\]\}/, '빛줄기 스톱');
-  assert.ok(stops.length > 0, '빛줄기 스톱이 바뀌었다 — 코어(0~0.3)와 꼬리(~0.72)가 띠의 폭과 방향이다');
+  /*
+    ── 히어로 배경은 **코트**다 (2026-10-02) ───────────────────────────
 
-  /* 히어로 구간 안에서만 센다 — 같은 방향의 그라디언트가 카드 밖에도 생겼다
-     (다음 경기 카드의 썸네일 플레이스홀더). 파일 전체를 세면 그것까지 잡힌다 */
+    한때 그라데이션 두 겹이었다: 밑색(greenDeep → cardRaised) 위에 우상단에서 뻗는
+    초록 빛줄기(rgba(34,197,94,0.40), 스톱 셋). 여기에 단언이 셋 있었다 —
+    빛줄기 색 · 스톱 · 두 겹의 방향이 같은가. **세다**는 판단으로 전부 걷어냈다.
+
+    ⚠ **그 근거를 지우지 않는 이유**는, 지우면 다음 사람이 「히어로가 밋밋하다」로
+      그라데이션을 다시 얹기 때문이다. 밋밋한 게 아니라 **그렇게 정한 것**이다 —
+      스펙 §02 「모든 배경에 Green 금지」, 강조 초록은 CTA에만.
+
+    이제 보는 것은 포메이션 코트와 **같은 어휘를 쓰는가**다.
+  */
   const heroBg = tab.slice(
     onlyIndexOf(tab, '<View style={styles.banner}>', '히어로 여는 태그'),
     onlyIndexOf(tab, '<View style={styles.bannerRow}>', '히어로 본문 행')
   );
-  const dirs = heroBg.match(/start=\{\{ x: 1, y: 0 \}\}\s*\n\s*end=\{\{ x: 0, y: 1 \}\}/g) ?? [];
-  assert.equal(dirs.length, 2, `히어로 배경 두 겹의 방향이 갈렸다 (우상→좌하가 ${dirs.length}겹)`);
+  assert.ok(
+    !/LinearGradient/.test(heroBg.slice(heroBg.indexOf('styles.court'))),
+    '히어로 코트 위에 그라데이션이 다시 얹혔다 — 면은 greenTrack, 무늬는 선이다'
+  );
+  assert.ok(/<View style={\[StyleSheet.absoluteFill, styles.court\]}/.test(heroBg),
+    '히어로 배경이 코트 면이 아니다');
+  assert.ok(/court: \{ backgroundColor: colors\.greenTrack \}/.test(tab),
+    '코트 면이 greenTrack이 아니다 — 포메이션과 같은 색이어야 시각 언어가 하나가 된다');
+  /*
+    ⚠ **하프라인이 세로다.** 포메이션 코트는 세로 화면이라 가로줄이지만 이 카드는
+      가로다 — 가로 코트의 하프웨이 라인은 세로로 선다. 가로로 그으면 축구장이
+      아니라 그냥 줄이 되고, 본문 글자 위를 지난다.
+  */
+  const half = blockOf('courtHalf');
+  assert.ok(/top: 0, bottom: 0/.test(half) && /width: 1/.test(half),
+    `하프라인이 세로가 아니다: ${half.replace(/\s+/g, ' ').slice(0, 80)}`);
+  for (const k of ['courtHalf', 'courtCircle']) {
+    assert.ok(/colors\.greenLine/.test(blockOf(k)), `${k}이 greenLine을 안 쓴다 — 선이 이름보다 튀면 안 된다`);
+  }
+  /*
+    ⚠ **히어로에 하드코딩 색을 두지 않는다.** 두 자리가 그랬고 둘 다 라이트에서 깨졌다:
+      엠블럼 바탕 rgba(7,16,13,0.55)   민트 위 검은 덩어리(L*49.5)
+      팀설정 테두리 rgba(255,255,255,0.22)  바탕과 대비 **1.02** — 없는 것과 같았다
+    로고가 있을 때의 스크림(검정 45%→85%)은 예외다 — 그건 **로고 이미지 위**라
+    테마와 무관하게 어두워야 한다.
+  */
+  for (const k of ['emblem', 'settingsPill']) {
+    assert.ok(!/rgba\(/.test(blockOf(k)),
+      `${k}에 하드코딩 rgba가 있다 — 테마가 바뀌면 혼자 안 따라온다`);
+  }
 }
 
 // ── 4버튼은 한 줄이다 ───────────────────────────────────────────────

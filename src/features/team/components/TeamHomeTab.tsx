@@ -750,14 +750,29 @@ export function TeamHomeTab({
                   {nextMatch ? (
                     <>
                       <View style={styles.nextRow}>
+                        {/*
+                          ⚠ **여기는 지도가 아니다.** 한때 그라데이션을 깐 92×64 상자에
+                            핀 하나였다 — 「구장 사진이 올 자리」처럼 보이는데 그런 컬럼이 없다.
+                            플레이스홀더가 제품에 남아 있던 것이다.
+
+                          진짜 지도를 넣는 길은 재 봤고 **안 넣는다**(2026-10-02):
+                            ⑴ 카카오에 **정적 지도 이미지 URL이 없다.** StaticMap은 JS SDK의
+                               클래스다 — `<Image>` 한 장으로 끝낼 방법이 카카오에는 없다.
+                            ⑵ WebView + JS SDK는 **이미 돈다**(PlaceDetailModal). 그런데 그건
+                               구장 이름을 **눌러야** 열린다. 이 카드는 팀 탭을 열 때마다
+                               **자동으로** 뜬다 — 같은 지도가 쿼터를 사용자당 몇 배로 먹는다
+                               (JS SDK 일 30만 건 무료, 초과 0.1원/건).
+                            ⑶ 카카오 타일은 **밝다.** 다크에서 카드 안에 흰 사각형이 박힌다.
+                               광고 소재에서는 「덧칠하지 않고 모서리만 자른다」로 갔는데,
+                               그건 **우리가 못 정하는 소재**라서다. 지도는 우리가 그리는 것이고
+                               어둡게 덮으면 읽기 어려워진다 — 푸는 게 아니라 **안 만든다.**
+
+                          지도를 **진짜 보고 싶은 사람**에게는 이미 길이 있다 —
+                          일정 탭에서 구장 이름을 누르면 지도와 길찾기가 나온다.
+                          같은 것을 두 자리에 두면 쿼터는 두 배가 되고 값은 안 는다.
+                        */}
                         <View style={styles.nextThumb}>
-                          <LinearGradient
-                            colors={[colors.greenDeep, colors.cardRaised]}
-                            start={{ x: 1, y: 0 }}
-                            end={{ x: 0, y: 1 }}
-                            style={StyleSheet.absoluteFill}
-                          />
-                          <Ionicons name="location" size={20} color={colors.green} />
+                          <Ionicons name="location" size={18} color={colors.green} />
                         </View>
                         <View style={styles.nextBody}>
                           <Text style={styles.nextWhen}>{nextMatchWhenLabel}</Text>
@@ -1341,9 +1356,13 @@ const makeStyles = (colors: Palette) =>
   monthSub: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
   /* 좌 썸네일, 우 언제·어디. 썸네일은 카드 폭의 1/3쯤 */
   nextRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  /* 핀 한 칸. 지도가 아니므로 사진 비율(92×64)을 흉내 낼 이유가 없다 — 정사각으로 줄였다 */
   nextThumb: {
-    width: 92,
-    height: 64,
+    width: 56,
+    height: 56,
+    backgroundColor: colors.greenTrack,
+    borderWidth: 1,
+    borderColor: colors.greenLine,
     borderRadius: radius.button,
     borderCurve: 'continuous',
     overflow: 'hidden',

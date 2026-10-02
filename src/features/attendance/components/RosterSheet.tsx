@@ -783,7 +783,9 @@ const makeStyles = (colors: Palette) =>
    * 아웃라인에 opacity만 걸면 테두리까지 흐려져서 「버튼인데 못 누른다」가 아니라
    * 「무슨 칸이 하나 있다」로 읽힌다. 테두리와 면을 중립색으로 내리고 글자만 흐린다.
    */
-  changeOff: { borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.03)' },
+  /* ⚠ rgba(255,255,255,0.03)이었다 — 라이트에서 흰 바탕에 흰 3%라 사라지고,
+     「면을 중립으로 내린다」는 위 근거가 그 테마에서만 거짓이 된다. */
+  changeOff: { borderColor: colors.border, backgroundColor: colors.overlaySoft },
   changeText: { color: colors.green, fontSize: 13, fontWeight: '800' },
   changeTextOff: { color: colors.textFaint },
   lockNote: { color: colors.textDim, fontSize: 11, fontWeight: '600', textAlign: 'center' },

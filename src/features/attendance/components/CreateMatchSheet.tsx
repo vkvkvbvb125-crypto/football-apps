@@ -497,7 +497,10 @@ const makeStyles = (colors: Palette) =>
   slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 10 },
   slot: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
   slotOpen: { backgroundColor: 'rgba(34,197,94,0.08)', borderColor: colors.greenDeep },
-  slotClosed: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: colors.divider },
+  /* ⚠ rgba(255,255,255,0.03)이었다 — **라이트에서 흰 바탕에 흰 3%라 사라진다.**
+     overlaySoft가 그 자리의 토큰이고(라이트에서는 검정으로 뒤집힌다),
+     바로 위 456줄이 이미 그걸 쓰고 있었다. 같은 파일 안에서 한 자리만 옳았다. */
+  slotClosed: { backgroundColor: colors.overlaySoft, borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.green, borderColor: colors.green },
   slotText: { fontSize: 10, fontWeight: '800' },
   slotTextClosed: { color: colors.neutralFill, textDecorationLine: 'line-through' },

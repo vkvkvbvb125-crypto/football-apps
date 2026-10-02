@@ -63,6 +63,7 @@ import type { PlaceResult } from '../services/placeService';
 import { PlaceDetailModal } from '../components/PlaceDetailModal';
 import type { MatchWithVotes } from '../services/attendanceService';
 import { useTourTarget } from '../../tour/TourProvider';
+import { StaggerIn } from '../../../components/StaggerIn';
 
 interface SelectedPlace {
   name: string;
@@ -682,7 +683,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                   onAction={isAdmin ? handleOpenCreate : undefined}
                 />
               ) : (
-                upcomingMatches.map((match) => {
+                upcomingMatches.map((match, i) => {
                   const cap = resolveCapacity(countableVotes(match, activeIds), match.capacity, members.length, activeTeam.membershipId);
                   const badge = resolveBadge({
                     confirmed: cap.attendCount,
@@ -699,6 +700,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       : match.location;
 
                   return (
+                    /* 투명도만 · 상한 150ms — useStagger 머리말 */
+                    <StaggerIn key={match.id} index={i}>
                     <ScheduleRow
                       key={match.id}
                       monthLabel={`${d.getMonth() + 1}월`}
@@ -715,6 +718,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                         setMonthOffset(monthOffsetFor(d));
                       }}
                     />
+                    </StaggerIn>
                   );
                 })
               )}

@@ -66,6 +66,7 @@ import { matchLabel } from '../../attendance/utils/matchLabel';
 import { HomeBanner } from '../components/HomeBanner';
 import { buildBannerSlides } from '../components/bannerSlides';
 import { useTourTarget } from '../../tour/TourProvider';
+import { useCountUp } from '../../../lib/useCountUp';
 
 /* 유예 3시간은 utils/matchWindow.ts에 있다 — 경기운영 탭과 값도 근거도 한 곳에서 본다 */
 
@@ -421,6 +422,18 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     })),
     members
   );
+
+  /*
+    ── 숫자가 바뀌면 굴린다 (2026-10-02) ────────────────────────────
+    ⚠ **처음 도착한 값은 안 센다.** `useCountUp`이 그 갈래를 갖는다 —
+      0에서 32,000으로 세어 올라가면 변화가 아니라 **로딩을 덮는 장식**이다.
+    ⚠ 참석률도 **`formatRate`를 그대로 쓴다.** 굴러가는 값만 끼워 넣는다 —
+      처음에 `Math.round(...)%`로 직접 그렸더니 **반올림이 두 벌**이 됐고,
+      `formatRate`가 안 쓰이게 되어 `deadcode`가 잡았다. 검사가 맞았다.
+  */
+  const shownOpen = useCountUp(openCount);
+  const shownUnpaid = useCountUp(unpaidAmount);
+  const shownRate = useCountUp((teamRate.rate ?? 0) * 100);
 
   /*
    * 지난달 참석률 — 「이번 달 대비」의 기준선.
@@ -785,10 +798,14 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         <View style={styles.bentoRow}>
           <StatRow>
             <Card tier="bento" style={{ flex: 1 }}>
-              <StatTile label="진행중" value={`${openCount}건`} accent={openCount > 0} />
+              <StatTile label="진행중" value={`${shownOpen}건`} accent={openCount > 0} />
             </Card>
             <Card tier="bento" style={{ flex: 1 }}>
-              <StatTile label="미납 금액" value={`${unpaidAmount.toLocaleString()}원`} accent={unpaidAmount > 0} />
+              <StatTile
+                label="미납 금액"
+                value={`${Math.round(shownUnpaid).toLocaleString()}원`}
+                accent={unpaidAmount > 0}
+              />
             </Card>
             {/*
               「이번달」은 금액이었다. 미납 금액과 자주 같은 값이 됐다 — 이번 달 정산이
@@ -801,7 +818,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               {/* 값이 없을 때는 「-」 대신 말로 — 팀 홈의 참여율 타일과 같은 이유다 */}
               <StatTile
                 label="이번 달 참석률"
-                value={teamRate.rate == null ? '경기 후 표시' : formatRate(teamRate)}
+                value={
+                  teamRate.rate == null ? '경기 후 표시' : formatRate({ ...teamRate, rate: shownRate / 100 })
+                }
                 muted={teamRate.rate == null}
                 accent={(teamRate.rate ?? 0) >= 0.7}
               />

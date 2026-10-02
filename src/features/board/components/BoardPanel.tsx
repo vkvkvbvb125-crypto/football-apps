@@ -13,6 +13,7 @@ import { MentionInput } from '../../../components/Mention';
 import { EVERYONE, mentionedIds, toPlainText } from '../../../lib/mentions';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { PostCard } from './PostCard';
+import { StaggerIn } from '../../../components/StaggerIn';
 import {
   CATEGORY_LABEL,
   createPost,
@@ -272,7 +273,12 @@ export function BoardPanel({ teamId, myUserId, isAdmin, openPostId }: Props) {
           <Text style={styles.emptyText}>{filter ? '이 분류에 글이 없어요' : '첫 글을 남겨보세요'}</Text>
         </View>
       ) : (
-        visible.map((p) => (
+        visible.map((p, i) => (
+          /*
+            ⚠ **투명도만, 상한 150ms.** 이미 와 있는 글을 늦추는 일이라
+              길어지면 「느리다」로 읽힌다(useStagger 머리말).
+          */
+          <StaggerIn key={p.id} index={i}>
           <PostCard
             key={p.id}
             post={p}
@@ -287,6 +293,7 @@ export function BoardPanel({ teamId, myUserId, isAdmin, openPostId }: Props) {
             onEdit={handleEdit}
             onTogglePin={handleTogglePin}
           />
+          </StaggerIn>
         ))
       )}
     </View>

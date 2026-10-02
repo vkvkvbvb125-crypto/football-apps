@@ -12,7 +12,7 @@
 // 있는가」**다. 하나만 있으면 실패한다 — 그게 이 사고의 모양이었다.
 import assert from 'node:assert/strict';
 
-import { onlyMatch, raw } from './lib/anchor.ts';
+import { code, onlyMatch, raw } from './lib/anchor.ts';
 
 // CRLF를 정규화한다 — 안 하면 개행이 든 정규식이 못 찾고 항상 실패한다
 /* ⚠ raw다 — 이 검사는 **근거 주석이 남아 있는가**를 본다. code()면 볼 것이 사라진다 */
@@ -20,6 +20,15 @@ const read = (p: string) => raw(new URL(`../${p}`, import.meta.url)).split('\r')
 const screen = read('src/features/attendance/screens/AttendanceScreen.tsx');
 const card = read('src/features/attendance/components/MatchDetailCard.tsx');
 const modal = read('src/features/attendance/components/PlaceDetailModal.tsx');
+const teamScreen = read('src/features/team/screens/TeamHomeScreen.tsx');
+const teamTab = read('src/features/team/components/TeamHomeTab.tsx');
+/*
+  ⚠ **이 한 줄만 code()다.** 아래 「카드 안에 지도가 돌아왔다」는 **부정 단언**인데,
+    왜 지도를 안 넣었는지의 근거 주석에 「WebView」·「dapi.kakao」가 그대로 들어 있다 —
+    raw로 보면 **자기 근거를 읽고 늘 실패한다.** 실제로 그렇게 한 번 걸렸다.
+    이 파일의 나머지는 근거 주석이 남아 있는지를 보므로 raw가 맞다.
+*/
+const teamTabCode = code(new URL('../src/features/team/components/TeamHomeTab.tsx', import.meta.url));
 
 // ── 1. 그리는 코드와 여는 코드가 둘 다 있다 ────────────────────────
 {
@@ -39,6 +48,38 @@ const modal = read('src/features/attendance/components/PlaceDetailModal.tsx');
   assert.ok(/latitude != null && selectedMatch\.longitude != null/.test(gate),
     `좌표 없이도 지도를 연다: ${gate.replace(/\s+/g, ' ').slice(0, 90)}`);
   assert.ok(/: undefined/.test(gate), '좌표가 없을 때 안 누르게 두지 않는다');
+}
+
+// ── 2-b. 팀 탭에도 같은 문이 있다 (2026-10-02) ─────────────────────
+//
+// 「다음 경기」 카드의 썸네일이 **지도 플레이스홀더**였다. 걷어내면서(쿼터·다크 때문에
+// 자동 노출을 안 한다) 팀 탭에서 지도로 가는 길이 **아예 없어졌다** —
+// 「작은 지도로 해달라」는 요청에 지도를 없앤 결과만 남는 모양이다.
+// 그래서 구장 이름을 문으로 뒀다. 눌러서 여는 것이라 쿼터는 안 먹는다.
+//
+// ⚠ 이 검사 ⑴과 같은 사고를 막는다 — **그리는 코드와 여는 코드가 둘 다** 있어야 한다.
+//   문이 둘이 됐으니 둘 다 본다.
+{
+  assert.ok(/<PlaceDetailModal/.test(teamScreen), '팀 화면에 PlaceDetailModal을 그리는 자리가 없다');
+  assert.ok(/setPlaceMatch\(nextMatch\)/.test(teamScreen), '팀 화면에 지도를 여는 자리가 없다');
+  assert.ok(/onOpenPlace=\{/.test(teamScreen), '팀 탭에 진입로를 안 넘긴다');
+  assert.ok(/onOpenPlace \?/.test(teamTab), '팀 탭이 진입로를 안 받는다');
+  assert.ok(/onPress=\{onOpenPlace\}/.test(teamTab), '구장 이름이 안 눌린다');
+
+  /* 좌표가 없으면 안 누르게 둔다 — 일정 탭과 같은 판단이다(⑵) */
+  const gate = onlyMatch(teamScreen, /onOpenPlace=\{[\s\S]*?\n\s*\}/, '팀 탭 진입로 조건');
+  assert.ok(/latitude != null && nextMatch\.longitude != null/.test(gate),
+    `팀 탭이 좌표 없이도 지도를 연다: ${gate.replace(/\s+/g, ' ').slice(0, 90)}`);
+  assert.ok(/: undefined/.test(gate), '팀 탭이 좌표가 없을 때 안 누르게 두지 않는다');
+
+  /*
+    ⚠ **같은 컴포넌트를 쓴다.** 팀 탭에만 다른 지도를 두면 같은 구장이 두 화면에서
+      다르게 보이고, 카카오 쪽 실패 처리(아래 ⑷의 네 경로)도 두 벌이 된다.
+    ⚠ 그리고 **카드 안에 지도를 되살리지 않는다.** 이 카드는 팀 탭을 열 때마다
+      자동으로 뜨므로 쿼터를 사용자당 몇 배로 먹고, 카카오 타일은 밝아 다크에서 튄다.
+  */
+  assert.ok(!/WebView|dapi\.kakao/.test(teamTabCode),
+    '팀 탭 카드 안에 지도가 돌아왔다 — 자동 노출이라 쿼터를 먹고 다크에서 튄다');
 }
 
 // ── 3. 없는 값에 기대지 않는다 ─────────────────────────────────────

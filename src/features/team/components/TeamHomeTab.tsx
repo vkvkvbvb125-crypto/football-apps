@@ -132,6 +132,8 @@ interface Props {
   onGoSchedule: () => void;
   /** 다음 경기 — 없으면 null. 카드는 그래도 그린다 */
   nextMatch: { location: string | null } | null;
+  /** 구장 이름을 눌러 지도를 연다. **좌표가 없으면 부모가 안 넘긴다** */
+  onOpenPlace?: () => void;
   /** 「8월 30일 (토) 20:00」 */
   nextMatchWhenLabel: string;
   nextAttend: number;
@@ -176,6 +178,7 @@ export function TeamHomeTab({
   myMonthCount,
   onGoSchedule,
   nextMatch,
+  onOpenPlace,
   nextMatchWhenLabel,
   nextAttend,
   nextPending,
@@ -776,12 +779,40 @@ export function TeamHomeTab({
                         </View>
                         <View style={styles.nextBody}>
                           <Text style={styles.nextWhen}>{nextMatchWhenLabel}</Text>
-                          <View style={styles.nextWhereRow}>
-                            <Ionicons name="location-outline" size={12} color={colors.textMuted} />
-                            <Text style={styles.nextWhere} numberOfLines={1}>
-                              {nextMatch.location ?? '구장 미정'}
-                            </Text>
-                          </View>
+                          {/*
+                            구장 이름이 지도로 가는 문이다.
+
+                            ⚠ **지도를 걷어낸 자리의 보상 경로다.** 썸네일을 평면 핀으로
+                              줄이면서(쿼터·다크 때문에 자동 노출을 안 한다) 팀 탭에서
+                              지도로 가는 길이 **아예 없어졌다.** 눌러서 여는 것이라
+                              쿼터는 안 먹는다 — 피했던 이유가 자동 노출이었다.
+
+                            ⚠ **좌표가 없으면 안 누르게 둔다.** 판단은 부모가 한다 —
+                              `MatchDetailCard`가 같은 모양이고, 좌표 없이 열면
+                              「눌렀더니 아무것도 없다」가 된다(placemap.check ②).
+                          */}
+                          {onOpenPlace ? (
+                            <Pressable
+                              onPress={onOpenPlace}
+                              hitSlop={4}
+                              accessibilityRole="button"
+                              /* 안의 글자가 구장 이름뿐이라 그것만 읽으면 무엇을 하는 버튼인지 모른다 */
+                              accessibilityLabel={`${nextMatch.location ?? '구장'} 지도 보기`}
+                              style={({ pressed }) => [styles.nextWhereRow, pressed && styles.pressed]}
+                            >
+                              <Ionicons name="location-outline" size={12} color={colors.green} />
+                              <Text style={[styles.nextWhere, styles.nextWhereLink]} numberOfLines={1}>
+                                {nextMatch.location ?? '구장 미정'}
+                              </Text>
+                            </Pressable>
+                          ) : (
+                            <View style={styles.nextWhereRow}>
+                              <Ionicons name="location-outline" size={12} color={colors.textMuted} />
+                              <Text style={styles.nextWhere} numberOfLines={1}>
+                                {nextMatch.location ?? '구장 미정'}
+                              </Text>
+                            </View>
+                          )}
                         </View>
                       </View>
 
@@ -1372,6 +1403,7 @@ const makeStyles = (colors: Palette) =>
   nextBody: { flex: 1, gap: 4 },
   nextWhen: { color: colors.textStrong, fontSize: 15, fontWeight: '800' },
   nextWhereRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  nextWhereLink: { color: colors.green },
   nextWhere: { color: colors.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   /* 세 수 — 카드 아래 한 줄 */
   nextCounts: { flexDirection: 'row', gap: 14 },

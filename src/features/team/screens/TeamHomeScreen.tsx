@@ -52,6 +52,8 @@ import { font, radius, shadow, type Palette } from '../../../theme';
 import { useThemed } from '../../../lib/useThemed';
 import { clearTeamLogo, pickSquareImage, uploadTeamLogo } from '../../settings/services/avatarService';
 import { toUserMessage, UserFacingError } from '../../../lib/dbError';
+import { PlaceDetailModal } from '../../attendance/components/PlaceDetailModal';
+import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
@@ -330,6 +332,8 @@ export function TeamHomeScreen({ navigation, route }: any) {
   const deletePoll = usePollsStore((s) => s.deletePoll);
   const votePoll = usePollsStore((s) => s.vote);
   const [pollFormVisible, setPollFormVisible] = useState(false);
+  /** 지도를 연 경기 — null이면 안 떴다 */
+  const [placeMatch, setPlaceMatch] = useState<MatchWithVotes | null>(null);
 
   useEffect(() => {
     if (!activeTeam) return;
@@ -616,6 +620,21 @@ export function TeamHomeScreen({ navigation, route }: any) {
             myMonthCount={myMonthCount}
             onGoSchedule={() => navigation.navigate('Attendance')}
             nextMatch={nextMatch}
+            /*
+              ⚠ **좌표가 있을 때만 넘긴다.** 좌표 없이 열면 이름만 있는 모달이 뜨고
+                「눌렀더니 아무것도 없다」가 된다 — 일정 탭이 이미 같은 판단을 한다
+                (AttendanceScreen · placemap.check ②). 판단은 부모가 한다:
+                좌표가 있는지는 여기가 안다.
+              ⚠ 주소(address)는 **없어도 된다.** 새 경기에는 저장하지 않고
+                (카카오 응답이고 쓰는 데가 없었다) 모달이 `{!!address && …}`로 그 줄을
+                생략한다. place_id는 **모달이 안 쓴다** — 요구하는 것은
+                이름 · 분류 · 주소 · 좌표 넷뿐이고 matches가 전부 들고 있다.
+            */
+            onOpenPlace={
+              nextMatch && nextMatch.latitude != null && nextMatch.longitude != null
+                ? () => setPlaceMatch(nextMatch)
+                : undefined
+            }
             nextMatchWhenLabel={nextMatchWhenLabel}
             nextAttend={nextAttend}
             nextPending={nextPending}
@@ -820,6 +839,22 @@ export function TeamHomeScreen({ navigation, route }: any) {
         onPromote={promoteToAdmin}
         onRemove={removeMember}
       />
+      {/*
+        구장 지도 — 「다음 경기」의 구장 이름을 누르면 열린다.
+        일정 탭과 **같은 컴포넌트**를 쓴다. 팀 탭에만 다른 지도를 두면 같은 구장이
+        두 화면에서 다르게 보이고, 카카오 쪽 실패 처리도 두 벌이 된다.
+      */}
+      {!!placeMatch && (
+        <PlaceDetailModal
+          visible
+          onClose={() => setPlaceMatch(null)}
+          name={placeMatch.location ?? ''}
+          category={placeMatch.place_category}
+          address={placeMatch.address}
+          latitude={placeMatch.latitude}
+          longitude={placeMatch.longitude}
+        />
+      )}
       <PollFormModal
         visible={pollFormVisible}
         onClose={() => setPollFormVisible(false)}

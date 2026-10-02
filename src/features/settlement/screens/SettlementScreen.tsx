@@ -27,6 +27,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient, useTabBarPadding } from '../../../components/ScreenGradient';
 import { alertMessage, confirmAction } from '../../../components/Dialog';
 import { TabHeader } from '../../../components/TabHeader';
+import { Confetti } from '../../../components/Confetti';
 import { font, radius, shadow, type Palette } from '../../../theme';
 import { useThemed } from '../../../lib/useThemed';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -144,6 +145,14 @@ export function SettlementScreen({ navigation, route }: BottomTabScreenProps<any
   const [pendingReturn, setPendingReturn] = useState<string | null>(null);
   /** 기억해 둔 송금 앱 이름 — 버튼에 박아서 어디로 나가는지 누르기 전에 보이게 한다 */
   const [sendAppName, setSendAppName] = useState<string | null>(null);
+  /*
+    마감 축하를 몇 번째로 띄우는가. **불리언이 아니라 세는 수다** — true로 두면
+    같은 화면에서 두 번째 정산을 마감했을 때 값이 안 바뀌어 다시 안 뜬다.
+    이 수를 key로 주면 마감할 때마다 새로 마운트된다.
+    ⚠ 「한 번만」은 **화면 상태로 충분하다.** 마감은 되돌릴 수 없고, 앱을 껐다 켜면
+      그 정산은 이미 완료 목록에 있다 — 저장소에 남길 것이 없다.
+  */
+  const [celebrate, setCelebrate] = useState(0);
 
   // 정산 링크(kickday://settlement/{id})로 들어왔다 — 해당 정산 상세를 연다.
   // 목록이 아직 안 불렸어도 detailTarget만 세워두면 로드가 끝나는 순간 모달이 뜬다.
@@ -589,7 +598,10 @@ export function SettlementScreen({ navigation, route }: BottomTabScreenProps<any
         onComplete={() => {
           if (!current) return;
           completeSettlement(current.id)
-            .then(() => setDetailTarget(null))
+            .then(() => {
+              setDetailTarget(null);
+              setCelebrate((n) => n + 1);
+            })
             .catch((e) => {
               showError(toUserMessage(e, {}, 'completeSettlement'));
               reloadSettlements();
@@ -813,6 +825,12 @@ export function SettlementScreen({ navigation, route }: BottomTabScreenProps<any
           </View>
         </View>
       )}
+      {/*
+        마감 축하. **화면의 마지막 자식**이라야 위에 그려진다 — 상세 시트 안에 두면
+        마감 성공이 시트를 닫으므로(위 onComplete) 축하가 같이 사라진다.
+        key에 횟수를 주어 마감할 때마다 새로 마운트하고, 끝나면 스스로 알려 언마운트된다.
+      */}
+      {celebrate > 0 && <Confetti key={celebrate} onDone={() => setCelebrate(0)} />}
     </ScreenGradient>
   );
 }

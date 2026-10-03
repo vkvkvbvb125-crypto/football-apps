@@ -327,8 +327,23 @@ App.tsx 조건 느슨하게 · `production-apk`에도 변수 주기 · `screensh
      (UTF-16LE로 찾아야 한다 — Hermes는 한글을 UTF-8로 안 담는다)
    - 설치 후: 받은 APK와 `adb shell md5sum $(adb shell pm path …)`를 견준다
 2. **상태바를 정리한다.** SystemUI 데모 모드 — 시계 9:30, 알림 아이콘 숨김, 와이파이·배터리만.
-   `adb shell settings put global sysui_demo_allowed 1` 뒤에
-   `am broadcast -a com.android.systemui.demo -e command …`. 다 찍고 `command exit` + `0`으로 되돌린다
+
+       adb shell settings put global sysui_demo_allowed 1
+       adb shell am broadcast -a com.android.systemui.demo -e command enter
+       adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0930
+       adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false
+       adb shell am broadcast -a com.android.systemui.demo -e command network          -e mobile hide -e wifi show -e level 4 -e fully true
+       adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false
+       # 다 찍고
+       adb shell am broadcast -a com.android.systemui.demo -e command exit
+       adb shell settings put global sysui_demo_allowed 0
+
+   ⚠ **밟아서 안 것 둘** (2026-10-03에 다시 찍으며):
+   - `wifi show`를 **따로** 보내면 **무시된다.** `mobile hide`와 **같은 broadcast**에
+     넣어야 와이파이가 뜬다. 따로 보냈을 때는 시계·배터리만 남아서
+     「데모 모드가 안 되나」로 읽혔는데 되고 있었다 — 안 먹은 것은 그 한 인자뿐이다.
+   - `-e fully true`가 없으면 와이파이에 **「!」(인터넷 없음) 배지**가 붙는다.
+     스토어 스크린샷에 그게 박히면 「연결이 안 되는 앱」으로 읽힌다.
 3. **명단 시트는 손잡이를 「탭」한다.** `input swipe`로 끌면 잘 안 잡힌다(한 번 되고 그 뒤로 안 됐다).
    손잡이에 `Pressable onPress`가 있어 **한 번 누르면 펼쳐진다**(RosterSheet.tsx:402)
 4. ⚠ **날짜가 하루 넘어가면 전부 다시 찍는다.** 픽스처 날짜가 `at(n)`이라 앱 실행 시각 기준이다.

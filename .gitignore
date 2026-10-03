@@ -63,3 +63,4 @@ supabase/.temp/
 #
 # 커밋해 두면 EAS 빌드가 그냥 된다. app.json의 googleServicesFile 한 줄로 끝이고,
 # app.config.js도 EAS 환경변수도 필요 없다. 무시하면 그 전부가 필요해진다.
+__pycache__/

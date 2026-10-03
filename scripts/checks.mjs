@@ -143,11 +143,25 @@ const files = readdirSync(SCRIPTS)
              tsx는 타입을 안 본다 — 즉 이 묶음은 타입에 관해 아무 말도 안 했다.
     vitest   순수 함수 시험 48항목. 라우팅·정원·알림 대상처럼 「틀리면 조용히 엉뚱한
              결과를 내는」 것들이라 검사보다 여기가 본체인 자리도 있다.
+    tsc:심사 **reviewdata.ts는 위 tsc가 안 본다** — tsconfig의 exclude에 scripts가
+             들어 있다(「실행 자체가 검증」이라고 적어 뒀다). 그런데 2026-10-03에
+             그 파일의 `as any` 20곳을 걷어내자 **타입과 DB가 어긋난 자리 넷**이
+             나왔다 — 스크립트는 몇 달 동안 돌고 있었으니 실행은 아무 말도 안 했다.
+             그래서 이 한 파일만 따로 본다. ⚠ scripts 전체로 넓히려면 tsconfig가
+             따로 필요하다(src의 .tsx를 물어 --jsx가 없다고 선다). 그때 넓혀라.
 
   먼저 돈다. 타입이나 시험이 깨진 채로 검사 55개를 돌리면 엉뚱한 실패가 쏟아진다.
 */
 const TOOLS = [
   { name: 'tsc', argv: ['tsc', '--noEmit'] },
+  {
+    name: 'tsc:심사',
+    argv: [
+      'tsc', '--noEmit', '--ignoreConfig', '--strict', '--skipLibCheck',
+      '--target', 'es2022', '--module', 'esnext', '--moduleResolution', 'bundler',
+      '--types', 'node', 'scripts/reviewdata.ts',
+    ],
+  },
   { name: 'vitest', argv: ['vitest', 'run'] },
 ];
 

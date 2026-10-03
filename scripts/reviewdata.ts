@@ -37,6 +37,7 @@
 */
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
+import type { AttendanceStatus, Database } from '../src/types/database';
 
 /*
   ⚠ **이름·지역·홈구장이 한 줄로 맞아야 한다.** 처음엔 「뚝섬 목요FC · 성동구」였는데
@@ -92,22 +93,63 @@ const tie = (rpc: string) => {
 
 const env = readFileSync(new URL('../.env', import.meta.url), 'utf8');
 const pick = (k: string) => env.split('\n').find((l) => l.startsWith(k + '='))?.split('=').slice(1).join('=').trim();
-const URL_ = pick('EXPO_PUBLIC_SUPABASE_URL')!;
-const KEY = pick('EXPO_PUBLIC_SUPABASE_ANON_KEY')!;
-const PW = process.env.KDPW;
-if (!PW) {
+/** .env에 없으면 **여기서** 선다 — 없는 채로 내려가면 createClient가 엉뚱한 말을 한다 */
+const need = (k: string) => {
+  const v = pick(k);
+  if (!v) throw new Error(`.env에 ${k}가 없다`);
+  return v;
+};
+const URL_ = need('EXPO_PUBLIC_SUPABASE_URL');
+const KEY = need('EXPO_PUBLIC_SUPABASE_ANON_KEY');
+/*
+  ⚠ **왜 함수로 감쌌나.** `const PW = process.env.KDPW; if (!PW) process.exit(2);`였고,
+    아래 signIn에서 `PW!`를 썼다. 타입 좁히기는 **함수 경계를 못 넘는다** —
+    위에서 선 것을 알면서도 아래에서는 다시 `string | undefined`다.
+    꺼내는 자리에서 세우면 그 뒤로는 그냥 `string`이다.
+*/
+const requirePassword = (): string => {
+  const pw = process.env.KDPW;
+  if (pw) return pw;
   console.error('KDPW 환경변수가 필요하다 (비밀번호는 인자로 받지 않는다 — 셸 기록에 남는다)');
   process.exit(2);
-}
+};
+const PW = requirePassword();
 
-const client = () => createClient(URL_, KEY, { auth: { persistSession: false } });
+const client = () => createClient<Database>(URL_, KEY, { auth: { persistSession: false } });
 
 async function signIn(email: string) {
   const c = client();
-  const { data, error } = await c.auth.signInWithPassword({ email, password: PW! });
+  const { data, error } = await c.auth.signInWithPassword({ email, password: PW });
   if (error) throw new Error(`${email} 로그인 실패: ${error.message}`);
-  return { c, userId: data.user!.id };
+  /* error가 없으면 user가 온다 — 다만 타입이 그걸 모른다. 던져서 알린다 */
+  if (!data.user) throw new Error(`${email} 로그인은 됐는데 user가 비어 있다`);
+  return { c, userId: data.user.id };
 }
+
+/**
+ * 조회 결과에서 행을 꺼낸다 — 실패면 **어느 조회인지** 적어 던진다.
+ *
+ * ⚠ `!`를 걷으려고 만든 게 아니라 **`!`가 가리던 것을 되살리려고** 만들었다.
+ *   전에는 다섯 조회를 한 번에 보고 `bad.error!.message`만 던져서
+ *   「상태 조회 실패」까지만 알 수 있었다 — 어느 표가 실패했는지는 안 적혔다.
+ */
+const rowsOf = <T>(what: string, r: { data: T[] | null; error: { message: string } | null }): T[] => {
+  if (r.error) throw new Error(`${what} 조회 실패: ${r.error.message}`);
+  return r.data ?? [];
+};
+
+/**
+ * 이름 → id 표에서 꺼낸다. **없으면 그 이름을 적어 던진다.**
+ *
+ * ⚠ `must(mem, name)`이었다. ACCOUNTS에서 이름을 하나 고치면 `undefined`가
+ *   그대로 insert로 흘러가 **「null value violates not-null constraint」**로
+ *   떨어졌다 — 어느 이름이 문제인지는 안 적힌다.
+ */
+const must = (m: Map<string, string>, name: string) => {
+  const v = m.get(name);
+  if (!v) throw new Error(`「${name}」을 팀 멤버에서 못 찾았다 — ACCOUNTS와 DB가 갈렸나`);
+  return v;
+};
 
 /* ── ⚠ 가드 — 실팀에 안 닿는다 ────────────────────────────────── */
 async function guard(c: ReturnType<typeof client>, teamId: string) {
@@ -116,9 +158,10 @@ async function guard(c: ReturnType<typeof client>, teamId: string) {
     console.error(`x 대상 팀이 「${TEAM_NAME}」이 아니다 (${team?.name ?? '못 찾음'}). 중단한다.`);
     process.exit(1);
   }
-  const { data: members } = await c.from('team_members').select('user_id').eq('team_id', teamId).is('left_at', null);
-  if ((members?.length ?? 0) > ACCOUNTS.length) {
-    console.error(`x 멤버가 ${members!.length}명이다 — 시험 계정 ${ACCOUNTS.length}명보다 많다. 중단한다.`);
+  const { data } = await c.from('team_members').select('user_id').eq('team_id', teamId).is('left_at', null);
+  const members = data ?? [];
+  if (members.length > ACCOUNTS.length) {
+    console.error(`x 멤버가 ${members.length}명이다 — 시험 계정 ${ACCOUNTS.length}명보다 많다. 중단한다.`);
     process.exit(1);
   }
   return team;
@@ -132,14 +175,14 @@ async function cmdState() {
     .eq('user_id', userId)
     .is('left_at', null);
   console.log(`정민우 소속 팀 ${teams?.length ?? 0}개`);
-  for (const t of teams ?? []) console.log('  ', (t as any).teams?.name, (t as any).role);
+  for (const t of teams ?? []) console.log('  ', t.teams?.name, t.role);
 
   /*
     ⚠ **심사 데이터는 「넣었다」가 아니라 「지금 무엇이 있나」로 재야 한다.**
       2026-09-30에 이 명령을 넓히고서야 **참석 투표가 한 건도 안 들어가 있는 것**을 봤다.
       넣을 때의 로그는 「참석 4 · 불참 1」이라고 찍혀 있었다 — 그건 **계획**이었다.
   */
-  const teamId = (teams ?? []).find((t: any) => t.teams?.name === TEAM_NAME)?.team_id as string | undefined;
+  const teamId = (teams ?? []).find((t) => t.teams?.name === TEAM_NAME)?.team_id as string | undefined;
   if (!teamId) return;
   const [m, a, po, pl, st] = await Promise.all([
     c.from('matches').select('id, match_date, location, status').eq('team_id', teamId).order('match_date'),
@@ -148,26 +191,32 @@ async function cmdState() {
     c.from('polls').select('id, question').eq('team_id', teamId),
     c.from('settlements').select('id, total_amount, per_person, surplus').eq('team_id', teamId),
   ]);
-  const bad = [m, a, po, pl, st].find((r) => r.error);
-  if (bad) throw new Error('상태 조회 실패: ' + bad.error!.message);
+  const matches = rowsOf('경기', m);
+  const notices = rowsOf('공지', a);
+  const posts = rowsOf('게시글', po);
+  const polls = rowsOf('투표', pl);
+  const settlements = rowsOf('정산', st);
 
-  console.log(`\n경기 ${m.data!.length}건`);
-  for (const r of m.data as any[]) {
+  console.log(`\n경기 ${matches.length}건`);
+  for (const r of matches) {
     const { data: v } = await c.from('attendance_votes').select('status').eq('match_id', r.id);
-    const tally = (v ?? []).reduce((o: any, x: any) => ((o[x.status] = (o[x.status] ?? 0) + 1), o), {});
+    const tally = (v ?? []).reduce<Partial<Record<AttendanceStatus, number>>>(
+      (o, x) => ((o[x.status] = (o[x.status] ?? 0) + 1), o),
+      {}
+    );
     console.log('   ', r.match_date, r.location, r.status, JSON.stringify(tally));
   }
-  console.log(`공지 ${a.data!.length}건`);
-  for (const r of a.data as any[]) console.log('   ', r.is_pinned ? '[고정]' : '      ', r.title);
-  console.log(`게시글 ${po.data!.length}건`);
-  for (const r of po.data as any[]) console.log('   ', r.category, r.body.split('\n')[0].slice(0, 30));
-  console.log(`투표 ${pl.data!.length}건`);
-  for (const r of pl.data as any[]) {
+  console.log(`공지 ${notices.length}건`);
+  for (const r of notices) console.log('   ', r.is_pinned ? '[고정]' : '      ', r.title);
+  console.log(`게시글 ${posts.length}건`);
+  for (const r of posts) console.log('   ', r.category, r.body.split('\n')[0].slice(0, 30));
+  console.log(`투표 ${polls.length}건`);
+  for (const r of polls) {
     const { count } = await c.from('poll_responses').select('*', { count: 'exact', head: true }).eq('poll_id', r.id);
     console.log('   ', r.question, `— 응답 ${count}`);
   }
-  console.log(`정산 ${st.data!.length}건`);
-  for (const r of st.data as any[]) {
+  console.log(`정산 ${settlements.length}건`);
+  for (const r of settlements) {
     const { count } = await c
       .from('settlement_shares')
       .select('*', { count: 'exact', head: true })
@@ -185,18 +234,18 @@ async function cmdTeam() {
     .select('team_id, teams(name)')
     .eq('user_id', admin.userId)
     .is('left_at', null);
-  let teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string | undefined;
+  let teamId = (mine ?? []).find((m) => m.teams?.name === TEAM_NAME)?.team_id as string | undefined;
 
   if (!teamId) {
     const { data, error } = await admin.c.rpc(tie('create_team') as 'create_team', { p_name: TEAM_NAME });
     if (error) throw new Error('팀 생성 실패: ' + error.message);
-    teamId = (data as any).id;
+    teamId = data.id;
     console.log('팀 만듦:', TEAM_NAME, teamId);
   } else {
     console.log('팀이 이미 있다:', teamId);
   }
 
-  await guard(admin.c, teamId!);
+  await guard(admin.c, teamId);
 
   /* 팀 프로필 — Demo·테스트 느낌 없이 */
   /*
@@ -211,13 +260,13 @@ async function cmdTeam() {
     avg_headcount: 10,
     skill_level: 'intermediate' as const,
   };
-  const { error: upErr } = await admin.c.from('teams').update(profile).eq('id', teamId!);
+  const { error: upErr } = await admin.c.from('teams').update(profile).eq('id', teamId);
   if (upErr) throw new Error('팀 프로필 실패: ' + upErr.message);
   console.log(`  프로필: ${profile.region_label} · ${profile.skill_level} · 평균 ${profile.avg_headcount}명`);
 
   /* 정기 일정·회비 — team_settings (컬럼 이름은 teamSettingsService의 COLUMN과 같다) */
   const { error: setErr } = await admin.c.from('team_settings').upsert({
-    team_id: teamId!,
+    team_id: teamId,
     /*
       ⚠ **0=월이다.** `src/features/team/weekdays.ts`의 `WEEKDAYS`가 그렇고
         `TeamHomeScreen:537`에 「DB가 그렇게 저장한다」고 적혀 있다.
@@ -236,11 +285,17 @@ async function cmdTeam() {
   console.log('  설정: 매주 목 20:00 · 정원 12 · 회비 8,000원');
 
   /* 초대 코드로 넷 합류 — 앱과 같은 RPC */
-  const { data: team } = await admin.c.from('teams').select('invite_code').eq('id', teamId!).single();
+  const { data: team } = await admin.c.from('teams').select('invite_code').eq('id', teamId).single();
+  /*
+    ⚠ **`as any`가 가리고 있던 자리다.** 전에는 `(team as any).invite_code`라
+      팀을 못 찾아도 여기서 `undefined`가 흘러가, 다음 RPC가 「초대 코드가
+      올바르지 않아요」로 떨어졌다 — **원인과 한참 떨어진 곳에서 터진다.**
+  */
+  if (!team) throw new Error(`팀(${teamId})에서 초대 코드를 못 읽었다 — 합류를 멈춘다`);
   for (const a of ACCOUNTS.slice(1)) {
     const m = await signIn(a.email);
     const { error } = await m.c.rpc(tie('join_team_by_invite') as 'join_team_by_invite', {
-      p_invite_code: (team as any).invite_code,
+      p_invite_code: team.invite_code,
     });
     if (error && !/이미|already/.test(error.message)) throw new Error(`${a.name} 합류 실패: ${error.message}`);
     console.log('  합류:', a.name);
@@ -262,12 +317,12 @@ async function cmdTeam() {
   const { data: moved, error: jErr } = await admin.c
     .from('team_members')
     .update({ joined_at: JOINED })
-    .eq('team_id', teamId!)
+    .eq('team_id', teamId)
     .is('left_at', null)
     .gt('joined_at', JOINED)
     .select('id');
   if (jErr) throw new Error('합류 시각 조정 실패: ' + jErr.message);
-  if ((moved ?? []).length) console.log(`  합류 시각 ${moved!.length}명을 ${JOINED.slice(0, 10)}로`);
+  if (moved?.length) console.log(`  합류 시각 ${moved.length}명을 ${JOINED.slice(0, 10)}로`);
 
   /*
     ⚠ **표시 이름이 비면 전부 「멤버」가 된다.** 2026-10-02에 가입 때 메타데이터 키를
@@ -279,7 +334,7 @@ async function cmdTeam() {
   for (const a of ACCOUNTS) {
     const me = await signIn(a.email);
     const { data: prof } = await me.c.from('profiles').select('display_name').eq('id', me.userId).single();
-    if ((prof as any)?.display_name === a.name) continue;
+    if (prof?.display_name === a.name) continue;
     const { data: fixed, error } = await me.c
       .from('profiles')
       .update({ display_name: a.name })
@@ -293,7 +348,7 @@ async function cmdTeam() {
   const { data: after } = await admin.c
     .from('team_members')
     .select('user_id')
-    .eq('team_id', teamId!)
+    .eq('team_id', teamId)
     .is('left_at', null);
   console.log(`멤버 ${after?.length ?? 0}명`);
   console.log('teamId =', teamId);
@@ -382,7 +437,7 @@ async function findTeam(admin: { c: ReturnType<typeof client>; userId: string })
     .select('team_id, teams(name)')
     .eq('user_id', admin.userId)
     .is('left_at', null);
-  const teamId = (mine ?? []).find((m: any) => m.teams?.name === TEAM_NAME)?.team_id as string | undefined;
+  const teamId = (mine ?? []).find((m) => m.teams?.name === TEAM_NAME)?.team_id as string | undefined;
   if (!teamId) throw new Error(`「${TEAM_NAME}」을 못 찾았다 — 먼저 team을 돌려라`);
   return teamId;
 }
@@ -414,7 +469,7 @@ async function cmdMatches() {
       추측하지 않고 앱이 만든 행을 봤다.
   */
   const memberIds = await membersByName(admin.c, teamId);
-  const adminMemberId = memberIds.get('정민우')!;
+  const adminMemberId = must(memberIds, '정민우');
 
   /*
     ⚠ **날짜가 아니라 역할로 본다.** `refresh`가 경기를 옮긴 뒤 옛 날짜로 찾으면
@@ -541,13 +596,13 @@ async function cmdMatches() {
       ...plan.absent.map((n) => [n, 'absent'] as [string, 'absent']),
     ];
     let wrote = 0;
-    await withVotingOpen((m as any).id, async () => {
+    await withVotingOpen(m.id, async () => {
       for (const [name, status] of plans) {
         const v = await signInAs(name);
         const { data, error } = await v.c
           .from('attendance_votes')
           .upsert(
-            { match_id: (m as any).id, team_member_id: pick(name), status },
+            { match_id: m.id, team_member_id: pick(name), status },
             { onConflict: 'match_id,team_member_id' }
           )
           .select('status');
@@ -655,7 +710,7 @@ async function cmdContent() {
     }
     const { error } = await admin.c.from('announcements').insert({
       team_id: teamId,
-      author_id: mem.get('정민우')!,
+      author_id: must(mem, '정민우'),
       title: n.title,
       body: n.body,
       is_pinned: n.pinned,
@@ -696,7 +751,7 @@ async function cmdContent() {
       .eq('body', po.body)
       .maybeSingle();
     if (ex) {
-      postId = (ex as any).id;
+      postId = ex.id;
       console.log('  글 이미 있음:', po.who);
     } else {
       const w = await signInAs(po.who);
@@ -706,7 +761,7 @@ async function cmdContent() {
         .select('id')
         .single();
       if (error) throw new Error(`글 실패(${po.who}): ${error.message}`);
-      postId = (data as any).id;
+      postId = data.id;
       console.log('  글:', po.who, po.category);
     }
 
@@ -726,11 +781,11 @@ async function cmdContent() {
       const { data: exL } = await l.c
         .from('post_likes')
         .select('post_id')
-        .eq('post_id', postId!)
+        .eq('post_id', postId)
         .eq('user_id', l.userId)
         .maybeSingle();
       if (exL) continue;
-      const { error } = await l.c.from('post_likes').insert({ post_id: postId!, user_id: l.userId });
+      const { error } = await l.c.from('post_likes').insert({ post_id: postId, user_id: l.userId });
       if (error) throw new Error(`좋아요 실패(${liker}): ${error.message}`);
     }
     if (po.likedBy.length) console.log(`    좋아요 ${po.likedBy.length}`);
@@ -739,7 +794,7 @@ async function cmdContent() {
       const { data: exC } = await admin.c
         .from('post_comments')
         .select('id')
-        .eq('post_id', postId!)
+        .eq('post_id', postId)
         .eq('body', po.comment.body)
         .maybeSingle();
       if (exC) {
@@ -748,7 +803,7 @@ async function cmdContent() {
         const cw = await signInAs(po.comment.who);
         const { error } = await cw.c
           .from('post_comments')
-          .insert({ post_id: postId!, author_id: cw.userId, body: po.comment.body });
+          .insert({ post_id: postId, author_id: cw.userId, body: po.comment.body });
         if (error) throw new Error(`댓글 실패: ${error.message}`);
         console.log('    댓글:', po.comment.who);
       }
@@ -770,7 +825,7 @@ async function cmdContent() {
     .eq('team_id', teamId)
     .eq('question', Q)
     .maybeSingle();
-  let pollId = (exPoll as any)?.id as string | undefined;
+  let pollId = exPoll?.id as string | undefined;
   if (pollId) {
     console.log('  투표 이미 있음');
   } else {
@@ -778,7 +833,7 @@ async function cmdContent() {
       .from('polls')
       .insert({
         team_id: teamId,
-        author_id: mem.get('정민우')!,
+        author_id: must(mem, '정민우'),
         question: Q,
         options: ['목요일 20:00 (지금대로)', '목요일 21:00', '금요일 20:00'],
         deadline: new Date('2026-10-15T20:00:00+09:00').toISOString(),
@@ -786,7 +841,7 @@ async function cmdContent() {
       .select('id')
       .single();
     if (error) throw new Error('투표 실패: ' + error.message);
-    pollId = (data as any).id;
+    pollId = data.id;
     console.log('  투표:', Q);
   }
   const ANSWERS: [string, number][] = [
@@ -799,7 +854,7 @@ async function cmdContent() {
     const { error } = await v.c
       .from('poll_responses')
       .upsert(
-        { poll_id: pollId!, team_member_id: mem.get(name)!, option_index: idx },
+        { poll_id: pollId, team_member_id: must(mem, name), option_index: idx },
         { onConflict: 'poll_id,team_member_id' }
       );
     if (error) throw new Error(`투표 응답 실패(${name}): ${error.message}`);
@@ -861,10 +916,10 @@ async function cmdRefresh() {
   if (mErr) throw new Error('경기 조회 실패: ' + mErr.message);
   if ((ms ?? []).length !== 3) throw new Error(`경기가 ${ms?.length ?? 0}건이다 — 3건이어야 한다`);
 
-  const past = (ms ?? []).find((m: any) => m.status === 'completed');
-  const away = (ms ?? []).find((m: any) => m.location === VENUES.away.location && m.status !== 'completed');
+  const past = (ms ?? []).find((m) => m.status === 'completed');
+  const away = (ms ?? []).find((m) => m.location === VENUES.away.location && m.status !== 'completed');
   const home = (ms ?? []).find(
-    (m: any) => m.status !== 'completed' && m.id !== away?.id
+    (m) => m.status !== 'completed' && m.id !== away?.id
   );
   if (!past || !home || !away) throw new Error('지난 경기 / 예정 둘을 못 가렸다');
 
@@ -901,7 +956,7 @@ async function cmdRefresh() {
     .gt('joined_at', joined)
     .select('id');
   if (jErr) throw new Error('합류 시각 실패: ' + jErr.message);
-  if ((jm ?? []).length) console.log(`  합류 시각 ${jm!.length}명 → ${joined.slice(0, 10)}`);
+  if (jm?.length) console.log(`  합류 시각 ${jm.length}명 → ${joined.slice(0, 10)}`);
 
   /* 입금 시각 — 지난 경기 다음날 */
   const paidAt = new Date(d0.getTime() + 864e5).toISOString();
@@ -910,7 +965,7 @@ async function cmdRefresh() {
     const { data, error } = await admin.c
       .from('settlement_shares')
       .update({ marked_paid_at: paidAt, confirmed_at: paidAt })
-      .eq('settlement_id', (row as any).id)
+      .eq('settlement_id', row.id)
       .not('confirmed_at', 'is', null)
       .select('id');
     if (error) throw new Error('입금 시각 실패: ' + error.message);
@@ -984,7 +1039,7 @@ async function cmdRefresh() {
   if ((rows ?? []).length === 0) throw new Error('게시글이 하나도 없다 — content를 먼저 돌려라');
   let moved = 0;
   for (const acc of ACCOUNTS) {
-    const mine = (rows ?? []).filter((r: any) => r.author_id);
+    const mine = (rows ?? []).filter((r) => r.author_id);
     if (mine.length === 0) break;
     const w = await signIn(acc.email);
     const { data, error } = await w.c
@@ -996,8 +1051,9 @@ async function cmdRefresh() {
     if (error) throw new Error(`게시글(${acc.name}) 실패: ${error.message}`);
     moved += (data ?? []).length;
   }
-  if (moved !== (rows ?? []).length) {
-    throw new Error(`게시글 ${rows!.length}건 중 ${moved}건만 옮겼다 — 글쓴이가 ACCOUNTS 밖인가`);
+  const total = (rows ?? []).length;
+  if (moved !== total) {
+    throw new Error(`게시글 ${total}건 중 ${moved}건만 옮겼다 — 글쓴이가 ACCOUNTS 밖인가`);
   }
   console.log(`  게시글 ${moved}건 → 지난 경기 다음날`);
 
@@ -1032,7 +1088,7 @@ async function cmdResettle() {
   const { count } = await admin.c
     .from('settlement_shares')
     .select('*', { count: 'exact', head: true })
-    .in('settlement_id', (gone ?? []).map((g: any) => g.id));
+    .in('settlement_id', (gone ?? []).map((g) => g.id));
   if ((count ?? 0) > 0) throw new Error(`몫 ${count}개가 남았다 — cascade가 안 걸렸다`);
 
   await cmdSettle();
@@ -1051,7 +1107,7 @@ async function cmdSettle() {
   const { data: exist } = await admin.c
     .from('settlements')
     .select('id')
-    .eq('match_id', (past as any).id)
+    .eq('match_id', past.id)
     .maybeSingle();
   if (exist) {
     console.log('  정산이 이미 있다');
@@ -1087,7 +1143,7 @@ async function cmdSettle() {
   const { data: st, error } = await admin.c
     .from('settlements')
     .insert({
-      match_id: (past as any).id,
+      match_id: past.id,
       team_id: teamId,
       total_amount: TOTAL,
       per_person: perPerson,
@@ -1096,7 +1152,7 @@ async function cmdSettle() {
       bank_name: '국민은행',
       account_no: '123456-01-234567',
       account_holder: '정민우',
-      created_by: mem.get('정민우')!,
+      created_by: must(mem, '정민우'),
     })
     .select('id')
     .single();
@@ -1104,8 +1160,8 @@ async function cmdSettle() {
 
   /* ⚠ shares는 **정확히 count개**. 하나라도 빠지면 위 사고와 같은 모양이 된다 */
   const shares = ATTENDED.map((n) => ({
-    settlement_id: (st as any).id,
-    team_member_id: mem.get(n)!,
+    settlement_id: st.id,
+    team_member_id: must(mem, n),
     guest_name: null,
     amount: perPerson,
   }));
@@ -1131,8 +1187,8 @@ async function cmdSettle() {
   const { error: payErr } = await admin.c
     .from('settlement_shares')
     .update({ marked_paid_at: paidAt, confirmed_at: paidAt })
-    .eq('settlement_id', (st as any).id)
-    .in('team_member_id', PAID.map((n) => mem.get(n)!));
+    .eq('settlement_id', st.id)
+    .in('team_member_id', PAID.map((n) => must(mem, n)));
   if (payErr) throw new Error('입금 표시 실패: ' + payErr.message);
   console.log(`  입금 ${PAID.length}명 · 미납 ${count - PAID.length}명 (${UNPAID})`);
 }

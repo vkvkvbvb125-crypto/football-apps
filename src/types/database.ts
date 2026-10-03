@@ -117,8 +117,26 @@ export interface Database {
           notify_new_match?: boolean;
           notify_deadline?: boolean;
         };
-        Update: Partial<Database['public']['Tables']['team_members']['Insert']>;
-        Relationships: [];
+        /*
+          ⚠ **`Update`가 `Partial<Insert>`보다 넓은 자리가 있다.** `Insert`는 DB가
+            기본값을 넣는 칸(`joined_at`·`created_at`)을 **일부러 뺀다** — 넣을 때는
+            적을 이유가 없다. 그런데 **고칠 때는 적는다**: 심사 데이터 스크립트가
+            「합류 시각을 지난 경기보다 앞으로」 옮겨야 홈의 「이번 달 활동」이
+            0회로 안 나온다(분모가 그 경기 시점의 멤버 수다).
+          ⚠ 2026-10-03에 reviewdata.ts의 `as any`를 걷다가 드러났다. 그 캐스팅이
+            **타입과 DB가 어긋난 자리를 덮고 있었다** — 스크립트는 몇 달 동안
+            돌고 있었으니 **틀린 쪽은 타입이다.**
+        */
+        Update: Partial<Database['public']['Tables']['team_members']['Insert']> & { joined_at?: string };
+        Relationships: [
+          {
+            foreignKeyName: 'team_members_team_id_fkey';
+            columns: ['team_id'];
+            isOneToOne: false;
+            referencedRelation: 'teams';
+            referencedColumns: ['id'];
+          },
+        ];
       };
       matches: {
         Row: {
@@ -402,7 +420,8 @@ export interface Database {
           is_pinned?: boolean;
           updated_at?: string;
         };
-        Update: Partial<Database['public']['Tables']['announcements']['Insert']>;
+        /* 위 team_members 머리말과 같은 이유 — 고칠 때는 created_at을 적는다 */
+        Update: Partial<Database['public']['Tables']['announcements']['Insert']> & { created_at?: string };
         Relationships: [];
       };
       // 20260812_announcement_reads.sql — 공지 읽음 기록 (총무의 "N명 읽음")
@@ -440,7 +459,8 @@ export interface Database {
           /** 글을 만들 때는 넣지 않는다. 수정할 때 Update가 이 키를 쓴다 */
           updated_at?: string | null;
         };
-        Update: Partial<Database['public']['Tables']['posts']['Insert']>;
+        /* 위 team_members 머리말과 같은 이유 — 고칠 때는 created_at을 적는다 */
+        Update: Partial<Database['public']['Tables']['posts']['Insert']> & { created_at?: string };
         Relationships: [];
       };
       post_likes: {

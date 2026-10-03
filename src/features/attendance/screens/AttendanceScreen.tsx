@@ -885,7 +885,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             `countableVotes`로 나간 사람의 투표를 먼저 걸러야 하는 것도 같은 이유다.
         */
         confirmedCount={rosterCap.attendCount}
-        waitingCount={rosterCap.waitlist.length}
+        waitingIds={rosterCap.waitlist}
         deadlineLabel={rosterMatch?.vote_deadline ? ddayLabel(rosterMatch.vote_deadline) : undefined}
         members={rosterMembers}
         isAdmin={isAdmin ?? false}

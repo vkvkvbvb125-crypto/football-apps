@@ -69,8 +69,16 @@ interface Props {
    *   투표는 정원을 넘겨도 받는다(초과분은 대기로 파생된다 — utils/capacity.ts).
    */
   confirmedCount: number;
-  /** 정원을 넘겨 대기로 밀린 인원. 0이면 그 줄을 안 그린다 */
-  waitingCount: number;
+  /**
+   * 정원을 넘겨 대기로 밀린 사람 — `resolveCapacity`의 `waitlist`를 **순번 그대로** 받는다.
+   *
+   * ⚠ **수가 아니라 명단이다.** 「대기 1명」만 적던 때, 참석 탭의 일곱 줄이 전부
+   *   초록 「참석」이었다 — **누가 대기인지 이 화면에서 알 수가 없었다.**
+   *   총무가 조를 짤 때 일곱이 뛰는 줄 안다. 돈이 아니라 운영이 걸린다.
+   * ⚠ 순서가 뜻을 갖는다. `indexOf + 1`이 그대로 「대기 N번」이고,
+   *   그 말은 참석 버튼(`attendButtonLabel`)이 쓰는 것과 같은 말이다.
+   */
+  waitingIds: readonly string[];
   deadlineLabel?: string; // "D-1"
   members: RosterMember[];
   isAdmin: boolean;
@@ -134,6 +142,10 @@ const toneOf = (colors: Palette): Record<VoteStatus, { bg: string; fg: string }>
   pending: { bg: 'rgba(210,163,76,0.10)', fg: colors.gold },
 });
 
+/* 대기는 **투표 상태가 아니다** — 「참석」이라고 찍었는데 정원에서 밀린 것이다.
+   그래서 VoteStatus 표에 넣지 않고 따로 둔다. 금색은 「아직 안 정해졌다」 쪽 */
+const waitTone = (colors: Palette) => ({ bg: 'rgba(210,163,76,0.16)', fg: colors.gold });
+
 type TabKey = 'all' | 'attend' | 'absent' | 'pending';
 
 /**
@@ -162,7 +174,7 @@ export function RosterSheet({
   matchLabel,
   capacity,
   confirmedCount,
-  waitingCount,
+  waitingIds,
   deadlineLabel,
   members,
   isAdmin,
@@ -509,13 +521,24 @@ export function RosterSheet({
                 /* onPoke가 없으면 안 그린다 — 눌러도 아무 일 없는 버튼을 두지 않는다 */
                 const showPoke = isAdmin && waiting && !m.isMe && !!onPoke;
                 const done = poked[m.id] || pokedAll;
-                const tone = toneOf(colors)[m.status];
+                /* 「참석」이라고 찍었어도 정원에서 밀렸으면 그걸 먼저 말한다 */
+                const waitPos = m.status === 'attend' ? waitingIds.indexOf(m.id) + 1 : 0;
+                const tone = waitPos > 0 ? waitTone(colors) : toneOf(colors)[m.status];
                 return (
                   <View key={m.id} style={styles.row}>
                     <View
-                      style={[styles.avatar, m.status === 'attend' ? styles.avatarAttend : styles.avatarDefault]}
+                      style={[
+                        styles.avatar,
+                        /* 초록은 이 앱에서 「확정」이다 — 대기한테 주면 줄이 확정처럼 읽힌다 */
+                        m.status === 'attend' && waitPos === 0 ? styles.avatarAttend : styles.avatarDefault,
+                      ]}
                     >
-                      <Text style={[styles.avatarText, { color: m.status === 'attend' ? colors.green : colors.textMuted }]}>
+                      <Text
+                        style={[
+                          styles.avatarText,
+                          { color: m.status === 'attend' && waitPos === 0 ? colors.green : colors.textMuted },
+                        ]}
+                      >
                         {initialOf(m.name)}
                       </Text>
                     </View>
@@ -537,7 +560,9 @@ export function RosterSheet({
                     </View>
 
                     <View style={[styles.statusChip, { backgroundColor: tone.bg }]}>
-                      <Text style={[styles.statusText, { color: tone.fg }]}>{LABEL[m.status]}</Text>
+                      <Text style={[styles.statusText, { color: tone.fg }]}>
+                        {waitPos > 0 ? `대기 ${waitPos}번` : LABEL[m.status]}
+                      </Text>
                     </View>
 
                     {showPoke && (
@@ -562,7 +587,7 @@ export function RosterSheet({
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.footerTitle}>
                 참석 {confirmedCount} / 정원 {capacity}명
-                {waitingCount > 0 ? ` · 대기 ${waitingCount}명` : ''}
+                {waitingIds.length > 0 ? ` · 대기 ${waitingIds.length}명` : ''}
               </Text>
               <Text style={styles.footerSub}>
                 {counts.pending > 0

@@ -136,11 +136,47 @@ assert.deepEqual(
 );
 
 /* 명단 시트는 받아만 쓴다 — 제가 세기 시작하면 다시 갈린다 */
+const sheet = code('src/features/attendance/components/RosterSheet.tsx');
 assert.match(
-  code('src/features/attendance/components/RosterSheet.tsx'),
+  sheet,
   /confirmedCount: number;/,
   'RosterSheet이 confirmedCount를 prop으로 안 받는다 — 시트가 제 수를 세면 경기 카드와 갈린다'
 );
+
+/*
+  ── ③ 「대기 1명」이 **누구인지** 말하나 ─────────────────────────────
+  ①②를 고친 뒤에도 남아 있었다. 바닥은 「참석 6 / 정원 6명 · 대기 1명」인데
+  참석 탭의 **일곱 줄이 전부 초록 「참석」**이었다 — 그 한 명이 누구인지
+  이 화면에서 알 수가 없었다.
+
+  ⚠ **돈이 아니라 운영이 걸린다.** 총무가 이 명단을 보고 조를 짜면 일곱이
+    뛰는 줄 안다. 숫자는 맞는데 **명단이 거짓말을 한다.**
+
+  보는 것: 시트가 수가 아니라 **명단**(`waitingIds`)을 받고, 줄을 그릴 때
+  그 안에 있으면 「대기 N번」을 적는가.
+*/
+assert.match(
+  sheet,
+  /waitingIds: readonly string\[\];/,
+  'RosterSheet이 대기자 명단을 prop으로 안 받는다 — 수만 받으면 누가 대기인지 못 그린다'
+);
+assert.match(
+  sheet,
+  /waitingIds\.indexOf\(m\.id\) \+ 1/,
+  '줄마다 대기 순번을 안 낸다 — 「참석」이라고 찍고 정원에서 밀린 사람이 확정처럼 보인다'
+);
+assert.match(
+  sheet,
+  /waitPos > 0 \? `대기 \$\{waitPos\}번` : LABEL\[m\.status\]/,
+  '대기 줄에 「대기 N번」을 안 적는다'
+);
+/* 두 부모 다 명단을 넘긴다 — 한쪽만 이으면 같은 시트가 화면마다 다르게 말한다 */
+for (const f of [
+  'src/features/attendance/screens/AttendanceScreen.tsx',
+  'src/features/home/screens/HomeScreen.tsx',
+]) {
+  assert.match(code(f), /waitingIds=\{/, `${f}가 waitingIds를 안 넘긴다`);
+}
 
 console.log(
   `votecount ✓ resolveCapacity 호출 ${calls}곳 전부 countableVotes를 거치고, ` +

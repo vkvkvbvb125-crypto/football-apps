@@ -45,6 +45,9 @@ import { usePollsStore } from '../features/polls/stores/pollsStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import type { Position } from '../features/team/positions';
+import type { SkillTag } from '../types/database';
+import type { MatchWithVotes } from '../features/attendance/services/attendanceService';
+import type { TeamMemberWithProfile } from '../features/team/services/teamService';
 import { useScoreStore } from '../features/timer/stores/scoreStore';
 
 const TEAM_ID = 'fx-team';
@@ -71,22 +74,33 @@ const at = (days: number, hhmm = '20:00') => {
       · 명단·프로필의 칩이 전부 「포지션 선택」으로 나왔다.
     `p: Position`으로 적어 두면 소문자를 다시 쓰는 순간 tsc가 막는다.
 */
-const M: { n: string; p: Position; s: 1 | 2 | 3; j: number; r?: 'admin' }[] = [
-  { n: '김도현', p: 'PIVO', s: 3, j: 10, r: 'admin' },
-  { n: '박준서', p: 'ALA', s: 2, j: 7 },
-  { n: '이지훈', p: 'FIXO', s: 3, j: 4 },
-  { n: '최민재', p: 'GOLEIRO', s: 2, j: 1 },
-  { n: '정우성', p: 'ALA', s: 1, j: 23 },
-  { n: '한서준', p: 'PIVO', s: 2, j: 9 },
-  { n: '오현우', p: 'FIXO', s: 1, j: 15 },
-  { n: '윤태경', p: 'ALA', s: 3, j: 11 },
+/*
+  ⚠ **실력은 '상'·'중'·'하'다.** 전에는 숫자 1·2·3이었는데 `SkillTag`는 문자열이고
+    (`src/types/database.ts`) 숫자는 **실제 앱에 없는 값**이다. `as never`가 가려서
+    2026-10-03까지 몰랐다 — 9/15 스토어 스크린샷의 「실력 3」은 **앱이 안 보여주는 표기**였다.
+    `AttendanceScreen`이 `실력 ${skillTag}`를 그대로 그리므로 실제로는 「실력 상」이 나온다.
+*/
+const M: { n: string; p: Position; s: SkillTag; j: number; r?: 'admin' }[] = [
+  { n: '김도현', p: 'PIVO', s: '상', j: 10, r: 'admin' },
+  { n: '박준서', p: 'ALA', s: '중', j: 7 },
+  { n: '이지훈', p: 'FIXO', s: '상', j: 4 },
+  { n: '최민재', p: 'GOLEIRO', s: '중', j: 1 },
+  { n: '정우성', p: 'ALA', s: '하', j: 23 },
+  { n: '한서준', p: 'PIVO', s: '중', j: 9 },
+  { n: '오현우', p: 'FIXO', s: '하', j: 15 },
+  { n: '윤태경', p: 'ALA', s: '상', j: 11 },
 ];
 
-const members = M.map((m, i) => ({
+/*
+  ⚠ **타입을 적는다.** 적지 않으면 `skillTag: 1`이 `number`로 넓어져
+    `SkillTag`와 안 맞고, 그걸 `as never`로 덮고 있었다 —
+    덮는 순간 **이 파일 전체가 타입 검사 밖**이 된다.
+*/
+const members: TeamMemberWithProfile[] = M.map((m, i) => ({
   id: `fx-m${i}`,
   userId: `fx-u${i}`,
   role: m.r ?? ('member' as const),
-  skillTag: m.s as 1 | 2 | 3,
+  skillTag: m.s,
   position: m.p,
   jerseyNumber: m.j,
   joinedAt: at(-180),
@@ -128,7 +142,12 @@ const mkMatch = (
   id: string,
   date: string,
   where: string,
-  status: 'scheduled' | 'finished',
+  /*
+    ⚠ **실제 스키마 값을 쓴다.** 전에는 'scheduled'·'finished'였는데 그런 값은
+      `MatchStatus`('open' | 'locked' | 'completed')에 **없다.** `as never`가
+      가리고 있어서 몇 달 동안 몰랐다 — 픽스처가 실제와 다른 상태로 돌고 있었다.
+  */
+  status: 'open' | 'completed',
   capacity = 12
 ) => ({
   id,
@@ -139,7 +158,7 @@ const mkMatch = (
   latitude: 37.5109,
   longitude: 127.0223,
   place_category: '풋살장',
-  vote_deadline: status === 'scheduled' ? at(-0.5) : null,
+  vote_deadline: status === 'open' ? at(-0.5) : null,
   status,
   quarter_minutes: 10,
   team_count: 2,
@@ -184,7 +203,7 @@ const pastThisMonth = (back: number, hhmm: string) => {
   return d.toISOString();
 };
 
-const matches = [
+const matches: MatchWithVotes[] = [
   /* ⚠ fx-1의 날짜를 만지기 전에 — 이 한 줄이 스토어 스크린샷 **세 장**을 먹인다.
 
      1번(홈 「이번 주 경기」) · 4번(팀 분배) · 5번(경기 운영 타이머·스코어).
@@ -208,7 +227,7 @@ const matches = [
      (AssignmentScreen:219) 보는 사람은 그 장이 며칠에 찍혔는지 모른다.
      1번 장의 D-2와 날짜를 맞춰 봐야 드러난다. 안정성을 그것과 바꾸지 않는다. */
   /* 이번 주 — 정원 6에 참석 7이라 하나가 대기다. 미투표 하나가 남아 독촉이 산다 */
-  { ...mkMatch('fx-1', at(2), '강남 풋살파크 A구장', 'scheduled', 6),
+  { ...mkMatch('fx-1', at(2), '강남 풋살파크 A구장', 'open', 6),
     votes: votesFor('fx-1', [1, 1, 1, 1, 1, 1, 1, 0]) },
   /* 다음 주 — 아직 갈리는 중 */
   /* ⚠ **여덟 다 참석이다(2026-09-29).** 전에는 참석4·미정3·불참1·미투표1로 상태를 갈라 뒀는데,
@@ -216,18 +235,18 @@ const matches = [
      「참석 7 / 정원 6명 · 불참 0 · 미투표 1」이 그대로 있다. fx-1의 [1,1,1,1,1,1,1,0]이다).
      여덟이 필요한 이유는 아래 SQUAD2가 4+4여야 하기 때문이다 — 한 팀이 4명은 돼야
      포메이션 칩 줄이 그려지고(formationsFor는 4~7만), 그래야 ⓒ를 릴리스에서 밟는다. */
-  { ...mkMatch('fx-2', at(9), '역삼 풋살스타디움', 'scheduled'),
+  { ...mkMatch('fx-2', at(9), '역삼 풋살스타디움', 'open'),
     votes: votesFor('fx-2', [1, 1, 1, 1, 1, 1, 1, 1]) },
   /* 이번 달에 치른 둘 — 참석률의 분자·분모가 여기서 나온다 */
-  { ...mkMatch('fx-p0', pastThisMonth(1, '20:00'), '강남 풋살파크 A구장', 'finished'),
+  { ...mkMatch('fx-p0', pastThisMonth(1, '20:00'), '강남 풋살파크 A구장', 'completed'),
     votes: votesFor('fx-p0', [1, 1, 1, 2, 1, 1, 1, 1]) },
   /* ⚠ 시간을 다르게 둔다. 달 초에는 위 클램프 때문에 둘이 같은 날로 접히는데,
      그때 시간까지 같으면 카드 둘이 똑같아 보인다(9월 2일에 실제로 그랬다) */
-  { ...mkMatch('fx-p1', pastThisMonth(2, '17:00'), '역삼 풋살스타디움', 'finished'),
+  { ...mkMatch('fx-p1', pastThisMonth(2, '17:00'), '역삼 풋살스타디움', 'completed'),
     votes: votesFor('fx-p1', [1, 1, 1, 1, 2, 1, 2, 1]) },
   /* 지난달 둘 — 「지난 정산」 목록이 비어 보이지 않게 */
   ...[35, 42].map((d, i) => ({
-    ...mkMatch(`fx-p${i + 2}`, at(-d), i % 2 ? '역삼 풋살스타디움' : '강남 풋살파크 A구장', 'finished'),
+    ...mkMatch(`fx-p${i + 2}`, at(-d), i % 2 ? '역삼 풋살스타디움' : '강남 풋살파크 A구장', 'completed'),
     votes: votesFor(`fx-p${i + 2}`, [1, 1, 1, 2, 1, 1, 2, 1]),
   })),
 ];
@@ -260,6 +279,18 @@ const current = {
   id: 'fx-st1',
   matchId: 'fx-p0',
   totalAmount: PER * 7,
+  /*
+    ⚠ **이 줄이 없어서 스크린샷 빌드가 죽었다** (2026-10-03).
+      `sharesTotal`은 2026-10-01에 Settlement에 생긴 필드인데(「큰 금액이 옆 숫자와
+      출처가 달라 서로 안 맞았다」) **픽스처를 안 따라 고쳤다.**
+      `SettlementProgressPanel`이 `sharesTotal.toLocaleString()`을 불러
+      정산 탭을 열자마자 TypeError로 앱이 내려갔다.
+    ⚠ **tsc가 못 잡은 이유는 `as never`였다.** 아래 setState에서 픽스처를
+      `as never`로 밀어 넣고 있어서 **타입이 전혀 안 맞춰졌다** — 일곱 자리가 그랬다.
+      전부 걷어냈으니 다음에 필드가 늘면 여기서 바로 FAIL한다.
+    면제가 없으므로 걷는 금액 = 적은 금액이다.
+  */
+  sharesTotal: PER * 7,
   perPerson: PER,
   surplus: 0,
   memo: '구장비 + 음료',
@@ -328,10 +359,10 @@ const polls = [
     deadline: at(4),
     created_at: at(-2),
     responses: [
-      { id: 'fx-r1', poll_id: 'fx-poll1', team_member_id: members[1].id, option_index: 0, created_at: at(-2) },
-      { id: 'fx-r2', poll_id: 'fx-poll1', team_member_id: members[2].id, option_index: 0, created_at: at(-2) },
-      { id: 'fx-r3', poll_id: 'fx-poll1', team_member_id: members[3].id, option_index: 1, created_at: at(-1) },
-      { id: 'fx-r4', poll_id: 'fx-poll1', team_member_id: members[4].id, option_index: 2, created_at: at(-1) },
+      { id: 'fx-r1', poll_id: 'fx-poll1', team_member_id: members[1].id, option_index: 0, updated_at: at(-2) },
+      { id: 'fx-r2', poll_id: 'fx-poll1', team_member_id: members[2].id, option_index: 0, updated_at: at(-2) },
+      { id: 'fx-r3', poll_id: 'fx-poll1', team_member_id: members[3].id, option_index: 1, updated_at: at(-1) },
+      { id: 'fx-r4', poll_id: 'fx-poll1', team_member_id: members[4].id, option_index: 2, updated_at: at(-1) },
     ],
   },
 ];
@@ -399,7 +430,7 @@ export function applyScreenshotFixtures(): boolean {
   useTeamStore.setState({
     memberships: [membership],
     activeTeam: membership,
-    members: members as never,
+    members: members,
     /*
       ⚠ **`members`만으로는 이름이 안 나온다.** 2026-09-18(`c142635`)에
         `AssignmentScreen.nameFor`가 `members`가 아니라 **`memberNames` Map**을 보게
@@ -416,7 +447,7 @@ export function applyScreenshotFixtures(): boolean {
   });
 
   useAttendanceStore.setState({
-    matches: matches as never,
+    matches: matches,
     loaded: true,
     loading: false,
     error: null,
@@ -424,8 +455,8 @@ export function applyScreenshotFixtures(): boolean {
   });
 
   useSettlementStore.setState({
-    current: current as never,
-    past: past as never,
+    current: current,
+    past: past,
     pendingMatches: [
       /* 정산 탭의 두 갈래(진행중·미등록)가 둘 다 보이게 하나 둔다.
          ⚠ 제목을 손으로 적지 않는다 — 달이 바뀌면 날짜와 어긋난다 */
@@ -448,7 +479,7 @@ export function applyScreenshotFixtures(): boolean {
   });
 
   useAssignmentStore.setState({
-    assignments: assignments as never,
+    assignments: assignments,
     loaded: true,
     loading: false,
     error: null,
@@ -465,7 +496,7 @@ export function applyScreenshotFixtures(): boolean {
   });
 
   useAnnouncementsStore.setState({
-    announcements: announcements as never,
+    announcements: announcements,
     loaded: true,
     loading: false,
     error: null,
@@ -473,7 +504,7 @@ export function applyScreenshotFixtures(): boolean {
   });
 
   usePollsStore.setState({
-    polls: polls as never,
+    polls: polls,
     loaded: true,
     loading: false,
     error: null,

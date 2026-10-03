@@ -557,7 +557,7 @@ git이 추적하지 않으므로 **EAS에 업로드되지 않는다.** 서버에
 
 | | 무엇 | 상태 |
 |---|---|---|
-| 1 | **AAB** — `eas build -p android --profile production` | ⚠ 지금까지 뽑은 것은 APK뿐이다. AAB는 아직 한 번도 안 뽑았다 |
+| 1 | **AAB** — `eas build -p android --profile production` | ✅ **vc 21 뽑았다 (2026-10-03, 커밋 e7ff5ee).** 정적 판정 전부 통과 — 서랍 「AAB 첫 빌드」 |
 | 2 | 앱 서명 (Play App Signing) | 첫 업로드 때 등록되고 **이후 못 바꾼다** |
 | 3 | 앱 아이콘 512² · 피처 그래픽 1024×500 | ✅ `assets/store/`에 있다 |
 | 4 | 스크린샷 (최소 2장) | ✅ 일곱 장 찍었다 |

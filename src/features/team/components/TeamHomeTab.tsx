@@ -796,8 +796,15 @@ export function TeamHomeTab({
                             style={({ pressed }) => [styles.nextWhereRow, pressed && styles.pressed]}
                           >
                             <Ionicons name="location-outline" size={12} color={colors.green} />
+                            {/*
+                              ⚠ **셰브론이 「간다」는 표시다.** 초록만으로는 안 읽힌다 —
+                                바로 아래 「● 참석 8명」도 작은 아이콘 + 글자로 **형태가 거의 같고**
+                                그건 안 눌린다. 같은 카드 위쪽 「참석 현황 ›」이 이 앱의 표시고,
+                                여기만 없었다(기기에서 보고 알았다).
+                              ⚠ 지도가 **유일한 길**이라 더 그렇다 — 길이 안 보이면 없는 것과 같다.
+                            */}
                             <Text style={[styles.nextWhere, styles.nextWhereLink]} numberOfLines={1}>
-                              {nextMatch.location ?? '구장 미정'}
+                              {`${nextMatch.location ?? '구장 미정'} ›`}
                             </Text>
                           </Pressable>
                         ) : (

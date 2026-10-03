@@ -63,7 +63,7 @@ const makeStyles = (colors: Palette) =>
     // 홈의 빈 상태 아이콘과 같은 계열 — 두 탭이 같은 빈 상태를 다르게 그리면 안 된다
     backgroundColor: colors.greenTint,
     borderWidth: 1,
-    borderColor: 'rgba(34,197,94,0.18)',
+    borderColor: colors.greenGlow,
     marginBottom: 4,
   },
   title: { color: colors.text, fontSize: 15, fontWeight: '800' },

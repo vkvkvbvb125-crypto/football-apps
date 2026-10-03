@@ -96,7 +96,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
                     accessibilityRole="button"
                     accessibilityLabel="은행 목록으로"
                   >
-                    <Ionicons name="chevron-back" size={18} color="#8A9490" />
+                    <Ionicons name="chevron-back" size={18} color={colors.textMuted} />
                   </Pressable>
                   <Text style={styles.title}>은행명 직접 입력</Text>
                   <View style={{ width: 18 }} />
@@ -164,7 +164,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
                     setManualMode(true);
                   }}
                 >
-                  <Ionicons name="add-circle-outline" size={15} color="#8A9490" />
+                  <Ionicons name="add-circle-outline" size={15} color={colors.textMuted} />
                   <Text style={styles.manualLinkText}>목록에 없는 은행 (직접 입력)</Text>
                 </Pressable>
               </>
@@ -189,8 +189,16 @@ const makeStyles = (colors: Palette) =>
     paddingVertical: 12,
     backgroundColor: colors.card,
   },
+  /*
+    ⚠ **라이트에서 은행 이름이 통째로 안 보였다** (2026-10-04에 화면에서 봤다).
+      `#FFFFFF`는 다크 팔레트의 `text` 값과 **글자 하나까지 같다** — 그래서 다크에서는
+      몇 달 동안 멀쩡했고, 라이트로 바꾸는 순간 **흰 시트 위 흰 글자**가 됐다.
+      토큰을 쓰면 라이트에서 `#161917`이 되고 **다크 픽셀은 하나도 안 바뀐다.**
+    ⚠ 「색을 하드코딩해도 지금 화면에서는 맞다」가 이 결함의 모양이다 —
+      맞는 것은 **한 테마에서만**이고, 그걸 알려 주는 것은 토큰뿐이다.
+  */
   fieldText: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
@@ -214,7 +222,7 @@ const makeStyles = (colors: Palette) =>
     padding: 20,
   },
   title: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
@@ -232,7 +240,7 @@ const makeStyles = (colors: Palette) =>
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#FFFFFF',
+    color: colors.text,
     backgroundColor: colors.card,
   },
   confirmButton: {
@@ -260,7 +268,7 @@ const makeStyles = (colors: Palette) =>
     borderTopColor: colors.border,
   },
   manualLinkText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -277,7 +285,7 @@ const makeStyles = (colors: Palette) =>
   },
   searchInput: {
     flex: 1,
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 14,
     padding: 0,
   },
@@ -303,7 +311,7 @@ const makeStyles = (colors: Palette) =>
     fontWeight: '800',
   },
   bankName: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 14,
     fontWeight: '600',
   },

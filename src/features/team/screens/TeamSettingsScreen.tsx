@@ -818,7 +818,7 @@ const makeStyles = (colors: Palette) =>
     borderColor: colors.border,
   },
   chipOn: { backgroundColor: colors.green, borderColor: colors.green },
-  chipSoft: { backgroundColor: 'rgba(34,197,94,0.12)', borderColor: colors.greenDeep },
+  chipSoft: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   chipText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
   chipTextOn: { color: colors.bgRoot },
 

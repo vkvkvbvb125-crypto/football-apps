@@ -1193,7 +1193,7 @@ const makeStyles = (colors: Palette) =>
     // 아이콘만 초록으로 두면 회색 원 안에서 떠 보인다 — 받침도 같은 계열로 깔아준다
     backgroundColor: colors.greenTint,
     borderWidth: 1,
-    borderColor: 'rgba(34,197,94,0.18)',
+    borderColor: colors.greenGlow,
     alignItems: 'center',
     justifyContent: 'center',
   },

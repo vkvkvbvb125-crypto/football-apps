@@ -782,7 +782,7 @@ const makeStyles = (colors: Palette) =>
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  adminBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: 'rgba(210,163,76,0.14)' },
+  adminBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.goldTint },
   adminBadgeText: { color: colors.gold, fontSize: 10, fontWeight: '800' },
   meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
@@ -823,7 +823,7 @@ const makeStyles = (colors: Palette) =>
     justifyContent: 'center',
     backgroundColor: colors.green,
   },
-  pokeAllDone: { backgroundColor: 'rgba(34,197,94,0.12)', borderWidth: 1, borderColor: colors.greenDeep },
+  pokeAllDone: { backgroundColor: colors.greenTint, borderWidth: 1, borderColor: colors.greenDeep },
   pokeAllText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
 
   myVote: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
@@ -862,7 +862,7 @@ const makeStyles = (colors: Palette) =>
     borderColor: colors.border,
     backgroundColor: colors.inputBg,
   },
-  choiceOn: { borderColor: colors.greenDeep, backgroundColor: 'rgba(34,197,94,0.12)' },
+  choiceOn: { borderColor: colors.greenDeep, backgroundColor: colors.greenTint },
   choiceText: { color: colors.textDim, fontSize: 13, fontWeight: '800' },
   choiceTextOn: { color: colors.green },
 

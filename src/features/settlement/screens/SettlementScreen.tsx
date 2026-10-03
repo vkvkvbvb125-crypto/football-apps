@@ -1442,7 +1442,7 @@ const makeStyles = (colors: Palette) =>
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(34,197,94,0.12)',
+    backgroundColor: colors.greenTint,
     borderWidth: 1,
     borderColor: colors.greenDeep,
   },

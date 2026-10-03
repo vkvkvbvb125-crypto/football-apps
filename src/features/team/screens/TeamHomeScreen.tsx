@@ -438,7 +438,6 @@ export function TeamHomeScreen({ navigation, route }: any) {
     검색에 안 걸렸다 — 「사본이 둘인 줄 알았는데 셋이었다」가 이 자리다.
   */
   const nextMatch = liveMatchesFrom(matches)[0] ?? null;
-  const attendCount = nextMatch?.votes.filter((v) => v.status === 'attend').length ?? 0;
   /** 오늘 0시 기준 남은 날 — 시각까지 빼면 저녁 경기가 "D-0"과 "D-1"을 오간다 */
   const daysUntil = nextMatch
     ? Math.round(

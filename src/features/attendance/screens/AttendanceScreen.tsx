@@ -416,6 +416,29 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   );
 
   /*
+    명단 시트가 쓸 정원 판정 — **경기 카드와 같은 함수로 한 번만 센다.**
+
+    ⚠ 시트가 자기 숫자를 세고 있었고, 그래서 같은 경기를 두 화면이 다르게 말했다:
+        경기 카드   참석 6 · 정원 6명     ← resolveCapacity (상한)
+        명단 시트   참석 7 / 정원 6명     ← members.filter(attend).length (날것)
+      투표는 정원을 넘겨도 받으므로(초과는 대기로 파생된다) **정상 경로에서 난다.**
+    ⚠ `countableVotes`로 감싸는 것도 같은 이유다 — 나간 사람의 투표가 섞이면
+      또 두 숫자가 갈린다(votecount.check).
+  */
+  const rosterCap = useMemo(
+    () =>
+      rosterMatch
+        ? resolveCapacity(
+            countableVotes(rosterMatch, activeIds),
+            rosterMatch.capacity,
+            members.length,
+            activeTeam?.membershipId
+          )
+        : { attendCount: 0, waitlist: [] as string[] },
+    [rosterMatch, activeIds, members.length, activeTeam?.membershipId]
+  );
+
+  /*
     참석 명단. **예정과 지난 경기가 답이 다르다.**
 
       예정  「누가 오나」   → 현재 멤버만. 나간 사람의 투표는 명단에서 뺀다
@@ -856,6 +879,13 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         onClose={() => setRosterMatchId(null)}
         matchLabel={rosterMatchLabel}
         capacity={rosterMatch?.capacity ?? 12}
+        /*
+          ⚠ **정원 판정은 여기서 한 번만 한다.** 시트가 자기 숫자를 세면 경기 카드와
+            갈린다 — 실제로 갈렸다(「참석 7 / 정원 6명」 vs 「참석 6 · 정원 6명」).
+            `countableVotes`로 나간 사람의 투표를 먼저 걸러야 하는 것도 같은 이유다.
+        */
+        confirmedCount={rosterCap.attendCount}
+        waitingCount={rosterCap.waitlist.length}
         deadlineLabel={rosterMatch?.vote_deadline ? ddayLabel(rosterMatch.vote_deadline) : undefined}
         members={rosterMembers}
         isAdmin={isAdmin ?? false}

@@ -177,4 +177,35 @@ const home = read('src/features/home/screens/HomeScreen.tsx');
   }
 }
 
+// ── 7. 자연 높이에 **명단이 들어간다** ─────────────────────────────
+//
+// 2026-10-03: 「명단 보기」를 눌러도 명단이 한 줄도 안 보였다. 머리말과 바닥만 있고
+// 그 사이가 0이었다 — 끌어올리면 나왔지만, 그건 쓰는 사람이 할 줄 모르는 동작이다.
+//
+// 뿌리: 시트는 처음 한 번 **자연 높이**를 재서 collapsedH로 굳는다. 그때 시트 스타일은
+// sheetAuto(= maxHeight만)이고, **auto 높이 부모 안의 `flex: 1` 자식은 0으로 잰다.**
+// 그래서 굳은 값에 명단 몫이 아예 없었다.
+//
+// ⚠ 숫자(「화면의 55%」)로 풀면 옆이 바뀔 때 또 어긋난다 — 초대 카드의 top: 14와 같다.
+//   flexShrink: 1 + flexGrow: 0이면 auto 단계에서 내용 높이를 차지하고, 넘치면
+//   시트의 maxHeight가 받는다. **고를 숫자가 없다.**
+{
+  const list = sheet.slice(sheet.indexOf('contentContainerStyle={styles.list}') - 300,
+                           sheet.indexOf('contentContainerStyle={styles.list}'));
+  assert.ok(/flexShrink:\s*1/.test(list), '명단 ScrollView에 flexShrink: 1이 없다');
+  assert.ok(/flexGrow:\s*0/.test(list), '명단 ScrollView에 flexGrow: 0이 없다');
+  assert.ok(
+    !/\bflex:\s*1/.test(list),
+    '명단 ScrollView가 flex: 1로 돌아갔다 — auto 높이 부모 안에서 0으로 재져서 ' +
+      '「명단 보기를 눌렀는데 명단이 없는」 상태가 다시 난다'
+  );
+  assert.ok(
+    !/(height|minHeight):\s*(\d|[`'"])/.test(list),
+    '명단 ScrollView에 기준선 높이가 박혔다 — 옆이 바뀌면 어긋난다. 구조로 풀어라'
+  );
+  // 접힌 높이를 재는 쪽이 여전히 「내용에 맞춤」인가. 여기 height가 생기면 위가 무의미해진다
+  assert.match(sheet, /sheetAuto: \{ maxHeight: '\d+%' \},/,
+    'sheetAuto가 maxHeight만 갖던 모양이 아니다 — 자연 높이 측정이 깨졌을 수 있다');
+}
+
 console.log('rostervote ok');

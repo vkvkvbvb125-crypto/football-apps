@@ -1039,6 +1039,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           onClose={() => setRosterOpen(false)}
           matchLabel={matchLabel(next.match_date, next.location)}
           capacity={capacity}
+          /* 홈도 같은 판정을 쓴다 — 시트가 자기 숫자를 세면 바로 위 카드와 갈린다 */
+          confirmedCount={cap?.attendCount ?? 0}
+          waitingCount={cap?.waitlist.length ?? 0}
           deadlineLabel={undefined}
           members={rosterMembers}
           isAdmin={!!isAdmin}

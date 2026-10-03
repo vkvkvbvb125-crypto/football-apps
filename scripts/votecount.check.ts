@@ -77,4 +77,72 @@ assert.deepEqual(
     `countableVotes(match, activeIds)로 감싸라:\n  ${bad.join('\n  ')}`
 );
 
-console.log(`votecount ✓ resolveCapacity 호출 ${calls}곳 전부 countableVotes를 거친다`);
+/*
+  ── ② 「`resolveCapacity`를 **안 부르는** 자리」 ─────────────────────────
+  ①은 「부르는 곧」만 본다. 2026-10-03에 나온 결함은 그 밖에 있었다 —
+  명단 시트가 `resolveCapacity`를 **안 부르고** 제가 `members.filter(attend).length`를
+  세서 정원과 나란히 적었다:
+
+      명단 시트   참석 7 / 정원 6명      ← 날것
+      경기 카드   참석 6 · 정원 6명      ← 상한
+
+  투표는 정원을 넘겨도 받는다(초과분은 대기로 파생된다). 그래서 날것 수는
+  정원보다 클 수 있고, 그걸 정원 옆에 적으면 한 앱이 같은 수를 둘로 말한다.
+
+  ── 보는 것 ────────────────────────────────────────────────────────
+  한 줄에 「참석 {X}」과 「정원」이 같이 있는 자리를 전수로 세고,
+    (ᵃ) 목록이 기준과 **정확히** 같은가 — 새 자리가 생기면 여기서 멈춘다
+    (ᵇ) 그 X를 **그 파일 안에서** `filter(attend).length`로 선언하는가 → FAIL
+
+  ⚠ 못 보는 것: 「참석」이 아닌 말로 쓰거나 두 줄로 나누면 안 걸린다.
+    기준 목록이 「지우면 FAIL」 쪽을 맡고, 새 모양은 사람이 찾아 여기 넣는다.
+*/
+const SHOWN = /참석\s*\{([A-Za-z_$][\w$]*)\}.*정원/g;
+const shown: string[] = [];
+const selfCounted: string[] = [];
+
+for (const file of files) {
+  const src = code(file);
+  const rel = file.split(sep).join('/');
+  for (const hit of src.matchAll(SHOWN)) {
+    const id = hit[1];
+    shown.push(`${rel}  참석 {${id}}`);
+    /* 세미콜론까지만 본다 — 다음 문장으로 번지면 엉뙡 걸 잡는다 */
+    const decl = new RegExp(String.raw`\b(?:const|let)\s+` + id + String.raw`\s*=([^;]{0,300})`, 'g');
+    for (const d of src.matchAll(decl)) {
+      if (d[1].includes("'attend'") && d[1].includes('.length')) {
+        selfCounted.push(`${rel}  const ${id} = …filter(attend).length`);
+      }
+    }
+  }
+}
+
+const SHOWN_BASE = [
+  'src/features/attendance/components/RosterSheet.tsx  참석 {confirmedCount}',
+  'src/features/home/screens/HomeScreen.tsx  참석 {attendCount}',
+];
+assert.deepEqual(
+  shown.sort(),
+  SHOWN_BASE,
+  `「참석 N / 정원 M」을 그리는 자리가 바뀜다. 새 자리라면 그 수가 ` +
+    `resolveCapacity에서 왔는지 확인하고 위 목록에 더해라`
+);
+assert.deepEqual(
+  selfCounted,
+  [],
+  '정원 옆에 적는 참석 수를 그 화면이 **직접 세고 있다.** 투표는 정원을 넘겨도 ' +
+    '받으므로 「참석 7 / 정원 6」이 나온다. resolveCapacity의 attendCount를 써라:\n  ' +
+    selfCounted.join('\n  ')
+);
+
+/* 명단 시트는 받아만 쓴다 — 제가 세기 시작하면 다시 갈린다 */
+assert.match(
+  code('src/features/attendance/components/RosterSheet.tsx'),
+  /confirmedCount: number;/,
+  'RosterSheet이 confirmedCount를 prop으로 안 받는다 — 시트가 제 수를 세면 경기 카드와 갈린다'
+);
+
+console.log(
+  `votecount ✓ resolveCapacity 호출 ${calls}곳 전부 countableVotes를 거치고, ` +
+    `「참석/정원」을 그리는 ${shown.length}곳 전부 상한값이다`
+);

@@ -60,6 +60,17 @@ interface Props {
   onClose: () => void;
   matchLabel: string; // "7월 28일 (화) 20:00 · 풋살장 A구장"
   capacity: number;
+  /**
+   * 정원 안에서 확정된 참석 인원 — `resolveCapacity`의 `attendCount`다.
+   *
+   * ⚠ **시트가 직접 세면 안 된다.** 전에는 `members.filter(attend).length`(날것)를
+   *   정원과 나란히 적어서 **「참석 7 / 정원 6명」**이 나왔다. 같은 경기를 경기 카드는
+   *   「참석 6 · 정원 6명」으로 그리고 있었으므로 **한 앱이 같은 수를 두 개로 말했다.**
+   *   투표는 정원을 넘겨도 받는다(초과분은 대기로 파생된다 — utils/capacity.ts).
+   */
+  confirmedCount: number;
+  /** 정원을 넘겨 대기로 밀린 인원. 0이면 그 줄을 안 그린다 */
+  waitingCount: number;
   deadlineLabel?: string; // "D-1"
   members: RosterMember[];
   isAdmin: boolean;
@@ -150,6 +161,8 @@ export function RosterSheet({
   onClose,
   matchLabel,
   capacity,
+  confirmedCount,
+  waitingCount,
   deadlineLabel,
   members,
   isAdmin,
@@ -463,7 +476,29 @@ export function RosterSheet({
             })}
           </View>
 
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+          {/*
+            ⚠ **`flex: 1`이 아니라 `flexShrink: 1`이다.** 이 한 글자가 「명단 보기를 눌렀는데
+              명단이 없는」 상태를 만들고 있었다 (2026-10-03에 찾았다).
+
+              시트는 처음 한 번 **자연 높이**를 재서 `collapsedH`로 굳힌다(아래 onLayout).
+              그때 시트 스타일은 `sheetAuto`(= maxHeight만, 높이는 내용에 맞춤)인데,
+              **auto 높이 부모 안의 `flex: 1` 자식은 0이 된다** — 그래서 잰 값이
+              「머리말 + 바닥」뿐이었고, 그 값이 굳은 뒤로 명단은 영원히 0이었다.
+              끌어올려야 보였는데, 그건 **쓰는 사람이 할 줄 모르는 동작**이다.
+
+            ⚠ **숫자로 풀지 않았다.** 「화면의 55%」 같은 기준선을 쓰면 옆이 바뀔 때마다
+              어긋난다(초대 코드의 `top: 14`를 걷어낸 것과 같은 이유).
+              `flexShrink: 1` + `flexGrow: 0`이면:
+                auto 단계   명단이 **내용 높이**를 차지한다 → 자연 높이에 포함된다
+                            넘치면 시트의 maxHeight(86%)가 받고 명단이 줄어든다
+                고정 단계   시트 높이가 정해지면 명단이 그만큼 줄어든다
+              양쪽 다 **고를 숫자가 없다.**
+          */}
+          <ScrollView
+            style={{ flexShrink: 1, flexGrow: 0 }}
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+          >
             {shown.length === 0 ? (
               <View style={styles.empty}>
                 <Text style={styles.emptyText}>해당하는 멤버가 없어요</Text>
@@ -526,7 +561,8 @@ export function RosterSheet({
           <View style={styles.footer}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.footerTitle}>
-                참석 {counts.attend} / 정원 {capacity}명
+                참석 {confirmedCount} / 정원 {capacity}명
+                {waitingCount > 0 ? ` · 대기 ${waitingCount}명` : ''}
               </Text>
               <Text style={styles.footerSub}>
                 {counts.pending > 0

@@ -55,6 +55,16 @@ export function diffSettings(
   base: TeamSettings | null
 ): Partial<Omit<TeamSettings, 'teamId'>> {
   if (!base) return next;
+  /*
+    ⚠ **이 캐스팅은 왜 필요한가.** `Object.entries`가 키를 `string`으로 넓히므로
+      `base[k]`를 타입으로 좁힐 수가 없다 — `TeamSettings`에 인덱스 시그니처가 없고,
+      넣으면 **오타 난 키도 통과**하게 되어 더 나빠진다.
+      여기서 끄는 것은 **한 줄의 인덱싱**뿐이고, 들어오고 나가는 타입은
+      `Partial<Omit<TeamSettings,'teamId'>>`로 그대로 지켜진다.
+    ⚠ 2026-10-03에 「타입을 끄는 자리」를 전수로 세면서 남긴 줄이다.
+      같은 훑기에서 `screenshotFixtures`의 `as never` 일곱이 **값을 통째로 가리고**
+      있던 것과 성격이 다르다 — 저쪽은 데이터가, 이쪽은 인덱싱 한 번이 대상이다.
+  */
   return Object.fromEntries(
     Object.entries(next).filter(([k, v]) => !same(v, (base as unknown as Record<string, unknown>)[k]))
   );

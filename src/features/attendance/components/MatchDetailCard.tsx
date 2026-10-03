@@ -27,7 +27,6 @@ interface Props {
   headline: string; // "7월 28일 (화) 20:00"
   ddayLabel: string; // "D-2" | "TODAY"
   /** 20260806 마이그레이션 전이면 없다 */
-  matchType?: string | null;
   placeLabel: string; // "풋살장 A구장" | "장소 미정"
   venueKind: 'indoor' | 'outdoor' | 'pending';
   /** 구장 이름을 눌러 지도를 연다. 좌표가 없으면 부모가 안 넘긴다 */
@@ -183,11 +182,16 @@ export function MatchDetailCard(p: Props) {
             <View style={[styles.dday, p.daysUntil < 0 && styles.ddayDone]}>
               <Text style={[styles.ddayText, p.daysUntil < 0 && styles.ddayTextDone]}>{p.ddayLabel}</Text>
             </View>
-            {!!p.matchType && (
-              <View style={styles.typeChip}>
-                <Text style={styles.typeChipText}>{p.matchType}</Text>
-              </View>
-            )}
+            {/*
+              ⚠ **「정기전」 칩을 뺐다** (2026-10-03). 훑어 보니 `match_type`은
+                **표시에만** 쓰이고 필터·통계·알림 문구 어디에도 안 쓰인다.
+                게다가 **고를 자리가 없다** — 경기 만들기 시트가 그 값을 안 보내서
+                전부 DB 기본값 `'정기전'`이다(20260806 마이그레이션).
+                즉 **모든 경기에 같은 글자**가 붙는다 — 히어로의 「풋살」과 같은 모양이고
+                정보가 0이다.
+              ⚠ **컬럼은 그대로 둔다.** 나중에 친선전·연습을 고르게 되면 그때 되살린다 —
+                그때는 값이 갈리므로 정보가 생긴다. 지금은 그리지 않을 뿐이다.
+            */}
           </View>
           {/*
             구장 이름을 누르면 지도가 뜬다 — 58ff35f에서 빠졌던 진입로다.

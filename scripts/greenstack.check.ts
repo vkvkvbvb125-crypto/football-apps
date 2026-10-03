@@ -97,7 +97,12 @@ for (const file of files) {
     if (open) {
       const t = open.getText();
       const hit = GREEN.test(t) || [...usesGreen].some((s) => styleText(open).includes(`styles.${s}`));
-      if (hit) out.push(`${open.tagName.getText()}:${src.slice(0, open.getStart()).split(NL).length}`);
+      /*
+        ⚠ **줄 번호를 안 적는다.** 처음엔 적었는데, 같은 파일 **위쪽을 고치자**
+          줄이 밀려 검사가 떴다 — 이 모양과 **상관없는 편집**에 깨진다.
+          깨지는 검사는 다음 사람이 단언을 무르게 만든다. 자리는 「어느 면 안의 무엇」으로 충분하다.
+      */
+      if (hit) out.push(open.tagName.getText());
     }
     ts.forEachChild(n, (c) => greenIn(c, out));
     return out;
@@ -133,8 +138,8 @@ assert.ok(surfaces >= 3, `greenTrack·greenDeep 면을 ${surfaces}개밖에 못 
     지워져야 한다 — 수만 조용히 줄면 다음 사람이 이 목록을 믿을 수 없다.
 */
 const ALLOWED = [
-  'src/features/assignment/screens/AssignmentScreen.tsx  avatarMe 안의 Text:424',
-  'src/features/home/screens/HomeScreen.tsx  progressTrack 안의 View:719',
+  'src/features/assignment/screens/AssignmentScreen.tsx  avatarMe 안의 Text',
+  'src/features/home/screens/HomeScreen.tsx  progressTrack 안의 View',
 ];
 
 assert.deepEqual(

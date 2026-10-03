@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { fetchMatchWeather, weatherEmoji, weatherLabel, type MatchWeather } from '../services/weatherService';
+import { fetchMatchWeather, rangeLabel, weatherEmoji, weatherLabel, type MatchWeather } from '../services/weatherService';
 import { type Palette } from '../../../theme';
 import { useThemed } from '../../../lib/useThemed';
 
@@ -78,7 +78,8 @@ export function WeatherBadge({ latitude, longitude, matchDateIso }: WeatherBadge
               오전 {weather.amWeather} · 오후 {weather.pmWeather}
             </Text>
             <Text style={styles.temp}>
-              {weather.minTemp}~{weather.maxTemp}°C · 강수 {weather.amPop}~{weather.pmPop}%
+              {rangeLabel(weather.minTemp, weather.maxTemp, '°C')} · 강수{' '}
+              {rangeLabel(weather.amPop, weather.pmPop, '%')}
             </Text>
           </View>
         </View>

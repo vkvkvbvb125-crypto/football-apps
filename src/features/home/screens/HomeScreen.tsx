@@ -51,7 +51,7 @@ import { useAnnouncementsStore } from '../../announcements/stores/announcementsS
 import { AnnouncementDetailModal } from '../../announcements/components/AnnouncementDetailModal';
 import { AnnouncementFormModal } from '../../announcements/components/AnnouncementFormModal';
 import type { AnnouncementRow } from '../../announcements/services/announcementsService';
-import { fetchMatchWeather, weatherEmoji, weatherLabel } from '../../attendance/services/weatherService';
+import { fetchMatchWeather, rangeLabel, weatherEmoji, weatherLabel } from '../../attendance/services/weatherService';
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { isVotingOpen, votingLockNote, countableVotes, isMatchRecord } from '../../attendance/utils/voting';
@@ -128,7 +128,7 @@ function useMatchWeather(match?: MatchWithVotes | null) {
           setData({
             emoji: rain ? '🌧️' : '⛅',
             label: rain ? '비' : '흐림',
-            temp: `${weather.minTemp}~${weather.maxTemp}°C`,
+            temp: rangeLabel(weather.minTemp, weather.maxTemp, '°C'),
           });
         } else {
           const pty = weather.precipitationType ?? '0';
@@ -654,12 +654,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.matchTime}>
                     {matchDate.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}
                   </Text>
-                  {/* match_type은 20260806 마이그레이션 전이면 없다 */}
-                  {!!next.match_type && (
-                    <View style={styles.typeChip}>
-                      <Text style={styles.typeChipText}>{next.match_type}</Text>
-                    </View>
-                  )}
+                  {/* 「정기전」 칩을 뺐다 — MatchDetailCard의 같은 자리 주석 참고 */}
                 </View>
                 <Text style={styles.matchPlace} numberOfLines={1}>
                   {next.location ?? '장소 미정'}

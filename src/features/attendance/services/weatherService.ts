@@ -111,3 +111,24 @@ export function weatherLabel(pty: string, sky: string): string {
   if (sky === '3') return '구름많음';
   return '흐림';
 }
+
+/**
+ * 「10~10%」처럼 **양끝이 같으면 한 값으로** 적는다.
+ *
+ * 범위가 아닌데 범위 꼴이면 읽는 사람이 **없는 폭을 찾는다** — 「오전 10, 오후 10」이
+ * 아니라 그냥 10이다. 중기예보는 오전·오후 확률이 같은 날이 흔해서 자주 그렇게 보였다.
+ *
+ * ⚠ **한 곳에 둔다.** 같은 모양이 네 자리(기온 셋 · 강수 둘)에 흩어져 있었고,
+ *   한 자리만 고치면 나머지가 그대로 남는다 — 이 저장소가 반복한 모양이다
+ *   (서랍 「판정이 닿지 않는 범위」의 네 번째 축).
+ * ⚠ 값이 없으면 `-`다. 둘 다 없으면 「-~-」가 아니라 **「-」** 하나가 된다.
+ */
+export function rangeLabel(
+  a: string | number | null | undefined,
+  b: string | number | null | undefined,
+  unit = ''
+): string {
+  const x = String(a ?? '-');
+  const y = String(b ?? '-');
+  return x === y ? `${x}${unit}` : `${x}~${y}${unit}`;
+}

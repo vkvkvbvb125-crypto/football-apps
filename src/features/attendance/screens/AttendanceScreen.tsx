@@ -551,7 +551,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                     <MatchDetailCard
                       headline={matchDateTimeLabel(d)}
                       ddayLabel={ddayLabel(selectedMatch.match_date)}
-                      matchType={selectedMatch.match_type}
                       placeLabel={selectedMatch.location ?? '장소 미정'}
                       /*
                         좌표가 있을 때만 넘긴다 — 없으면 카드가 안 누르게 그린다.

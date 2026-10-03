@@ -11,7 +11,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { type Palette } from '../../../theme';
 import { useThemed } from '../../../lib/useThemed';
-import { weatherEmoji, weatherLabel, type MatchWeather as ServiceWeather } from '../services/weatherService';
+import { rangeLabel, weatherEmoji, weatherLabel, type MatchWeather as ServiceWeather } from '../services/weatherService';
 
 export type WeatherLevel = 'clear' | 'cloud' | 'rain' | 'snow';
 
@@ -50,8 +50,8 @@ export function toMatchWeatherBlockData(raw: ServiceWeather | null): MatchWeathe
       level,
       emoji,
       stateText: pm || am || '흐림',
-      temp: `${raw.minTemp ?? '-'}~${raw.maxTemp ?? '-'}°`,
-      rain: `${raw.amPop ?? '-'}~${raw.pmPop ?? '-'}%`,
+      temp: rangeLabel(raw.minTemp, raw.maxTemp, '°'),
+      rain: rangeLabel(raw.amPop, raw.pmPop, '%'),
     };
   }
 
@@ -156,11 +156,19 @@ export function MatchWeatherBlock({
               : `중기예보 · 참고용 · 강수 ${weather.rain}`}
           </Text>
         </View>
-        <View style={[styles.note, highlight ? styles.noteAlert : styles.noteMuted]}>
-          <Text style={[styles.noteText, highlight && { color: colors.blue }]}>
-            {short ? (bad ? '우천 주의' : '정확도 높음') : '참고용'}
-          </Text>
-        </View>
+        {/*
+          ⚠ **「참고용」·「정확도 높음」을 뺐다** (2026-10-03). 바로 왼쪽 보조줄이
+            **같은 말을 이미 한다** — 「중기예보 · 참고용 · 강수 …」/「단기예보 · … 기준 · …」.
+            한 블록 안에서 같은 글자가 두 번 나왔다.
+          ⚠ **「우천 주의」는 남긴다.** 그건 중복이 아니라 **다른 정보**다 —
+            예보의 정확도가 아니라 **날씨가 나쁘다**는 말이고, 보조줄에는 없다.
+            그래서 칩이 뜨면 그 자체가 신호가 된다(평소엔 칩이 없다).
+        */}
+        {bad && (
+          <View style={[styles.note, highlight ? styles.noteAlert : styles.noteMuted]}>
+            <Text style={[styles.noteText, highlight && { color: colors.blue }]}>우천 주의</Text>
+          </View>
+        )}
       </View>
 
       {advise && (

@@ -80,3 +80,45 @@ for (const f of BIG_VALUE_FILES) {
 }
 
 console.log('emptyvalue ✓ 큰 값 자리에 「-」가 없다 · 안내는 작게 적는다');
+
+/*
+  ── ⑷ 양끝이 같은 범위를 「10~10%」로 적지 않는가 (2026-10-03) ────
+
+  중기예보는 오전·오후 강수 확률이 같은 날이 흔하다. 그때 「강수 10~10%」가 떴는데,
+  **범위가 아닌데 범위 꼴이면 읽는 사람이 없는 폭을 찾는다.**
+
+  ⚠ ⑵·⑶과 같은 과(科)다 — **값 자리가 잘못 읽히는 모양**. 「-」는 「못 불러왔다」로,
+    「10~10」은 「오전과 오후가 다른가?」로 읽힌다. 둘 다 값은 맞는데 읽히는 뜻이 틀렸다.
+
+  ⚠ 처방은 `weatherService.rangeLabel` **한 곳**이다. 같은 모양이 네 자리에 흩어져
+    있었고(기온 셋 · 강수 둘) 한 자리만 고치면 나머지가 남는다.
+    그래서 여기서는 **날것 범위가 다시 생기는 것**을 막는다.
+*/
+{
+  const RAW = /\}~\$\{|\}~\{/;
+  const WEATHER = [
+    'src/features/attendance/components/MatchWeatherBlock.tsx',
+    'src/features/attendance/components/WeatherBadge.tsx',
+    'src/features/home/screens/HomeScreen.tsx',
+  ];
+  const raw: string[] = [];
+  for (const f of WEATHER) {
+    read(f).split(NL).forEach((l, i) => {
+      if (RAW.test(l)) raw.push(`${f}:${i + 1}  ${l.trim().slice(0, 60)}`);
+    });
+  }
+  assert.deepEqual(
+    raw,
+    [],
+    `범위를 날것으로 잇는다 — 양끝이 같으면 「10~10%」가 된다. ` +
+      `weatherService의 rangeLabel을 써라:${NL}  ` + raw.join(NL + '  ')
+  );
+  /*
+    0건 통과를 막는다 — 실제로 쓰고 있는가.
+    ⚠ **`>=`가 아니라 정확한 수다.** 처음에 `>= 4`로 뒀더니 다섯 중 하나를 지워도
+      넷이 남아 통과했다(변이가 잡았다). 이 저장소가 `motion.check`에서 두 번 당한
+      모양이라 여기서는 처음부터 양쪽 다 FAIL로 둔다 — 늘렸으면 이 수를 올려라.
+  */
+  const uses = WEATHER.reduce((n, f) => n + (read(f).match(/rangeLabel\(/g) ?? []).length, 0);
+  assert.equal(uses, 5, `rangeLabel을 쓰는 자리가 ${uses}곳인데 적어 둔 수는 5다 — 범위 표기가 어디로 갔나`);
+}

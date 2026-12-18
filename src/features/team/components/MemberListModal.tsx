@@ -27,6 +27,8 @@ interface MemberListModalProps {
   onChangeSkillTag: (teamMemberId: string, skillTag: SkillTag | null) => void;
   onPromote: (teamMemberId: string) => void;
   onRemove: (teamMemberId: string) => void;
+  /** 실력·총무 임명·내보내기 실패 문구 */
+  error?: string | null;
 }
 
 export function MemberListModal({
@@ -38,6 +40,7 @@ export function MemberListModal({
   onChangeSkillTag,
   onPromote,
   onRemove,
+  error,
 }: MemberListModalProps) {
   const adminCount = members.filter((m) => m.role === 'admin').length;
 
@@ -69,6 +72,7 @@ export function MemberListModal({
         </View>
 
         <ScrollView contentContainerStyle={styles.list}>
+          {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
           {members.map((m) => {
             const isSelf = m.id === selfMemberId;
             return (
@@ -124,6 +128,7 @@ export function MemberListModal({
 }
 
 const styles = StyleSheet.create({
+  error: { color: colors.danger, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   root: {
     flex: 1,
     backgroundColor: colors.bgScreen,

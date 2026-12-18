@@ -2,6 +2,7 @@
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
+import { toUserMessage } from '../../../lib/errorMessage';
 
 export interface ShareRow {
   id: string;
@@ -169,7 +170,7 @@ export const useSettlementStore = create<State>((set, get) => ({
 
       set({ current, past, pendingMatches, loaded: true });
     } catch (e: any) {
-      set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
+      set({ error: toUserMessage(e, '정산을 불러오지 못했어요'), loaded: true });
     } finally {
       set({ loading: false });
     }

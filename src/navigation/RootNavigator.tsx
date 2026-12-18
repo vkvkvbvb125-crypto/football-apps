@@ -13,6 +13,7 @@ import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen'
 import { registerForPushNotifications } from '../features/notifications/services/pushService';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { colors } from '../theme';
+import { ErrorRetry } from '../components/ErrorRetry';
 
 const Stack = createNativeStackNavigator();
 
@@ -20,6 +21,17 @@ const navTheme = {
   ...DarkTheme,
   colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot },
 };
+
+function TeamLoadErrorScreen() {
+  const loadError = useTeamStore((s) => s.loadError);
+  const retry = useTeamStore((s) => s.loadMemberships);
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: colors.bgScreen }}>
+      <ScreenBackground />
+      <ErrorRetry message={loadError ?? '팀 정보를 불러오지 못했어요'} onRetry={retry} />
+    </View>
+  );
+}
 
 function LoadingScreen() {
   return (
@@ -37,6 +49,7 @@ export function RootNavigator() {
   const teamLoaded = useTeamStore((s) => s.loaded);
   const teamLoading = useTeamStore((s) => s.loading);
   const activeTeam = useTeamStore((s) => s.activeTeam);
+  const teamLoadError = useTeamStore((s) => s.loadError);
   const loadMemberships = useTeamStore((s) => s.loadMemberships);
   const resetTeam = useTeamStore((s) => s.reset);
 
@@ -73,6 +86,8 @@ export function RootNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} />
         ) : !teamLoaded || teamLoading ? (
           <Stack.Screen name="TeamLoading" component={LoadingScreen} />
+        ) : !activeTeam && teamLoadError ? (
+          <Stack.Screen name="TeamLoadError" component={TeamLoadErrorScreen} />
         ) : !activeTeam ? (
           <Stack.Screen name="TeamOnboarding" component={TeamStartScreen} />
         ) : (

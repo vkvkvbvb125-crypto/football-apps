@@ -40,6 +40,7 @@ export function TeamHomeScreen({ navigation }: any) {
   const updateMemberSkillTag = useTeamStore((s) => s.updateMemberSkillTag);
   const promoteToAdmin = useTeamStore((s) => s.promoteToAdmin);
   const removeMember = useTeamStore((s) => s.removeMember);
+  const teamError = useTeamStore((s) => s.error);
 
   const [memberListVisible, setMemberListVisible] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -110,6 +111,12 @@ export function TeamHomeScreen({ navigation }: any) {
     <ScreenGradient>
       <TabHeader title="팀" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* 작성·수정·삭제·멤버 관리 실패 — 목록이 이미 있으면 아래 ErrorRetry 가 안 뜨므로 여기서 알린다 */}
+        {[teamError, announcements.length > 0 && announcementsError, polls.length > 0 && pollsError]
+          .filter((m): m is string => !!m)
+          .map((m) => (
+            <Text key={m} style={styles.actionError} accessibilityRole="alert">{m}</Text>
+          ))}
         {/* 팀 배너 */}
         <View style={styles.banner}>
           <View style={styles.bannerRow}>
@@ -407,6 +414,7 @@ export function TeamHomeScreen({ navigation }: any) {
         onChangeSkillTag={updateMemberSkillTag}
         onPromote={promoteToAdmin}
         onRemove={removeMember}
+        error={teamError}
       />
       <PollFormModal
         visible={pollFormVisible}
@@ -421,6 +429,7 @@ export function TeamHomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
+  actionError: { color: colors.danger, fontSize: 13, fontWeight: '600', textAlign: 'center' },
   scroll: { paddingBottom: size.tabBarClearance },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
 

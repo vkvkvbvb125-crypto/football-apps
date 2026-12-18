@@ -6,6 +6,7 @@ import { resolveCapacity } from '../../attendance/utils/capacity';
 import { SKILL_BUCKET_ORDER, shuffle, splitTeams } from '../utils/splitTeams';
 import { fetchAssignments, groupLabelsFor, saveAssignments, updateAssignment } from '../services/assignmentService';
 import type { Database } from '../../../types/database';
+import { toUserMessage } from '../../../lib/errorMessage';
 
 type AssignmentRow = Database['public']['Tables']['team_assignments']['Row'];
 
@@ -33,7 +34,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       const assignments = await fetchAssignments(matchIds);
       set({ assignments, loaded: true });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀분배를 불러오지 못했습니다.', loaded: true });
+      set({ error: toUserMessage(err, '팀분배를 불러오지 못했습니다.'), loaded: true });
     } finally {
       set({ loading: false });
     }
@@ -67,7 +68,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       await saveAssignments(matchId, assignments);
       await get().loadAssignments();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀분배에 실패했습니다.', loading: false });
+      set({ error: toUserMessage(err, '팀분배에 실패했습니다.'), loading: false });
     }
   },
   moveMember: async (matchId, teamMemberId) => {
@@ -80,7 +81,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       await updateAssignment(matchId, teamMemberId, nextLabel);
       await get().loadAssignments();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '조정에 실패했습니다.' });
+      set({ error: toUserMessage(err, '조정에 실패했습니다.') });
     }
   },
   addGroup: async (matchId) => {
@@ -90,7 +91,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       await updateMatchTeamCount(matchId, match.team_count + 1);
       await useAttendanceStore.getState().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀 추가에 실패했습니다.' });
+      set({ error: toUserMessage(err, '팀 추가에 실패했습니다.') });
     }
   },
   removeLastGroup: async (matchId) => {
@@ -112,7 +113,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       await useAttendanceStore.getState().loadMatches();
       await get().loadAssignments();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀 삭제에 실패했습니다.', loading: false });
+      set({ error: toUserMessage(err, '팀 삭제에 실패했습니다.'), loading: false });
     }
   },
 }));

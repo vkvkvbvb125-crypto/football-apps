@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase';
 import type { BookingSync, Database } from '../../types/database';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useSettlementStore } from '../settlement/stores/settlementStore';
+import { toUserMessage } from '../../lib/errorMessage';
 
 export type Booking = Database['public']['Tables']['match_bookings']['Row'];
 
@@ -37,7 +38,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const { data, error } = await supabase.from('match_bookings').select('*').eq('team_id', teamId);
     if (error) {
       // 마이그레이션 전 서버면 테이블이 없다 — 예약 기록 기능만 숨기고 나머지는 그대로
-      set({ error: error.message, loaded: true });
+      set({ error: toUserMessage(error, '예약 기록을 불러오지 못했어요'), loaded: true });
       return;
     }
     set({ byMatch: Object.fromEntries((data ?? []).map((b) => [b.match_id, b])), loaded: true, error: null });

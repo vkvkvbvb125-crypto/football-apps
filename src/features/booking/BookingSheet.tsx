@@ -6,6 +6,7 @@ import { Pressable } from '../../components/Pressable';
 import { Text, TextInput } from '../../components/nativeText';
 import { colors, font, radius, size } from '../../theme';
 import { SYNC_MESSAGE, useBookingStore, type Booking } from './bookingStore';
+import { toUserMessage } from '../../lib/errorMessage';
 
 const QUICK = [60000, 80000, 100000, 120000];
 
@@ -45,7 +46,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
       const sync = await save({ matchId, venueName: venue, fee, bookingRef: ref });
       setResult({ ok: true, text: SYNC_MESSAGE[sync] });
     } catch (e) {
-      setResult({ ok: false, text: e instanceof Error && e.message ? e.message : '저장하지 못했어요. 다시 시도해주세요' });
+      setResult({ ok: false, text: toUserMessage(e, '저장하지 못했어요. 다시 시도해주세요') });
     } finally {
       setSaving(false);
     }

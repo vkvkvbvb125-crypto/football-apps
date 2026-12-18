@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabase';
 import { signInWithKakao, signOut as signOutService } from '../services/authService';
+import { toUserMessage } from '../../../lib/errorMessage';
 
 interface AuthState {
   session: Session | null;
@@ -35,7 +36,7 @@ export const useAuthStore = create<AuthState>((set) => {
       try {
         await signInWithKakao();
       } catch (err) {
-        set({ error: err instanceof Error ? err.message : '로그인에 실패했습니다.' });
+        set({ error: toUserMessage(err, '로그인에 실패했습니다.') });
       } finally {
         set({ signingIn: false });
       }

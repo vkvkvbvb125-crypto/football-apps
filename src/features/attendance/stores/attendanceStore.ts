@@ -15,6 +15,7 @@ import {
   type UpdateMatchInput,
 } from '../services/attendanceService';
 import type { MatchStatus } from '../../../types/database';
+import { toUserMessage } from '../../../lib/errorMessage';
 
 interface AttendanceState {
   matches: MatchWithVotes[];
@@ -44,7 +45,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       const matches = await fetchMatches(activeTeam.team.id);
       set({ matches, loaded: true });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '일정을 불러오지 못했습니다.', loaded: true });
+      set({ error: toUserMessage(err, '일정을 불러오지 못했습니다.'), loaded: true });
     } finally {
       set({ loading: false });
     }
@@ -74,7 +75,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
       });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
+      set({ error: toUserMessage(err, '경기 생성에 실패했습니다.'), loading: false });
     }
   },
   createMatches: async (inputs) => {
@@ -99,7 +100,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
       });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
+      set({ error: toUserMessage(err, '경기 생성에 실패했습니다.'), loading: false });
     }
   },
   updateMatch: async (matchId, input) => {
@@ -108,7 +109,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       await updateMatchRequest(matchId, input);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 수정에 실패했습니다.', loading: false });
+      set({ error: toUserMessage(err, '경기 수정에 실패했습니다.'), loading: false });
     }
   },
   updateMatchStatus: async (matchId, status) => {
@@ -116,7 +117,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       await updateMatchStatusRequest(matchId, status);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 상태 변경에 실패했습니다.' });
+      set({ error: toUserMessage(err, '경기 상태 변경에 실패했습니다.') });
     }
   },
   deleteMatch: async (matchId) => {
@@ -125,7 +126,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       await deleteMatchRequest(matchId);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 취소에 실패했습니다.', loading: false });
+      set({ error: toUserMessage(err, '경기 취소에 실패했습니다.'), loading: false });
     }
   },
   vote: async (matchId, status) => {
@@ -135,11 +136,12 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       .matches.find((m) => m.id === matchId)
       ?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
     if (current === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
+    set({ error: null });
     try {
       await castVoteRequest(matchId, activeTeam.membershipId, status);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });
+      set({ error: toUserMessage(err, '투표에 실패했습니다.') });
     }
   },
 }));

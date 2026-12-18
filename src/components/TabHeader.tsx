@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
+import { ErrorRetry } from './ErrorRetry';
 import { colors, shadow } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
@@ -18,6 +19,7 @@ export function TabHeader({ title }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
+  const loadError = useNotificationsStore((s) => s.error);
   const load = useNotificationsStore((s) => s.load);
   const markAllRead = useNotificationsStore((s) => s.markAllRead);
   const [panelVisible, setPanelVisible] = useState(false);
@@ -61,6 +63,8 @@ export function TabHeader({ title }: TabHeaderProps) {
             <ScrollView contentContainerStyle={styles.panelList}>
               {loading && notifications.length === 0 ? (
                 <ActivityIndicator color={colors.green} style={styles.loadingIndicator} />
+              ) : notifications.length === 0 && loadError ? (
+                <ErrorRetry message={loadError} onRetry={load} />
               ) : notifications.length === 0 ? (
                 <Text style={styles.emptyText}>알림이 없어요</Text>
               ) : (

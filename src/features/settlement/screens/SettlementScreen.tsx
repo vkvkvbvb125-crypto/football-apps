@@ -24,6 +24,7 @@ import { BankPicker } from '../components/BankPicker';
 import { SendMoneySheet } from '../components/SendMoneySheet';
 import { CreateSettlementSheet } from '../components/CreateSettlementSheet';
 import { PendingSettlementCard, SettlementEmpty } from '../components/PendingSettlementCard';
+import { toUserMessage } from '../../../lib/errorMessage';
 
 interface AccountDraft {
   bankName: string;
@@ -116,7 +117,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
     try {
       await fn();
     } catch (e) {
-      setActionError(e instanceof Error && e.message ? e.message : fallback);
+      setActionError(toUserMessage(e, fallback));
     }
   };
 
@@ -506,7 +507,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               createdBy: activeTeam.membershipId,
             });
           } catch (e: any) {
-            setActionError(e?.message ? `정산을 만들지 못했어요: ${e.message}` : '정산을 만들지 못했어요. 다시 시도해주세요');
+            setActionError(toUserMessage(e, '정산을 만들지 못했어요. 다시 시도해주세요'));
           }
         }}
       />

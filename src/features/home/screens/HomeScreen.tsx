@@ -375,6 +375,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </View>
               <Text style={styles.voteStatus}>{voteHint}</Text>
               {voteRow}
+              {/* 투표 실패 등 — 일정이 이미 있으면 위의 '불러오지 못했어요' 화면이 안 뜨므로 여기서 알린다 */}
+              {!!matchesError && <Text style={styles.heroError} accessibilityRole="alert">{matchesError}</Text>}
             </View>
             {isAdmin && (
               <View style={styles.heroFooter}>
@@ -615,6 +617,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: size.tabBarClearance, gap: 16 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   spacer: { flex: 1 },
+  heroError: { color: colors.danger, fontSize: 13, fontWeight: '600' },
 
   shortcuts: { flexDirection: 'row', gap: 10 },
   shortcut: { ...glass, flex: 1, minHeight: 92, paddingVertical: 14, gap: 9, alignItems: 'center', justifyContent: 'center' },

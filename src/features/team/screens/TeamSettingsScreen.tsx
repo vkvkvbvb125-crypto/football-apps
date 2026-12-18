@@ -16,6 +16,7 @@ import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
 import type { FeeMode, SkillLevel } from '../../../types/database';
+import { toUserMessage } from '../../../lib/errorMessage';
 
 const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'];
 // team_settings.default_weekdays는 0=월…6=일로 저장 (DB 스키마 comment 기준)
@@ -30,6 +31,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   const [saved, setSaved] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [levelError, setLevelError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [weekdays, setWeekdays] = useState<Record<number, boolean>>({});
   const [time, setTime] = useState<string | null>(null);
@@ -76,11 +78,15 @@ export function TeamSettingsScreen({ navigation }: any) {
   }, [teamId, reloadKey]);
 
   const setLevel = async (m: MemberProfile, level: SkillLevel) => {
+    const previous = m.skillLevel;
+    setLevelError(null);
     setMembers((prev) => prev.map((p) => (p.id === m.id ? { ...p, skillLevel: level } : p)));
     try {
       await updateSkillLevel(m.id, level);
-    } catch {
-      // 실패 시 다음 로드에서 되돌아옵니다
+    } catch (err) {
+      // 저장 안 된 값이 화면에 남지 않게 되돌리고 알린다 (전에는 조용히 실패 → 팀 분배는 옛 레벨로 계산)
+      setMembers((prev) => prev.map((p) => (p.id === m.id ? { ...p, skillLevel: previous } : p)));
+      setLevelError(`${m.name} 실력 레벨을 저장하지 못했어요 · ${toUserMessage(err, '다시 시도해주세요')}`);
     }
   };
 
@@ -233,6 +239,7 @@ export function TeamSettingsScreen({ navigation }: any) {
             <Text style={styles.cardTitle}>실력 레벨</Text>
             <Text style={styles.cardSub}>팀 분배 균형에 사용</Text>
           </View>
+          {!!levelError && <Text style={styles.saveError} accessibilityRole="alert">{levelError}</Text>}
           <View style={{ borderTopWidth: 1, borderTopColor: colors.divider }}>
             {members.map((m) => (
               <View key={m.id} style={styles.memberRow}>

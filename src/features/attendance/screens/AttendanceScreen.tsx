@@ -10,11 +10,9 @@
 // 팀 전체에게 알림만 실제로 발송한다 — 다른 기기에 "이미 결정됨" 상태가 동기화되진 않는다.
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../../../components/nativeText';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
 import { colors, radius } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -23,37 +21,19 @@ import { useAttendanceStore } from '../stores/attendanceStore';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { MonthNavigator } from '../components/MonthNavigator';
 import { CalendarGrid } from '../components/CalendarGrid';
-import { TimeWheelPicker } from '../components/TimeWheelPicker';
-import { DeadlinePicker } from '../components/DeadlinePicker';
-import { PlaceSearchModal } from '../components/PlaceSearchModal';
 import { RosterSheet, toRosterMembers } from '../components/RosterSheet';
-import { MatchDetailCard, type WaitlistEntry } from '../components/MatchDetailCard';
-import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
-import { ScheduleRow, resolveBadge } from '../components/ScheduleRow';
 import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../components/CreateMatchSheet';
-import { DEFAULT_CAPACITY, resolveCapacity } from '../utils/capacity';
-import { deadlineIsoToLocalText, localTextToDeadlineIso } from '../utils/deadline';
+import { EditMatchSheet } from '../components/EditMatchSheet';
+import { MatchActionPopover } from '../components/MatchActionPopover';
+import { SelectedMatchSection } from '../components/SelectedMatchSection';
+import { UpcomingScheduleList } from '../components/UpcomingScheduleList';
+import { DEFAULT_CAPACITY } from '../utils/capacity';
+import { buildMatchInputs, dateKey, monthOffsetFor } from '../utils/schedule';
 import { useMatchWeatherMap } from '../hooks/useMatchWeather';
 import { confirmAction } from '../../../lib/confirm';
-import { daysUntil, ddayLabel, formatMatchHeadline, formatTime } from '../../../lib/format';
+import { ddayLabel, formatMatchHeadline } from '../../../lib/format';
 import { fetchPartnerVenues, venueMeta } from '../services/venueService';
-import type { PlaceResult } from '../services/placeService';
 import type { MatchWithVotes } from '../services/attendanceService';
-
-interface SelectedPlace {
-  name: string;
-  category: string | null;
-  address: string | null;
-  latitude: number | null;
-  longitude: number | null;
-}
-
-const dateKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-
-function monthOffsetFor(date: Date): number {
-  const now = new Date();
-  return (date.getFullYear() - now.getFullYear()) * 12 + (date.getMonth() - now.getMonth());
-}
 
 export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -74,14 +54,12 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [createSheetVisible, setCreateSheetVisible] = useState(false);
-  const [modalVisible, setModalVisible] = useState(false);
-  const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
+  const [editVisible, setEditVisible] = useState(false);
+  const [editingMatch, setEditingMatch] = useState<MatchWithVotes | null>(null);
+  // 수정 시트를 열 때마다 바꿔서 시트 입력값을 새로 초기화한다
+  const [editSession, setEditSession] = useState(0);
   const [actionMatch, setActionMatch] = useState<MatchWithVotes | null>(null);
   const [actionAnchorY, setActionAnchorY] = useState(160);
-  const [timeText, setTimeText] = useState('19:00');
-  const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(null);
-  const [quarterMinutesText, setQuarterMinutesText] = useState('10');
-  const [deadlineText, setDeadlineText] = useState('');
   const [rosterMatch, setRosterMatch] = useState<MatchWithVotes | null>(null);
   const [weatherDecisions, setWeatherDecisions] = useState<Record<string, 'keep' | 'indoor'>>({});
   const [partnerVenues, setPartnerVenues] = useState<VenueOption[]>([]);
@@ -116,18 +94,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     [matches, selectedDate]
   );
 
-  const venueKindOf = (match: MatchWithVotes): 'indoor' | 'outdoor' | 'pending' => {
-    if (!match.location) return 'pending';
-    return match.place_category?.includes('실내') ? 'indoor' : 'outdoor';
-  };
-
-  const waitlistEntriesFor = (memberIds: string[]): WaitlistEntry[] =>
-    memberIds.map((id, i) => ({
-      position: i + 1,
-      name: members.find((m) => m.id === id)?.displayName ?? '멤버',
-      isMe: id === activeTeam?.membershipId,
-    }));
-
   const handleOpenCreate = () => {
     setCreateSheetVisible(true);
     // 제휴구장 테이블은 아직 데이터가 없어서 대부분 빈 배열로 돌아오지만, 실제 쿼리라서
@@ -157,24 +123,10 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   }, [route.params, isAdmin]);
 
   const handleOpenEdit = (match: MatchWithVotes) => {
-    const d = new Date(match.match_date);
-    setSelectedDate(d);
-    setEditingMatchId(match.id);
-    setTimeText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
-    setSelectedPlace(
-      match.location
-        ? {
-            name: match.location,
-            category: match.place_category,
-            address: match.address,
-            latitude: match.latitude,
-            longitude: match.longitude,
-          }
-        : null
-    );
-    setQuarterMinutesText(String(match.quarter_minutes));
-    setDeadlineText(deadlineIsoToLocalText(match.vote_deadline));
-    setModalVisible(true);
+    setSelectedDate(new Date(match.match_date));
+    setEditingMatch(match);
+    setEditSession((n) => n + 1);
+    setEditVisible(true);
   };
 
   const handleDelete = (matchId: string) => {
@@ -186,58 +138,10 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     });
   };
 
-  const handleEditSubmit = () => {
-    if (!editingMatchId || !timeText.trim()) return;
-    const matchDate = new Date(selectedDate);
-    const [hours, minutes] = timeText.trim().split(':').map(Number);
-    if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
-    matchDate.setHours(hours, minutes, 0, 0);
-
-    const voteDeadline = localTextToDeadlineIso(deadlineText);
-
-    updateMatch(editingMatchId, {
-      matchDate: matchDate.toISOString(),
-      location: selectedPlace?.name ?? '',
-      address: selectedPlace?.address ?? null,
-      latitude: selectedPlace?.latitude ?? null,
-      longitude: selectedPlace?.longitude ?? null,
-      placeCategory: selectedPlace?.category ?? null,
-      voteDeadline,
-      quarterMinutes: Number(quarterMinutesText) || 10,
-    });
-    setModalVisible(false);
-  };
-
   const handleCreateSubmit = (payload: CreateMatchPayload) => {
-    const base = {
-      location: payload.locationPending ? '' : (payload.locationText ?? ''),
-      address: payload.locationPending ? null : payload.address,
-      latitude: payload.locationPending ? null : payload.latitude,
-      longitude: payload.locationPending ? null : payload.longitude,
-      placeCategory: payload.locationPending ? null : payload.placeCategory,
-      quarterMinutes: payload.quarterMinutes,
-      locationPending: payload.locationPending,
-    };
-
-    if (payload.repeatWeekly && payload.repeatCount > 1) {
-      const firstMatchDate = new Date(payload.matchDate);
-      const deadlineOffsetMs = payload.voteDeadline
-        ? firstMatchDate.getTime() - new Date(payload.voteDeadline).getTime()
-        : null;
-
-      const inputs = Array.from({ length: payload.repeatCount }, (_, i) => {
-        const d = new Date(firstMatchDate);
-        d.setDate(d.getDate() + i * 7);
-        return {
-          ...base,
-          matchDate: d.toISOString(),
-          voteDeadline: deadlineOffsetMs != null ? new Date(d.getTime() - deadlineOffsetMs).toISOString() : null,
-        };
-      });
-      createMatches(inputs);
-    } else {
-      createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline });
-    }
+    const inputs = buildMatchInputs(payload);
+    if (inputs.length > 1) createMatches(inputs);
+    else createMatch(inputs[0]);
   };
 
   const setWeatherDecision = (match: MatchWithVotes, decision: 'keep' | 'indoor') => {
@@ -296,201 +200,58 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           {loading && !loaded ? (
             <ActivityIndicator style={{ marginTop: 24 }} color={colors.green} />
           ) : selectedMatch ? (
-            (() => {
-              const myVote = selectedMatch.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
-              const deadlinePassed = selectedMatch.vote_deadline
-                ? new Date(selectedMatch.vote_deadline) < new Date()
-                : false;
-              const isLocked = selectedMatch.status !== 'open' || deadlinePassed;
-              const cap = resolveCapacity(
-                selectedMatch.votes,
-                selectedMatch.capacity,
-                members.length,
-                activeTeam.membershipId
-              );
-              const d = new Date(selectedMatch.match_date);
-              return (
-                <View style={styles.detailWrap}>
-                  <MatchDetailCard
-                    headline={formatMatchHeadline(d)}
-                    ddayLabel={ddayLabel(selectedMatch.match_date)}
-                    placeLabel={selectedMatch.location ?? '장소 미정'}
-                    venueKind={venueKindOf(selectedMatch)}
-                    daysUntil={daysUntil(selectedMatch.match_date)}
-                    timeLabel={formatTime(d)}
-                    weather={toMatchWeatherBlockData(matchWeatherById[selectedMatch.id] ?? null)}
-                    capacity={selectedMatch.capacity}
-                    capacityResult={cap}
-                    memberCount={members.length}
-                    deadlineLabel={
-                      selectedMatch.vote_deadline ? ddayLabel(selectedMatch.vote_deadline) : undefined
-                    }
-                    myVote={myVote}
-                    isLocked={isLocked}
-                    isAdmin={isAdmin ?? false}
-                    waitlist={waitlistEntriesFor(cap.waitlist)}
-                    weatherDecision={weatherDecisions[selectedMatch.id] ?? null}
-                    onVote={(status) => vote(selectedMatch.id, status)}
-                    onOpenMenu={() => {
-                      setActionAnchorY(160);
-                      setActionMatch(selectedMatch);
-                    }}
-                    onPickVenue={() => handleOpenEdit(selectedMatch)}
-                    onKeepOutdoor={() => setWeatherDecision(selectedMatch, 'keep')}
-                    onFindIndoor={() => setWeatherDecision(selectedMatch, 'indoor')}
-                  />
-                  <Pressable onPress={() => setRosterMatch(selectedMatch)} hitSlop={6} style={styles.rosterLinkRow}>
-                    <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
-                  </Pressable>
-                </View>
-              );
-            })()
+            <SelectedMatchSection
+              match={selectedMatch}
+              members={members}
+              membershipId={activeTeam.membershipId}
+              isAdmin={isAdmin ?? false}
+              weather={matchWeatherById[selectedMatch.id] ?? null}
+              weatherDecision={weatherDecisions[selectedMatch.id] ?? null}
+              onVote={(status) => vote(selectedMatch.id, status)}
+              onOpenMenu={() => {
+                setActionAnchorY(160);
+                setActionMatch(selectedMatch);
+              }}
+              onPickVenue={() => handleOpenEdit(selectedMatch)}
+              onKeepOutdoor={() => setWeatherDecision(selectedMatch, 'keep')}
+              onFindIndoor={() => setWeatherDecision(selectedMatch, 'indoor')}
+              onOpenRoster={() => setRosterMatch(selectedMatch)}
+            />
           ) : (
             <View style={styles.noMatchHint}>
               <Text style={styles.noMatchHintText}>이 날짜엔 경기가 없어요</Text>
             </View>
           )}
 
-          <View style={styles.scheduleSection}>
-            <View style={styles.scheduleHead}>
-              <Text style={styles.scheduleTitle}>이후 일정</Text>
-              <Text style={styles.scheduleCount}>{upcomingMatches.length}경기</Text>
-            </View>
-
-            {upcomingMatches.length === 0 ? (
-              <EmptyState
-                emoji="🗓️"
-                title="아직 등록된 경기가 없어요"
-                subtitle="홈 화면의 경기 만들기 버튼으로 새 경기를 만들어보세요"
-              />
-            ) : (
-              upcomingMatches.map((match) => {
-                const cap = resolveCapacity(match.votes, match.capacity, members.length, activeTeam.membershipId);
-                const badge = resolveBadge({
-                  confirmed: cap.attendCount,
-                  capacity: match.capacity,
-                  voteDeadline: match.vote_deadline,
-                  status: match.status,
-                });
-                const d = new Date(match.match_date);
-                const blockWeather = toMatchWeatherBlockData(matchWeatherById[match.id] ?? null);
-                const subLabel = !match.location
-                  ? '장소 미정 · 투표 먼저 진행'
-                  : blockWeather
-                    ? `${match.location} · ${blockWeather.stateText} ${blockWeather.temp}`
-                    : match.location;
-
-                return (
-                  <ScheduleRow
-                    key={match.id}
-                    monthLabel={`${d.getMonth() + 1}월`}
-                    dayLabel={String(d.getDate())}
-                    dowLabel={d.toLocaleDateString('ko-KR', { weekday: 'short' })}
-                    timeLabel={formatTime(d)}
-                    subLabel={subLabel}
-                    confirmed={cap.attendCount}
-                    capacity={match.capacity}
-                    badge={badge}
-                    selected={dateKey(d) === dateKey(selectedDate)}
-                    onPress={() => {
-                      setSelectedDate(d);
-                      setMonthOffset(monthOffsetFor(d));
-                    }}
-                  />
-                );
-              })
-            )}
-          </View>
+          <UpcomingScheduleList
+            matches={upcomingMatches}
+            memberCount={members.length}
+            membershipId={activeTeam.membershipId}
+            weatherById={matchWeatherById}
+            selectedDate={selectedDate}
+            onSelect={(d) => {
+              setSelectedDate(d);
+              setMonthOffset(monthOffsetFor(d));
+            }}
+          />
         </ScrollView>
       </View>
 
-      {/* 경기 수정 */}
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>
-              {selectedDate.getMonth() + 1}월 {selectedDate.getDate()}일 경기 수정
-            </Text>
+      <EditMatchSheet
+        key={editSession}
+        visible={editVisible}
+        match={editingMatch}
+        onClose={() => setEditVisible(false)}
+        onSubmit={updateMatch}
+      />
 
-            <Text style={styles.fieldLabel}>경기 시간</Text>
-            <TimeWheelPicker value={timeText} onChange={setTimeText} />
-
-            <Text style={styles.fieldLabel}>장소</Text>
-            <PlaceSearchModal
-              value={selectedPlace}
-              onSelect={(place: PlaceResult) =>
-                setSelectedPlace({
-                  name: place.name,
-                  category: place.category,
-                  address: place.address,
-                  latitude: place.latitude,
-                  longitude: place.longitude,
-                })
-              }
-            />
-
-            <Text style={styles.fieldLabel}>쿼터 시간(분)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="10"
-              placeholderTextColor={colors.placeholder}
-              value={quarterMinutesText}
-              onChangeText={setQuarterMinutesText}
-              keyboardType="number-pad"
-            />
-
-            <Text style={styles.fieldLabel}>투표 마감 (선택)</Text>
-            <DeadlinePicker
-              value={deadlineText}
-              onChange={setDeadlineText}
-              matchDate={selectedDate}
-              matchTime={timeText}
-            />
-
-            <View style={styles.modalButtons}>
-              <Pressable
-                onPress={() => setModalVisible(false)}
-                style={({ pressed }) => [styles.modalCancel, pressed && styles.pressed]}
-              >
-                <Text style={styles.modalCancelText}>취소</Text>
-              </Pressable>
-              <Pressable onPress={handleEditSubmit} style={({ pressed }) => [styles.modalSubmit, pressed && styles.pressed]}>
-                <Text style={styles.modalSubmitText}>저장</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
-      {/* 수정/삭제 팝오버 */}
-      <Modal visible={!!actionMatch} transparent animationType="fade" onRequestClose={() => setActionMatch(null)}>
-        <Pressable style={{ flex: 1 }} onPress={() => setActionMatch(null)}>
-          <View style={[styles.popover, { top: actionAnchorY + 12 }]}>
-            <Pressable
-              style={styles.popoverItem}
-              onPress={() => {
-                if (actionMatch) handleOpenEdit(actionMatch);
-                setActionMatch(null);
-              }}
-            >
-              <Ionicons name="pencil-outline" size={16} color={colors.textStrong} />
-              <Text style={styles.popoverText}>수정</Text>
-            </Pressable>
-            <View style={styles.popoverDivider} />
-            <Pressable
-              style={styles.popoverItem}
-              onPress={() => {
-                if (actionMatch) handleDelete(actionMatch.id);
-                setActionMatch(null);
-              }}
-            >
-              <Ionicons name="trash-outline" size={16} color={colors.danger} />
-              <Text style={[styles.popoverText, { color: colors.danger }]}>삭제</Text>
-            </Pressable>
-          </View>
-        </Pressable>
-      </Modal>
+      <MatchActionPopover
+        match={actionMatch}
+        anchorY={actionAnchorY}
+        onClose={() => setActionMatch(null)}
+        onEdit={handleOpenEdit}
+        onDelete={handleDelete}
+      />
 
       <RosterSheet
         visible={!!rosterMatch}
@@ -516,7 +277,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.85 },
   errorText: { color: colors.danger, textAlign: 'center', marginTop: 8 },
   weatherLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
   weatherLoadingText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
@@ -532,10 +292,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
 
-  detailWrap: { paddingHorizontal: 20, paddingTop: 16, gap: 8 },
-  rosterLinkRow: { alignSelf: 'flex-end', paddingHorizontal: 2 },
-  rosterLinkText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
-
   noMatchHint: {
     marginHorizontal: 20,
     marginTop: 16,
@@ -547,81 +303,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   noMatchHintText: { color: colors.textFaint, fontSize: 12.5, fontWeight: '600' },
-
-  scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
-  scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
-  scheduleTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
-  scheduleCount: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
-
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-  modalCard: {
-    backgroundColor: colors.card,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    padding: 24,
-    paddingTop: 12,
-    gap: 10,
-  },
-  modalHandle: {
-    alignSelf: 'center',
-    width: 38,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#2C3833',
-    marginBottom: 10,
-  },
-  modalTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 2 },
-  fieldLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.text,
-    fontSize: 14,
-    backgroundColor: colors.inputBg,
-  },
-  modalButtons: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  modalCancel: {
-    flex: 1,
-    height: 50,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: '#26332D',
-  },
-  modalCancelText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
-  modalSubmit: {
-    flex: 1,
-    height: 50,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.green,
-  },
-  modalSubmitText: { color: colors.bgRoot, fontSize: 14, fontWeight: '800' },
-
-  popover: {
-    position: 'absolute',
-    right: 20,
-    width: 160,
-    backgroundColor: colors.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  popoverItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 },
-  popoverText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
-  popoverDivider: { height: 1, backgroundColor: colors.border },
 });

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { colors } from '../../../theme';
+import type { TeamMemberWithProfile } from '../../team/services/teamService';
 
 export type VoteStatus = 'attend' | 'absent' | 'undecided' | 'pending';
 
@@ -27,6 +28,22 @@ interface Props {
   isAdmin: boolean;
   onPoke?: (memberId: string) => void;
   onPokeAll?: () => void;
+}
+
+/** 팀 멤버 + 경기 투표 → 명단 행 (홈·일정 공용) */
+export function toRosterMembers(
+  members: TeamMemberWithProfile[],
+  votes: { team_member_id: string; status: Exclude<VoteStatus, 'pending'> }[],
+  myMembershipId?: string | null
+): RosterMember[] {
+  return members.map((m) => ({
+    id: m.id,
+    name: m.displayName,
+    position: m.skillTag ? `실력 ${m.skillTag}` : null,
+    role: m.role,
+    status: votes.find((v) => v.team_member_id === m.id)?.status ?? 'pending',
+    isMe: m.id === myMembershipId,
+  }));
 }
 
 const LABEL: Record<VoteStatus, string> = {

@@ -6,22 +6,11 @@
 //   마감 임박 : 남은 자리 <= 2  (정원까지 2자리 이하)
 //   투표 마감 : vote_deadline 지남 또는 status !== 'open'
 //   모집중    : 그 외
-//
-// capacity는 matches 테이블에 컬럼이 없으므로 아래 순서로 결정한다:
-//   1) match.capacity (컬럼을 추가했다면)
-//   2) venue.capacity (제휴구장 정원)
-//   3) DEFAULT_CAPACITY (팀 설정값 없을 때의 최종 폴백)
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { colors } from '../../../theme';
 
-export const DEFAULT_CAPACITY = 12;
-
 export type MatchBadge = '정원 마감' | '마감 임박' | '투표 마감' | '모집중';
-
-export function resolveCapacityValue(match: { capacity?: number | null; venue_capacity?: number | null }): number {
-  return match.capacity ?? match.venue_capacity ?? DEFAULT_CAPACITY;
-}
 
 export function resolveBadge(p: {
   confirmed: number;

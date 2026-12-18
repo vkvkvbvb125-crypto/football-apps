@@ -10,6 +10,7 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
 import { colors, radius } from '../../../theme';
+import { initialOf } from '../../../lib/format';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../stores/assignmentStore';
@@ -25,10 +26,6 @@ const TABS: { key: View3; label: string }[] = [
 ];
 
 const GROUP_COLOR = [colors.green, colors.blue, colors.gold, '#C084FC', '#F87171'];
-
-function initialOf(name: string) {
-  return name.length > 2 ? name.slice(1) : name;
-}
 
 export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
   const [view, setView] = useState<View3>('assign');

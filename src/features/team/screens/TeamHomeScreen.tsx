@@ -2,7 +2,7 @@
 // 모달(공지/멤버/투표/장소 검색)과 store 호출은 기존과 100% 동일. UI만 교체했습니다.
 // 추가: 앱 로고 대신 "팀 엠블럼" 슬롯 (업로드 연결 전이라 안내 Alert)
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Share, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, Share, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -22,12 +22,10 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
 import { colors, radius } from '../../../theme';
+import { confirmAction } from '../../../lib/confirm';
+import { initialOf } from '../../../lib/format';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
-
-function initialOf(name: string) {
-  return name.length > 2 ? name.slice(1) : name;
-}
 
 export function TeamHomeScreen({ navigation }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -66,16 +64,8 @@ export function TeamHomeScreen({ navigation }: any) {
     loadPolls();
   }, [activeTeam?.team.id]);
 
-  const confirm = (title: string, message: string, onYes: () => void) => {
-    if (Platform.OS === 'web') {
-      if (window.confirm(message)) onYes();
-      return;
-    }
-    Alert.alert(title, message, [
-      { text: '아니오', style: 'cancel' },
-      { text: '삭제', style: 'destructive', onPress: onYes },
-    ]);
-  };
+  const confirm = (title: string, message: string, onYes: () => void) =>
+    confirmAction({ title, message, confirmText: '삭제', onConfirm: onYes });
 
   if (!activeTeam) return null;
 

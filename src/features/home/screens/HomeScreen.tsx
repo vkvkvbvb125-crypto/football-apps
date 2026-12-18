@@ -15,10 +15,11 @@ import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { notifyTeam } from '../../notifications/services/pushService';
-import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
-import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
+import { useMatchWeatherText } from '../../attendance/hooks/useMatchWeather';
+import { ddayLabel, formatMatchHeadline, formatTime } from '../../../lib/format';
+import { RosterSheet, toRosterMembers } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
-import { resolveCapacity } from '../../attendance/utils/capacity';
+import { DEFAULT_CAPACITY, resolveCapacity } from '../../attendance/utils/capacity';
 import { BADGE_TONE, resolveBadge } from '../../attendance/components/ScheduleRow';
 import type { AttendanceStatus } from '../../../types/database';
 
@@ -35,52 +36,8 @@ const VOTE_OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'undecided', label: '미정' },
 ];
 
-function dayDiff(iso: string) {
-  const a = new Date(iso);
-  a.setHours(0, 0, 0, 0);
-  const b = new Date();
-  b.setHours(0, 0, 0, 0);
-  return Math.round((a.getTime() - b.getTime()) / 86400000);
-}
-
-function ddayLabel(iso: string) {
-  const d = dayDiff(iso);
-  return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
-}
-
-/** 경기 날씨 한 줄 (기존 weatherService 그대로 사용) */
-function useMatchWeather(match?: MatchWithVotes | null) {
-  const [text, setText] = useState<string | null>(null);
-
-  useEffect(() => {
-    setText(null);
-    if (!match || match.latitude == null || match.longitude == null) return;
-    const hours = (new Date(match.match_date).getTime() - Date.now()) / 3600000;
-    if (hours > 240 || hours < -3) return;
-
-    let cancelled = false;
-    fetchMatchWeather(match.latitude, match.longitude, match.match_date)
-      .then((weather) => {
-        if (cancelled || !weather.available) return;
-        if (weather.range === 'mid') {
-          const rain = weather.amWeather?.includes('비') || weather.pmWeather?.includes('비');
-          setText(`${rain ? '🌧️' : '⛅'} ${weather.minTemp}~${weather.maxTemp}°C`);
-        } else {
-          const emoji = weatherEmoji(weather.precipitationType ?? '0', weather.sky ?? '1');
-          setText(`${emoji} ${weather.temperature}°C`);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [match?.id, match?.latitude, match?.longitude, match?.match_date]);
-
-  return text;
-}
-
 function MatchWeatherText({ match }: { match: MatchWithVotes }) {
-  const text = useMatchWeather(match);
+  const text = useMatchWeatherText(match);
   if (!text) return null;
   return <Text style={styles.rowMeta}>{text}</Text>;
 }
@@ -121,9 +78,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const next = upcoming[0] ?? null;
   const later = upcoming.slice(1, 1 + UPCOMING_LIMIT);
-  const nextWeather = useMatchWeather(next);
+  const nextWeather = useMatchWeatherText(next);
 
-  const capacity = next?.capacity ?? 12;
+  const capacity = next?.capacity ?? DEFAULT_CAPACITY;
   const total = Math.max(1, capacity);
   // 일정 화면과 같은 규칙: 정원을 넘긴 참석자는 대기로 빠진다 (M3)
   const nextCap = next ? resolveCapacity(next.votes, capacity, members.length, activeTeam?.membershipId) : null;
@@ -173,20 +130,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           ? '미정으로 표시했어요'
           : '아직 투표하지 않았어요';
 
-  const rosterMembers: RosterMember[] = useMemo(() => {
-    if (!next) return [];
-    return members.map((m) => {
-      const v = next.votes.find((vv) => vv.team_member_id === m.id)?.status;
-      return {
-        id: m.id,
-        name: m.displayName,
-        position: m.skillTag ? `실력 ${m.skillTag}` : null,
-        role: m.role,
-        status: v ?? 'pending',
-        isMe: m.id === activeTeam?.membershipId,
-      };
-    });
-  }, [next, members, activeTeam?.membershipId]);
+  const rosterMembers = useMemo(
+    () => (next ? toRosterMembers(members, next.votes, activeTeam?.membershipId) : []),
+    [next, members, activeTeam?.membershipId]
+  );
 
   // 모든 hook 뒤에서만 조기 return 한다 (M1: Rules of Hooks)
   if (!activeTeam) return null;
@@ -400,7 +347,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
             {later.map((m) => {
               const d = new Date(m.match_date);
-              const cap = m.capacity ?? 12;
+              const cap = m.capacity ?? DEFAULT_CAPACITY;
               const a = resolveCapacity(m.votes, cap, members.length, activeTeam.membershipId).attendCount;
               const badge = resolveBadge({ confirmed: a, capacity: cap, voteDeadline: m.vote_deadline, status: m.status });
               const chip = { text: badge, ...BADGE_TONE[badge] };
@@ -418,9 +365,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   </View>
                   <View style={styles.rowDivider} />
                   <View style={styles.rowBody}>
-                    <Text style={styles.rowTime}>
-                      {d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                    </Text>
+                    <Text style={styles.rowTime}>{formatTime(d)}</Text>
                     <View style={styles.rowMetaRow}>
                       <Text style={styles.rowMeta} numberOfLines={1}>
                         {m.location ?? '장소 미정'}
@@ -447,15 +392,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         <RosterSheet
           visible={rosterOpen}
           onClose={() => setRosterOpen(false)}
-          matchLabel={`${new Date(next.match_date).toLocaleDateString('ko-KR', {
-            month: 'long',
-            day: 'numeric',
-            weekday: 'short',
-          })} ${new Date(next.match_date).toLocaleTimeString('ko-KR', {
-            hour: '2-digit',
-            minute: '2-digit',
-            hour12: false,
-          })}${next.location ? ` · ${next.location}` : ''}`}
+          matchLabel={`${formatMatchHeadline(new Date(next.match_date))}${next.location ? ` · ${next.location}` : ''}`}
           capacity={capacity}
           deadlineLabel={next.vote_deadline ? ddayLabel(next.vote_deadline) : undefined}
           members={rosterMembers}

@@ -1,4 +1,5 @@
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { confirmAction } from '../../../lib/confirm';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { SkillTag } from '../../../types/database';
@@ -43,15 +44,12 @@ export function MemberListModal({
       Alert.alert('내보낼 수 없어요', '마지막 총무는 내보낼 수 없어요. 먼저 다른 총무를 임명해주세요.');
       return;
     }
-    const message = `${member.displayName}님을 팀에서 내보내시겠어요?`;
-    if (Platform.OS === 'web') {
-      if (window.confirm(message)) onRemove(member.id);
-      return;
-    }
-    Alert.alert('멤버 내보내기', message, [
-      { text: '아니오', style: 'cancel' },
-      { text: '내보내기', style: 'destructive', onPress: () => onRemove(member.id) },
-    ]);
+    confirmAction({
+      title: '멤버 내보내기',
+      message: `${member.displayName}님을 팀에서 내보내시겠어요?`,
+      confirmText: '내보내기',
+      onConfirm: () => onRemove(member.id),
+    });
   };
 
   return (

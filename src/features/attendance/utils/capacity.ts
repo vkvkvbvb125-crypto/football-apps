@@ -2,6 +2,9 @@
 // 정원·대기자 로직 — 홈/일정/명단이 같은 숫자를 쓰도록 한 곳에서 계산한다.
 import type { AttendanceStatus } from '../../../types/database';
 
+/** matches.capacity가 없을 때 쓰는 기본 정원 (DB 기본값과 같음) */
+export const DEFAULT_CAPACITY = 12;
+
 export interface VoteLike {
   team_member_id: string;
   status: AttendanceStatus;
@@ -57,16 +60,4 @@ export function resolveCapacity(
     isFull: confirmed.length >= capacity,
     myWaitPosition: myWaitIndex >= 0 ? myWaitIndex + 1 : 0,
   };
-}
-
-/** 참석 버튼 라벨 — 정원이 찼으면 대기 신청/대기 N번으로 바뀐다 */
-export function attendButtonLabel(cap: CapacityResult, myVote?: AttendanceStatus | null) {
-  if (cap.myWaitPosition > 0) return `대기 ${cap.myWaitPosition}번`;
-  if (cap.isFull && myVote !== 'attend') return '대기 신청';
-  return '참석';
-}
-
-/** 참석자가 취소했을 때 자동 승격 대상 (대기 1번) */
-export function nextPromotion(cap: CapacityResult) {
-  return cap.waitlist[0] ?? null;
 }

@@ -221,11 +221,6 @@ export function SendMoneySheet({
   );
 }
 
-/** 저장된 앱 id (없으면 null) */
-export async function getRememberedSendApp() {
-  return AsyncStorage.getItem(REMEMBER_KEY);
-}
-
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
   sheet: {

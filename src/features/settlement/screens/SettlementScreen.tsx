@@ -5,14 +5,15 @@
 // 가장 최근 것만 current로 보인다(나머지는 status='open'인 채로 DB엔 남아있음).
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
 import { colors, radius } from '../../../theme';
+import { confirmAction } from '../../../lib/confirm';
+import { initialOf } from '../../../lib/format';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../stores/settlementStore';
@@ -31,11 +32,7 @@ interface AccountDraft {
 
 const EMPTY_ACCOUNT: AccountDraft = { bankName: '', accountNo: '', accountHolder: '' };
 
-function initialOf(name: string) {
-  return name.length > 2 ? name.slice(1) : name;
-}
-
-export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
+export function SettlementScreen(_props: BottomTabScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const isAdmin = activeTeam?.role === 'admin';
@@ -137,16 +134,13 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   };
 
   const handleSkip = (matchId: string) => {
-    const message = '이 경기는 회비를 걷지 않고 종료할까요? 나중에 다시 정산 만들기로 되돌릴 수 없어요.';
-    const doSkip = () => skipSettlement(matchId);
-    if (Platform.OS === 'web') {
-      if (window.confirm(message)) doSkip();
-      return;
-    }
-    Alert.alert('정산 없이 종료', message, [
-      { text: '취소', style: 'cancel' },
-      { text: '종료하기', style: 'destructive', onPress: doSkip },
-    ]);
+    confirmAction({
+      title: '정산 없이 종료',
+      message: '이 경기는 회비를 걷지 않고 종료할까요? 나중에 다시 정산 만들기로 되돌릴 수 없어요.',
+      confirmText: '종료하기',
+      cancelText: '취소',
+      onConfirm: () => skipSettlement(matchId),
+    });
   };
 
   const createSheetMatch = useMemo(
@@ -156,20 +150,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const hasAnySettlement = !!current || past.length > 0 || pendingMatches.length > 0;
 
-  if (!activeTeam) {
-    return (
-      <ScreenGradient>
-        <TabHeader title="정산" />
-        <EmptyState
-          emoji="💰"
-          title="팀에 가입하면 정산이 표시돼요"
-          subtitle="먼저 팀을 만들거나 가입해보세요"
-          actionLabel="팀 만들기 / 가입"
-          onAction={() => navigation.navigate('Team')}
-        />
-      </ScreenGradient>
-    );
-  }
+  // activeTeam이 없으면 RootNavigator가 Main 탭을 띄우지 않는다 — 타입 좁히기용
+  if (!activeTeam) return null;
 
   const paidCount = current ? current.shares.filter((s) => s.paid).length : 0;
   const unpaidShares = current ? current.shares.filter((s) => !s.paid) : [];

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import type { AnnouncementRow } from '../services/announcementsService';
 import { colors, font } from '../../../theme';
@@ -30,7 +30,7 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.card}>
           <Text style={styles.title}>{editing ? '공지 수정' : '공지 작성'}</Text>
 
@@ -69,7 +69,7 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

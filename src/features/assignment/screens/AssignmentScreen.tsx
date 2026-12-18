@@ -9,7 +9,7 @@ import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, alpha } from '../../../theme';
+import { colors, radius, alpha, touch, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../stores/assignmentStore';
@@ -204,8 +204,8 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                               <Text style={[styles.groupTitle, { color: tint }]}>{group}팀</Text>
                               <Text style={[styles.groupCount, { color: tint }]}>{list.length}명</Text>
                               {isAdmin && isLast && labels.length > 2 && (
-                                <Pressable onPress={() => removeLastGroup(match.id)} hitSlop={8}>
-                                  <Ionicons name="trash-outline" size={13} color={colors.textMuted} />
+                                <Pressable onPress={() => removeLastGroup(match.id)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="마지막 팀 삭제">
+                                  <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
                                 </Pressable>
                               )}
                             </View>
@@ -220,7 +220,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                                     <Pressable
                                       key={a.team_member_id}
                                       disabled={!isAdmin}
-                                      hitSlop={4}
+                                      hitSlop={touch.slop}
                                       onPress={() => moveMember(match.id, a.team_member_id)}
                                       style={({ pressed }) => [styles.playerRow, pressed && isAdmin && styles.pressed]}
                                     >
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   segmentText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
   segmentTextOn: { color: colors.green },
 
-  body: { paddingHorizontal: 20, paddingBottom: 110 },
+  body: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
 
   card: {

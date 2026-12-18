@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 interface Bank {
   name: string;
@@ -77,7 +77,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
             {manualMode ? (
               <>
                 <View style={styles.titleRow}>
-                  <Pressable onPress={() => setManualMode(false)} hitSlop={8}>
+                  <Pressable onPress={() => setManualMode(false)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="뒤로">
                     <Ionicons name="chevron-back" size={22} color={colors.textMuted} />
                   </Pressable>
                   <Text style={styles.title}>은행명 직접 입력</Text>

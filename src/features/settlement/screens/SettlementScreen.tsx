@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, font, alpha } from '../../../theme';
+import { colors, radius, font, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../stores/settlementStore';
@@ -495,7 +495,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  list: { paddingHorizontal: 20, paddingBottom: 110, gap: 14 },
+  list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
   pressed: { opacity: 0.85 },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
 

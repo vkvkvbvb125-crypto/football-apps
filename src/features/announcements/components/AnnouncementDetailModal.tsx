@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 interface AnnouncementDetailModalProps {
   announcement: AnnouncementRow | null;
@@ -48,8 +48,7 @@ export function AnnouncementDetailModal({
                     setMenuAnchorY(e.nativeEvent.pageY);
                     setMenuVisible(true);
                   }}
-                  hitSlop={8}
-                >
+                  hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="더보기">
                   <Ionicons name="ellipsis-vertical" size={18} color={colors.textMuted} />
                 </Pressable>
               )}

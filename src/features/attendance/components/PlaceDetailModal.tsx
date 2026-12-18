@@ -2,7 +2,7 @@ import { Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-nat
 import { Text } from '../../../components/nativeText';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 const KAKAO_MAPS_JS_KEY = process.env.EXPO_PUBLIC_KAKAO_MAPS_JS_KEY;
 
@@ -88,7 +88,7 @@ export function PlaceDetailModal({ visible, onClose, name, category, address, la
         <Pressable style={styles.card} onPress={() => {}}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>경기 장소</Text>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="닫기">
               <Ionicons name="close" size={22} color={colors.textMuted} />
             </Pressable>
           </View>

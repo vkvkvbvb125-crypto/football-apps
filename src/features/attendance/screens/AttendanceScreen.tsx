@@ -16,7 +16,7 @@ import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, shadow, font } from '../../../theme';
+import { colors, radius, shadow, font, touch, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../stores/attendanceStore';
@@ -358,7 +358,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           {!!error && (
             <View style={styles.errorRow}>
               <Text style={styles.errorText}>{error}</Text>
-              <Pressable onPress={() => loadMatches()} hitSlop={8}>
+              <Pressable onPress={() => loadMatches()} hitSlop={touch.slop}>
                 <Text style={styles.retryText}>다시 시도</Text>
               </Pressable>
             </View>
@@ -421,7 +421,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       onKeepOutdoor={() => setWeatherDecision(selectedMatch, 'keep')}
                       onFindIndoor={() => setWeatherDecision(selectedMatch, 'indoor')}
                     />
-                    <Pressable onPress={() => setRosterMatch(selectedMatch)} hitSlop={6} style={styles.rosterLinkRow}>
+                    <Pressable onPress={() => setRosterMatch(selectedMatch)} hitSlop={touch.slop} style={styles.rosterLinkRow}>
                       <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
                     </Pressable>
                   </View>
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
   weatherLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
   weatherLoadingText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
-  scroll: { paddingBottom: 110 },
+  scroll: { paddingBottom: size.tabBarClearance },
   calendarCard: {
     marginHorizontal: 20,
     backgroundColor: colors.card,

@@ -11,7 +11,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, alpha } from '../../../theme';
+import { colors, radius, alpha, touch, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -401,14 +401,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   </Pressable>
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    onPress={() => setRosterOpen(true)}
-                  >
+                    onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
                     <Ionicons name="people-outline" size={19} color={colors.textStrong} />
                   </Pressable>
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    onPress={() => navigation.navigate('Attendance', { openCreate: true })}
-                  >
+                    onPress={() => navigation.navigate('Attendance', { openCreate: true })} accessibilityRole="button" accessibilityLabel="경기 만들기">
                     <Ionicons name="add" size={20} color={colors.textStrong} />
                   </Pressable>
                 </View>
@@ -520,7 +518,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} hitSlop={8}>
+              <Pressable onPress={() => navigation.navigate('Attendance')} hitSlop={touch.slop}>
                 <Text style={styles.sectionLink}>전체보기 ›</Text>
               </Pressable>
             </View>
@@ -594,7 +592,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 110, gap: 14 },
+  content: { padding: 20, paddingBottom: size.tabBarClearance, gap: 14 },
   pressed: { opacity: 0.85 },
   spacer: { flex: 1 },
 

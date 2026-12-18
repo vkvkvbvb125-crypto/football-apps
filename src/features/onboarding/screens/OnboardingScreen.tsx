@@ -8,7 +8,7 @@ import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { OnboardingScene, type SceneKind } from '../components/OnboardingScenes';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 // 그림은 이미지 대신 코드로 그린 장면(OnboardingScene)이다.
 const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
@@ -100,7 +100,7 @@ export function OnboardingScreen({ onDone }: Props) {
               />
             ))}
           </View>
-          <Pressable onPress={onDone} hitSlop={8}>
+          <Pressable onPress={onDone} hitSlop={touch.slop}>
             <Text style={styles.skip}>건너뛰기</Text>
           </Pressable>
         </View>
@@ -130,8 +130,7 @@ export function OnboardingScreen({ onDone }: Props) {
           <Pressable
             disabled={index === 0}
             onPress={() => goTo(Math.max(0, index - 1))}
-            style={[styles.prev, index === 0 && { opacity: 0.3 }]}
-          >
+            style={[styles.prev, index === 0 && { opacity: 0.3 }]} accessibilityRole="button" accessibilityLabel="뒤로">
             <Ionicons name="chevron-back" size={20} color={colors.textMuted} />
           </Pressable>
           <Pressable

@@ -7,7 +7,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, radius, alpha } from '../../../theme';
+import { colors, radius, alpha, touch } from '../../../theme';
 import { MatchWeatherBlock, type MatchWeather } from './MatchWeatherBlock';
 import type { CapacityResult } from '../utils/capacity';
 import type { AttendanceStatus } from '../../../types/database';
@@ -106,7 +106,7 @@ export function MatchDetailCard(p: Props) {
           </View>
         </View>
         {p.isAdmin && (
-          <Pressable onPress={p.onOpenMenu} hitSlop={8}>
+          <Pressable onPress={p.onOpenMenu} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="더보기">
             <Ionicons name="ellipsis-vertical" size={18} color={colors.textDim} />
           </Pressable>
         )}
@@ -118,7 +118,7 @@ export function MatchDetailCard(p: Props) {
             장소 미정으로 투표 중이에요. 마감 후 예상 인원 기준으로 구장을 추천해드려요.
           </Text>
           {p.isAdmin && (
-            <Pressable onPress={p.onPickVenue} hitSlop={6}>
+            <Pressable onPress={p.onPickVenue} hitSlop={touch.slop}>
               <Text style={styles.pendingCta}>구장 정하기 ›</Text>
             </Pressable>
           )}

@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
-import { colors, alpha } from '../../../theme';
+import { colors, alpha, touch } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -26,7 +26,7 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
       <View style={styles.header}>
         <Text style={styles.question}>{poll.question}</Text>
         {isAdmin && (
-          <Pressable onPress={onDelete} hitSlop={8}>
+          <Pressable onPress={onDelete} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="삭제">
             <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
           </Pressable>
         )}

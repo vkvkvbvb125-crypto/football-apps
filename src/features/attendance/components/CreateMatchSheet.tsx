@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, font, alpha } from '../../../theme';
+import { colors, font, alpha, touch } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
@@ -116,7 +116,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
           <View style={styles.handle} />
           <View style={styles.head}>
             <Text style={styles.title}>경기 만들기</Text>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={touch.slop}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>

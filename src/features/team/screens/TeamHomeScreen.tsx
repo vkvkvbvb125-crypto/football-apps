@@ -2,7 +2,7 @@
 // 모달(공지/멤버/투표/장소 검색)과 store 호출은 기존과 100% 동일. UI만 교체했습니다.
 // 추가: 앱 로고 대신 "팀 엠블럼" 슬롯 (업로드 연결 전이라 안내 Alert)
 import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, Share, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, Share, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -19,10 +19,11 @@ import { PollFormModal } from '../../polls/components/PollFormModal';
 import { PollCard } from '../../polls/components/PollCard';
 import { FieldBackground } from '../../../components/FieldBackground';
 import { TabHeader } from '../../../components/TabHeader';
+import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { colors, radius, alpha } from '../../../theme';
+import { colors, radius, alpha, touch, size } from '../../../theme';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
@@ -45,6 +46,8 @@ export function TeamHomeScreen({ navigation }: any) {
 
   const announcements = useAnnouncementsStore((s) => s.announcements);
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
+  const announcementsLoaded = useAnnouncementsStore((s) => s.loaded);
+  const announcementsError = useAnnouncementsStore((s) => s.error);
   const createAnnouncement = useAnnouncementsStore((s) => s.createAnnouncement);
   const updateAnnouncement = useAnnouncementsStore((s) => s.updateAnnouncement);
   const deleteAnnouncement = useAnnouncementsStore((s) => s.deleteAnnouncement);
@@ -55,6 +58,8 @@ export function TeamHomeScreen({ navigation }: any) {
 
   const polls = usePollsStore((s) => s.polls);
   const loadPolls = usePollsStore((s) => s.loadPolls);
+  const pollsLoaded = usePollsStore((s) => s.loaded);
+  const pollsError = usePollsStore((s) => s.error);
   const createPoll = usePollsStore((s) => s.createPoll);
   const deletePoll = usePollsStore((s) => s.deletePoll);
   const votePoll = usePollsStore((s) => s.vote);
@@ -67,14 +72,14 @@ export function TeamHomeScreen({ navigation }: any) {
     loadPolls();
   }, [activeTeam?.team.id]);
 
-  const confirm = (title: string, message: string, onYes: () => void) => {
+  const confirm = (title: string, message: string, onYes: () => void, yesLabel = '삭제') => {
     if (Platform.OS === 'web') {
       if (window.confirm(message)) onYes();
       return;
     }
     Alert.alert(title, message, [
       { text: '아니오', style: 'cancel' },
-      { text: '삭제', style: 'destructive', onPress: onYes },
+      { text: yesLabel, style: 'destructive', onPress: onYes },
     ]);
   };
 
@@ -118,7 +123,7 @@ export function TeamHomeScreen({ navigation }: any) {
                 <Text style={styles.emblemHint}>EMBLEM</Text>
               </Pressable>
               {isAdmin && (
-                <Pressable onPress={handlePickEmblem} style={styles.emblemEdit} hitSlop={8}>
+                <Pressable onPress={handlePickEmblem} style={styles.emblemEdit} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="수정">
                   <Ionicons name="pencil" size={11} color={colors.bgRoot} />
                 </Pressable>
               )}
@@ -139,7 +144,7 @@ export function TeamHomeScreen({ navigation }: any) {
               </View>
             </View>
 
-            <Pressable onPress={signOut} hitSlop={8}>
+            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOut, '로그아웃')} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="로그아웃">
               <Ionicons name="log-out-outline" size={20} color="rgba(255,255,255,0.75)" />
             </Pressable>
           </View>
@@ -229,7 +234,7 @@ export function TeamHomeScreen({ navigation }: any) {
           <View style={[styles.card, { gap: 12 }]}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>멤버 {members.length}명</Text>
-              <Pressable onPress={() => setMemberListVisible(true)} hitSlop={8}>
+              <Pressable onPress={() => setMemberListVisible(true)} hitSlop={touch.slop}>
                 <Text style={styles.sectionLink}>전체보기 ›</Text>
               </Pressable>
             </View>
@@ -270,22 +275,25 @@ export function TeamHomeScreen({ navigation }: any) {
               <View style={styles.sectionHeadRight}>
                 {isAdmin && (
                   <Pressable
-                    hitSlop={8}
+                    hitSlop={touch.slop}
                     onPress={() => {
                       setEditingAnnouncement(null);
                       setFormVisible(true);
-                    }}
-                  >
+                    }} accessibilityRole="button" accessibilityLabel="공지 작성">
                     <Ionicons name="add-circle-outline" size={20} color={colors.green} />
                   </Pressable>
                 )}
-                <Pressable onPress={() => setListVisible(true)} hitSlop={8}>
+                <Pressable onPress={() => setListVisible(true)} hitSlop={touch.slop}>
                   <Text style={styles.sectionLink}>전체보기 ›</Text>
                 </Pressable>
               </View>
             </View>
 
-            {announcements.length === 0 ? (
+            {announcements.length === 0 && !!announcementsError ? (
+              <ErrorRetry message="공지를 불러오지 못했어요" onRetry={loadAnnouncements} />
+            ) : announcements.length === 0 && !announcementsLoaded ? (
+              <ActivityIndicator color={colors.green} />
+            ) : announcements.length === 0 ? (
               <Text style={styles.empty}>등록된 공지가 없어요</Text>
             ) : (
               <View>
@@ -319,12 +327,16 @@ export function TeamHomeScreen({ navigation }: any) {
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>투표</Text>
               {isAdmin && (
-                <Pressable onPress={() => setPollFormVisible(true)} hitSlop={8}>
+                <Pressable onPress={() => setPollFormVisible(true)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="투표 만들기">
                   <Ionicons name="add-circle-outline" size={20} color={colors.green} />
                 </Pressable>
               )}
             </View>
-            {polls.length === 0 ? (
+            {polls.length === 0 && !!pollsError ? (
+              <ErrorRetry message="투표를 불러오지 못했어요" onRetry={loadPolls} />
+            ) : polls.length === 0 && !pollsLoaded ? (
+              <ActivityIndicator color={colors.green} />
+            ) : polls.length === 0 ? (
               <Text style={styles.empty}>등록된 투표가 없어요</Text>
             ) : (
               polls.map((poll) => (
@@ -406,7 +418,7 @@ export function TeamHomeScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 110 },
+  scroll: { paddingBottom: size.tabBarClearance },
   pressed: { opacity: 0.85 },
 
   banner: {
@@ -488,7 +500,7 @@ const styles = StyleSheet.create({
   },
   inviteButtons: { flexDirection: 'row', gap: 8 },
   smallBtn: {
-    height: 38,
+    height: size.touch,
     paddingHorizontal: 15,
     borderRadius: 12,
     backgroundColor: colors.green,
@@ -497,7 +509,7 @@ const styles = StyleSheet.create({
   },
   smallBtnText: { color: colors.bgRoot, fontSize: 12.5, fontWeight: '800' },
   smallBtnGhost: {
-    height: 38,
+    height: size.touch,
     paddingHorizontal: 15,
     borderRadius: 12,
     backgroundColor: colors.fillSubtle,

@@ -104,6 +104,11 @@ export const size = {
   tabBarClearance: 120, // 떠 있는 탭바에 가리지 않도록 스크롤 하단 여백
 } as const;
 
+/** 작은 아이콘·글자 버튼의 터치 확장 — 20pt 아이콘 + 12×2 = 44 */
+export const touch = {
+  slop: { top: 12, bottom: 12, left: 12, right: 12 },
+} as const;
+
 export const font = {
   hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
   screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },

@@ -4,9 +4,9 @@
 // 1인당 금액은 settlementStore.splitAmount()와 반드시 같은 계산이어야 미리보기와 실제
 // 저장값이 어긋나지 않는다 (10원 단위 올림 + surplus는 실제로 그렇게 저장되는 값).
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
-import { colors, font, alpha } from '../../../theme';
+import { colors, font, alpha, touch } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
 
 export interface Attendee {
@@ -46,7 +46,7 @@ export function CreateSettlementSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
@@ -56,12 +56,12 @@ export function CreateSettlementSheet({
               <Text style={styles.title}>정산 만들기</Text>
               <Text style={styles.subtitle}>{matchLabel}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={touch.slop}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>총 비용</Text>
               <View style={styles.inputRow}>
@@ -139,7 +139,7 @@ export function CreateSettlementSheet({
                 </Text>
                 <Text style={styles.accountHolder}>예금주 {account.holder}</Text>
               </View>
-              <Pressable onPress={onClose} hitSlop={8}>
+              <Pressable onPress={onClose} hitSlop={touch.slop}>
                 <Text style={styles.accountEdit}>변경</Text>
               </Pressable>
             </View>
@@ -159,7 +159,7 @@ export function CreateSettlementSheet({
           </Pressable>
           <Text style={styles.note}>참석자에게 알림이 가고, 각자 송금 화면에서 바로 보낼 수 있어요</Text>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

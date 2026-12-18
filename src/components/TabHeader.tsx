@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
-import { colors, shadow } from '../theme';
+import { colors, shadow, touch } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 
@@ -44,7 +44,7 @@ export function TabHeader({ title }: TabHeaderProps) {
         )}
       </View>
 
-      <Pressable onPress={handleOpenBell} hitSlop={10} style={styles.bell}>
+      <Pressable onPress={handleOpenBell} hitSlop={touch.slop} style={styles.bell} accessibilityRole="button" accessibilityLabel={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : "알림"}>
         <Ionicons name="notifications-outline" size={21} color={colors.textStrong} />
         {unreadCount > 0 && (
           <View style={styles.badge}>

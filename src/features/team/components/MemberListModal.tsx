@@ -3,7 +3,7 @@ import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { SkillTag } from '../../../types/database';
 import type { TeamMemberWithProfile } from '../services/teamService';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 const SKILL_CYCLE: (SkillTag | null)[] = ['상', '중', '하', null];
 
@@ -60,7 +60,7 @@ export function MemberListModal({
       <View style={styles.root}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>멤버 ({members.length})</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
+          <Pressable onPress={onClose} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="닫기">
             <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
         </View>
@@ -219,9 +219,11 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: 8,
     borderRadius: 8,
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: colors.modalRaised,
   },
   actionButtonText: {

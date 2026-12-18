@@ -10,7 +10,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
-import { colors, radius, font, alpha } from '../../../theme';
+import { colors, radius, font, alpha, touch } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -118,7 +118,7 @@ export function TeamSettingsScreen({ navigation }: any) {
     return (
       <ScreenGradient>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="뒤로">
             <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
           </Pressable>
           <Text style={styles.headerTitle}>팀 설정</Text>
@@ -141,7 +141,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   return (
     <ScreenGradient>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="뒤로">
           <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
         </Pressable>
         <Text style={styles.headerTitle}>팀 설정</Text>
@@ -393,8 +393,8 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.textSage, fontSize: 10.5, fontWeight: '800' },
   memberName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   lvBtn: {
-    width: 34,
-    height: 32,
+    minWidth: 44,
+    height: 44,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',

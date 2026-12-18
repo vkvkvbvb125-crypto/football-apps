@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../../theme';
 
 interface Bank {
   name: string;
@@ -66,7 +67,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
   return (
     <>
       <Pressable style={styles.field} onPress={() => setModalVisible(true)}>
-        <Ionicons name="business-outline" size={16} color={value ? '#4ADE80' : '#5A625E'} />
+        <Ionicons name="business-outline" size={16} color={value ? colors.green : colors.placeholder} />
         <Text style={[styles.fieldText, !value && styles.fieldTextPlaceholder]}>{value || '은행 선택'}</Text>
       </Pressable>
 
@@ -77,16 +78,16 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
               <>
                 <View style={styles.titleRow}>
                   <Pressable onPress={() => setManualMode(false)} hitSlop={8}>
-                    <Ionicons name="chevron-back" size={18} color="#8A9490" />
+                    <Ionicons name="chevron-back" size={22} color={colors.textMuted} />
                   </Pressable>
                   <Text style={styles.title}>은행명 직접 입력</Text>
-                  <View style={{ width: 18 }} />
+                  <View style={{ width: 22 }} />
                 </View>
 
                 <TextInput
                   style={styles.manualInput}
                   placeholder="은행명을 입력하세요"
-                  placeholderTextColor="#5A625E"
+                  placeholderTextColor={colors.placeholder}
                   value={manualText}
                   onChangeText={setManualText}
                   autoFocus
@@ -105,11 +106,11 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
                 <Text style={styles.title}>은행 선택</Text>
 
                 <View style={styles.searchRow}>
-                  <Ionicons name="search" size={15} color="#5A625E" />
+                  <Ionicons name="search" size={15} color={colors.placeholder} />
                   <TextInput
                     style={styles.searchInput}
                     placeholder="은행 검색"
-                    placeholderTextColor="#5A625E"
+                    placeholderTextColor={colors.placeholder}
                     value={query}
                     onChangeText={setQuery}
                     autoFocus
@@ -139,7 +140,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
                     setManualMode(true);
                   }}
                 >
-                  <Ionicons name="add-circle-outline" size={15} color="#8A9490" />
+                  <Ionicons name="add-circle-outline" size={15} color={colors.textMuted} />
                   <Text style={styles.manualLinkText}>목록에 없는 은행 (직접 입력)</Text>
                 </Pressable>
               </>
@@ -157,38 +158,38 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   fieldText: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
   fieldTextPlaceholder: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontWeight: '400',
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
   card: {
     width: 300,
     maxHeight: '70%',
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     padding: 20,
   },
   title: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 16,
     fontWeight: '700',
     textAlign: 'center',
@@ -202,25 +203,25 @@ const styles = StyleSheet.create({
   },
   manualInput: {
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#FFFFFF',
-    backgroundColor: '#0F1512',
+    color: colors.text,
+    backgroundColor: colors.bgScreen,
   },
   confirmButton: {
     marginTop: 14,
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   confirmButtonDisabled: {
     opacity: 0.4,
   },
   confirmButtonText: {
-    color: '#0F1512',
+    color: colors.bgScreen,
     fontWeight: '700',
   },
   manualLink: {
@@ -231,10 +232,10 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#22302A',
+    borderTopColor: colors.borderModal,
   },
   manualLinkText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -243,15 +244,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   searchInput: {
     flex: 1,
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 14,
     padding: 0,
   },
@@ -272,17 +273,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
-    color: '#0F1512',
+    color: colors.bgScreen,
     fontSize: 12,
     fontWeight: '800',
   },
   bankName: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 14,
     fontWeight: '600',
   },
   emptyText: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 13,
     textAlign: 'center',
     paddingVertical: 20,

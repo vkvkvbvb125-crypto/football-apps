@@ -37,10 +37,10 @@ export function resolveBadge(p: {
 }
 
 const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
-  '정원 마감': { bg: 'rgba(74,222,128,0.14)', fg: colors.green },
-  '마감 임박': { bg: 'rgba(210,163,76,0.16)', fg: colors.gold },
-  '투표 마감': { bg: 'rgba(255,255,255,0.05)', fg: '#6F7B76' },
-  '모집중': { bg: 'rgba(255,255,255,0.06)', fg: colors.textMuted },
+  '정원 마감': { bg: colors.greenSoft, fg: colors.green },
+  '마감 임박': { bg: colors.goldSoft, fg: colors.gold },
+  '투표 마감': { bg: colors.fillSubtle, fg: colors.textDim },
+  '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
 };
 
 interface Props {
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  rowOn: { backgroundColor: 'rgba(74,222,128,0.06)', borderColor: '#2F4A3A' },
+  rowOn: { backgroundColor: 'rgba(74,222,128,0.06)', borderColor: colors.greenDeep },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
   month: { color: colors.green, fontSize: 10, fontWeight: '800' },
   day: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },

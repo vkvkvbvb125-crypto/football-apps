@@ -38,6 +38,24 @@ export const colors = {
   blue: '#60A5FA',
   neutralFill: '#3A4842',
 
+  // 모달·시트 (공지/투표/장소/시간 선택 등 팝업 계열)
+  modal: '#141A17',
+  modalRaised: '#1B231F',
+  borderModal: '#22302A',
+  borderControl: '#26332D',
+  borderControlStrong: '#2C3833',
+  overlay: 'rgba(0,0,0,0.62)',
+
+  // 반투명 면/틴트
+  fillSubtle: 'rgba(255,255,255,0.05)',
+  fillMuted: 'rgba(255,255,255,0.06)',
+  greenSoft: 'rgba(74,222,128,0.14)',
+  goldSoft: 'rgba(210,163,76,0.16)',
+  blueSoft: 'rgba(96,165,250,0.14)',
+
+  // 탭바
+  tabIdle: '#7C8A85',
+
   // 예외
   kakao: '#FEE500',
   kakaoText: '#3C1E1E',
@@ -73,5 +91,13 @@ export const shadow = {
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
+  },
+  // 떠 있는 패널(알림 패널, 더보기 팝오버)
+  floating: {
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
   },
 } as const;

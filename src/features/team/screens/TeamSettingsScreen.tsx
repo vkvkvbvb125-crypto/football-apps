@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontSize: 14.5, fontWeight: '800' },
   cardSub: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
-  hint: { color: '#5F6B66', fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
+  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
 
   row: { flexDirection: 'row', gap: 5 },
   chip: {
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipOn: { backgroundColor: colors.green, borderColor: colors.green },
-  chipSoft: { backgroundColor: 'rgba(74,222,128,0.12)', borderColor: '#2F4A3A' },
+  chipSoft: { backgroundColor: 'rgba(74,222,128,0.12)', borderColor: colors.greenDeep },
   chipText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800' },
   chipTextOn: { color: colors.bgRoot },
 
@@ -349,8 +349,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10 },
-  segItemOn: { backgroundColor: 'rgba(74,222,128,0.10)', borderWidth: 1, borderColor: '#2F4A3A' },
-  segText: { color: '#7C8A85', fontSize: 12.5, fontWeight: '800' },
+  segItemOn: { backgroundColor: colors.greenTint, borderWidth: 1, borderColor: colors.greenDeep },
+  segText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
   memberRow: {
     flexDirection: 'row',
@@ -358,13 +358,13 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#161F1B',
+    borderBottomColor: colors.borderSoft,
   },
   avatar: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: '#1E2A25',
+    backgroundColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   toggleTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   toggleSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: '#1E2A25', padding: 3, justifyContent: 'center' },
+  switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
   switchOn: { backgroundColor: colors.green },
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#4A544F' },
   knobOn: { backgroundColor: colors.bgRoot, marginLeft: 18 },

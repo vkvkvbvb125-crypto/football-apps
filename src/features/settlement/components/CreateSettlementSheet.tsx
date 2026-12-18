@@ -165,7 +165,7 @@ export function CreateSettlementSheet({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
+  overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '90%',
     backgroundColor: colors.card,
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     gap: 14,
   },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: '#2C3833', marginBottom: 4 },
+  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
   subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
 
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  labelHint: { color: '#5F6B66', fontSize: 10.5, fontWeight: '600' },
+  labelHint: { color: colors.textFaint, fontSize: 10.5, fontWeight: '600' },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: 'rgba(74,222,128,0.06)',
     borderWidth: 1,
-    borderColor: '#2F4A3A',
+    borderColor: colors.greenDeep,
     gap: 10,
   },
   calcRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   },
-  calcDivider: { height: 1, backgroundColor: 'rgba(74,222,128,0.14)' },
+  calcDivider: { height: 1, backgroundColor: colors.greenSoft },
   calcNote: { color: colors.gold, fontSize: 10.5, fontWeight: '600', lineHeight: 15 },
 
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
@@ -242,11 +242,11 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(74,222,128,0.09)',
     borderWidth: 1,
-    borderColor: '#2F4A3A',
+    borderColor: colors.greenDeep,
   },
   chipOff: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: colors.border },
   chipText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  chipTextOff: { color: '#5F6B66', textDecorationLine: 'line-through' },
+  chipTextOff: { color: colors.textFaint, textDecorationLine: 'line-through' },
 
   accountBox: {
     flexDirection: 'row',
@@ -265,5 +265,5 @@ const styles = StyleSheet.create({
 
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
-  note: { color: '#5F6B66', fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

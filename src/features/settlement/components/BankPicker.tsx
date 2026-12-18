@@ -78,10 +78,10 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
               <>
                 <View style={styles.titleRow}>
                   <Pressable onPress={() => setManualMode(false)} hitSlop={8}>
-                    <Ionicons name="chevron-back" size={18} color={colors.textMuted} />
+                    <Ionicons name="chevron-back" size={22} color={colors.textMuted} />
                   </Pressable>
                   <Text style={styles.title}>은행명 직접 입력</Text>
-                  <View style={{ width: 18 }} />
+                  <View style={{ width: 22 }} />
                 </View>
 
                 <TextInput

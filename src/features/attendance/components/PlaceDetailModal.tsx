@@ -89,7 +89,7 @@ export function PlaceDetailModal({ visible, onClose, name, category, address, la
           <View style={styles.titleRow}>
             <Text style={styles.title}>경기 장소</Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={20} color={colors.textMuted} />
+              <Ionicons name="close" size={22} color={colors.textMuted} />
             </Pressable>
           </View>
 

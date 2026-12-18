@@ -7,12 +7,13 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { OrbIntroScene } from '../components/NetworkOrb';
+import { OnboardingScene, type SceneKind } from '../components/OnboardingScenes';
 import { colors } from '../../../theme';
 
-// img가 없는 장은 코드로 그린 장면(OrbIntroScene)을 쓴다.
-const SLIDES: { img?: number; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
+// 그림은 이미지 대신 코드로 그린 장면(OnboardingScene)이다.
+const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
   {
+    scene: 'intro',
     label: '킥데이 소개',
     t1: '풋살,',
     t2: '연결의 시작',
@@ -20,34 +21,35 @@ const SLIDES: { img?: number; label: string; t1: string; t2: string; accent?: bo
     sub: '경기 찾기부터 팀 관리까지, 킥데이와 함께',
   },
   {
-    img: require('../../../../assets/onboarding-2.webp'),
+    scene: 'team',
     label: 'STEP 01',
     t1: '팀을 만들고',
     t2: '팀원을 초대하세요',
     sub: '초대 링크 하나로 팀 구성 완료',
   },
   {
-    img: require('../../../../assets/onboarding-3.webp'),
+    scene: 'schedule',
     label: 'STEP 02',
     t1: '경기 일정을',
     t2: '쉽게 관리하세요',
     sub: '참가 여부와 일정 조율을 한눈에',
   },
   {
-    img: require('../../../../assets/onboarding-4.webp'),
+    scene: 'split',
     label: 'STEP 03',
     t1: '참석 인원으로',
     t2: '팀을 나눠보세요',
     sub: '랜덤 분배 후 필요하면 직접 조정할 수 있어요',
   },
   {
-    img: require('../../../../assets/onboarding-5.webp'),
+    scene: 'settle',
     label: 'STEP 04',
     t1: '회비 정산도',
     t2: '자동으로 계산해요',
     sub: '총무는 입금 확인 체크만 하면 끝',
   },
   {
+    scene: 'intro',
     label: 'STEP 05',
     t1: '킥데이와 함께',
     t2: '풋살을 시작해보세요',
@@ -104,20 +106,12 @@ export function OnboardingScreen({ onDone }: Props) {
         </View>
 
         <View style={styles.imageArea} onLayout={onArtLayout}>
-          {SLIDES.map((s, i) =>
-            s.img ? (
-              <Animated.Image
-                key={i}
-                source={s.img}
-                resizeMode="contain"
-                style={[StyleSheet.absoluteFill, { opacity: fades[i], width: '100%', height: '100%' }]}
-              />
-            ) : (
-              <Animated.View key={i} style={[StyleSheet.absoluteFill, { opacity: fades[i], pointerEvents: 'none' }]}>
-                {area.w > 0 && <OrbIntroScene width={area.w} height={area.h} active={i === index} />}
-              </Animated.View>
-            ),
-          )}
+          {SLIDES.map((s, i) => (
+            <Animated.View key={i} style={[StyleSheet.absoluteFill, { opacity: fades[i], pointerEvents: 'none' }]}>
+              {/* 이웃 장(페이드 중)까지만 마운트해 SVG 노드 수를 줄인다 */}
+              {area.w > 0 && Math.abs(i - index) <= 1 && <OnboardingScene kind={s.scene} width={area.w} height={area.h} active={i === index} />}
+            </Animated.View>
+          ))}
         </View>
 
         <View style={styles.copy}>

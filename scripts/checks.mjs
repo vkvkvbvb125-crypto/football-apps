@@ -130,7 +130,23 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 
 const SCRIPTS = fileURLToPath(new URL('./', import.meta.url));
-const ROOT = dirname(SCRIPTS);
+/*
+  ⚠ 드라이브 문자를 대문자로 올린다 — 꾸밈이 아니다.
+
+  Git Bash에서 `node scripts/checks.mjs`를 돌리면 cwd가 `c:/dev/...`(소문자)로
+  들어온다. 그 cwd로 vitest를 띄우면 테스트 파일이 `@vitest/runner`를 **두 번째
+  인스턴스**로 물어 `describe()` 안에서 runner가 undefined가 되고,
+
+      TypeError: Cannot read properties of undefined (reading 'config')
+
+  가 **모든 테스트 파일에서** 난다(@vitest/runner의 validateTags(runner.config, …)).
+  PowerShell에서 돌리면 `C:/dev/...`라 61개가 전부 통과한다 — 즉 코드는 멀쩡한데
+  게이트가 셸에 따라 거짓 FAIL을 낸다. 2026-11-20에 실제로 당했다.
+
+  ⚠ 지우지 마라. 거짓 FAIL은 커밋을 막는 쪽이라 「게이트가 또 저러네」로 흐르고,
+    그 다음엔 진짜 FAIL도 같이 무시된다.
+*/
+const ROOT = dirname(SCRIPTS).replace(/^[a-z]:/, (d) => d.toUpperCase());
 
 const files = readdirSync(SCRIPTS)
   .filter((f) => f.endsWith('.check.ts'))

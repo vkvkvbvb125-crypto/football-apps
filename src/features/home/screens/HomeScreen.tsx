@@ -18,6 +18,8 @@ import { notifyTeam } from '../../notifications/services/pushService';
 import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
+import { resolveCapacity } from '../../attendance/utils/capacity';
+import { BADGE_TONE, resolveBadge } from '../../attendance/components/ScheduleRow';
 import type { AttendanceStatus } from '../../../types/database';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
@@ -99,7 +101,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadSettlements = useSettlementStore((s) => s.load);
 
   const [rosterOpen, setRosterOpen] = useState(false);
-  const [reminded, setReminded] = useState(false);
+  const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
 
   useEffect(() => {
     if (!activeTeam) return;
@@ -125,9 +127,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const capacity = next?.capacity ?? 12;
   const total = Math.max(1, capacity);
-  const attend = next ? next.votes.filter((v) => v.status === 'attend').length : 0;
-  const absent = next ? next.votes.filter((v) => v.status === 'absent').length : 0;
-  const pending = Math.max(0, members.length - attend - absent);
+  // 일정 화면과 같은 규칙: 정원을 넘긴 참석자는 대기로 빠진다 (M3)
+  const nextCap = next ? resolveCapacity(next.votes, capacity, members.length, activeTeam?.membershipId) : null;
+  const attend = nextCap?.attendCount ?? 0;
+  const pending = nextCap?.pendingCount ?? 0;
   const pct = Math.min(1, attend / total);
   const myVote = next?.votes.find((v) => v.team_member_id === activeTeam?.membershipId)?.status ?? null;
 
@@ -150,7 +153,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       m.votes.some((v) => v.team_member_id === activeTeam?.membershipId && v.status === 'attend')
     ).length;
     return Math.round((mine / thisMonth.length) * 100);
-  }, [matches, isAdmin, members.length]);
+  }, [matches, isAdmin, members.length, activeTeam?.membershipId]);
 
   // 회비: 총무는 미입금 인원, 멤버는 내 미납액 — 지금 진행 중인 정산(current) 기준
   const dues = useMemo(() => {
@@ -194,24 +197,26 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const showLoading = !matchesLoaded && matches.length === 0;
   const showError = !!matchesError && matches.length === 0;
 
-  const remindNotVoted = () => {
+  const remindNotVoted = async () => {
     if (!next) return;
     const notVotedUserIds = members
       .filter((m) => !next.votes.some((v) => v.team_member_id === m.id))
       .map((m) => m.userId);
     if (notVotedUserIds.length === 0) return;
     const dateLabel = new Date(next.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
-    notifyTeam(
-      activeTeam.team.id,
-      `${activeTeam.team.name} 참석 투표 독촉`,
-      `${dateLabel} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`,
-      myUserId,
-      notVotedUserIds
-    ).catch(() => {
-      // 알림 전송 실패는 조용히 무시
-    });
-    setReminded(true);
-    setTimeout(() => setReminded(false), 2000);
+    try {
+      await notifyTeam(
+        activeTeam.team.id,
+        `${activeTeam.team.name} 참석 투표 독촉`,
+        `${dateLabel} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`,
+        myUserId,
+        notVotedUserIds
+      );
+      setRemindState('sent');
+    } catch {
+      setRemindState('failed');
+    }
+    setTimeout(() => setRemindState('idle'), 2000);
   };
 
   return (
@@ -314,7 +319,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                     style={({ pressed }) => [styles.primaryButton, styles.fill, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
                     onPress={remindNotVoted}
                   >
-                    <Text style={styles.primaryButtonText}>{reminded ? '알림을 보냈어요' : '독촉 알림 보내기'}</Text>
+                    <Text style={styles.primaryButtonText}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
                   </Pressable>
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
@@ -417,14 +422,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
             {later.map((m) => {
               const d = new Date(m.match_date);
-              const a = m.votes.filter((v) => v.status === 'attend').length;
               const cap = m.capacity ?? 12;
-              const chip =
-                a >= cap
-                  ? { text: '정원 마감', bg: colors.greenSoft, fg: colors.green }
-                  : cap - a <= 2
-                    ? { text: '마감 임박', bg: colors.goldSoft, fg: colors.gold }
-                    : { text: '모집중', bg: colors.fillMuted, fg: colors.textMuted };
+              const a = resolveCapacity(m.votes, cap, members.length, activeTeam.membershipId).attendCount;
+              const badge = resolveBadge({ confirmed: a, capacity: cap, voteDeadline: m.vote_deadline, status: m.status });
+              const chip = { text: badge, ...BADGE_TONE[badge] };
 
               return (
                 <Pressable

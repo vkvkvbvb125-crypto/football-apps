@@ -13,7 +13,7 @@
 //   3) DEFAULT_CAPACITY (팀 설정값 없을 때의 최종 폴백)
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, alpha } from '../../../theme';
 
 export const DEFAULT_CAPACITY = 12;
 
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  rowOn: { backgroundColor: 'rgba(74,222,128,0.06)', borderColor: colors.greenDeep },
+  rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
   month: { color: colors.green, fontSize: 10, fontWeight: '800' },
   day: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },

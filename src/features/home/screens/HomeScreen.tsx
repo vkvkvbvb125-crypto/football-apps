@@ -9,7 +9,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius } from '../../../theme';
+import { colors, radius, alpha } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -241,7 +241,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         ) : next ? (
           <LinearGradient
-            colors={['#16281D', '#0F1B15', colors.cardAlt]}
+            colors={[colors.heroTop, colors.heroMid, colors.cardAlt]}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.hero}
@@ -496,7 +496,7 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: radius.hero,
     borderWidth: 1,
-    borderColor: '#24352B',
+    borderColor: colors.heroBorder,
     padding: 18,
     overflow: 'hidden',
     gap: 14,
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
     gap: 9,
     paddingTop: 13,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.07)',
+    borderTopColor: alpha(colors.text, 0.07),
   },
   heroFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   heroFooterMeta: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
@@ -568,9 +568,9 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: radius.button,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: alpha(colors.text, 0.07),
     borderWidth: 1,
-    borderColor: '#2A3A32',
+    borderColor: colors.greenLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -587,8 +587,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   votePillAttend: { backgroundColor: colors.green, borderColor: colors.green },
-  votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: '#48584F' },
-  votePillUndecided: { backgroundColor: colors.goldSoft, borderColor: '#6B5426' },
+  votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
+  votePillUndecided: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
   votePillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
   votePillTextDark: { color: colors.bgRoot },
   votePillTextLight: { color: colors.textStrong },

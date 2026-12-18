@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { colors, alpha } from '../theme';
 
 interface Props {
   children: ReactNode;
@@ -19,7 +19,7 @@ export function ScreenGradient({ children, flat }: Props) {
     <View style={styles.root}>
       {!flat && (
         <LinearGradient
-          colors={['rgba(74,222,128,0.06)', 'rgba(7,16,13,0)']}
+          colors={[alpha(colors.green, 0.06), alpha(colors.bgRoot, 0)]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={styles.glow}

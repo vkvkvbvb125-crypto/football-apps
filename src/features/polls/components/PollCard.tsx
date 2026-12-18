@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
-import { colors } from '../../../theme';
+import { colors, alpha } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     bottom: 0,
-    backgroundColor: 'rgba(74,222,128,0.2)',
+    backgroundColor: alpha(colors.green, 0.2),
   },
   optionText: {
     flex: 1,

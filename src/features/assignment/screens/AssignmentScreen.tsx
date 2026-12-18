@@ -9,7 +9,7 @@ import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius } from '../../../theme';
+import { colors, radius, alpha } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../stores/assignmentStore';
@@ -24,7 +24,7 @@ const TABS: { key: View3; label: string }[] = [
   { key: 'score', label: '스코어' },
 ];
 
-const GROUP_COLOR = [colors.green, colors.blue, colors.gold, '#C084FC', colors.danger];
+const GROUP_COLOR = [colors.green, colors.blue, colors.gold, colors.purple, colors.danger];
 
 function initialOf(name: string) {
   return name.length > 2 ? name.slice(1) : name;
@@ -200,7 +200,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                         const isLast = gi === labels.length - 1;
                         return (
                           <View key={group} style={styles.groupCol}>
-                            <View style={[styles.groupHead, { backgroundColor: `${tint}17` }]}>
+                            <View style={[styles.groupHead, { backgroundColor: alpha(tint, 0.09) }]}>
                               <Text style={[styles.groupTitle, { color: tint }]}>{group}팀</Text>
                               <Text style={[styles.groupCount, { color: tint }]}>{list.length}명</Text>
                               {isAdmin && isLast && labels.length > 2 && (
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     padding: 4,
     borderRadius: radius.button,
-    backgroundColor: '#0E1512',
+    backgroundColor: colors.cardAlt,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  segmentItemOn: { backgroundColor: '#1B2A22', borderColor: colors.greenDeep },
+  segmentItemOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
   segmentText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
   segmentTextOn: { color: colors.green },
 
@@ -314,9 +314,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: '#1B2A22',
+    backgroundColor: colors.greenSurface,
     borderWidth: 1,
-    borderColor: '#2A3A32',
+    borderColor: colors.greenLine,
   },
   shuffleText: { color: colors.green, fontSize: 12, fontWeight: '800' },
 
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#8FA69C', fontSize: 10, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 10, fontWeight: '800' },
   playerName: { flex: 1, color: colors.textStrong, fontSize: 12.5, fontWeight: '600' },
   playerTag: { color: colors.textFaint, fontSize: 10, fontWeight: '800' },
 

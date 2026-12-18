@@ -10,7 +10,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
-import { colors, radius, font } from '../../../theme';
+import { colors, radius, font, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -166,8 +166,8 @@ export function TeamSettingsScreen({ navigation }: any) {
                   <Text
                     style={[
                       styles.chipText,
-                      i === 5 && !on && { color: '#7093C8' },
-                      i === 6 && !on && { color: '#C86D6D' },
+                      i === 5 && !on && { color: alpha(colors.blue, 0.75) },
+                      i === 6 && !on && { color: alpha(colors.danger, 0.75) },
                       on && styles.chipTextOn,
                     ]}
                   >
@@ -332,7 +332,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipOn: { backgroundColor: colors.green, borderColor: colors.green },
-  chipSoft: { backgroundColor: 'rgba(74,222,128,0.12)', borderColor: colors.greenDeep },
+  chipSoft: { backgroundColor: alpha(colors.green, 0.12), borderColor: colors.greenDeep },
   chipText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800' },
   chipTextOn: { color: colors.bgRoot },
 
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#8FA69C', fontSize: 10.5, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 10.5, fontWeight: '800' },
   memberName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   lvBtn: {
     width: 34,
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   toggleSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
   switchOn: { backgroundColor: colors.green },
-  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#4A544F' },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.textOff },
   knobOn: { backgroundColor: colors.bgRoot, marginLeft: 18 },
 
   saveBtn: {

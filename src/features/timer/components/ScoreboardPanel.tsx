@@ -5,7 +5,7 @@
 // completed로 바꾼다.
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { colors, radius, alpha } from '../../../theme';
 
 interface Props {
   scoreA: number;
@@ -134,8 +134,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  btnA: { backgroundColor: '#1B2A22', borderColor: colors.greenDeep },
-  btnB: { backgroundColor: 'rgba(96,165,250,0.10)', borderColor: '#2F4560' },
+  btnA: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
+  btnB: { backgroundColor: alpha(colors.blue, 0.10), borderColor: colors.blueLine },
   btnText: { color: colors.textMuted, fontSize: 18, fontWeight: '700' },
 
   reset: {

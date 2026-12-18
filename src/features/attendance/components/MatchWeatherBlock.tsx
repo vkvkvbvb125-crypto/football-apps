@@ -9,7 +9,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, alpha } from '../../../theme';
 import { weatherEmoji, weatherLabel, type MatchWeather as ServiceWeather } from '../services/weatherService';
 
 export type WeatherLevel = 'clear' | 'cloud' | 'rain' | 'snow';
@@ -199,7 +199,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  boxAlert: { backgroundColor: 'rgba(96,165,250,0.07)', borderColor: '#2A3F58' },
+  boxAlert: { backgroundColor: alpha(colors.blue, 0.07), borderColor: colors.blueLine },
   icon: {
     width: 36,
     height: 36,
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.fillSubtle,
   },
-  iconAlert: { backgroundColor: 'rgba(96,165,250,0.12)' },
+  iconAlert: { backgroundColor: alpha(colors.blue, 0.12) },
   emoji: { fontSize: 19 },
   tempRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   temp: {
@@ -229,12 +229,12 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: 'rgba(96,165,250,0.06)',
+    backgroundColor: alpha(colors.blue, 0.06),
     borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.18)',
+    borderColor: alpha(colors.blue, 0.18),
   },
   adviceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  adviceText: { flex: 1, color: '#9FC2E8', fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  adviceText: { flex: 1, color: colors.blueText, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
   adviceCta: { flexDirection: 'row', gap: 8 },
   keep: {
     flex: 1,
@@ -255,8 +255,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.blueSoft,
     borderWidth: 1,
-    borderColor: '#2F4560',
+    borderColor: colors.blueLine,
   },
   indoorText: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
-  decided: { color: '#9FC2E8', fontSize: 11, fontWeight: '800' },
+  decided: { color: colors.blueText, fontSize: 11, fontWeight: '800' },
 });

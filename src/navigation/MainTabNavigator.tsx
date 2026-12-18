@@ -11,7 +11,7 @@ import { AttendanceScreen } from '../features/attendance/screens/AttendanceScree
 import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
-import { colors } from '../theme';
+import { colors, alpha } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderTopWidth: 0,
     borderWidth: 1,
-    borderColor: 'rgba(85,110,108,0.35)',
+    borderColor: colors.border,
     backgroundColor: 'transparent',
     elevation: 0,
     shadowColor: '#000',
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     borderRadius: 20,
-    backgroundColor: 'rgba(6,14,14,0.94)',
+    backgroundColor: alpha(colors.bgRoot, 0.94),
     overflow: 'hidden',
   },
   item: { paddingTop: 8, height: 60 },
@@ -129,13 +129,13 @@ const styles = StyleSheet.create({
     marginTop: -14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#071010',
+    backgroundColor: colors.bgRoot,
     borderWidth: 1,
-    borderColor: 'rgba(100,140,135,0.6)',
+    borderColor: colors.greenDeep,
     ...Platform.select({ android: { elevation: 6 } }),
   },
   centerOn: {
-    backgroundColor: '#0B1A12',
+    backgroundColor: colors.cardAlt,
     borderWidth: 1.5,
     borderColor: ACTIVE,
     shadowColor: ACTIVE,

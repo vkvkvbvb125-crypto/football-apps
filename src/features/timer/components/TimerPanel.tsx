@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  quarterChip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#1B2A22' },
+  quarterChip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.greenSurface },
   quarterText: { color: colors.green, fontSize: 11, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
 
@@ -326,7 +326,7 @@ const styles = StyleSheet.create({
   primaryButtonPause: {
     backgroundColor: colors.goldSoft,
     borderWidth: 1,
-    borderColor: '#6B5426',
+    borderColor: colors.goldLine,
   },
   primaryButtonText: { color: colors.bgRoot, fontSize: 14.5, fontWeight: '800' },
   primaryButtonTextPause: { color: colors.gold },

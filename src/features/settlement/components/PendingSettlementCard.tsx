@@ -4,7 +4,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { colors, radius, alpha } from '../../../theme';
 
 interface Props {
   matchLabel: string; // "7월 26일 (일) · 풋살장 A구장"
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 14,
   },
-  cardOverdue: { borderColor: 'rgba(210,163,76,0.35)', backgroundColor: 'rgba(210,163,76,0.05)' },
+  cardOverdue: { borderColor: alpha(colors.gold, 0.35), backgroundColor: alpha(colors.gold, 0.05) },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },

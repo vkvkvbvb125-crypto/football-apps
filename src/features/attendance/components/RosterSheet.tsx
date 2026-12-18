@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, font, radius } from '../../../theme';
+import { colors, font, radius, alpha } from '../../../theme';
 
 export type VoteStatus = 'attend' | 'absent' | 'undecided' | 'pending';
 
@@ -40,7 +40,7 @@ const TONE: Record<VoteStatus, { bg: string; fg: string }> = {
   attend: { bg: colors.greenSoft, fg: colors.green },
   absent: { bg: colors.fillMuted, fg: colors.textMuted },
   undecided: { bg: colors.goldSoft, fg: colors.gold },
-  pending: { bg: 'rgba(210,163,76,0.10)', fg: colors.gold },
+  pending: { bg: alpha(colors.gold, 0.10), fg: colors.gold },
 };
 
 type TabKey = 'all' | 'attend' | 'absent' | 'pending';
@@ -141,7 +141,7 @@ export function RosterSheet({
                     <View
                       style={[styles.avatar, m.status === 'attend' ? styles.avatarAttend : styles.avatarDefault]}
                     >
-                      <Text style={[styles.avatarText, { color: m.status === 'attend' ? colors.green : '#8FA69C' }]}>
+                      <Text style={[styles.avatarText, { color: m.status === 'attend' ? colors.green : colors.textSage }]}>
                         {m.name.slice(1)}
                       </Text>
                     </View>
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
-  adminBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: 'rgba(210,163,76,0.14)' },
+  adminBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: alpha(colors.gold, 0.14) },
   adminBadgeText: { color: colors.gold, fontSize: 9.5, fontWeight: '800' },
   meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
@@ -300,6 +300,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.green,
   },
-  pokeAllDone: { backgroundColor: 'rgba(74,222,128,0.12)', borderWidth: 1, borderColor: colors.greenDeep },
+  pokeAllDone: { backgroundColor: alpha(colors.green, 0.12), borderWidth: 1, borderColor: colors.greenDeep },
   pokeAllText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
 });

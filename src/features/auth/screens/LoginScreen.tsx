@@ -5,7 +5,7 @@ import { Text } from '../../../components/nativeText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../stores/authStore';
-import { colors } from '../../../theme';
+import { colors, alpha } from '../../../theme';
 
 export function LoginScreen() {
   const signIn = useAuthStore((s) => s.signIn);
@@ -17,7 +17,7 @@ export function LoginScreen() {
     <View style={styles.root}>
       <View style={styles.hero}>
         <LinearGradient
-          colors={['rgba(74,222,128,0.22)', 'transparent']}
+          colors={[alpha(colors.green, 0.22), 'transparent']}
           style={styles.glow}
           start={{ x: 0.5, y: 0.2 }}
           end={{ x: 0.5, y: 1 }}
@@ -28,7 +28,7 @@ export function LoginScreen() {
           style={styles.logo}
         />
         <LinearGradient
-          colors={['rgba(7,16,13,0.55)', 'rgba(7,16,13,0)', 'rgba(7,16,13,0.72)', colors.bgRoot]}
+          colors={[alpha(colors.bgRoot, 0.55), alpha(colors.bgRoot, 0), alpha(colors.bgRoot, 0.72), colors.bgRoot]}
           locations={[0, 0.26, 0.76, 1]}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  kakaoPressed: { backgroundColor: '#E6CF00' },
+  kakaoPressed: { backgroundColor: colors.kakaoPressed },
   kakaoText: { color: colors.kakaoText, fontSize: 15.5, fontWeight: '800' },
 
   terms: { color: colors.textDim, fontSize: 11.5, textAlign: 'center', lineHeight: 18 },

@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, font } from '../../../theme';
+import { colors, radius, font, alpha } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../stores/settlementStore';
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
   cardSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   statusChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   statusDone: { backgroundColor: colors.greenSoft },
-  statusOngoing: { backgroundColor: 'rgba(210,163,76,0.14)' },
+  statusOngoing: { backgroundColor: alpha(colors.gold, 0.14) },
   statusText: { fontSize: 11, fontWeight: '800' },
 
   myDue: { gap: 10 },
@@ -549,7 +549,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  paidBtnDone: { backgroundColor: 'rgba(74,222,128,0.12)', borderColor: colors.greenDeep },
+  paidBtnDone: { backgroundColor: alpha(colors.green, 0.12), borderColor: colors.greenDeep },
   paidText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
 
   accountBox: {
@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     backgroundColor: colors.green,
   },
-  copyBtnDone: { backgroundColor: '#1B2A22', borderWidth: 1, borderColor: colors.greenDeep },
+  copyBtnDone: { backgroundColor: colors.greenSurface, borderWidth: 1, borderColor: colors.greenDeep },
   copyText: { color: colors.bgRoot, fontSize: 12.5, fontWeight: '800' },
 
   progressRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
@@ -623,7 +623,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#8FA69C', fontSize: 10, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 10, fontWeight: '800' },
   paymentName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
   paymentAmount: { color: colors.textDim, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
   check: {
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControlStrong,
   },
   checkOn: { backgroundColor: colors.green, borderColor: colors.green },
-  checkSelected: { backgroundColor: 'rgba(74,222,128,0.3)', borderColor: 'transparent' },
+  checkSelected: { backgroundColor: alpha(colors.green, 0.3), borderColor: 'transparent' },
 
   completeBtn: {
     height: 48,
@@ -689,7 +689,7 @@ const styles = StyleSheet.create({
 
   accountModalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.7)',
+    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   accountModal: {

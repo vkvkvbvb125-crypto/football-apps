@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
-import { colors, font } from '../../../theme';
+import { colors, font, alpha } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
 
 export interface Attendee {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   calcCard: {
     padding: 14,
     borderRadius: 16,
-    backgroundColor: 'rgba(74,222,128,0.06)',
+    backgroundColor: alpha(colors.green, 0.06),
     borderWidth: 1,
     borderColor: colors.greenDeep,
     gap: 10,
@@ -240,11 +240,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(74,222,128,0.09)',
+    backgroundColor: alpha(colors.green, 0.09),
     borderWidth: 1,
     borderColor: colors.greenDeep,
   },
-  chipOff: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: colors.border },
+  chipOff: { backgroundColor: alpha(colors.text, 0.04), borderColor: colors.border },
   chipText: { color: colors.green, fontSize: 12, fontWeight: '700' },
   chipTextOff: { color: colors.textFaint, textDecorationLine: 'line-through' },
 

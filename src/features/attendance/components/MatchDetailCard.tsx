@@ -7,7 +7,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { colors, radius, alpha } from '../../../theme';
 import { MatchWeatherBlock, type MatchWeather } from './MatchWeatherBlock';
 import type { CapacityResult } from '../utils/capacity';
 import type { AttendanceStatus } from '../../../types/database';
@@ -45,7 +45,7 @@ interface Props {
 const VENUE_TAG = {
   indoor: { label: '실내', bg: colors.blueSoft, fg: colors.blue },
   outdoor: { label: '실외', bg: colors.fillMuted, fg: colors.textMuted },
-  pending: { label: '미정', bg: 'rgba(210,163,76,0.14)', fg: colors.gold },
+  pending: { label: '미정', bg: alpha(colors.gold, 0.14), fg: colors.gold },
 } as const;
 
 export function MatchDetailCard(p: Props) {
@@ -209,9 +209,9 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(210,163,76,0.07)',
+    backgroundColor: alpha(colors.gold, 0.07),
     borderWidth: 1,
-    borderColor: 'rgba(210,163,76,0.22)',
+    borderColor: alpha(colors.gold, 0.22),
   },
   pendingText: { flex: 1, color: colors.gold, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
   pendingCta: { color: colors.gold, fontSize: 11, fontWeight: '800' },
@@ -235,8 +235,8 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pillAttend: { backgroundColor: colors.green, borderColor: colors.green },
-  pillAbsent: { backgroundColor: colors.neutralFill, borderColor: '#48584F' },
-  pillUndecided: { backgroundColor: colors.goldSoft, borderColor: '#6B5426' },
+  pillAbsent: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
+  pillUndecided: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
   pillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
 
   waitBox: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },

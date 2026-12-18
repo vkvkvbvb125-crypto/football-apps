@@ -8,7 +8,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors } from '../../../theme';
+import { colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardOn: { backgroundColor: 'rgba(74,222,128,0.09)', borderColor: colors.greenDeep },
+  cardOn: { backgroundColor: alpha(colors.green, 0.09), borderColor: colors.greenDeep },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },

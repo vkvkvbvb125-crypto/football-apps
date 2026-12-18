@@ -56,10 +56,34 @@ export const colors = {
   // 탭바
   tabIdle: '#7C8A85',
 
+  // 초록 계열 면/선 (선택된 칩·세그먼트·히어로)
+  greenSurface: '#1B2A22',
+  greenLine: '#2A3A32',
+  heroTop: '#16281D',
+  heroMid: '#0F1B15',
+  heroBorder: '#24352B',
+
+  // 보조 글자/선
+  textSage: '#8FA69C', // 아바타 이니셜
+  textOff: '#4A544F', // 꺼진 토글·마감 슬롯
+  neutralLine: '#48584F',
+  goldLine: '#6B5426',
+  goldText: '#E3C489',
+  blueLine: '#2F4560',
+  blueText: '#9FC2E8',
+  purple: '#C084FC',
+
   // 예외
   kakao: '#FEE500',
   kakaoText: '#3C1E1E',
+  kakaoPressed: '#E6CF00',
 } as const;
+
+/** '#RRGGBB' 토큰에 투명도를 입힌다 — 틴트는 rgba 리터럴 대신 alpha(colors.green, 0.1) 로 쓴다 */
+export function alpha(hex: string, a: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
 
 export const radius = {
   tile: 16,
@@ -71,6 +95,14 @@ export const radius = {
 } as const;
 
 export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
+
+/** 크기: 터치 영역은 최소 44 (iOS HIG / WCAG 2.5.5) */
+export const size = {
+  touch: 44,
+  control: 48, // 입력칸·주요 버튼 높이
+  controlLg: 52, // 화면 하단 주 CTA
+  tabBarClearance: 120, // 떠 있는 탭바에 가리지 않도록 스크롤 하단 여백
+} as const;
 
 export const font = {
   hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },

@@ -18,10 +18,11 @@ import { usePollsStore } from '../../polls/stores/pollsStore';
 import { PollFormModal } from '../../polls/components/PollFormModal';
 import { PollCard } from '../../polls/components/PollCard';
 import { FieldBackground } from '../../../components/FieldBackground';
+import { TabHeader } from '../../../components/TabHeader';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { colors, radius } from '../../../theme';
+import { colors, radius, alpha } from '../../../theme';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
@@ -102,10 +103,11 @@ export function TeamHomeScreen({ navigation }: any) {
 
   return (
     <ScreenGradient>
+      <TabHeader title="팀" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* 팀 배너 */}
         <View style={styles.banner}>
-          <FieldBackground variant="night" />
+          <FieldBackground />
           <View style={styles.bannerRow}>
             <View>
               <Pressable
@@ -409,26 +411,26 @@ const styles = StyleSheet.create({
 
   banner: {
     marginHorizontal: 20,
-    marginTop: 60,
+    marginTop: 8,
     borderRadius: radius.hero,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#24352B',
+    borderColor: colors.heroBorder,
   },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 },
   emblem: {
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: 'rgba(7,16,13,0.55)',
+    backgroundColor: alpha(colors.bgRoot, 0.55),
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: alpha(colors.text, 0.28),
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
   emblemInitials: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.5 },
-  emblemHint: { color: 'rgba(255,255,255,0.5)', fontSize: 8, fontWeight: '800' },
+  emblemHint: { color: alpha(colors.text, 0.5), fontSize: 8, fontWeight: '800' },
   emblemEdit: {
     position: 'absolute',
     right: -5,
@@ -438,7 +440,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: colors.green,
     borderWidth: 2,
-    borderColor: '#12211A',
+    borderColor: colors.greenSurface,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -449,10 +451,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.18)',
+    backgroundColor: alpha(colors.text, 0.18),
   },
   roleBadgeText: { color: colors.text, fontSize: 11, fontWeight: '800' },
-  bannerMeta: { color: 'rgba(255,255,255,0.7)', fontSize: 11.5, fontWeight: '600' },
+  bannerMeta: { color: alpha(colors.text, 0.7), fontSize: 11.5, fontWeight: '600' },
 
   content: { padding: 20, gap: 14 },
   card: {
@@ -529,7 +531,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#8FA69C', fontSize: 11, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '800' },
   memberName: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   memberMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   memberRole: { color: colors.textFaint, fontSize: 10.5, fontWeight: '800' },
@@ -538,7 +540,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#6B5426',
+    borderColor: colors.goldLine,
   },
   adminBadgeText: { color: colors.gold, fontSize: 10.5, fontWeight: '800' },
 

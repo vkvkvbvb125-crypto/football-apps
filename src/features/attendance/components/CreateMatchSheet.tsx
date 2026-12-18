@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, font } from '../../../theme';
+import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: 13,
     borderRadius: 14,
-    backgroundColor: 'rgba(74,222,128,0.07)',
+    backgroundColor: alpha(colors.green, 0.07),
     borderWidth: 1,
     borderColor: colors.greenDeep,
   },
@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  pendingToggleOn: { backgroundColor: colors.goldSoft, borderColor: '#6B5426' },
+  pendingToggleOn: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
   pendingToggleText: { color: colors.textMuted, fontSize: 10.5, fontWeight: '800' },
 
   warn: {
@@ -382,11 +382,11 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(210,163,76,0.07)',
+    backgroundColor: alpha(colors.gold, 0.07),
     borderWidth: 1,
-    borderColor: 'rgba(210,163,76,0.22)',
+    borderColor: alpha(colors.gold, 0.22),
   },
-  warnText: { flex: 1, color: '#E3C489', fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  warnText: { flex: 1, color: colors.goldText, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
 
   tabs: {
     flexDirection: 'row',
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
   tabText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
   venueCard: { padding: 13, borderRadius: 14, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.divider },
-  venueCardOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
+  venueCardOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
   venueHead: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   venueName: { color: colors.text, fontSize: 13.5, fontWeight: '800' },
@@ -412,11 +412,11 @@ const styles = StyleSheet.create({
 
   slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 10 },
   slot: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
-  slotOpen: { backgroundColor: 'rgba(74,222,128,0.08)', borderColor: colors.greenDeep },
-  slotClosed: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: colors.divider },
+  slotOpen: { backgroundColor: alpha(colors.green, 0.08), borderColor: colors.greenDeep },
+  slotClosed: { backgroundColor: alpha(colors.text, 0.03), borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.green, borderColor: colors.green },
   slotText: { fontSize: 10.5, fontWeight: '800' },
-  slotTextClosed: { color: '#4A544F', textDecorationLine: 'line-through' },
+  slotTextClosed: { color: colors.textOff, textDecorationLine: 'line-through' },
 
   preset: {
     flex: 1,
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  repeatRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
+  repeatRowOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
   repeatCheck: { width: 20, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   repeatTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   repeatSub: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },

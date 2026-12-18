@@ -19,7 +19,6 @@ import { usePollsStore } from '../../polls/stores/pollsStore';
 import { PollFormModal } from '../../polls/components/PollFormModal';
 import { PollCard } from '../../polls/components/PollCard';
 import { TabHeader } from '../../../components/TabHeader';
-import { PlanetStill } from '../../../components/PlanetStill';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
@@ -295,7 +294,6 @@ export function TeamHomeScreen({ navigation }: any) {
               <ActivityIndicator color={colors.green} />
             ) : announcements.length === 0 ? (
               <View style={styles.emptyRow}>
-                <PlanetStill size={58} />
                 <Text style={styles.emptyHint}>{isAdmin ? '아직 공지가 없어요. 위의 + 버튼으로 팀 소식을 전해보세요.' : '새 공지가 등록되면 여기에서 확인할 수 있어요.'}</Text>
               </View>
             ) : (
@@ -341,7 +339,6 @@ export function TeamHomeScreen({ navigation }: any) {
               <ActivityIndicator color={colors.green} />
             ) : polls.length === 0 ? (
               <View style={styles.emptyRow}>
-                <PlanetStill size={58} />
                 <Text style={styles.emptyHint}>{isAdmin ? '위의 + 버튼으로 팀원들의 의견을 모아보세요.' : '참여할 투표가 등록되면 여기에서 확인할 수 있어요.'}</Text>
               </View>
             ) : (

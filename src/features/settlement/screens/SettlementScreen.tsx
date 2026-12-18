@@ -11,7 +11,7 @@ import { Text, TextInput } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState, PlanetLoading } from '../../../components/EmptyState';
+import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, font, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -210,7 +210,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       <TabHeader title="정산" />
 
       {loading && !loaded ? (
-        <PlanetLoading />
+        <LoadingState />
       ) : !!error && !hasAnySettlement ? (
         <EmptyState
           title="정산 정보를 불러오지 못했어요"
@@ -309,24 +309,37 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
               <View style={{ gap: 8 }}>
                 <View style={styles.progressRow}>
-                  <View style={styles.progressAmountRow}>
-                    <Text style={styles.progressAmount}>{collected.toLocaleString()}</Text>
-                    <Text style={styles.progressTotal}>/ {current.totalAmount.toLocaleString()}원</Text>
+                  <View style={styles.metric}>
+                    <Text style={styles.metricLabel}>납부율</Text>
+                    <Text style={styles.progressCount}>{paidRate === null ? '—' : paidRate + '%'}</Text>
                   </View>
-                  <Text style={styles.progressCount}>
-                    납부율 {paidRate === null ? '—' : paidRate + '%'} · {paidCount}/{current.shares.length}명
-                  </Text>
+                  <View style={styles.metric}>
+                    <Text style={styles.metricLabel}>입금 완료</Text>
+                    <Text style={styles.metricValue}>{paidCount}/{current.shares.length}명</Text>
+                  </View>
+                  {isAdmin && (
+                    <>
+                      <View style={styles.metric}>
+                        <Text style={styles.metricLabel}>미납</Text>
+                        <Text style={[styles.metricValue, { color: colors.gold }]}>{unpaidShares.length - markedShares.length}명</Text>
+                      </View>
+                      <View style={styles.metric}>
+                        <Text style={styles.metricLabel}>확인 대기</Text>
+                        <Text style={[styles.metricValue, { color: colors.blueText }]}>{markedShares.length}명</Text>
+                      </View>
+                    </>
+                  )}
                 </View>
                 <View style={styles.track}>
                   <View style={[styles.fill, { width: `${paidRate ?? 0}%` }]} />
                 </View>
+                <View style={styles.progressAmountRow}>
+                  <Text style={styles.metricLabel}>입금액</Text>
+                  <Text style={styles.progressAmount}>{collected.toLocaleString()}원</Text>
+                  <Text style={styles.progressTotal}>/ {current.totalAmount.toLocaleString()}원</Text>
+                </View>
               </View>
 
-              {isAdmin && unpaidShares.length > 0 && (
-                <Text style={styles.paymentSummary}>
-                  미납 {unpaidShares.length - markedShares.length}명 · 입금 확인 대기 {markedShares.length}명
-                </Text>
-              )}
               {isAdmin && (
                 <View style={styles.filterRow}>
                   <Pressable
@@ -352,6 +365,10 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               )}
 
               <View style={styles.payments}>
+                <View style={styles.tableHeader}>
+                  <Text style={styles.metricLabel}>이름 · 입금 상태</Text>
+                  <Text style={styles.metricLabel}>회비</Text>
+                </View>
                 {visibleShares.map((s) => {
                   const canToggle = isAdmin ? !s.paid : s.isMe;
                   const isSelected = !!selectedShareIds[s.id];
@@ -660,8 +677,11 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   progressTotal: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
-  paymentSummary: { color: colors.gold, fontSize: 14, fontWeight: '800' },
-  progressCount: { color: colors.green, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  tableHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, paddingRight: 32 },
+  metric: { flexBasis: '45%', flexGrow: 1, gap: 4, backgroundColor: colors.fillSubtle, padding: 12, borderRadius: 14 },
+  metricLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  metricValue: { color: colors.textStrong, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  progressCount: { color: colors.green, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.divider, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4, backgroundColor: colors.green },
 
@@ -700,7 +720,7 @@ const styles = StyleSheet.create({
   avatarText: { color: colors.textSage, fontSize: 12, fontWeight: '800' },
   paymentInfo: { flex: 1, gap: 4 },
   paymentName: { color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  paymentAmount: { flexShrink: 1, color: colors.textStrong, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  paymentAmount: { maxWidth: '46%', textAlign: 'right', color: colors.textStrong, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
   check: {
     width: 22,
     height: 22,

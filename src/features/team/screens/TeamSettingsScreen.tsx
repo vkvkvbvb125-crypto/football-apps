@@ -10,7 +10,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState, PlanetLoading } from '../../../components/EmptyState';
+import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { glass, colors, radius, font, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
@@ -132,7 +132,7 @@ export function TeamSettingsScreen({ navigation }: any) {
             onAction={() => setReloadKey((k) => k + 1)}
           />
         ) : (
-          <PlanetLoading />
+          <LoadingState />
         )}
       </ScreenGradient>
     );

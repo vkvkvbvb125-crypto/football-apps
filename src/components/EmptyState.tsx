@@ -1,7 +1,6 @@
 // src/components/EmptyState.tsx — 리디자인 적용판
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Pressable } from './Pressable';
-import { PlanetStill } from './PlanetStill';
 import { Text } from './nativeText';
 import { colors, font, radius } from '../theme';
 
@@ -15,7 +14,6 @@ interface Props {
 export function EmptyState({ title, subtitle, actionLabel, onAction }: Props) {
   return (
     <View style={styles.wrap}>
-      <PlanetStill size={88} />
       <Text style={styles.title}>{title}</Text>
       {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       {!!actionLabel && onAction && (
@@ -27,10 +25,9 @@ export function EmptyState({ title, subtitle, actionLabel, onAction }: Props) {
   );
 }
 
-export function PlanetLoading() {
+export function LoadingState() {
   return (
     <View style={styles.wrap} accessibilityLabel="불러오는 중">
-      <PlanetStill size={82} />
       <ActivityIndicator color={colors.green} />
     </View>
   );

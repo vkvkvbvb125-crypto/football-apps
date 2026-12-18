@@ -13,6 +13,7 @@ interface CalendarGridProps {
   year: number;
   month: number; // 0-indexed
   selectedDate: Date | null;
+  showCount?: boolean;
   markedDates: Set<string>; // 'YYYY-MM-DD' keys that have a match
   onSelectDate: (date: Date) => void;
 }
@@ -21,7 +22,7 @@ function dateKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectDate }: CalendarGridProps) {
+export function CalendarGrid({ year, month, selectedDate, markedDates, showCount, onSelectDate }: CalendarGridProps) {
   const firstDayOfMonth = new Date(year, month, 1);
   const startWeekday = firstDayOfMonth.getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -32,6 +33,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
   while (cells.length % 7 !== 0) cells.push(null);
 
+  const matchDays = cells.filter((day) => day && markedDates.has(dateKey(day))).length;
   const weeks: (Date | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
@@ -91,7 +93,8 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
           <View style={[styles.legendDot, { backgroundColor: colors.green }]} />
-          <Text style={styles.legendText}>경기 예정</Text>
+          <Text style={styles.legendText}>경기일</Text>
+          {showCount && <Text style={styles.matchCount}>{month + 1}월 총 {matchDays}일</Text>}
         </View>
       </View>
     </View>
@@ -186,6 +189,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 4,
   },
+  matchCount: { color: colors.green, fontSize: 16, fontWeight: '800', marginLeft: 8 },
   legendText: {
     color: colors.textMuted,
     fontSize: 12,

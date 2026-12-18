@@ -1,5 +1,5 @@
 // src/features/home/screens/HomeScreen.tsx — 리디자인 v3
-// 히어로(D-day·참석 링) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
+// 히어로(D-day·행성·참석 현황) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
 // 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
@@ -9,7 +9,6 @@ import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
@@ -28,10 +27,6 @@ import type { AttendanceStatus } from '../../../types/database';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
 const UPCOMING_LIMIT = 4;
-const RING_SIZE = 82;
-const RING_STROKE = 6;
-const RING_R = (RING_SIZE - RING_STROKE) / 2;
-const RING_C = 2 * Math.PI * RING_R;
 
 const VOTE_OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'attend', label: '참석' },
@@ -307,13 +302,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {showLoading ? (
           <View style={[styles.emptyHero, styles.stateHero]}>
-            <PlanetStill size={82} />
             <ActivityIndicator color={colors.green} />
             <Text style={styles.emptySubtitle}>경기 일정을 불러오는 중…</Text>
           </View>
         ) : showError ? (
           <View style={styles.emptyHero}>
-            <PlanetStill size={82} />
             <Text style={styles.emptyTitle}>일정을 불러오지 못했어요</Text>
             <Text style={styles.emptySubtitle}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
             <Pressable
@@ -369,30 +362,17 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </View>
               </View>
 
-              <View style={styles.ring}>
-                <Svg width={RING_SIZE} height={RING_SIZE}>
-                  <Circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_R} stroke="#1E3427" strokeWidth={RING_STROKE} fill="none" />
-                  <Circle
-                    cx={RING_SIZE / 2}
-                    cy={RING_SIZE / 2}
-                    r={RING_R}
-                    stroke={colors.green}
-                    strokeWidth={RING_STROKE}
-                    strokeLinecap="round"
-                    strokeDasharray={`${RING_C} ${RING_C}`}
-                    strokeDashoffset={RING_C * (1 - pct)}
-                    fill="none"
-                    transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-                  />
-                </Svg>
-                <View style={styles.ringCenter}>
-                  <Text style={styles.ringNum}>{attend}</Text>
-                  <Text style={styles.ringDen}>/ {capacity}명</Text>
-                </View>
-              </View>
+              <PlanetStill size={94} />
             </Pressable>
 
             <View style={styles.heroFooter}>
+              <View style={styles.attendanceLine}>
+                <Text style={styles.attendanceValue}>참석 {attend}명</Text>
+                <Text style={styles.capacityLabel}>정원 {capacity}명</Text>
+              </View>
+              <View style={styles.attendanceTrack}>
+                <View style={[styles.attendanceFill, { width: `${pct * 100}%` }]} />
+              </View>
               <Text style={styles.voteStatus}>{voteHint}</Text>
               {voteRow}
             </View>
@@ -429,7 +409,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </LinearGradient>
         ) : (
           <View style={styles.emptyHero}>
-            <PlanetStill size={82} />
             <Text style={styles.emptyTitle}>예정된 경기가 없어요</Text>
             <Text style={styles.emptySubtitle}>
               {isAdmin ? '새 경기를 만들어 참석 투표를 시작해보세요' : '총무가 경기를 만들면 여기에 보여드릴게요'}
@@ -677,16 +656,11 @@ const styles = StyleSheet.create({
   heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
-  ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
-  ringCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  ringNum: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
-  },
-  ringDen: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
+  attendanceLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
+  attendanceValue: { color: colors.green, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  capacityLabel: { color: colors.textBody, fontSize: 13, fontWeight: '600' },
+  attendanceTrack: { height: 5, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
+  attendanceFill: { height: '100%', backgroundColor: colors.green, borderRadius: 3 },
 
   heroFooter: {
     gap: 9,

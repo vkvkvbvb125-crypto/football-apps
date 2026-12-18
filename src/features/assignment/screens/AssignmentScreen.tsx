@@ -8,7 +8,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState, PlanetLoading } from '../../../components/EmptyState';
+import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -149,7 +149,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
               onFinish={handleFinishMatch}
             />
           ) : loading && !loaded ? (
-            <PlanetLoading />
+            <LoadingState />
           ) : (!!error || !!matchesError) && matchesWithAttendees.length === 0 ? (
             <EmptyState
               title="경기 정보를 불러오지 못했어요"
@@ -334,6 +334,7 @@ const styles = StyleSheet.create({
   groups: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   groupCol: {
     flexBasis: '47%',
+    minWidth: 148,
     flexGrow: 1,
     borderRadius: radius.card,
     borderWidth: 1,
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   groupTitle: { minWidth: 30, fontSize: 13, fontWeight: '800', flex: 1 },
-  groupCount: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  groupCount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   groupBody: { paddingVertical: 4 },
   pitch: { backgroundColor: alpha(colors.green, 0.06), minHeight: 90, justifyContent: 'center' },
   pitchLines: {
@@ -363,17 +364,21 @@ const styles = StyleSheet.create({
   halfway: { position: 'absolute', width: '100%', height: 1, backgroundColor: colors.green },
   centerCircle: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.green },
   groupEmpty: { color: colors.textFaint, fontSize: 12, fontWeight: '600', padding: 11 },
-  playerRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 8 },
+  playerRow: {
+    marginHorizontal: 7, marginVertical: 3, padding: 8, borderRadius: 12,
+    backgroundColor: alpha(colors.bgRoot, 0.72),
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+  },
   avatar: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.border,
+    backgroundColor: colors.greenSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '800' },
-  playerName: { flex: 1, color: colors.textStrong, fontSize: 12.5, fontWeight: '600' },
+  playerName: { flex: 1, minWidth: 0, color: colors.textStrong, fontSize: 12.5, fontWeight: '600' },
   playerTag: { color: colors.textFaint, fontSize: 11, fontWeight: '800' },
 
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

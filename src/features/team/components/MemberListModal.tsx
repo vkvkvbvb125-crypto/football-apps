@@ -72,10 +72,10 @@ export function MemberListModal({
           {members.map((m) => {
             const isSelf = m.id === selfMemberId;
             return (
-              <View key={m.id} style={styles.item}>
+              <View key={m.id} style={[styles.item, isSelf && styles.selfCard]}>
                 <View style={styles.itemTop}>
                   <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{m.displayName.slice(0, 1)}</Text>
+                    <Text style={styles.avatarText}>{Array.from(m.displayName)[0]}</Text>
                   </View>
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemName}>
@@ -91,6 +91,7 @@ export function MemberListModal({
                     style={({ pressed }) => [styles.skillChip, pressed && isAdmin && styles.pressedOpacity]}
                     onPress={() => onChangeSkillTag(m.id, nextSkillTag(m.skillTag))}
                   >
+                    <Text style={styles.skillLabel}>실력</Text>
                     <Text style={styles.skillChipText}>{skillLabel(m.skillTag)}</Text>
                   </Pressable>
                 </View>
@@ -153,15 +154,16 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
+  selfCard: { borderColor: colors.greenLine },
   itemTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     backgroundColor: colors.modalRaised,
     alignItems: 'center',
     justifyContent: 'center',
@@ -178,7 +180,7 @@ const styles = StyleSheet.create({
   itemName: {
     color: colors.text,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 17,
   },
   itemSelfTag: {
     color: colors.placeholder,
@@ -197,10 +199,12 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
   },
+  skillLabel: { color: colors.textMuted, fontSize: 11 },
   skillChip: {
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 999,
+    borderRadius: 14,
     backgroundColor: colors.modalRaised,
     borderWidth: 1,
     borderColor: colors.borderModal,

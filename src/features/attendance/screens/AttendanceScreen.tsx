@@ -382,6 +382,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                 month={visibleMonth.month}
                 selectedDate={selectedDate}
                 markedDates={markedDates}
+                showCount={loaded && !error}
                 onSelectDate={setSelectedDate}
               />
             </View>

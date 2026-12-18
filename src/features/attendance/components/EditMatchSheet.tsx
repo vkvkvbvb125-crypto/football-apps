@@ -1,7 +1,7 @@
 // src/features/attendance/components/EditMatchSheet.tsx — 경기 수정 시트
 // 입력 상태는 시트가 갖는다. 열 때마다 화면이 key를 바꿔 새로 마운트해 match 값으로 초기화한다.
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
@@ -67,53 +67,59 @@ export function EditMatchSheet({ visible, match, onClose, onSubmit }: Props) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
+      <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.modalCard}>
           <View style={styles.modalHandle} />
-          <Text style={styles.modalTitle}>
-            {matchDay.getMonth() + 1}월 {matchDay.getDate()}일 경기 수정
-          </Text>
+          <ScrollView
+            contentContainerStyle={styles.modalBody}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+          >
+            <Text style={styles.modalTitle}>
+              {matchDay.getMonth() + 1}월 {matchDay.getDate()}일 경기 수정
+            </Text>
 
-          <Text style={styles.fieldLabel}>경기 시간</Text>
-          <TimeWheelPicker value={timeText} onChange={setTimeText} />
+            <Text style={styles.fieldLabel}>경기 시간</Text>
+            <TimeWheelPicker value={timeText} onChange={setTimeText} />
 
-          <Text style={styles.fieldLabel}>장소</Text>
-          <PlaceSearchModal
-            value={selectedPlace}
-            onSelect={(place: PlaceResult) =>
-              setSelectedPlace({
-                name: place.name,
-                category: place.category,
-                address: place.address,
-                latitude: place.latitude,
-                longitude: place.longitude,
-              })
-            }
-          />
+            <Text style={styles.fieldLabel}>장소</Text>
+            <PlaceSearchModal
+              value={selectedPlace}
+              onSelect={(place: PlaceResult) =>
+                setSelectedPlace({
+                  name: place.name,
+                  category: place.category,
+                  address: place.address,
+                  latitude: place.latitude,
+                  longitude: place.longitude,
+                })
+              }
+            />
 
-          <Text style={styles.fieldLabel}>쿼터 시간(분)</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="10"
-            placeholderTextColor={colors.placeholder}
-            value={quarterMinutesText}
-            onChangeText={setQuarterMinutesText}
-            keyboardType="number-pad"
-          />
+            <Text style={styles.fieldLabel}>쿼터 시간(분)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="10"
+              placeholderTextColor={colors.placeholder}
+              value={quarterMinutesText}
+              onChangeText={setQuarterMinutesText}
+              keyboardType="number-pad"
+            />
 
-          <Text style={styles.fieldLabel}>투표 마감 (선택)</Text>
-          <DeadlinePicker value={deadlineText} onChange={setDeadlineText} matchDate={matchDay} matchTime={timeText} />
+            <Text style={styles.fieldLabel}>투표 마감 (선택)</Text>
+            <DeadlinePicker value={deadlineText} onChange={setDeadlineText} matchDate={matchDay} matchTime={timeText} />
 
-          <View style={styles.modalButtons}>
-            <Pressable onPress={onClose} style={({ pressed }) => [styles.modalCancel, pressed && styles.pressed]}>
-              <Text style={styles.modalCancelText}>취소</Text>
-            </Pressable>
-            <Pressable onPress={handleSubmit} style={({ pressed }) => [styles.modalSubmit, pressed && styles.pressed]}>
-              <Text style={styles.modalSubmitText}>저장</Text>
-            </Pressable>
-          </View>
+            <View style={styles.modalButtons}>
+              <Pressable onPress={onClose} style={({ pressed }) => [styles.modalCancel, pressed && styles.pressed]}>
+                <Text style={styles.modalCancelText}>취소</Text>
+              </Pressable>
+              <Pressable onPress={handleSubmit} style={({ pressed }) => [styles.modalSubmit, pressed && styles.pressed]}>
+                <Text style={styles.modalSubmitText}>저장</Text>
+              </Pressable>
+            </View>
+          </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -130,7 +136,9 @@ const styles = StyleSheet.create({
     padding: 24,
     paddingTop: 12,
     gap: 10,
+    maxHeight: '92%',
   },
+  modalBody: { gap: 10 },
   modalHandle: {
     alignSelf: 'center',
     width: 38,

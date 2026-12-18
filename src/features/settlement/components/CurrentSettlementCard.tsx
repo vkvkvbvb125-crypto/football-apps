@@ -81,7 +81,7 @@ export function CurrentSettlementCard({
           <Text style={styles.cardTitle} numberOfLines={1}>
             {current.memo || '이번 정산'}
           </Text>
-          <Text style={styles.cardSub}>
+          <Text style={styles.cardSub} numberOfLines={1}>
             참석 {current.shares.length}명 · 1인당 {current.perPerson.toLocaleString()}원
           </Text>
         </View>
@@ -126,10 +126,10 @@ export function CurrentSettlementCard({
       >
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={styles.accountLabel}>입금 계좌</Text>
-          <Text style={styles.accountText}>
+          <Text style={styles.accountText} numberOfLines={2}>
             {current.bankName} {current.accountNo}
           </Text>
-          <Text style={styles.accountHolder}>예금주 {current.accountHolder}</Text>
+          <Text style={styles.accountHolder} numberOfLines={1}>예금주 {current.accountHolder}</Text>
         </View>
         <View style={[styles.copyBtn, copied && styles.copyBtnDone]}>
           <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={13} color={copied ? colors.green : colors.bgRoot} />

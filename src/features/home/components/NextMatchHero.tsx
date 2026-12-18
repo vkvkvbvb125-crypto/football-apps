@@ -78,7 +78,7 @@ export function NextMatchHero({
         <View style={styles.spacer} />
         {!!weatherText && (
           <View style={styles.weatherChip}>
-            <Text style={styles.weatherText}>{weatherText}</Text>
+            <Text style={styles.weatherText} numberOfLines={1}>{weatherText}</Text>
           </View>
         )}
       </View>

@@ -1,7 +1,7 @@
 // src/features/settlement/components/AccountSetupPrompt.tsx
 // 팀 설정에 계좌가 없을 때 — 정산 시트를 열기 전에 계좌부터 입력한다.
 // Modal이라 네이티브에서도 다른 시트에 가려지지 않는다 (M5)
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors } from '../../../theme';
 import { BankPicker } from './BankPicker';
@@ -29,7 +29,7 @@ export function AccountSetupPrompt({ visible, draft, onChange, onNext, onCancel 
   const complete = isAccountComplete(draft);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCancel}>
-      <View style={styles.accountModalOverlay}>
+      <KeyboardAvoidingView style={styles.accountModalOverlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.accountModal}>
           <Text style={styles.accountModalTitle}>입금 계좌를 먼저 등록해주세요</Text>
           <Text style={styles.accountModalSub}>팀 탭 → 팀 설정에서 한 번만 등록하면 다음부턴 자동으로 채워져요</Text>
@@ -61,7 +61,7 @@ export function AccountSetupPrompt({ visible, draft, onChange, onNext, onCancel 
             <Text style={styles.accountModalCloseText}>취소</Text>
           </Pressable>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

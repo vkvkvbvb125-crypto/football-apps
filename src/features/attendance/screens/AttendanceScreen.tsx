@@ -14,6 +14,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
+import { ErrorRetry } from '../../../components/ErrorRetry';
 import { colors, radius } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -184,7 +185,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         )}
 
         <MonthNavigator offset={monthOffset} onChange={setMonthOffset} />
-        {!!error && <Text style={styles.errorText}>{error}</Text>}
+        {!!error && <ErrorRetry message={error} onRetry={loadMatches} />}
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           <View style={styles.calendarCard}>
@@ -277,7 +278,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 }
 
 const styles = StyleSheet.create({
-  errorText: { color: colors.danger, textAlign: 'center', marginTop: 8 },
   weatherLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
   weatherLoadingText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 

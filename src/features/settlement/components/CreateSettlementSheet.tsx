@@ -4,7 +4,7 @@
 // 1인당 금액은 settlementStore.splitAmount()와 반드시 같은 계산이어야 미리보기와 실제
 // 저장값이 어긋나지 않는다 (10원 단위 올림 + surplus는 실제로 그렇게 저장되는 값).
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors, touch } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
@@ -46,7 +46,7 @@ export function CreateSettlementSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
@@ -61,7 +61,7 @@ export function CreateSettlementSheet({
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>총 비용</Text>
               <View style={styles.inputRow}>
@@ -159,7 +159,7 @@ export function CreateSettlementSheet({
           </Pressable>
           <Text style={styles.note}>참석자에게 알림이 가고, 각자 송금 화면에서 바로 보낼 수 있어요</Text>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

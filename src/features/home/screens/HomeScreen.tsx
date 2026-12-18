@@ -1,11 +1,12 @@
 // src/features/home/screens/HomeScreen.tsx — 리디자인 v3
 // 히어로(D-day·참석 링) / 총무 모집 현황+독촉+명단 / 멤버 투표·내 회비 / 이후 일정.
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
+import { ErrorRetry } from '../../../components/ErrorRetry';
 import { colors, touch } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -33,6 +34,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const matches = useAttendanceStore((s) => s.matches);
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
+  const matchesLoaded = useAttendanceStore((s) => s.loaded);
+  const matchesError = useAttendanceStore((s) => s.error);
   const vote = useAttendanceStore((s) => s.vote);
 
   const loadSettlements = useSettlementStore((s) => s.load);
@@ -109,7 +112,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     <ScreenGradient>
       <TabHeader title="홈" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {next ? (
+        {!!matchesError && <ErrorRetry message={matchesError} onRetry={loadMatches} />}
+        {!matchesLoaded ? (
+          // 처음 불러오는 동안 "예정된 경기가 없어요"가 잠깐 보이지 않도록
+          <ActivityIndicator style={styles.loading} color={colors.green} accessibilityLabel="경기 불러오는 중" />
+        ) : next ? (
           <NextMatchHero
             match={next}
             weatherText={nextWeather}
@@ -169,6 +176,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 110, gap: 14 },
+  loading: { marginVertical: 40 },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',

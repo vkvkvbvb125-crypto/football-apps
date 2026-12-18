@@ -14,6 +14,7 @@ import { MemberListModal } from '../components/MemberListModal';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { PollFormModal } from '../../polls/components/PollFormModal';
 import { ScreenGradient } from '../../../components/ScreenGradient';
+import { ErrorRetry } from '../../../components/ErrorRetry';
 import { confirmAction } from '../../../lib/confirm';
 import { useAnnouncementUi } from '../hooks/useAnnouncementUi';
 import {
@@ -44,6 +45,8 @@ export function TeamHomeScreen({ navigation }: any) {
 
   const announcements = useAnnouncementsStore((s) => s.announcements);
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
+  const announcementsLoaded = useAnnouncementsStore((s) => s.loaded);
+  const announcementsError = useAnnouncementsStore((s) => s.error);
   const createAnnouncement = useAnnouncementsStore((s) => s.createAnnouncement);
   const updateAnnouncement = useAnnouncementsStore((s) => s.updateAnnouncement);
   const deleteAnnouncement = useAnnouncementsStore((s) => s.deleteAnnouncement);
@@ -60,6 +63,8 @@ export function TeamHomeScreen({ navigation }: any) {
 
   const polls = usePollsStore((s) => s.polls);
   const loadPolls = usePollsStore((s) => s.loadPolls);
+  const pollsLoaded = usePollsStore((s) => s.loaded);
+  const pollsError = usePollsStore((s) => s.error);
   const createPoll = usePollsStore((s) => s.createPoll);
   const deletePoll = usePollsStore((s) => s.deletePoll);
   const votePoll = usePollsStore((s) => s.vote);
@@ -110,6 +115,15 @@ export function TeamHomeScreen({ navigation }: any) {
         />
 
         <View style={styles.content}>
+          {!!(announcementsError || pollsError) && (
+            <ErrorRetry
+              message={announcementsError ?? pollsError ?? ''}
+              onRetry={() => {
+                loadAnnouncements();
+                loadPolls();
+              }}
+            />
+          )}
           {isAdmin && <EmblemSettingCard onPickEmblem={handlePickEmblem} />}
           {isAdmin && (
             <InviteCodeCard
@@ -130,6 +144,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
           <AnnouncementSection
             announcements={announcements}
+            loaded={announcementsLoaded}
             isAdmin={isAdmin}
             onCreate={() => {
               setEditingAnnouncement(null);
@@ -141,6 +156,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
           <PollSection
             polls={polls}
+            loaded={pollsLoaded}
             membershipId={activeTeam.membershipId}
             isAdmin={isAdmin}
             onCreate={() => setPollFormVisible(true)}

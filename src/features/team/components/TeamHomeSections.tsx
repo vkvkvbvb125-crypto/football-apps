@@ -1,6 +1,6 @@
 // src/features/team/components/TeamHomeSections.tsx — 팀 탭 섹션들 (배너 / 총무 카드 / 멤버 / 공지 / 투표)
 // 섹션들이 카드·제목 스타일을 같이 쓰므로 한 파일에 둔다.
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../../../components/nativeText';
 import { FieldBackground } from '../../../components/FieldBackground';
@@ -194,12 +194,13 @@ export function MemberPreview(p: { members: TeamMemberWithProfile[]; myMembershi
 
 export function AnnouncementSection(p: {
   announcements: AnnouncementRow[];
+  loaded: boolean;
   isAdmin: boolean;
   onCreate: () => void;
   onOpenList: () => void;
   onSelect: (a: AnnouncementRow) => void;
 }) {
-  const { announcements, isAdmin, onCreate, onOpenList, onSelect } = p;
+  const { announcements, loaded, isAdmin, onCreate, onOpenList, onSelect } = p;
   return (
     <View style={[styles.card, { gap: 12 }]}>
       <View style={styles.sectionHead}>
@@ -221,7 +222,9 @@ export function AnnouncementSection(p: {
         </View>
       </View>
 
-      {announcements.length === 0 ? (
+      {!loaded ? (
+        <ActivityIndicator color={colors.green} accessibilityLabel="공지 불러오는 중" />
+      ) : announcements.length === 0 ? (
         <Text style={styles.empty}>등록된 공지가 없어요</Text>
       ) : (
         <View>
@@ -254,13 +257,14 @@ export function AnnouncementSection(p: {
 
 export function PollSection(p: {
   polls: PollWithResponses[];
+  loaded: boolean;
   membershipId: string;
   isAdmin: boolean;
   onCreate: () => void;
   onVote: (pollId: string, optionIndex: number) => void;
   onDelete: (pollId: string) => void;
 }) {
-  const { polls, membershipId, isAdmin, onCreate, onVote, onDelete } = p;
+  const { polls, loaded, membershipId, isAdmin, onCreate, onVote, onDelete } = p;
   return (
     <View style={[styles.card, { gap: 12 }]}>
       <View style={styles.sectionHead}>
@@ -271,7 +275,9 @@ export function PollSection(p: {
           </Pressable>
         )}
       </View>
-      {polls.length === 0 ? (
+      {!loaded ? (
+        <ActivityIndicator color={colors.green} accessibilityLabel="투표 불러오는 중" />
+      ) : polls.length === 0 ? (
         <Text style={styles.empty}>등록된 투표가 없어요</Text>
       ) : (
         polls.map((poll) => (

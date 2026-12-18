@@ -13,7 +13,9 @@ import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
 
-const CODE_LENGTH = 8;
+// 새 팀은 12자리, 2026-12 이전에 만든 팀은 8자리 초대코드
+const CODE_LENGTH = 12;
+const MIN_CODE_LENGTH = 8;
 
 export function TeamStartScreen() {
   const [pick, setPick] = useState<'create' | 'join' | null>(null);
@@ -47,7 +49,7 @@ export function TeamStartScreen() {
   };
 
   const handleJoin = () => {
-    if (code.trim().length < CODE_LENGTH) return;
+    if (code.trim().length < MIN_CODE_LENGTH) return;
     joinTeam(code.trim());
   };
 
@@ -104,7 +106,7 @@ export function TeamStartScreen() {
             </View>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={styles.cardTitle}>초대 코드로 참여</Text>
-              <Text style={styles.cardSub}>받은 {CODE_LENGTH}자리 코드를 입력해요</Text>
+              <Text style={styles.cardSub}>받은 초대 코드를 입력해요</Text>
             </View>
           </View>
 
@@ -139,9 +141,9 @@ export function TeamStartScreen() {
 
         {pick === 'join' ? (
           <Pressable
-            disabled={code.length < CODE_LENGTH || loading}
+            disabled={code.length < MIN_CODE_LENGTH || loading}
             onPress={handleJoin}
-            style={[styles.cta, (code.length < CODE_LENGTH || loading) && { opacity: 0.4 }]}
+            style={[styles.cta, (code.length < MIN_CODE_LENGTH || loading) && { opacity: 0.4 }]}
           >
             <Text style={styles.ctaText}>{loading ? '참여 중…' : '참여하기'}</Text>
           </Pressable>

@@ -410,7 +410,20 @@ export interface Database {
       };
       join_team_by_invite: {
         Args: { p_invite_code: string };
-        Returns: Database['public']['Tables']['team_members']['Row'];
+        // 틀린 코드면 null (실패 횟수 기록 때문에 예외 대신 null을 돌려준다)
+        Returns: Database['public']['Tables']['team_members']['Row'] | null;
+      };
+      create_settlement: {
+        Args: {
+          p_match_id: string;
+          p_total_amount: number;
+          p_targets: { team_member_id?: string; guest_name?: string }[];
+          p_memo: string | null;
+          p_bank_name: string;
+          p_account_no: string;
+          p_account_holder: string;
+        };
+        Returns: string;
       };
     };
   };

@@ -3,6 +3,7 @@
 // venues/venue_slots 테이블엔 아직 실제 데이터가 없어서 지금은 대부분 빈 배열을
 // 돌려주지만, 쿼리 자체는 실제라서 나중에 구장 데이터를 채우면 코드 변경 없이 뜬다.
 import { supabase } from '../../../lib/supabase';
+import { dayKey } from '../../../lib/kst';
 
 export interface VenueSlot {
   id: string;
@@ -30,7 +31,8 @@ const hhmm = (t: string) => t.slice(0, 5);
 
 /** 특정 날짜의 제휴구장 + 그 날 예약 슬롯 */
 export async function fetchPartnerVenues(date: Date): Promise<Venue[]> {
-  const slotDate = date.toISOString().slice(0, 10);
+  // slot_date는 KST 날짜(date). toISOString()은 UTC라 KST 자정 → 전날 슬롯을 가져오던 버그.
+  const slotDate = dayKey(date);
 
   const { data, error } = await supabase
     .from('venues')

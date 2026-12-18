@@ -47,6 +47,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const pendingMatches = useSettlementStore((s) => s.pendingMatches);
   const current = useSettlementStore((s) => s.current);
+  const openSettlements = useSettlementStore((s) => s.open);
+  const selectSettlement = useSettlementStore((s) => s.select);
   const past = useSettlementStore((s) => s.past);
   const loaded = useSettlementStore((s) => s.loaded);
   const loading = useSettlementStore((s) => s.loading);
@@ -203,7 +205,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const visibleShares = current ? (isAdmin && onlyUnpaid ? unpaidShares : current.shares) : [];
   const selectedIds = unpaidShares.map((s) => s.id).filter((id) => selectedShareIds[id]);
   const paidRate = current?.shares.length ? Math.round(100 * paidCount / current.shares.length) : null;
-  const allPaid = !!current && current.shares.length > 0 && paidCount === current.shares.length;
+  // 대상 0명 정산(create_settlement 가 허용)도 받을 돈이 없으니 완료할 수 있어야 한다 — 전에는 length > 0 조건 때문에 영원히 진행 중
+  const allPaid = !!current && paidCount === current.shares.length;
 
   return (
     <ScreenGradient>
@@ -242,6 +245,31 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               />
             </View>
           ))}
+
+          {openSettlements.length > 1 && (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.openTabs}>
+              {openSettlements.map((o) => {
+                const on = o.id === current?.id;
+                const unpaid = o.shares.filter((r) => !r.paid).length;
+                return (
+                  <Pressable
+                    key={o.id}
+                    onPress={() => {
+                      setSelectedShareIds({});
+                      selectSettlement(o.id);
+                    }}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                    style={({ pressed }) => [styles.filterChip, on && styles.filterChipOn, pressed && styles.pressed]}
+                  >
+                    <Text style={[styles.filterText, on && { color: colors.green }]} numberOfLines={1}>
+                      {new Date(o.createdAt).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })} 정산 · 미확인 {unpaid}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
 
           {current && (
             <View style={styles.card}>
@@ -580,6 +608,7 @@ function BookingLinkLine({ fee, linkedFee }: { fee?: number; linkedFee: number |
 }
 
 const styles = StyleSheet.create({
+  openTabs: { gap: 8 },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   linkText: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
   markedTag: { color: colors.gold, fontSize: 12, fontWeight: '700' },

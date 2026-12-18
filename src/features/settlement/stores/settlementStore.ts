@@ -44,7 +44,10 @@ export interface PendingMatch {
 interface State {
   /** 아직 정산이 없는 종료 경기 (미등록 카드용) */
   pendingMatches: PendingMatch[];
+  /** 화면에 펼친 진행 중 정산 (open 중 하나) */
   current: Settlement | null;
+  /** 진행 중(open) 정산 전부, 최신순. 경기마다 정산이 하나씩이라 여러 개가 동시에 열려 있을 수 있다 */
+  open: Settlement[];
   past: Settlement[];
   loading: boolean;
   loaded: boolean;
@@ -67,6 +70,15 @@ interface State {
   /** 총무: 입금 확인 (여러 명 한 번에) */
   confirmPaid: (shareIds: string[]) => Promise<void>;
   complete: (settlementId: string) => Promise<void>;
+  /** 진행 중 정산 여러 개 중 펼칠 것 고르기 */
+  select: (settlementId: string) => void;
+}
+
+/** current 와 open 목록의 같은 정산을 함께 고친다 (정산을 바꿔 펼쳐도 방금 바꾼 입금 상태가 유지되게) */
+function patchCurrent(s: State, fn: (x: Settlement) => Settlement): Partial<State> {
+  if (!s.current) return {};
+  const next = fn(s.current);
+  return { current: next, open: s.open.map((o) => (o.id === next.id ? next : o)) };
 }
 
 /** 10원 단위 올림 + 차액 */
@@ -122,6 +134,7 @@ const SELECT = `
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
   current: null,
+  open: [],
   past: [],
   loading: false,
   loaded: false,
@@ -138,7 +151,10 @@ export const useSettlementStore = create<State>((set, get) => ({
       if (error) throw error;
 
       const mapped = (settlements ?? []).map((s) => mapSettlement(s, myMemberId));
-      const current = mapped.find((s) => s.status === 'open') ?? null;
+      // 전에는 open 중 첫 번째(최신)만 보여 줘서, 경기가 여러 번 있던 주의 이전 정산은 화면에 안 나와 완료할 방법이 없었다
+      const open = mapped.filter((s) => s.status === 'open');
+      const keepId = get().current?.id;
+      const current = open.find((s) => s.id === keepId) ?? open[0] ?? null;
       const past = mapped.filter((s) => s.status === 'done');
 
       // 정산이 없는 종료 경기 = 미등록 카드
@@ -167,7 +183,7 @@ export const useSettlementStore = create<State>((set, get) => ({
           };
         });
 
-      set({ current, past, pendingMatches, loaded: true });
+      set({ current, open, past, pendingMatches, loaded: true });
     } catch (e: any) {
       set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
     } finally {
@@ -220,16 +236,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       .select('id');
     if (error) throw error;
     assertUpdated(data, 1);
-    set((s) =>
-      s.current
-        ? {
-            current: {
-              ...s.current,
-              shares: s.current.shares.map((r) => (r.id === shareId ? { ...r, markedPaid: on } : r)),
-            },
-          }
-        : {}
-    );
+    set((s) => patchCurrent(s, (c) => ({ ...c, shares: c.shares.map((r) => (r.id === shareId ? { ...r, markedPaid: on } : r)) })));
   },
 
   async confirmPaid(shareIds) {
@@ -241,16 +248,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       .select('id');
     if (error) throw error;
     assertUpdated(data, shareIds.length);
-    set((s) =>
-      s.current
-        ? {
-            current: {
-              ...s.current,
-              shares: s.current.shares.map((r) => (shareIds.includes(r.id) ? { ...r, paid: true } : r)),
-            },
-          }
-        : {}
-    );
+    set((s) => patchCurrent(s, (c) => ({ ...c, shares: c.shares.map((r) => (shareIds.includes(r.id) ? { ...r, paid: true } : r)) })));
   },
 
   async complete(settlementId) {
@@ -261,9 +259,15 @@ export const useSettlementStore = create<State>((set, get) => ({
       .select('id');
     if (error) throw error;
     assertUpdated(data, 1);
-    set((s) => ({
-      current: null,
-      past: s.current ? [{ ...s.current, status: 'done' }, ...s.past] : s.past,
-    }));
+    set((s) => {
+      const done = s.open.find((o) => o.id === settlementId);
+      const open = s.open.filter((o) => o.id !== settlementId);
+      // 다른 진행 중 정산이 있으면 그걸 펼친다 (전에는 current 를 비워서 남은 정산이 새로고침 전까지 사라짐)
+      return { open, current: open[0] ?? null, past: done ? [{ ...done, status: 'done' as const }, ...s.past] : s.past };
+    });
+  },
+
+  select(settlementId) {
+    set((s) => ({ current: s.open.find((o) => o.id === settlementId) ?? s.current }));
   },
 }));

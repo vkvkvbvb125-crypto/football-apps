@@ -18,6 +18,7 @@ import { groupLabelsFor } from '../services/assignmentService';
 import { resolveCapacity } from '../../attendance/utils/capacity';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ScoreboardPanel } from '../../timer/components/ScoreboardPanel';
+import { pickTimerMatch } from '../utils/timerMatch';
 
 type View3 = 'timer' | 'assign' | 'score';
 const TABS: { key: View3; label: string }[] = [
@@ -77,14 +78,17 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
     [matches]
   );
 
-  // 타이머/스코어는 가장 가까운 경기 하나를 기준으로 동작한다 (팀 분배는 위 목록처럼 여러 경기를 동시에 다룸)
-  const nearestMatch = useMemo(() => {
-    if (matches.length === 0) return null;
-    const now = Date.now();
-    return [...matches].sort(
-      (a, b) => Math.abs(new Date(a.match_date).getTime() - now) - Math.abs(new Date(b.match_date).getTime() - now)
-    )[0];
-  }, [matches]);
+  // 타이머/스코어는 경기 하나를 기준으로 동작한다 (팀 분배는 위 목록처럼 여러 경기를 동시에 다룸).
+  // 전에는 '지금과 가장 가까운 경기'라 두 경기 사이 중간 시각을 지나거나 목록이 다시 불려 오면 기준 경기가
+  // 바뀌어 타이머(key)가 초기화됐다. 시작 후 3시간까지는 진행 중인 경기로 고정, 그다음 예정 경기, 없으면 마지막 경기.
+  const nearestMatch = useMemo(() => pickTimerMatch(matches, Date.now()), [matches]);
+  const timerMatchId = nearestMatch?.id;
+  // 기준 경기가 바뀌면 쿼터·스코어도 새 경기 기준으로
+  useEffect(() => {
+    setQuarter(1);
+    setScoreA(0);
+    setScoreB(0);
+  }, [timerMatchId]);
 
   const handleFinishMatch = () => {
     if (!nearestMatch) return;

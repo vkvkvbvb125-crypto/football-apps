@@ -35,7 +35,6 @@ export function RootNavigator() {
   const authInitialized = useAuthStore((s) => s.initialized);
 
   const teamLoaded = useTeamStore((s) => s.loaded);
-  const teamLoading = useTeamStore((s) => s.loading);
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const loadMemberships = useTeamStore((s) => s.loadMemberships);
   const resetTeam = useTeamStore((s) => s.reset);
@@ -71,7 +70,10 @@ export function RootNavigator() {
           </Stack.Screen>
         ) : !session ? (
           <Stack.Screen name="Login" component={LoginScreen} />
-        ) : !teamLoaded || teamLoading ? (
+        ) : !teamLoaded ? (
+          // loading 이 아니라 loaded 로만 판단한다. 토큰 갱신(약 1시간마다)·대표 지역 저장 때도 loadMemberships 가
+          // 다시 돌아 loading 이 켜지는데, 그때마다 탭 전체가 로딩 화면으로 바뀌었다가 새로 마운트돼
+          // 진행 중인 타이머·쿼터·스코어와 입력 중인 내용이 사라졌다.
           <Stack.Screen name="TeamLoading" component={LoadingScreen} />
         ) : !activeTeam ? (
           <Stack.Screen name="TeamOnboarding" component={TeamStartScreen} />

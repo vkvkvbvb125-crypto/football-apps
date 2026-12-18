@@ -106,8 +106,14 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithPr
   });
 }
 
+const TAG_LEVEL = { 상: 3, 중: 2, 하: 1 } as const;
+
+/** 멤버 목록의 실력 태그. 팀 설정 화면의 실력 레벨(skill_level)도 같은 값으로 맞춘다 (미지정 → 기본 2) */
 export async function updateMemberSkillTag(teamMemberId: string, skillTag: TeamMemberRow['skill_tag']) {
-  const { error } = await supabase.from('team_members').update({ skill_tag: skillTag }).eq('id', teamMemberId);
+  const { error } = await supabase
+    .from('team_members')
+    .update({ skill_tag: skillTag, skill_level: skillTag ? TAG_LEVEL[skillTag] : 2 })
+    .eq('id', teamMemberId);
   if (error) throw error;
 }
 

@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { resolveCapacity } from '../src/features/attendance/utils/capacity.ts';
 import { splitTeams } from '../src/features/assignment/utils/splitTeams.ts';
+import { pickTimerMatch } from '../src/features/assignment/utils/timerMatch.ts';
 
 const t = (min: number) => new Date(Date.UTC(2026, 11, 18, 10, min)).toISOString();
 
@@ -31,4 +32,13 @@ assert.equal(count('A'), 4);
 assert.equal(count('B'), 3);
 const three = splitTeams({ 상: ['1'], 중: ['2'], 하: ['3'], 미지정: ['4', '5'] }, ['A', 'B', 'C']);
 assert.deepEqual(['A', 'B', 'C'].map((l) => three.filter((x) => x.groupLabel === l).length), [2, 2, 1]);
+// 타이머 기준 경기: 경기 시작 1시간 뒤(다음 경기와의 중간을 넘겨도) 진행 중인 경기 유지
+{
+  const h = 3600_000, t0 = Date.UTC(2026, 11, 19, 11);
+  const ms = [{ id: 'next', match_date: new Date(t0 + 2 * h).toISOString() }, { id: 'now', match_date: new Date(t0).toISOString() }];
+  assert.equal(pickTimerMatch(ms, t0 + 1.5 * h)?.id, 'now');
+  assert.equal(pickTimerMatch(ms, t0 + 3.5 * h)?.id, 'next');
+  assert.equal(pickTimerMatch(ms, t0 + 9 * h)?.id, 'next'); // 다 지나면 마지막 경기
+  assert.equal(pickTimerMatch([], t0), null);
+}
 console.log('queue/teams ok');

@@ -40,9 +40,14 @@ export async function fetchMemberProfiles(teamId: string): Promise<MemberProfile
   }));
 }
 
-/** 총무가 실력 레벨을 바꿀 때 */
+const LEVEL_TAG = { 3: '상', 2: '중', 1: '하' } as const;
+
+/** 총무가 실력 레벨을 바꿀 때. 팀 분배(randomize)는 skill_tag 로 나누므로 같이 맞춘다 */
 export async function updateSkillLevel(teamMemberId: string, level: SkillLevel) {
-  const { error } = await supabase.from('team_members').update({ skill_level: level }).eq('id', teamMemberId);
+  const { error } = await supabase
+    .from('team_members')
+    .update({ skill_level: level, skill_tag: LEVEL_TAG[level] })
+    .eq('id', teamMemberId);
   if (error) throw error;
 }
 

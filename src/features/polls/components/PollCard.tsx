@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
+import { colors } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -26,7 +27,7 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
         <Text style={styles.question}>{poll.question}</Text>
         {isAdmin && (
           <Pressable onPress={onDelete} hitSlop={8}>
-            <Ionicons name="trash-outline" size={16} color="#8A9490" />
+            <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -65,11 +66,11 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 14,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     gap: 10,
   },
   pressedOpacity: {
@@ -83,7 +84,7 @@ const styles = StyleSheet.create({
   },
   question: {
     flex: 1,
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -96,14 +97,14 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#22302A',
-    backgroundColor: '#0F1512',
+    borderColor: colors.borderModal,
+    backgroundColor: colors.bgScreen,
     paddingHorizontal: 12,
     paddingVertical: 10,
     overflow: 'hidden',
   },
   optionSelected: {
-    borderColor: '#4ADE80',
+    borderColor: colors.green,
   },
   optionFill: {
     position: 'absolute',
@@ -114,19 +115,19 @@ const styles = StyleSheet.create({
   },
   optionText: {
     flex: 1,
-    color: '#E7ECE9',
+    color: colors.textStrong,
     fontSize: 13,
     fontWeight: '600',
   },
   optionTextSelected: {
-    color: '#4ADE80',
+    color: colors.green,
   },
   optionCount: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
   },
   footer: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 11,
   },
 });

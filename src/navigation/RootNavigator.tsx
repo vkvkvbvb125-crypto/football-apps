@@ -11,18 +11,19 @@ import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScree
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
 import { registerForPushNotifications } from '../features/notifications/services/pushService';
+import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
 
 const navTheme = {
   ...DarkTheme,
-  colors: { ...DarkTheme.colors, background: '#07100D', card: '#07100D' },
+  colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot },
 };
 
 function LoadingScreen() {
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0F1512' }}>
-      <ActivityIndicator size="large" color="#4ADE80" />
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgScreen }}>
+      <ActivityIndicator size="large" color={colors.green} />
     </View>
   );
 }

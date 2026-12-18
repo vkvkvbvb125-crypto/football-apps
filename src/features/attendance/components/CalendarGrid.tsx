@@ -4,6 +4,7 @@
 // 날씨 표시를 분리하기로 하면서 뺐다).
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
+import { colors } from '../../../theme';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -79,7 +80,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
 
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#4ADE80' }]} />
+          <View style={[styles.legendDot, { backgroundColor: colors.green }]} />
           <Text style={styles.legendText}>경기 예정</Text>
         </View>
       </View>
@@ -93,10 +94,10 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingHorizontal: 12,
     paddingVertical: 16,
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
   },
   weekdayRow: {
     flexDirection: 'row',
@@ -104,16 +105,16 @@ const styles = StyleSheet.create({
   weekdayText: {
     flex: 1,
     textAlign: 'center',
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 12,
   },
   weekdayTextSunday: {
-    color: '#F87171',
+    color: colors.danger,
   },
   weekdayTextSaturday: {
-    color: '#60A5FA',
+    color: colors.blue,
   },
   weekRow: {
     flexDirection: 'row',
@@ -132,20 +133,20 @@ const styles = StyleSheet.create({
   },
   dayCircleSelected: {
     borderWidth: 2,
-    borderColor: '#4ADE80',
+    borderColor: colors.green,
   },
   dayText: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 16,
   },
   dayTextSunday: {
-    color: '#F87171',
+    color: colors.danger,
   },
   dayTextSaturday: {
-    color: '#60A5FA',
+    color: colors.blue,
   },
   dayTextToday: {
-    color: '#4ADE80',
+    color: colors.green,
     fontWeight: '700',
   },
   dot: {
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   legendRow: {
     flexDirection: 'row',
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#22302A',
+    borderTopColor: colors.borderModal,
   },
   legendItem: {
     flexDirection: 'row',
@@ -176,7 +177,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   legendText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 11,
   },
 });

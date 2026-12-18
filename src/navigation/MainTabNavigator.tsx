@@ -11,11 +11,12 @@ import { AttendanceScreen } from '../features/attendance/screens/AttendanceScree
 import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
+import { colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
-const ACTIVE = '#35F58A';
-const IDLE = '#7C8A85';
+const ACTIVE = colors.greenNav;
+const IDLE = colors.tabIdle;
 
 function tabLabel(title: string) {
   return ({ color }: { color: string }) => <Text style={[styles.label, { color }]}>{title}</Text>;

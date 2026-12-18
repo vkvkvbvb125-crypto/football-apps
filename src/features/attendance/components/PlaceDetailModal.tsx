@@ -2,6 +2,7 @@ import { Linking, Modal, Platform, Pressable, StyleSheet, View } from 'react-nat
 import { Text } from '../../../components/nativeText';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../../theme';
 
 const KAKAO_MAPS_JS_KEY = process.env.EXPO_PUBLIC_KAKAO_MAPS_JS_KEY;
 
@@ -47,7 +48,7 @@ function KakaoMapPreview({ latitude, longitude, name }: KakaoMapPreviewProps) {
   if (Platform.OS === 'web') {
     return (
       <Pressable style={styles.webFallback} onPress={openDirections}>
-        <Ionicons name="map-outline" size={20} color="#4ADE80" />
+        <Ionicons name="map-outline" size={20} color={colors.green} />
         <Text style={styles.webFallbackText}>지도 미리보기는 앱에서 볼 수 있어요{'\n'}여기를 눌러 카카오맵으로 열기</Text>
       </Pressable>
     );
@@ -88,7 +89,7 @@ export function PlaceDetailModal({ visible, onClose, name, category, address, la
           <View style={styles.titleRow}>
             <Text style={styles.title}>경기 장소</Text>
             <Pressable onPress={onClose} hitSlop={8}>
-              <Ionicons name="close" size={20} color="#8A9490" />
+              <Ionicons name="close" size={20} color={colors.textMuted} />
             </Pressable>
           </View>
 
@@ -110,16 +111,16 @@ export function PlaceDetailModal({ visible, onClose, name, category, address, la
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
   card: {
     width: 320,
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     padding: 20,
     gap: 8,
   },
@@ -129,12 +130,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   title: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 16,
     fontWeight: '700',
   },
   placeName: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '700',
     marginTop: 8,
@@ -144,15 +145,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#1B231F',
+    backgroundColor: colors.modalRaised,
   },
   categoryTagText: {
-    color: '#4ADE80',
+    color: colors.green,
     fontSize: 10,
     fontWeight: '700',
   },
   address: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 13,
   },
   mapContainer: {
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
     height: 180,
     borderRadius: 12,
     overflow: 'hidden',
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   mapWebview: {
     flex: 1,
@@ -170,13 +171,13 @@ const styles = StyleSheet.create({
     marginTop: 12,
     height: 96,
     borderRadius: 12,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
   webFallbackText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 11,
     textAlign: 'center',
     lineHeight: 16,

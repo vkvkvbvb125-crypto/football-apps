@@ -257,7 +257,7 @@ export function TeamHomeScreen({ navigation }: any) {
                   </View>
                 );
               })}
-              {members.length === 0 && <Text style={styles.empty}>아직 멤버가 없어요</Text>}
+              {members.length === 0 && <Text style={styles.empty}>멤버를 불러오는 중…</Text>}
             </View>
           </View>
 

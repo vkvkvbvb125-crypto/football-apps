@@ -174,6 +174,14 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
       {loading && !loaded ? (
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+      ) : !!error && !hasAnySettlement ? (
+        <EmptyState
+          emoji="⚠️"
+          title="정산 정보를 불러오지 못했어요"
+          subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
+          actionLabel="다시 시도"
+          onAction={() => load(activeTeam.team.id, activeTeam.membershipId)}
+        />
       ) : !hasAnySettlement ? (
         <SettlementEmpty isAdmin={!!isAdmin} />
       ) : (

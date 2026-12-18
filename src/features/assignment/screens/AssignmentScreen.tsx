@@ -49,6 +49,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
   const loaded = useAssignmentStore((s) => s.loaded);
   const loading = useAssignmentStore((s) => s.loading);
   const error = useAssignmentStore((s) => s.error);
+  const matchesError = useAttendanceStore((s) => s.error);
   const loadAssignments = useAssignmentStore((s) => s.loadAssignments);
   const randomize = useAssignmentStore((s) => s.randomize);
   const moveMember = useAssignmentStore((s) => s.moveMember);
@@ -143,6 +144,17 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
             />
           ) : loading && !loaded ? (
             <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+          ) : (!!error || !!matchesError) && matchesWithAttendees.length === 0 ? (
+            <EmptyState
+              emoji="⚠️"
+              title="경기 정보를 불러오지 못했어요"
+              subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
+              actionLabel="다시 시도"
+              onAction={async () => {
+                await loadMatches();
+                await loadAssignments();
+              }}
+            />
           ) : matchesWithAttendees.length === 0 ? (
             <EmptyState
               emoji="👥"

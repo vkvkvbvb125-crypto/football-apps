@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
+import { EmptyState } from '../../../components/EmptyState';
 import { colors, radius, font } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
@@ -26,6 +27,9 @@ export function TeamSettingsScreen({ navigation }: any) {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [weekdays, setWeekdays] = useState<Record<number, boolean>>({});
   const [time, setTime] = useState<string | null>(null);
   const [capacity, setCapacity] = useState('12');
@@ -42,6 +46,8 @@ export function TeamSettingsScreen({ navigation }: any) {
   useEffect(() => {
     if (!teamId) return;
     (async () => {
+      setLoaded(false);
+      setLoadError(false);
       try {
         const [settings, profiles] = await Promise.all([fetchTeamSettings(teamId), fetchMemberProfiles(teamId)]);
         if (settings) {
@@ -59,12 +65,14 @@ export function TeamSettingsScreen({ navigation }: any) {
         }
         setMembers(profiles);
       } catch {
-        // 처음 설정하는 팀이면 team_settings 행이 아예 없을 수 있음 — 기본값 그대로 둔다
+        // 설정 행이 없는 팀은 fetchTeamSettings가 null을 돌려주므로 여기는 진짜 실패(네트워크 등)다.
+        // 기본값 폼을 그대로 보여주면 저장 시 실제 설정을 덮어쓰게 되므로 에러 화면으로 막는다.
+        setLoadError(true);
       } finally {
         setLoaded(true);
       }
     })();
-  }, [teamId]);
+  }, [teamId, reloadKey]);
 
   const setLevel = async (m: MemberProfile, level: SkillLevel) => {
     setMembers((prev) => prev.map((p) => (p.id === m.id ? { ...p, skillLevel: level } : p)));
@@ -78,6 +86,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   const handleSave = async () => {
     if (!teamId) return;
     setSaving(true);
+    setSaveError(false);
     try {
       await upsertTeamSettings(teamId, {
         defaultWeekdays: Object.keys(weekdays)
@@ -96,6 +105,8 @@ export function TeamSettingsScreen({ navigation }: any) {
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
@@ -103,7 +114,7 @@ export function TeamSettingsScreen({ navigation }: any) {
 
   const selectedDays = Object.keys(weekdays).filter((k) => weekdays[Number(k)]);
 
-  if (!loaded) {
+  if (!loaded || loadError) {
     return (
       <ScreenGradient>
         <View style={styles.header}>
@@ -112,7 +123,17 @@ export function TeamSettingsScreen({ navigation }: any) {
           </Pressable>
           <Text style={styles.headerTitle}>팀 설정</Text>
         </View>
-        <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+        {loadError ? (
+          <EmptyState
+            emoji="⚠️"
+            title="팀 설정을 불러오지 못했어요"
+            subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
+            actionLabel="다시 시도"
+            onAction={() => setReloadKey((k) => k + 1)}
+          />
+        ) : (
+          <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+        )}
       </ScreenGradient>
     );
   }
@@ -272,6 +293,7 @@ export function TeamSettingsScreen({ navigation }: any) {
           </Text>
         </View>
 
+        {saveError && <Text style={styles.saveError}>저장하지 못했어요. 잠시 후 다시 시도해주세요.</Text>}
         <Pressable onPress={handleSave} disabled={saving} style={[styles.saveBtn, saving && { opacity: 0.6 }]}>
           <Text style={styles.saveBtnText}>{saving ? '저장 중…' : saved ? '저장됐어요' : '저장'}</Text>
         </Pressable>
@@ -399,5 +421,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
+  saveError: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
   saveBtnText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

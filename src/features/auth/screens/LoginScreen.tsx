@@ -42,7 +42,10 @@ export function LoginScreen() {
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={styles.tagline}>우리 팀의 매주 그 시간</Text>
+        <View style={styles.taglineBlock}>
+          <Text style={styles.tagline}>우리 팀의 매주 그 시간</Text>
+          <Text style={styles.taglineSub}>일정 · 참석 투표 · 팀 나누기 · 회비 정산을 한 곳에서</Text>
+        </View>
 
         <View style={{ gap: 14, alignItems: 'center' }}>
           {!!error && <Text style={styles.errorText}>{error}</Text>}
@@ -87,6 +90,8 @@ const styles = StyleSheet.create({
   brandEn: { color: colors.green, fontSize: 11.5, fontWeight: '800', letterSpacing: 4.8 },
 
   bottom: { flex: 1, justifyContent: 'space-between', paddingHorizontal: 28, paddingTop: 20 },
+  taglineBlock: { gap: 6 },
+  taglineSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', textAlign: 'center' },
   tagline: { color: colors.textStrong, fontSize: 15, fontWeight: '600', letterSpacing: -0.2, textAlign: 'center' },
 
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },

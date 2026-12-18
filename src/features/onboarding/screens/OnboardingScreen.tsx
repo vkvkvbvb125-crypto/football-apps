@@ -14,11 +14,11 @@ import { colors } from '../../../theme';
 const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
   {
     scene: 'intro',
-    label: '킥데이 소개',
-    t1: '풋살,',
-    t2: '연결의 시작',
+    label: '풋살 팀 운영 앱',
+    t1: '우리 팀 풋살 운영,',
+    t2: '킥데이 하나로',
     accent: true,
-    sub: '경기 찾기부터 팀 관리까지, 킥데이와 함께',
+    sub: '일정 · 참석 투표 · 팀 나누기 · 회비 정산까지',
   },
   {
     scene: 'team',
@@ -138,7 +138,7 @@ export function OnboardingScreen({ onDone }: Props) {
             onPress={() => (isLast ? onDone() : goTo(index + 1))}
             style={({ pressed }) => [styles.next, pressed && { opacity: 0.9 }]}
           >
-            <Text style={styles.nextText}>{isLast ? '카카오로 시작하기' : '다음'}</Text>
+            <Text style={styles.nextText}>{isLast ? '시작하기' : '다음'}</Text>
           </Pressable>
         </View>
       </View>

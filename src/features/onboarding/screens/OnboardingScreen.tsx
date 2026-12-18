@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 26 },
   segments: { flex: 1, flexDirection: 'row', gap: 5 },
   segment: { height: 3, borderRadius: 2, backgroundColor: colors.border },
-  segmentPast: { backgroundColor: '#2F4A3A' },
+  segmentPast: { backgroundColor: colors.greenDeep },
   segmentNow: { backgroundColor: colors.green },
   skip: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
 
@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   imageArea: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 80, marginHorizontal: -18 },
 
   copy: { flexShrink: 0, alignItems: 'center', gap: 10, paddingTop: 18, paddingBottom: 22 },
-  label: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(74,222,128,0.10)' },
+  label: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.greenTint },
   labelText: { color: colors.green, fontSize: 10.5, fontWeight: '800', letterSpacing: 1 },
   title: {
     color: colors.text,
@@ -180,9 +180,9 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   next: {
     flex: 1,

@@ -43,8 +43,8 @@ interface Props {
 }
 
 const VENUE_TAG = {
-  indoor: { label: '실내', bg: 'rgba(96,165,250,0.14)', fg: '#60A5FA' },
-  outdoor: { label: '실외', bg: 'rgba(255,255,255,0.06)', fg: colors.textMuted },
+  indoor: { label: '실내', bg: colors.blueSoft, fg: colors.blue },
+  outdoor: { label: '실외', bg: colors.fillMuted, fg: colors.textMuted },
   pending: { label: '미정', bg: 'rgba(210,163,76,0.14)', fg: colors.gold },
 } as const;
 
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
   },
-  dday: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(74,222,128,0.14)' },
+  dday: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
   ddayText: { color: colors.green, fontSize: 10, fontWeight: '800' },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
   place: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
@@ -227,16 +227,16 @@ const styles = StyleSheet.create({
   pill: {
     flex: 1,
     height: 46,
-    borderRadius: 13,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   pillAttend: { backgroundColor: colors.green, borderColor: colors.green },
   pillAbsent: { backgroundColor: colors.neutralFill, borderColor: '#48584F' },
-  pillUndecided: { backgroundColor: 'rgba(210,163,76,0.16)', borderColor: '#6B5426' },
+  pillUndecided: { backgroundColor: colors.goldSoft, borderColor: '#6B5426' },
   pillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
 
   waitBox: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
@@ -250,9 +250,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(210,163,76,0.16)',
+    backgroundColor: colors.goldSoft,
   },
   waitPosText: { color: colors.gold, fontSize: 10, fontWeight: '800' },
-  waitName: { flex: 1, color: '#C9D3CF', fontSize: 12.5, fontWeight: '600' },
-  waitNote: { color: '#5F6B66', fontSize: 11, fontWeight: '600' },
+  waitName: { flex: 1, color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
+  waitNote: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 });

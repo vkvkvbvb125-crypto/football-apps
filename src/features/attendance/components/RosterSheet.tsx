@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font, radius } from '../../../theme';
 
 export type VoteStatus = 'attend' | 'absent' | 'undecided' | 'pending';
 
@@ -37,9 +37,9 @@ const LABEL: Record<VoteStatus, string> = {
 };
 
 const TONE: Record<VoteStatus, { bg: string; fg: string }> = {
-  attend: { bg: 'rgba(74,222,128,0.14)', fg: colors.green },
-  absent: { bg: 'rgba(255,255,255,0.06)', fg: colors.textMuted },
-  undecided: { bg: 'rgba(210,163,76,0.16)', fg: colors.gold },
+  attend: { bg: colors.greenSoft, fg: colors.green },
+  absent: { bg: colors.fillMuted, fg: colors.textMuted },
+  undecided: { bg: colors.goldSoft, fg: colors.gold },
   pending: { bg: 'rgba(210,163,76,0.10)', fg: colors.gold },
 };
 
@@ -209,7 +209,7 @@ export function RosterSheet({
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
+  overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '86%',
     backgroundColor: colors.card,
@@ -220,10 +220,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 26,
   },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: '#2C3833', marginBottom: 12 },
+  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 12 },
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 20, paddingBottom: 14 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  title: { color: colors.text, ...font.sheetTitle },
   subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
@@ -239,8 +239,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'transparent' },
-  tabOn: { backgroundColor: 'rgba(74,222,128,0.10)', borderColor: '#2F4A3A' },
-  tabText: { color: '#7C8A85', fontSize: 11.5, fontWeight: '800' },
+  tabOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
+  tabText: { color: colors.tabIdle, fontSize: 11.5, fontWeight: '800' },
   tabTextOn: { color: colors.green },
 
   list: { paddingHorizontal: 20 },
@@ -250,11 +250,11 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#161F1B',
+    borderBottomColor: colors.borderSoft,
   },
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  avatarAttend: { backgroundColor: 'rgba(74,222,128,0.14)' },
-  avatarDefault: { backgroundColor: '#1E2A25' },
+  avatarAttend: { backgroundColor: colors.greenSoft },
+  avatarDefault: { backgroundColor: colors.border },
   avatarText: { fontSize: 11, fontWeight: '800' },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -270,15 +270,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 9,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: colors.fillMuted,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
-  pokeDone: { backgroundColor: 'rgba(74,222,128,0.10)', borderColor: 'transparent' },
-  pokeText: { color: '#C9D3CF', fontSize: 10.5, fontWeight: '800' },
+  pokeDone: { backgroundColor: colors.greenTint, borderColor: 'transparent' },
+  pokeText: { color: colors.textBody, fontSize: 10.5, fontWeight: '800' },
 
   empty: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: '#5F6B66', fontSize: 12.5, fontWeight: '600' },
+  emptyText: { color: colors.textFaint, fontSize: 12.5, fontWeight: '600' },
 
   footer: {
     flexDirection: 'row',
@@ -295,11 +295,11 @@ const styles = StyleSheet.create({
   pokeAll: {
     height: 44,
     paddingHorizontal: 16,
-    borderRadius: 13,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.green,
   },
-  pokeAllDone: { backgroundColor: 'rgba(74,222,128,0.12)', borderWidth: 1, borderColor: '#2F4A3A' },
+  pokeAllDone: { backgroundColor: 'rgba(74,222,128,0.12)', borderWidth: 1, borderColor: colors.greenDeep },
   pokeAllText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
 });

@@ -213,7 +213,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {next ? (
           <LinearGradient
-            colors={['#16281D', '#0F1B15', '#0D1512']}
+            colors={['#16281D', '#0F1B15', colors.cardAlt]}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.hero}
@@ -398,10 +398,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               const cap = m.capacity ?? 12;
               const chip =
                 a >= cap
-                  ? { text: '정원 마감', bg: 'rgba(74,222,128,0.14)', fg: colors.green }
+                  ? { text: '정원 마감', bg: colors.greenSoft, fg: colors.green }
                   : cap - a <= 2
-                    ? { text: '마감 임박', bg: 'rgba(210,163,76,0.16)', fg: colors.gold }
-                    : { text: '모집중', bg: 'rgba(255,255,255,0.06)', fg: colors.textMuted };
+                    ? { text: '마감 임박', bg: colors.goldSoft, fg: colors.gold }
+                    : { text: '모집중', bg: colors.fillMuted, fg: colors.textMuted };
 
               return (
                 <Pressable
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: colors.fillMuted,
   },
   weatherText: { color: colors.textBody, fontSize: 11, fontWeight: '600' },
 
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     flex: 1,
     height: 44,
-    borderRadius: 13,
+    borderRadius: radius.button,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   iconButton: {
     width: 44,
     height: 44,
-    borderRadius: 13,
+    borderRadius: radius.button,
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
     borderColor: '#2A3A32',
@@ -556,16 +556,16 @@ const styles = StyleSheet.create({
   votePill: {
     flex: 1,
     height: 46,
-    borderRadius: 13,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   votePillAttend: { backgroundColor: colors.green, borderColor: colors.green },
   votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: '#48584F' },
-  votePillUndecided: { backgroundColor: 'rgba(210,163,76,0.16)', borderColor: '#6B5426' },
+  votePillUndecided: { backgroundColor: colors.goldSoft, borderColor: '#6B5426' },
   votePillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
   votePillTextDark: { color: colors.bgRoot },
   votePillTextLight: { color: colors.textStrong },

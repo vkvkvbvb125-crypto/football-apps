@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { colors, font } from '../../../theme';
 
 interface AnnouncementFormModalProps {
   visible: boolean;
@@ -36,14 +37,14 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
           <TextInput
             style={styles.input}
             placeholder="제목"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
           />
           <TextInput
             style={[styles.input, styles.bodyInput]}
             placeholder="내용"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={body}
             onChangeText={setBody}
             multiline
@@ -54,8 +55,8 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
             <Switch
               value={isPinned}
               onValueChange={setIsPinned}
-              trackColor={{ false: '#22302A', true: '#4ADE80' }}
-              thumbColor="#FFFFFF"
+              trackColor={{ false: colors.borderModal, true: colors.green }}
+              thumbColor={colors.text}
             />
           </View>
 
@@ -76,30 +77,29 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   card: {
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
     gap: 12,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
+    color: colors.text,
+    ...font.sheetTitle,
     marginBottom: 4,
   },
   input: {
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#FFFFFF',
-    backgroundColor: '#0F1512',
+    color: colors.text,
+    backgroundColor: colors.bgScreen,
   },
   bodyInput: {
     minHeight: 120,
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   pinLabel: {
-    color: '#E7ECE9',
+    color: colors.textStrong,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -126,10 +126,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#1B231F',
+    backgroundColor: colors.modalRaised,
   },
   cancelText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontWeight: '600',
   },
   confirmButton: {
@@ -137,10 +137,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   confirmText: {
-    color: '#0F1512',
+    color: colors.bgScreen,
     fontWeight: '700',
   },
 });

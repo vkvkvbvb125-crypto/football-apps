@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 const REMEMBER_KEY = 'kickday.sendApp';
 
@@ -41,7 +41,7 @@ export const SEND_APPS: SendApp[] = [
     name: '카카오뱅크',
     mark: 'k',
     bg: 'rgba(254,229,0,0.16)',
-    fg: '#FEE500',
+    fg: colors.kakao,
     meta: '계좌·금액 자동 입력',
     buildUrl: ({ accountNo, amount }) => `kakaobank://transfer?accountNo=${accountNo}&amount=${amount}`,
   },
@@ -227,7 +227,7 @@ export async function getRememberedSendApp() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
+  overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     backgroundColor: colors.card,
     borderTopWidth: 1,
@@ -239,10 +239,10 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     gap: 14,
   },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: '#2C3833', marginBottom: 4 },
+  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  title: { color: colors.text, ...font.sheetTitle },
   subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
@@ -271,19 +271,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  appRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: '#2F4A3A' },
+  appRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
   appRowOff: { opacity: 0.55 },
   appIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   appMark: { fontSize: 12, fontWeight: '800' },
   appNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   appName: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
-  appTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: 'rgba(74,222,128,0.14)' },
+  appTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.greenSoft },
   appTagText: { color: colors.green, fontSize: 9.5, fontWeight: '800' },
   appMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.green },
-  checkOff: { borderWidth: 1.5, borderColor: '#2C3833' },
+  checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
   checkMark: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
 
   rememberRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -298,5 +298,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
-  note: { color: '#5F6B66', fontSize: 11, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
+  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
 });

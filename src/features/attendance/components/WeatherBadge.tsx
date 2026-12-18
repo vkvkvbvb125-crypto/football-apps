@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { fetchMatchWeather, weatherEmoji, weatherLabel, type MatchWeather } from '../services/weatherService';
+import { colors } from '../../../theme';
 
 interface WeatherBadgeProps {
   latitude: number | null;
@@ -115,9 +116,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
   },
   emoji: {
     fontSize: 26,
@@ -126,18 +127,18 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   condition: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
   },
   temp: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },
   hint: {
     marginTop: 4,
-    color: '#D2A34C',
+    color: colors.gold,
     fontSize: 11,
     fontWeight: '600',
   },
@@ -147,12 +148,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
   },
   unavailableText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },

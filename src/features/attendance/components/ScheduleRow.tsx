@@ -39,7 +39,7 @@ export function resolveBadge(p: {
 export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
   '정원 마감': { bg: colors.greenSoft, fg: colors.green },
   '마감 임박': { bg: colors.goldSoft, fg: colors.gold },
-  '투표 마감': { bg: colors.fillSubtle, fg: colors.textDim },
+  '투표 마감': { bg: colors.fillSubtle, fg: colors.textMuted },
   '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
 };
 
@@ -110,13 +110,13 @@ const styles = StyleSheet.create({
   },
   rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
-  month: { color: colors.green, fontSize: 10, fontWeight: '800' },
+  month: { color: colors.green, fontSize: 12, fontWeight: '800' },
   day: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  dow: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
+  dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
   time: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  sub: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   count: { color: colors.text, fontSize: 12.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 10, fontWeight: '800' },
+  badgeText: { fontSize: 12, fontWeight: '800' },
 });

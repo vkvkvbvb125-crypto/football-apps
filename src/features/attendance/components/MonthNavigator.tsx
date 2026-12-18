@@ -17,11 +17,11 @@ export function MonthNavigator({ offset, onChange }: MonthNavigatorProps) {
   return (
     <View style={styles.row}>
       <Pressable onPress={() => onChange(offset - 1)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="이전 달">
-        <Ionicons name="chevron-back" size={20} color={colors.textMuted} />
+        <Ionicons name="chevron-back" size={20} color={colors.green} />
       </Pressable>
       <Text style={styles.label}>{label}</Text>
       <Pressable onPress={() => onChange(offset + 1)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="다음 달">
-        <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+        <Ionicons name="chevron-forward" size={20} color={colors.green} />
       </Pressable>
     </View>
   );
@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   label: {
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '700',
     color: colors.text,
   },

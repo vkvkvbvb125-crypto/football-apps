@@ -20,6 +20,7 @@ import { PollCard } from '../../polls/components/PollCard';
 import { FieldBackground } from '../../../components/FieldBackground';
 import { TabHeader } from '../../../components/TabHeader';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { OrbitLight } from '../../../components/OrbitLight';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
@@ -113,6 +114,7 @@ export function TeamHomeScreen({ navigation }: any) {
         {/* 팀 배너 */}
         <View style={styles.banner}>
           <FieldBackground />
+          <OrbitLight />
           <View style={styles.bannerRow}>
             <View>
               <Pressable
@@ -206,7 +208,7 @@ export function TeamHomeScreen({ navigation }: any) {
                   <Text style={styles.rowTitle}>팀 설정</Text>
                   <Text style={styles.rowSub}>정기모임 · 회비 · 실력 레벨 · 게스트</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
               </View>
             </Pressable>
           )}
@@ -427,7 +429,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.hero,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.heroBorder,
+    borderColor: colors.greenDeep,
   },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 },
   emblem: {
@@ -465,12 +467,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: alpha(colors.text, 0.18),
   },
-  roleBadgeText: { color: colors.text, fontSize: 11, fontWeight: '800' },
-  bannerMeta: { color: alpha(colors.text, 0.7), fontSize: 11.5, fontWeight: '600' },
+  roleBadgeText: { color: colors.text, fontSize: 12, fontWeight: '800' },
+  bannerMeta: { color: alpha(colors.text, 0.7), fontSize: 12, fontWeight: '600' },
 
   content: { padding: 20, gap: 14 },
   card: {
     backgroundColor: colors.card,
+    borderTopColor: colors.greenLine,
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
@@ -479,18 +482,18 @@ const styles = StyleSheet.create({
 
   rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowIcon: {
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: 12,
     backgroundColor: colors.greenTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { color: colors.text, fontSize: 13.5, fontWeight: '800' },
-  rowSub: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500' },
+  rowTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  rowSub: { color: colors.textBody, fontSize: 12, fontWeight: '500' },
 
   inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   inviteCode: {
     color: colors.text,
     fontSize: 21,
@@ -519,13 +522,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   smallBtnGhostText: { color: colors.textStrong, fontSize: 12.5, fontWeight: '800' },
-  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
+  hint: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  sectionTitle: { color: colors.text, fontSize: 14.5, fontWeight: '800' },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  empty: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
+  empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   memberRow: {
     flexDirection: 'row',
@@ -543,10 +546,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 12, fontWeight: '800' },
   memberName: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  memberMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  memberRole: { color: colors.textFaint, fontSize: 10.5, fontWeight: '800' },
+  memberMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
+  memberRole: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
   adminBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -554,7 +557,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.goldLine,
   },
-  adminBadgeText: { color: colors.gold, fontSize: 10.5, fontWeight: '800' },
+  adminBadgeText: { color: colors.gold, fontSize: 12, fontWeight: '800' },
 
   noticeRow: {
     flexDirection: 'row',
@@ -573,5 +576,5 @@ const styles = StyleSheet.create({
   },
   pinBadgeText: { color: colors.green, fontSize: 9.5, fontWeight: '800' },
   noticeTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  noticeBody: { color: colors.textDim, fontSize: 11.5, fontWeight: '500' },
+  noticeBody: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
 });

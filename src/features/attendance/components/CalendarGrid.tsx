@@ -29,7 +29,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
   const cells: (Date | null)[] = [];
   for (let i = 0; i < startWeekday; i++) cells.push(null);
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
-  while (cells.length < 42) cells.push(null);
+  while (cells.length % 7 !== 0) cells.push(null);
 
   const weeks: (Date | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
@@ -52,13 +52,20 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
           {week.map((date, di) => {
             if (!date) return <View key={di} style={styles.cell} />;
 
-            const isSelected = selectedDate && dateKey(date) === dateKey(selectedDate);
+            const isSelected = !!selectedDate && dateKey(date) === dateKey(selectedDate);
             const isToday = dateKey(date) === dateKey(today);
             const hasMatch = markedDates.has(dateKey(date));
             const weekday = date.getDay();
 
             return (
-              <Pressable key={di} style={styles.cell} onPress={() => onSelectDate(date)}>
+              <Pressable
+                key={di}
+                style={styles.cell}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${date.getMonth() + 1}월 ${date.getDate()}일${isToday ? ", 오늘" : ""}${hasMatch ? ", 경기 예정" : ""}`}
+                onPress={() => onSelectDate(date)}
+              >
                 <View style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}>
                   <Text
                     style={[
@@ -90,14 +97,8 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: 20,
-    marginTop: 4,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 16,
-    backgroundColor: colors.modal,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
   },
   weekdayRow: {
     flexDirection: 'row',
@@ -105,7 +106,7 @@ const styles = StyleSheet.create({
   weekdayText: {
     flex: 1,
     textAlign: 'center',
-    color: colors.placeholder,
+    color: colors.textBody,
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 12,
@@ -122,17 +123,19 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: 10,
+    minHeight: 48,
+    justifyContent: 'center',
   },
   dayCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayCircleSelected: {
-    borderWidth: 2,
+    backgroundColor: colors.greenTrack,
+    borderWidth: 1,
     borderColor: colors.green,
   },
   dayText: {
@@ -150,7 +153,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   dot: {
-    marginTop: 4,
+    position: 'absolute',
+    bottom: 1,
     width: 5,
     height: 5,
     borderRadius: 2.5,
@@ -178,6 +182,6 @@ const styles = StyleSheet.create({
   },
   legendText: {
     color: colors.textMuted,
-    fontSize: 11,
+    fontSize: 12,
   },
 });

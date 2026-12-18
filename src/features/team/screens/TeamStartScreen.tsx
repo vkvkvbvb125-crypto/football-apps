@@ -77,7 +77,7 @@ export function TeamStartScreen() {
 
         <Pressable onPress={() => setPick('create')} style={[styles.card, pick === 'create' && styles.cardOn]}>
           <View style={styles.cardRow}>
-            <View style={[styles.icon, { backgroundColor: 'rgba(74,222,128,0.14)' }]}>
+            <View style={[styles.icon, { backgroundColor: colors.greenSoft }]}>
               <Ionicons name="add" size={20} color={colors.green} />
             </View>
             <View style={{ flex: 1, gap: 3 }}>
@@ -101,7 +101,7 @@ export function TeamStartScreen() {
 
         <Pressable onPress={() => setPick('join')} style={[styles.card, pick === 'join' && styles.cardOn]}>
           <View style={styles.cardRow}>
-            <View style={[styles.icon, { backgroundColor: 'rgba(255,255,255,0.06)' }]}>
+            <View style={[styles.icon, { backgroundColor: colors.fillMuted }]}>
               <Ionicons name="arrow-forward" size={20} color={colors.textStrong} />
             </View>
             <View style={{ flex: 1, gap: 3 }}>
@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardOn: { backgroundColor: 'rgba(74,222,128,0.09)', borderColor: '#2F4A3A' },
+  cardOn: { backgroundColor: 'rgba(74,222,128,0.09)', borderColor: colors.greenDeep },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   hiddenInput: { position: 'absolute', width: 0, height: 0, opacity: 0 },
 
   errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
-  note: { color: '#5F6B66', fontSize: 11.5, textAlign: 'center', lineHeight: 18 },
+  note: { color: colors.textFaint, fontSize: 11.5, textAlign: 'center', lineHeight: 18 },
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

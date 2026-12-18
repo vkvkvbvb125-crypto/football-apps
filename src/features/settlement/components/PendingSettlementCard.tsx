@@ -103,8 +103,8 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
-  badgeNormal: { backgroundColor: 'rgba(255,255,255,0.06)' },
-  badgeOverdue: { backgroundColor: 'rgba(210,163,76,0.16)' },
+  badgeNormal: { backgroundColor: colors.fillMuted },
+  badgeOverdue: { backgroundColor: colors.goldSoft },
   badgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
 
@@ -130,9 +130,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   ghostText: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
   cta: {

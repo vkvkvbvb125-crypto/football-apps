@@ -155,7 +155,7 @@ export function TimerPanel({
             cx={ringSize / 2}
             cy={ringSize / 2}
             r={radius}
-            stroke="#173A28"
+            stroke={colors.greenTrack}
             strokeOpacity={0.9}
             strokeWidth={STROKE_WIDTH}
             fill="none"
@@ -164,7 +164,7 @@ export function TimerPanel({
             cx={ringSize / 2}
             cy={ringSize / 2}
             r={radius}
-            stroke="#50D978"
+            stroke={colors.greenTimer}
             strokeWidth={STROKE_WIDTH}
             strokeLinecap="round"
             strokeDasharray={`${circumference} ${circumference}`}
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   stateLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   timeDisplay: {
     marginTop: 4,
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 44,
     lineHeight: 50,
     fontWeight: '800',
@@ -310,9 +310,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   secondaryButtonText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   primaryButton: {
@@ -324,7 +324,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenTimer,
   },
   primaryButtonPause: {
-    backgroundColor: 'rgba(210,163,76,0.16)',
+    backgroundColor: colors.goldSoft,
     borderWidth: 1,
     borderColor: '#6B5426',
   },

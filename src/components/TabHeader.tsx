@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
-import { colors } from '../theme';
+import { colors, shadow } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   titleRow: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minWidth: 0 },
   title: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
-  team: { color: '#5F6B66', fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  team: { color: colors.textFaint, fontSize: 12, fontWeight: '600', flexShrink: 1 },
 
   bell: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  badgeText: { color: colors.text, fontSize: 9, fontWeight: '800' },
 
   overlay: { flex: 1 },
   panel: {
@@ -128,11 +128,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
+    ...shadow.floating,
   },
   panelTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 10 },
   panelList: { gap: 12 },

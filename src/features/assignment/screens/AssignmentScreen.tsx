@@ -24,7 +24,7 @@ const TABS: { key: View3; label: string }[] = [
   { key: 'score', label: '스코어' },
 ];
 
-const GROUP_COLOR = [colors.green, colors.blue, colors.gold, '#C084FC', '#F87171'];
+const GROUP_COLOR = [colors.green, colors.blue, colors.gold, '#C084FC', colors.danger];
 
 function initialOf(name: string) {
   return name.length > 2 ? name.slice(1) : name;
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   segmentItemOn: { backgroundColor: '#1B2A22', borderColor: colors.greenDeep },
-  segmentText: { color: '#7C8A85', fontSize: 12.5, fontWeight: '800' },
+  segmentText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
   segmentTextOn: { color: colors.green },
 
   body: { paddingHorizontal: 20, paddingBottom: 110 },

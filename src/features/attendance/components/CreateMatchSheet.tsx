@@ -212,10 +212,10 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                                     <View
                                       style={[
                                         styles.venueTag,
-                                        { backgroundColor: v.isIndoor ? 'rgba(96,165,250,0.14)' : 'rgba(255,255,255,0.06)' },
+                                        { backgroundColor: v.isIndoor ? colors.blueSoft : colors.fillMuted },
                                       ]}
                                     >
-                                      <Text style={[styles.venueTagText, { color: v.isIndoor ? '#60A5FA' : colors.textMuted }]}>
+                                      <Text style={[styles.venueTagText, { color: v.isIndoor ? colors.blue : colors.textMuted }]}>
                                         {v.isIndoor ? '실내' : '실외'}
                                       </Text>
                                     </View>
@@ -317,7 +317,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
+  overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '90%',
     backgroundColor: colors.card,
@@ -330,14 +330,14 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     gap: 14,
   },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: '#2C3833', marginBottom: 4 },
+  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  hint: { color: '#5F6B66', fontSize: 11, fontWeight: '600' },
+  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 
   defaultBox: {
     flexDirection: 'row',
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: 'rgba(74,222,128,0.07)',
     borderWidth: 1,
-    borderColor: '#2F4A3A',
+    borderColor: colors.greenDeep,
   },
   defaultBoxOff: { backgroundColor: colors.inputBg, borderColor: colors.divider },
   defaultTitle: { color: colors.green, fontSize: 12, fontWeight: '800' },
@@ -369,11 +369,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
-  pendingToggleOn: { backgroundColor: 'rgba(210,163,76,0.16)', borderColor: '#6B5426' },
+  pendingToggleOn: { backgroundColor: colors.goldSoft, borderColor: '#6B5426' },
   pendingToggleText: { color: colors.textMuted, fontSize: 10.5, fontWeight: '800' },
 
   warn: {
@@ -398,11 +398,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: 'transparent' },
-  tabOn: { backgroundColor: 'rgba(74,222,128,0.10)', borderColor: '#2F4A3A' },
-  tabText: { color: '#7C8A85', fontSize: 12.5, fontWeight: '800' },
+  tabOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
+  tabText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
   venueCard: { padding: 13, borderRadius: 14, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.divider },
-  venueCardOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: '#2F4A3A' },
+  venueCardOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
   venueHead: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   venueName: { color: colors.text, fontSize: 13.5, fontWeight: '800' },
@@ -412,7 +412,7 @@ const styles = StyleSheet.create({
 
   slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 10 },
   slot: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
-  slotOpen: { backgroundColor: 'rgba(74,222,128,0.08)', borderColor: '#2F4A3A' },
+  slotOpen: { backgroundColor: 'rgba(74,222,128,0.08)', borderColor: colors.greenDeep },
   slotClosed: { backgroundColor: 'rgba(255,255,255,0.03)', borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.green, borderColor: colors.green },
   slotText: { fontSize: 10.5, fontWeight: '800' },
@@ -427,7 +427,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  presetOn: { backgroundColor: 'rgba(74,222,128,0.10)', borderColor: '#2F4A3A' },
+  presetOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   presetText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
 
   repeatRow: {
@@ -440,17 +440,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  repeatRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: '#2F4A3A' },
+  repeatRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
   repeatCheck: { width: 20, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   repeatTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   repeatSub: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.green },
-  checkOff: { borderWidth: 1.5, borderColor: '#2C3833' },
+  checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
   checkMark: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
 
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
-  note: { color: '#5F6B66', fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

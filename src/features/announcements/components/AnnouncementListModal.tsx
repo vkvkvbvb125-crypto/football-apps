@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View, Modal } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { colors } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -26,7 +27,7 @@ export function AnnouncementListModal({
         <View style={styles.header}>
           <Text style={styles.headerTitle}>공지사항</Text>
           <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+            <Ionicons name="close" size={24} color={colors.text} />
           </Pressable>
         </View>
 
@@ -37,7 +38,7 @@ export function AnnouncementListModal({
             {announcements.map((a) => (
               <Pressable key={a.id} style={styles.item} onPress={() => onSelect(a)}>
                 <View style={styles.itemHeader}>
-                  {a.is_pinned && <Ionicons name="pin" size={12} color="#4ADE80" />}
+                  {a.is_pinned && <Ionicons name="pin" size={12} color={colors.green} />}
                   <Text style={styles.itemTitle} numberOfLines={1}>
                     {a.title}
                   </Text>
@@ -63,7 +64,7 @@ export function AnnouncementListModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   header: {
     flexDirection: 'row',
@@ -74,14 +75,14 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   headerTitle: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 20,
     fontWeight: '800',
   },
   emptyText: {
     marginTop: 40,
     textAlign: 'center',
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 13,
   },
   list: {
@@ -90,10 +91,10 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   item: {
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     padding: 16,
   },
   itemHeader: {
@@ -103,13 +104,13 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     flex: 1,
-    color: '#FFFFFF',
+    color: colors.text,
     fontWeight: '700',
     fontSize: 15,
   },
   itemBody: {
     marginTop: 6,
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 13,
   },
   fab: {
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: '0px 8px 16px rgba(74,222,128,0.4)',

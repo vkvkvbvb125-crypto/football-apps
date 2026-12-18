@@ -78,7 +78,7 @@ const mapShare = (r: any, myMemberId: string): ShareRow => ({
   id: r.id,
   teamMemberId: r.team_member_id,
   guestName: r.guest_name,
-  name: r.guest_name ?? r.team_members?.profiles?.nickname ?? '알 수 없음',
+  name: r.guest_name ?? r.team_members?.profiles?.display_name ?? '알 수 없음',
   amount: r.amount,
   exempt: r.exempt,
   markedPaid: !!r.marked_paid_at,
@@ -107,7 +107,7 @@ const SELECT = `
   settlement_shares (
     id, team_member_id, guest_name, amount, exempt,
     marked_paid_at, confirmed_at,
-    team_members ( profiles ( nickname ) )
+    team_members ( profiles ( display_name ) )
   )
 `;
 

@@ -10,7 +10,8 @@ import { useOnboardingStore } from '../features/onboarding/stores/onboardingStor
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
-import { registerForPushNotifications } from '../features/notifications/services/pushService';
+import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
+import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { colors } from '../theme';
 
@@ -49,14 +50,21 @@ export function RootNavigator() {
     checkOnboardingSeen();
   }, []);
 
+  const userId = session?.user.id;
   useEffect(() => {
-    if (session) {
+    if (userId) {
       loadMemberships();
-      registerForPushNotifications(session.user.id);
+      registerForPushNotifications(userId);
     } else {
       resetTeam();
     }
-  }, [session]);
+  }, [userId]);
+
+  // 푸시를 받거나 누르면 알림벨 목록·배지를 바로 새로 불러온다
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToPushEvents(() => useNotificationsStore.getState().load());
+  }, [userId]);
 
   if (!authInitialized || !onboardingLoaded) {
     return <LoadingScreen />;

@@ -6,18 +6,23 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.futsalclub.app",
       "infoPlist": {
-        "LSApplicationQueriesSchemes": ["supertoss", "kakaobank", "kbbank", "shinhan-sr-ansimclick"]
+        "LSApplicationQueriesSchemes": [
+          "supertoss",
+          "kakaobank",
+          "kbbank",
+          "shinhan-sr-ansimclick"
+        ]
       }
     },
     "android": {
       "package": "com.futsalclub.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#07100D",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -43,7 +48,13 @@
         }
       ],
       "expo-audio",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#07100D"
+        }
+      ]
     ],
     "extra": {
       "eas": {

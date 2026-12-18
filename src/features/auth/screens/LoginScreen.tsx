@@ -23,7 +23,7 @@ export function LoginScreen() {
           end={{ x: 0.5, y: 1 }}
         />
         <Image
-          source={require('../../../../assets/onbording-1.png')}
+          source={require('../../../../assets/onboarding-1.webp')}
           resizeMode="contain"
           style={styles.logo}
         />

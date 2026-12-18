@@ -1,8 +1,10 @@
 // src/features/home/screens/HomeScreen.tsx — 리디자인 v3
-// 히어로(D-day·참석 링) / 총무 모집 현황+독촉+명단 / 멤버 투표·내 회비 / 이후 일정.
+// 히어로(D-day·참석 링) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
+// 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
+import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,7 +20,7 @@ import { notifyTeam } from '../../notifications/services/pushService';
 import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
-import { resolveCapacity } from '../../attendance/utils/capacity';
+import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
 import { BADGE_TONE, resolveBadge } from '../../attendance/components/ScheduleRow';
 import type { AttendanceStatus } from '../../../types/database';
 
@@ -99,6 +101,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const current = useSettlementStore((s) => s.current);
   const loadSettlements = useSettlementStore((s) => s.load);
+  const markPaid = useSettlementStore((s) => s.markPaid);
+  const confirmPaid = useSettlementStore((s) => s.confirmPaid);
+  const [duesState, setDuesState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
   const [rosterOpen, setRosterOpen] = useState(false);
   const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
@@ -166,14 +171,44 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     return { value: amount.toLocaleString(), unit: '원', label: '내 미납 회비' };
   }, [current, isAdmin]);
 
+  const myWait = nextCap?.myWaitPosition ?? 0;
   const voteHint =
-    myVote === 'attend'
+    myWait > 0
+      ? `대기 ${myWait}번 · 참석자가 빠지면 자동으로 참석돼요`
+      : myVote === 'attend'
       ? '참석으로 투표했어요 · 언제든 변경 가능'
       : myVote === 'absent'
         ? '불참으로 투표했어요'
         : myVote === 'undecided'
           ? '미정으로 표시했어요'
           : '아직 투표하지 않았어요';
+
+  // 내 회비: 진행 중인 정산에서 아직 확인 안 된 내 몫 (총무 본인 몫 포함)
+  const myShare = current?.shares.find((s) => s.isMe && !s.paid) ?? null;
+
+  const flashDues = (state: 'copied' | 'failed') => {
+    setDuesState(state);
+    setTimeout(() => setDuesState('idle'), 1800);
+  };
+  const copyDuesAccount = async () => {
+    if (!current?.accountNo) return;
+    try {
+      await Clipboard.setStringAsync(current.accountNo);
+      flashDues('copied');
+    } catch {
+      flashDues('failed');
+    }
+  };
+  const handleDuesAction = async () => {
+    if (!myShare) return;
+    try {
+      // 총무는 자기 몫을 바로 확인 처리, 멤버는 "입금했어요" 표시(다시 누르면 취소)
+      if (isAdmin) await confirmPaid([myShare.id]);
+      else await markPaid(myShare.id, !myShare.markedPaid);
+    } catch {
+      flashDues('failed');
+    }
+  };
 
   const rosterMembers: RosterMember[] = useMemo(() => {
     if (!next) return [];
@@ -219,6 +254,42 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     setTimeout(() => setRemindState('idle'), 2000);
   };
 
+  const voteRow = next ? (
+    <View style={styles.voteRow}>
+      {VOTE_OPTIONS.map((opt) => {
+        const on = myVote === opt.status;
+        const label = opt.status === 'attend' && nextCap ? attendButtonLabel(nextCap, myVote) : opt.label;
+        return (
+          <Pressable
+            key={opt.status}
+            onPress={() => vote(next.id, opt.status)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            style={({ pressed }) => [
+              styles.votePill,
+              on && opt.status === 'attend' && (myWait > 0 ? styles.votePillUndecided : styles.votePillAttend),
+              on && opt.status === 'absent' && styles.votePillAbsent,
+              on && opt.status === 'undecided' && styles.votePillUndecided,
+              pressed && styles.pressed,
+            ]}
+          >
+            <Text
+              style={[
+                styles.votePillText,
+                on && opt.status === 'attend' && (myWait > 0 ? styles.votePillTextGold : styles.votePillTextDark),
+                on && opt.status === 'absent' && styles.votePillTextLight,
+                on && opt.status === 'undecided' && styles.votePillTextGold,
+              ]}
+              numberOfLines={1}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  ) : null;
+
   return (
     <ScreenGradient>
       <TabHeader title="홈" />
@@ -261,7 +332,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               )}
             </View>
 
-            <View style={styles.heroMain}>
+            <Pressable
+              style={({ pressed }) => [styles.heroMain, pressed && styles.pressed]}
+              onPress={() => navigation.navigate('Attendance')}
+              accessibilityRole="button"
+              accessibilityLabel="다음 경기 일정 자세히 보기"
+            >
               <View style={styles.heroMainLeft}>
                 <Text style={styles.heroTime}>
                   {new Date(next.match_date).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}
@@ -302,7 +378,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.ringDen}>/ {capacity}명</Text>
                 </View>
               </View>
-            </View>
+            </Pressable>
 
             {isAdmin ? (
               <View style={styles.heroFooter}>
@@ -313,6 +389,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   </Text>
                   <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
                 </View>
+                {voteRow}
+                {myWait > 0 && <Text style={styles.heroFooterMeta}>{voteHint}</Text>}
                 <View style={styles.heroActionRow}>
                   <Pressable
                     disabled={pending === 0}
@@ -338,35 +416,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             ) : (
               <View style={styles.heroFooter}>
                 <Text style={styles.heroFooterMeta}>{voteHint}</Text>
-                <View style={styles.voteRow}>
-                  {VOTE_OPTIONS.map((opt) => {
-                    const on = myVote === opt.status;
-                    return (
-                      <Pressable
-                        key={opt.status}
-                        onPress={() => vote(next.id, opt.status)}
-                        style={({ pressed }) => [
-                          styles.votePill,
-                          on && opt.status === 'attend' && styles.votePillAttend,
-                          on && opt.status === 'absent' && styles.votePillAbsent,
-                          on && opt.status === 'undecided' && styles.votePillUndecided,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.votePillText,
-                            on && opt.status === 'attend' && styles.votePillTextDark,
-                            on && opt.status === 'absent' && styles.votePillTextLight,
-                            on && opt.status === 'undecided' && styles.votePillTextGold,
-                          ]}
-                        >
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                {voteRow}
               </View>
             )}
           </LinearGradient>
@@ -387,6 +437,59 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         )}
 
+        {!!myShare && (
+          <View style={styles.duesCard}>
+            <View style={styles.duesHead}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.duesLabel} numberOfLines={1}>
+                  {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
+                  {current?.memo ? ` · ${current.memo}` : ''}
+                </Text>
+                <View style={styles.tileValueRow}>
+                  <Text style={styles.duesAmount}>{myShare.amount.toLocaleString()}</Text>
+                  <Text style={styles.tileUnit}>원</Text>
+                </View>
+              </View>
+              {!!current?.accountNo && (
+                <Text style={styles.duesAccount} numberOfLines={2}>
+                  {current.bankName}
+                  {'\n'}
+                  {current.accountNo}
+                </Text>
+              )}
+            </View>
+            <View style={styles.heroActionRow}>
+              {!!current?.accountNo && (
+                <Pressable
+                  onPress={copyDuesAccount}
+                  style={({ pressed }) => [styles.secondaryButton, styles.fill, pressed && styles.pressed]}
+                >
+                  <Ionicons name={duesState === 'copied' ? 'checkmark' : 'copy-outline'} size={15} color={colors.textStrong} />
+                  <Text style={styles.secondaryButtonText}>{duesState === 'copied' ? '복사됐어요' : '계좌 복사'}</Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={handleDuesAction}
+                style={({ pressed }) => [
+                  myShare.markedPaid && !isAdmin ? styles.secondaryButton : styles.primaryButton,
+                  styles.fill,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={myShare.markedPaid && !isAdmin ? styles.secondaryButtonText : styles.primaryButtonText}>
+                  {duesState === 'failed'
+                    ? '실패 · 다시 시도'
+                    : isAdmin
+                      ? '내 몫 입금 확인'
+                      : myShare.markedPaid
+                        ? '입금 표시 취소'
+                        : '입금했어요'}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+
         <View style={styles.tileRow}>
           <View style={styles.tile}>
             <Text style={styles.tileLabel}>이번 달 참석률</Text>
@@ -399,16 +502,18 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             </View>
           </View>
 
-          <View style={styles.tile}>
+          <Pressable
+            style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Settlement')}
+            accessibilityRole="button"
+          >
             <Text style={styles.tileLabel}>{dues.label}</Text>
             <View style={styles.tileValueRow}>
               <Text style={styles.tileValue}>{dues.value}</Text>
               <Text style={styles.tileUnit}>{dues.unit}</Text>
             </View>
-            <Pressable onPress={() => navigation.navigate('Settlement')} hitSlop={6}>
-              <Text style={styles.tileLink}>{isAdmin ? '정산 관리' : '입금 계좌 보기'} →</Text>
-            </Pressable>
-          </View>
+            <Text style={styles.tileLink}>{isAdmin ? '정산 관리' : '입금 계좌 보기'} →</Text>
+          </Pressable>
         </View>
 
         {later.length > 0 && (
@@ -564,6 +669,30 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryButtonText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
+  secondaryButton: {
+    height: 44,
+    borderRadius: radius.button,
+    backgroundColor: colors.fillMuted,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
+  duesCard: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.goldLine,
+    borderRadius: radius.card,
+    padding: 16,
+    gap: 12,
+  },
+  duesHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  duesLabel: { color: colors.gold, fontSize: 12, fontWeight: '700' },
+  duesAmount: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  duesAccount: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'right', lineHeight: 17 },
   iconButton: {
     width: 44,
     height: 44,

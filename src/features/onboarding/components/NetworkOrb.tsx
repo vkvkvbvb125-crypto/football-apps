@@ -4,6 +4,7 @@
 // - 애니메이션은 transform/opacity만 쓰고 네이티브 드라이버로 돌린다(UI 스레드).
 //   active=false가 되거나 언마운트되면 루프를 멈춘다.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { OrbSurface } from './OrbSurface';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
@@ -294,42 +295,46 @@ function SpinningMesh({ active }: { active: boolean }) {
 
 function IntroSphere({ size, active }: { size: number; active: boolean }) {
   const box = size * 1.5;
+  const [ready, setReady] = useState(false);
   return (
-    <Svg width={box} height={box} viewBox="0 0 300 300">
-      <Defs>
-        <RadialGradient id="nodeBloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="#f1ffdb" />
-          <Stop offset="0.16" stopColor="#86ff76" />
-          <Stop offset="0.3" stopColor="#44ff45" stopOpacity={0.52} />
-          <Stop offset="0.6" stopColor="#38ff48" stopOpacity={0.14} />
-          <Stop offset="1" stopColor="#38ff48" stopOpacity={0} />
-        </RadialGradient>
-        <RadialGradient id="shell" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="#010704" />
-          <Stop offset="0.74" stopColor="#031509" />
-          <Stop offset="0.91" stopColor="#06401b" />
-          <Stop offset="0.98" stopColor="#219541" />
-          <Stop offset="1" stopColor="#adff9d" />
-        </RadialGradient>
-        <RadialGradient id="bloom" cx="50%" cy="50%" r="50%">
-          <Stop offset="0" stopColor="#d6ffae" />
-          <Stop offset="0.25" stopColor="#57ff62" stopOpacity={0.65} />
-          <Stop offset="1" stopColor="#24ff52" stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Ellipse cx="150" cy="251" rx="82" ry="45" fill="url(#bloom)" opacity={0.55} />
-      <Circle cx="150" cy="150" r="123" fill="url(#bloom)" />
-      <Circle cx="150" cy="150" r="100" fill="url(#shell)" />
-      {[94, 97, 102].map(r => (
-        <Circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#8cff83" strokeOpacity={0.42} strokeWidth={0.65} />
-      ))}
-      {NET.dust.map(({ x, y, s }, i) => (
-        <Circle key={i} cx={150 + x * 96} cy={150 + y * 96} r={s * 0.82} fill="#56ff64" opacity={0.28 + i % 4 * 0.16} />
-      ))}
-      <SpinningMesh active={active} />
-      <Ellipse cx="108" cy="64" rx="30" ry="8" rotation={-27} origin="108,64" fill="url(#bloom)" />
-      <Ellipse cx="150" cy="248" rx="36" ry="7" fill="url(#bloom)" />
-    </Svg>
+    <View style={{ width: box, height: box }}>
+      <Svg width={box} height={box} viewBox="0 0 300 300">
+        <Defs>
+          <RadialGradient id="nodeBloom" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#f1ffdb" />
+            <Stop offset="0.16" stopColor="#86ff76" />
+            <Stop offset="0.3" stopColor="#44ff45" stopOpacity={0.52} />
+            <Stop offset="0.6" stopColor="#38ff48" stopOpacity={0.14} />
+            <Stop offset="1" stopColor="#38ff48" stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id="shell" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#010704" />
+            <Stop offset="0.74" stopColor="#031509" />
+            <Stop offset="0.91" stopColor="#06401b" />
+            <Stop offset="0.98" stopColor="#219541" />
+            <Stop offset="1" stopColor="#adff9d" />
+          </RadialGradient>
+          <RadialGradient id="bloom" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor="#d6ffae" />
+            <Stop offset="0.25" stopColor="#57ff62" stopOpacity={0.65} />
+            <Stop offset="1" stopColor="#24ff52" stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Ellipse cx="150" cy="251" rx="82" ry="45" fill="url(#bloom)" opacity={0.55} />
+        <Circle cx="150" cy="150" r="123" fill="url(#bloom)" />
+        {!ready && <Circle cx="150" cy="150" r="100" fill="url(#shell)" />}
+        {[94, 97, 102].map(r => (
+          <Circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#8cff83" strokeOpacity={0.42} strokeWidth={0.65} />
+        ))}
+        {NET.dust.map(({ x, y, s }, i) => (
+          <Circle key={i} cx={150 + x * 96} cy={150 + y * 96} r={s * 0.82} fill="#56ff64" opacity={0.28 + i % 4 * 0.16} />
+        ))}
+        {!ready && <SpinningMesh active={active} />}
+        <Ellipse cx="108" cy="64" rx="30" ry="8" rotation={-27} origin="108,64" fill="url(#bloom)" />
+        <Ellipse cx="150" cy="248" rx="36" ry="7" fill="url(#bloom)" />
+      </Svg>
+      {active && <OrbSurface size={box} network={sphere} onReady={setReady} />}
+    </View>
   );
 }
 

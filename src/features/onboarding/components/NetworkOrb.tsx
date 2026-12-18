@@ -228,6 +228,7 @@ export function NetworkOrb({ size, active, children }: OrbProps) {
 
 // Batch edges and light layers by depth to keep the SVG tree small on mobile.
 const sphere = buildNetwork(60);
+const planet = buildNetwork(96);
 const levels = 10;
 
 function SpinningMesh({ active }: { active: boolean }) {
@@ -321,6 +322,7 @@ function IntroSphere({ size, active }: { size: number; active: boolean }) {
           </RadialGradient>
         </Defs>
         <Ellipse cx="150" cy="251" rx="82" ry="45" fill="url(#bloom)" opacity={0.55} />
+        <Ellipse cx="150" cy="266" rx="57" ry="33" fill="url(#bloom)" opacity={0.43} />
         <Circle cx="150" cy="150" r="123" fill="url(#bloom)" />
         {!ready && <Circle cx="150" cy="150" r="100" fill="url(#shell)" />}
         {[94, 97, 102].map(r => (
@@ -333,7 +335,7 @@ function IntroSphere({ size, active }: { size: number; active: boolean }) {
         <Ellipse cx="108" cy="64" rx="30" ry="8" rotation={-27} origin="108,64" fill="url(#bloom)" />
         <Ellipse cx="150" cy="248" rx="36" ry="7" fill="url(#bloom)" />
       </Svg>
-      {active && <OrbSurface size={box} network={sphere} onReady={setReady} />}
+      {active && <OrbSurface size={box} network={planet} onReady={setReady} />}
     </View>
   );
 }
@@ -367,6 +369,10 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
     <View style={{ width, height: h }}>
       <Svg width={width} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
+          <RadialGradient id="planetShadow">
+            <Stop offset="0" stopColor="#000402" stopOpacity={0.94} />
+            <Stop offset="1" stopColor="#000402" stopOpacity={0} />
+          </RadialGradient>
           <RadialGradient id="rippleFill" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#edffce" />
             <Stop offset="0.06" stopColor="#65ff77" />
@@ -375,6 +381,8 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
             <Stop offset="1" stopColor="#058923" stopOpacity={0} />
           </RadialGradient>
         </Defs>
+        <Ellipse cx={cx} cy={cy * 1.16} rx={cx} ry={cy * 0.84} fill="url(#planetShadow)" />
+        <Ellipse cx={cx} cy={cy * 0.75} rx={cx * 0.68} ry={cy * 0.72} fill="url(#rippleFill)" opacity={0.48} />
         <Ellipse cx={cx} cy={cy} rx={cx} ry={cy} fill="url(#rippleFill)" />
         <Ellipse cx={cx} cy={cy} rx={cx * 0.38} ry={cy * 0.72} fill="url(#rippleFill)" />
         {ring(width * 0.48, 0.74)}

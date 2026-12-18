@@ -168,35 +168,21 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async create(input) {
+    // settlements + settlement_shares를 create_settlement RPC 한 트랜잭션으로 만든다.
+    // 1인당 금액(10원 올림)·차액은 서버가 splitAmount와 같은 규칙으로 계산한다.
     const targets = input.targets.filter((t) => !t.teamMemberId || !input.exemptIds.includes(t.teamMemberId));
-    const { perPerson, surplus } = splitAmount(input.totalAmount, targets.length);
-
-    const { data: settlement, error } = await supabase
-      .from('settlements')
-      .insert({
-        match_id: input.matchId,
-        team_id: input.teamId,
-        total_amount: input.totalAmount,
-        per_person: perPerson,
-        surplus,
-        memo: input.memo ?? null,
-        bank_name: input.account.bankName,
-        account_no: input.account.accountNo,
-        account_holder: input.account.accountHolder,
-        created_by: input.createdBy,
-      })
-      .select('id')
-      .single();
+    const { error } = await supabase.rpc('create_settlement', {
+      p_match_id: input.matchId,
+      p_total_amount: input.totalAmount,
+      p_targets: targets.map((t) =>
+        t.teamMemberId ? { team_member_id: t.teamMemberId } : { guest_name: t.guestName }
+      ),
+      p_memo: input.memo ?? null,
+      p_bank_name: input.account.bankName,
+      p_account_no: input.account.accountNo,
+      p_account_holder: input.account.accountHolder,
+    });
     if (error) throw error;
-
-    const shares = targets.map((t) => ({
-      settlement_id: settlement.id,
-      team_member_id: t.teamMemberId ?? null,
-      guest_name: t.guestName ?? null,
-      amount: perPerson,
-    }));
-    const { error: shareError } = await supabase.from('settlement_shares').insert(shares);
-    if (shareError) throw shareError;
 
     await get().load(input.teamId, input.createdBy);
   },

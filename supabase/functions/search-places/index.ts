@@ -11,7 +11,7 @@ interface KakaoDocument {
 }
 
 export default {
-  fetch: withSupabase({ auth: ['publishable', 'secret'] }, async (req) => {
+  fetch: withSupabase({ auth: 'user' }, async (req) => {
     const { query, latitude, longitude } = await req.json();
     if (!query || !query.trim()) {
       return Response.json({ error: 'query가 필요합니다.' }, { status: 400 });

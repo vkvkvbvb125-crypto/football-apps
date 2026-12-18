@@ -1,14 +1,41 @@
 import { withSupabase } from 'npm:@supabase/server@^1';
 
 export default {
-  fetch: withSupabase({ auth: ['publishable', 'secret'] }, async (req, ctx) => {
+  // 사용자 JWT 필수: anon 키만으로는 호출할 수 없다.
+  fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
+    const callerId = ctx.userClaims?.id;
+    if (!callerId) {
+      return Response.json({ error: '로그인이 필요합니다.' }, { status: 401 });
+    }
+
     const { teamId, title, body, excludeUserId, userIds: targetUserIds } = await req.json();
-    if (!teamId || !title || !body) {
+    if (typeof teamId !== 'string' || typeof title !== 'string' || typeof body !== 'string' || !title || !body) {
       return Response.json({ error: 'teamId, title, body가 필요합니다.' }, { status: 400 });
+    }
+    if (title.length > 100 || body.length > 500) {
+      return Response.json({ error: '알림 제목/내용이 너무 깁니다.' }, { status: 400 });
+    }
+
+    // 호출자가 그 팀 멤버인지 확인. 특정 인원 지정(독촉)은 총무만.
+    const { data: caller, error: callerError } = await ctx.supabaseAdmin
+      .from('team_members')
+      .select('role')
+      .eq('team_id', teamId)
+      .eq('user_id', callerId)
+      .maybeSingle();
+    if (callerError) {
+      return Response.json({ error: callerError.message }, { status: 400 });
+    }
+    if (!caller) {
+      return Response.json({ error: '이 팀의 멤버가 아닙니다.' }, { status: 403 });
+    }
+    const hasTargets = Array.isArray(targetUserIds) && targetUserIds.length > 0;
+    if (hasTargets && caller.role !== 'admin') {
+      return Response.json({ error: '총무만 특정 멤버에게 알림을 보낼 수 있습니다.' }, { status: 403 });
     }
 
     let userIds: string[];
-    if (Array.isArray(targetUserIds) && targetUserIds.length > 0) {
+    if (hasTargets) {
       // 특정 인원만 대상 (예: 미투표자 독촉) — 그래도 같은 팀 소속인지는 확인한다
       const { data: members, error: membersError } = await ctx.supabaseAdmin
         .from('team_members')

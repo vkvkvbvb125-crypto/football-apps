@@ -415,7 +415,7 @@ async function fetchShortTermForecast(
 }
 
 export default {
-  fetch: withSupabase({ auth: ['publishable', 'secret'] }, async (req) => {
+  fetch: withSupabase({ auth: 'user' }, async (req) => {
     const { latitude, longitude, matchDateIso } = await req.json();
     if (typeof latitude !== 'number' || typeof longitude !== 'number' || !matchDateIso) {
       return Response.json({ error: 'latitude, longitude, matchDateIso가 필요합니다.' }, { status: 400 });

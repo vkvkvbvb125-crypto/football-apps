@@ -41,6 +41,7 @@ export async function createTeam(name: string) {
 export async function joinTeamByInvite(inviteCode: string) {
   const { data, error } = await supabase.rpc('join_team_by_invite', { p_invite_code: inviteCode });
   if (error) throw error;
+  if (!data) throw new Error('초대코드가 올바르지 않아요. 다시 확인해주세요.');
   return data;
 }
 
@@ -79,7 +80,10 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithPr
   if (!members || members.length === 0) return [];
 
   const userIds = members.map((m) => m.user_id);
-  const { data: profiles, error: profilesError } = await supabase.from('profiles').select('*').in('id', userIds);
+  const { data: profiles, error: profilesError } = await supabase
+    .from('profiles')
+    .select('id, display_name, avatar_url') // push_token, kakao_id는 클라이언트에서 읽을 수 없음
+    .in('id', userIds);
   if (profilesError) throw profilesError;
 
   const profilesById = new Map((profiles ?? []).map((p) => [p.id, p]));

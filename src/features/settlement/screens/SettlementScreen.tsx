@@ -5,7 +5,7 @@
 // 가장 최근 것만 current로 보인다(나머지는 status='open'인 채로 DB엔 남아있음).
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -63,7 +63,10 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const [createSheetMatchId, setCreateSheetMatchId] = useState<string | null>(null);
   const [onlyUnpaid, setOnlyUnpaid] = useState(false);
   const [selectedShareIds, setSelectedShareIds] = useState<Record<string, boolean>>({});
-  const [reminded, setReminded] = useState(false);
+  const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
+  // 계좌가 없을 때 정산 시트보다 먼저 띄우는 계좌 입력 단계 (M5)
+  const [accountStepMatchId, setAccountStepMatchId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!activeTeam) return;
@@ -111,18 +114,26 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
     await confirmPaid(ids);
   };
 
-  const remindUnpaid = () => {
+  const remindUnpaid = async () => {
     if (!current || !activeTeam) return;
     const unpaidUserIds = current.shares
       .filter((s) => !s.paid && s.teamMemberId)
       .map((s) => members.find((m) => m.id === s.teamMemberId)?.userId)
       .filter((id): id is string => !!id);
     if (unpaidUserIds.length === 0) return;
-    notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds).catch(
-      () => {}
-    );
-    setReminded(true);
-    setTimeout(() => setReminded(false), 2000);
+    try {
+      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds);
+      setRemindState('sent');
+    } catch {
+      setRemindState('failed');
+    }
+    setTimeout(() => setRemindState('idle'), 2000);
+  };
+
+  const openCreateSheet = (matchId: string) => {
+    setActionError(null);
+    if (latestAccount || isAccountComplete(accountDraft)) setCreateSheetMatchId(matchId);
+    else setAccountStepMatchId(matchId);
   };
 
   const handleSkip = (matchId: string) => {
@@ -179,6 +190,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       ) : (
         <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
           {!!error && <Text style={styles.errorText}>{error}</Text>}
+          {!!actionError && <Text style={styles.errorText}>{actionError}</Text>}
 
           {pendingMatches.map((m) => (
             <View key={m.matchId} style={{ gap: 10 }}>
@@ -187,7 +199,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                 attendeeCount={m.attendCount}
                 daysSince={m.daysSince}
                 isAdmin={!!isAdmin}
-                onCreate={() => setCreateSheetMatchId(m.matchId)}
+                onCreate={() => openCreateSheet(m.matchId)}
                 onSkip={isAdmin ? () => handleSkip(m.matchId) : undefined}
               />
             </View>
@@ -332,9 +344,13 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                   </Pressable>
                 ) : (
                   unpaidShares.length > 0 && (
-                    <Pressable onPress={remindUnpaid} style={({ pressed }) => [styles.remindBtn, reminded && styles.remindBtnDone, pressed && styles.pressed]}>
-                      <Text style={[styles.remindText, reminded && { color: colors.green }]}>
-                        {reminded ? '독촉 알림을 보냈어요' : `미입금 ${unpaidShares.length}명에게 알림`}
+                    <Pressable onPress={remindUnpaid} style={({ pressed }) => [styles.remindBtn, remindState === 'sent' && styles.remindBtnDone, pressed && styles.pressed]}>
+                      <Text style={[styles.remindText, remindState === 'sent' && { color: colors.green }, remindState === 'failed' && { color: colors.danger }]}>
+                        {remindState === 'sent'
+                          ? '독촉 알림을 보냈어요'
+                          : remindState === 'failed'
+                            ? '알림 전송 실패 · 다시 시도'
+                            : `미입금 ${unpaidShares.length}명에게 알림`}
                       </Text>
                     </Pressable>
                   )
@@ -393,27 +409,41 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
           no: (latestAccount ?? accountDraft).accountNo,
           holder: (latestAccount ?? accountDraft).accountHolder,
         }}
-        onSubmit={({ total, targetIds, memo }) => {
+        onSubmit={async ({ total, targetIds, memo }) => {
           if (!createSheetMatch || !activeTeam) return;
           const account = latestAccount ?? accountDraft;
-          if (!isAccountComplete(account)) return;
+          if (!isAccountComplete(account)) {
+            setActionError('입금 계좌(은행·계좌번호·예금주)를 먼저 입력해주세요');
+            return;
+          }
           const allAttendeeIds = createSheetMatch.votes.filter((v) => v.status === 'attend').map((v) => v.team_member_id);
-          createSettlement({
-            matchId: createSheetMatch.id,
-            teamId: activeTeam.team.id,
-            totalAmount: total,
-            targets: allAttendeeIds.map((id) => ({ teamMemberId: id })),
-            exemptIds: allAttendeeIds.filter((id) => !targetIds.includes(id)),
-            memo: memo || undefined,
-            account: { bankName: account.bankName, accountNo: account.accountNo, accountHolder: account.accountHolder },
-            createdBy: activeTeam.membershipId,
-          });
+          setActionError(null);
+          try {
+            await createSettlement({
+              matchId: createSheetMatch.id,
+              teamId: activeTeam.team.id,
+              totalAmount: total,
+              targets: allAttendeeIds.map((id) => ({ teamMemberId: id })),
+              exemptIds: allAttendeeIds.filter((id) => !targetIds.includes(id)),
+              memo: memo || undefined,
+              account: { bankName: account.bankName, accountNo: account.accountNo, accountHolder: account.accountHolder },
+              createdBy: activeTeam.membershipId,
+            });
+          } catch (e: any) {
+            setActionError(e?.message ? `정산을 만들지 못했어요: ${e.message}` : '정산을 만들지 못했어요. 다시 시도해주세요');
+          }
         }}
       />
 
-      {/* 팀 설정에 계좌를 아직 안 넣었을 때만 — 정산 만들기 전에 계좌를 한 번은 입력해야 한다 */}
-      {isAdmin && !!createSheetMatch && !latestAccount && (
-        <View style={styles.accountModalOverlay} pointerEvents="box-none">
+      {/* 팀 설정에 계좌를 아직 안 넣었을 때만 — 정산 시트를 열기 전에 계좌부터 입력한다.
+          Modal이라 네이티브에서도 다른 시트에 가려지지 않는다 (M5) */}
+      <Modal
+        visible={isAdmin && !!accountStepMatchId}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setAccountStepMatchId(null)}
+      >
+        <View style={styles.accountModalOverlay}>
           <View style={styles.accountModal}>
             <Text style={styles.accountModalTitle}>입금 계좌를 먼저 등록해주세요</Text>
             <Text style={styles.accountModalSub}>팀 탭 → 팀 설정에서 한 번만 등록하면 다음부턴 자동으로 채워져요</Text>
@@ -433,12 +463,25 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               value={accountDraft.accountHolder}
               onChangeText={(t) => setAccountDraft((p) => ({ ...p, accountHolder: t }))}
             />
-            <Pressable onPress={() => setCreateSheetMatchId(null)} style={styles.accountModalClose}>
-              <Text style={styles.accountModalCloseText}>입력 완료 후 다시 "정산 만들기"를 눌러주세요</Text>
+            {!isAccountComplete(accountDraft) && (
+              <Text style={styles.accountModalSub}>은행, 계좌번호, 예금주를 모두 입력해야 다음으로 넘어가요</Text>
+            )}
+            <Pressable
+              disabled={!isAccountComplete(accountDraft)}
+              onPress={() => {
+                setCreateSheetMatchId(accountStepMatchId);
+                setAccountStepMatchId(null);
+              }}
+              style={({ pressed }) => [styles.accountModalNext, !isAccountComplete(accountDraft) && { opacity: 0.4 }, pressed && styles.pressed]}
+            >
+              <Text style={styles.accountModalNextText}>다음 · 정산 만들기</Text>
+            </Pressable>
+            <Pressable onPress={() => setAccountStepMatchId(null)} style={styles.accountModalClose}>
+              <Text style={styles.accountModalCloseText}>취소</Text>
             </Pressable>
           </View>
         </View>
-      )}
+      </Modal>
     </ScreenGradient>
   );
 }
@@ -637,11 +680,7 @@ const styles = StyleSheet.create({
   },
 
   accountModalOverlay: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    top: 0,
+    flex: 1,
     backgroundColor: 'rgba(0,0,0,0.7)',
     justifyContent: 'flex-end',
   },
@@ -656,6 +695,15 @@ const styles = StyleSheet.create({
   },
   accountModalTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   accountModalSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600', marginBottom: 4 },
+  accountModalNext: {
+    height: 48,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.green,
+    marginTop: 4,
+  },
+  accountModalNextText: { color: colors.bgRoot, fontSize: 14, fontWeight: '800' },
   accountModalClose: { marginTop: 8, alignItems: 'center' },
   accountModalCloseText: { color: colors.green, fontSize: 12.5, fontWeight: '700' },
 });

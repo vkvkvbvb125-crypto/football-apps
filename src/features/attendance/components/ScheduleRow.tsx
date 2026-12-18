@@ -36,7 +36,7 @@ export function resolveBadge(p: {
   return '모집중';
 }
 
-const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
+export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
   '정원 마감': { bg: 'rgba(74,222,128,0.14)', fg: colors.green },
   '마감 임박': { bg: 'rgba(210,163,76,0.16)', fg: colors.gold },
   '투표 마감': { bg: 'rgba(255,255,255,0.05)', fg: '#6F7B76' },

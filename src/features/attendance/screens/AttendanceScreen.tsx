@@ -32,6 +32,7 @@ import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
 import { ScheduleRow, resolveBadge } from '../components/ScheduleRow';
 import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../components/CreateMatchSheet';
 import { resolveCapacity } from '../utils/capacity';
+import { deadlineIsoToLocalText, localTextToDeadlineIso } from '../utils/deadline';
 import { fetchMatchWeather, type MatchWeather as ServiceWeather } from '../services/weatherService';
 import { fetchPartnerVenues, venueMeta } from '../services/venueService';
 import type { PlaceResult } from '../services/placeService';
@@ -219,9 +220,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         : null
     );
     setQuarterMinutesText(String(match.quarter_minutes));
-    setDeadlineText(
-      match.vote_deadline ? new Date(match.vote_deadline).toISOString().slice(0, 16).replace('T', ' ') : ''
-    );
+    setDeadlineText(deadlineIsoToLocalText(match.vote_deadline));
     setModalVisible(true);
   };
 
@@ -244,11 +243,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
     matchDate.setHours(hours, minutes, 0, 0);
 
-    let voteDeadline: string | null = null;
-    if (deadlineText.trim()) {
-      const d = new Date(deadlineText.trim().replace(' ', 'T') + ':00');
-      if (!Number.isNaN(d.getTime())) voteDeadline = d.toISOString();
-    }
+    const voteDeadline = localTextToDeadlineIso(deadlineText);
 
     updateMatch(editingMatchId, {
       matchDate: matchDate.toISOString(),

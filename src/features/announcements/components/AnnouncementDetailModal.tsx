@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors, touch } from '../../../theme';
+import { colors } from '../../../theme';
 
 interface AnnouncementDetailModalProps {
   announcement: AnnouncementRow | null;
@@ -39,7 +40,7 @@ export function AnnouncementDetailModal({
           <Pressable style={styles.card} onPress={() => {}}>
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
-                {announcement.is_pinned && <Ionicons name="pin" size={13} color={colors.green} />}
+                {announcement.is_pinned && <Ionicons name="pin-outline" size={14} color={colors.green} />}
                 <Text style={styles.dateText}>{dateLabel}</Text>
               </View>
               {isAdmin && (
@@ -48,8 +49,8 @@ export function AnnouncementDetailModal({
                     setMenuAnchorY(e.nativeEvent.pageY);
                     setMenuVisible(true);
                   }}
-                  hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="더보기">
-                  <Ionicons name="ellipsis-vertical" size={18} color={colors.textMuted} />
+                  accessibilityRole="button" accessibilityLabel="더보기">
+                  <Ionicons name="ellipsis-vertical" size={16} color={colors.textMuted} />
                 </Pressable>
               )}
             </View>
@@ -99,6 +100,8 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   card: {
+    borderColor: colors.border,
+    borderWidth: 1,
     maxHeight: '80%',
     backgroundColor: colors.modal,
     borderTopLeftRadius: 24,

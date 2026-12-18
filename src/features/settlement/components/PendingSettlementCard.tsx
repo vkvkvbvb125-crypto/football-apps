@@ -1,10 +1,12 @@
 // src/features/settlement/components/PendingSettlementCard.tsx
 // "아직 정산 등록 안 한 경기" 카드 — 정산 탭 최상단에 뜬다.
 // 총무: 정산 만들기 CTA / 멤버: 총무 대기 안내
+import { EmptyState } from '../../../components/EmptyState';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, radius, alpha } from '../../../theme';
+import { glass, colors, alpha } from '../../../theme';
 
 interface Props {
   matchLabel: string; // "7월 26일 (일) · 풋살장 A구장"
@@ -51,7 +53,7 @@ export function PendingSettlementCard({
       {isAdmin ? (
         <>
           <View style={styles.hintBox}>
-            <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
+            <Ionicons name="information-circle-outline" size={14} color={colors.textMuted} />
             <Text style={styles.hintText}>
               {suggestedTotal != null
                 ? '예약 기록의 대관비가 총 비용에 미리 들어가요 · 참석자 수로 1인당 금액 자동 계산'
@@ -65,7 +67,7 @@ export function PendingSettlementCard({
               </Pressable>
             )}
             <Pressable onPress={onCreate} style={styles.cta}>
-              <Ionicons name="calculator-outline" size={17} color={colors.bgRoot} />
+              <Ionicons name="calculator-outline" size={16} color={colors.bgRoot} />
               <Text style={styles.ctaText}>정산 만들기</Text>
             </Pressable>
           </View>
@@ -80,26 +82,20 @@ export function PendingSettlementCard({
 }
 
 /** 정산 이력이 아예 없는 팀의 빈 상태 */
-export function SettlementEmpty({ isAdmin }: { isAdmin: boolean }) {
+export function SettlementEmpty({ isAdmin, onSchedule }: { isAdmin: boolean; onSchedule: () => void }) {
   return (
-    <View style={styles.emptyWrap}>
-      <View style={styles.emptyIcon}>
-        <Ionicons name="wallet-outline" size={26} color={colors.textDim} />
-      </View>
-      <Text style={styles.emptyTitle}>아직 정산할 경기가 없어요</Text>
-      <Text style={styles.emptySub}>
-        {isAdmin ? '경기가 끝나면 이 화면에서 회비를 정산할 수 있어요' : '총무가 정산을 등록하면 여기에 표시돼요'}
-      </Text>
-    </View>
+    <EmptyState
+      title="아직 정산할 경기가 없어요"
+      subtitle={isAdmin ? '경기가 끝나면 회비를 정산할 수 있어요' : '총무가 정산을 등록하면 내 회비가 표시돼요'}
+      actionLabel="일정 보기"
+      onAction={onSchedule}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     padding: 18,
     gap: 14,
   },
@@ -110,7 +106,7 @@ const styles = StyleSheet.create({
   badgeNormal: { backgroundColor: colors.fillMuted },
   badgeOverdue: { backgroundColor: colors.goldSoft },
   badgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
-  headSub: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 
   title: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
   sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
@@ -125,7 +121,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  hintText: { flex: 1, color: colors.textMuted, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  hintText: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: '600', lineHeight: 17 },
 
   ctaRow: { flexDirection: 'row', gap: 8 },
   ghost: {
@@ -159,19 +155,4 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   waitText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-
-  emptyWrap: { alignItems: 'center', gap: 10, paddingVertical: 56 },
-  emptyIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 4,
-  },
-  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  emptySub: { color: colors.textDim, fontSize: 12.5, fontWeight: '600', textAlign: 'center', lineHeight: 19 },
 });

@@ -2,17 +2,18 @@
 // 히어로(D-day·참석 링) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
 // 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
-import { OrbitLight } from '../../../components/OrbitLight';
+import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, alpha, touch, size } from '../../../theme';
+import { glass, colors, radius, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -89,6 +90,7 @@ function MatchWeatherText({ match }: { match: MatchWithVotes }) {
 }
 
 export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
+  const [votingId, setVotingId] = useState<string | null>(null);
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -255,6 +257,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     setTimeout(() => setRemindState('idle'), 2000);
   };
 
+  const shortcuts = [
+    { label: '참석 체크', icon: 'checkmark-circle-outline', open: () => next ? setVotingId(next.id) : navigation.navigate('Attendance') },
+    { label: '일정', icon: 'calendar-outline', open: () => navigation.navigate('Attendance') },
+    { label: '정산', icon: 'wallet-outline', open: () => navigation.navigate('Settlement') },
+  ] as const;
+
   const voteRow = next ? (
     <View style={styles.voteRow}>
       {VOTE_OPTIONS.map((opt) => {
@@ -263,7 +271,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         return (
           <Pressable
             key={opt.status}
-            onPress={() => vote(next.id, opt.status)}
+            onPress={() => {
+              vote(next.id, opt.status);
+              setVotingId(null);
+            }}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [
@@ -281,7 +292,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 on && opt.status === 'absent' && styles.votePillTextLight,
                 on && opt.status === 'undecided' && styles.votePillTextGold,
               ]}
-              numberOfLines={1}
             >
               {label}
             </Text>
@@ -297,11 +307,13 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {showLoading ? (
           <View style={[styles.emptyHero, styles.stateHero]}>
+            <PlanetStill size={82} />
             <ActivityIndicator color={colors.green} />
             <Text style={styles.emptySubtitle}>경기 일정을 불러오는 중…</Text>
           </View>
         ) : showError ? (
           <View style={styles.emptyHero}>
+            <PlanetStill size={82} />
             <Text style={styles.emptyTitle}>일정을 불러오지 못했어요</Text>
             <Text style={styles.emptySubtitle}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
             <Pressable
@@ -318,8 +330,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             end={{ x: 1, y: 1 }}
             style={styles.hero}
           >
-            <Image source={require('../../../../assets/soccer-ball.png')} style={styles.heroBall} resizeMode="contain" />
-            <OrbitLight />
 
             <View style={styles.heroTopRow}>
               <View style={styles.ddayBadge}>
@@ -352,8 +362,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   })}
                 </Text>
                 <View style={styles.heroPlaceRow}>
-                  <Ionicons name="location-outline" size={12} color={colors.textMuted} />
-                  <Text style={styles.heroPlace} numberOfLines={1}>
+                  <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+                  <Text style={styles.heroPlace}>
                     {next.location ?? '장소 미정'}
                   </Text>
                 </View>
@@ -382,7 +392,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </View>
             </Pressable>
 
-            {isAdmin ? (
+            <View style={styles.heroFooter}>
+              <Text style={styles.voteStatus}>{voteHint}</Text>
+              {voteRow}
+            </View>
+            {isAdmin && (
               <View style={styles.heroFooter}>
                 <View style={styles.heroFooterRow}>
                   <Text style={styles.heroFooterMeta}>
@@ -391,8 +405,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   </Text>
                   <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
                 </View>
-                {voteRow}
-                {myWait > 0 && <Text style={styles.heroFooterMeta}>{voteHint}</Text>}
                 <View style={styles.heroActionRow}>
                   <Pressable
                     disabled={pending === 0}
@@ -404,7 +416,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
                     onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
-                    <Ionicons name="people-outline" size={19} color={colors.textStrong} />
+                    <Ionicons name="people-outline" size={20} color={colors.textStrong} />
                   </Pressable>
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
@@ -413,15 +425,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   </Pressable>
                 </View>
               </View>
-            ) : (
-              <View style={styles.heroFooter}>
-                <Text style={styles.heroFooterMeta}>{voteHint}</Text>
-                {voteRow}
-              </View>
             )}
           </LinearGradient>
         ) : (
           <View style={styles.emptyHero}>
+            <PlanetStill size={82} />
             <Text style={styles.emptyTitle}>예정된 경기가 없어요</Text>
             <Text style={styles.emptySubtitle}>
               {isAdmin ? '새 경기를 만들어 참석 투표를 시작해보세요' : '총무가 경기를 만들면 여기에 보여드릴게요'}
@@ -437,11 +445,21 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         )}
 
+        <View style={styles.shortcuts}>
+          {shortcuts.map(({ label, icon, open }) => (
+            <Pressable key={label} accessibilityRole="button" onPress={open}
+              style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
+              <Ionicons name={icon} color={colors.green} size={26} />
+              <Text style={styles.shortcutLabel}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+
         {!!myShare && (
           <View style={styles.duesCard}>
             <View style={styles.duesHead}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={styles.duesLabel} numberOfLines={1}>
+              <View style={{ gap: 2 }}>
+                <Text style={styles.duesLabel}>
                   {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
                   {current?.memo ? ` · ${current.memo}` : ''}
                 </Text>
@@ -451,7 +469,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </View>
               </View>
               {!!current?.accountNo && (
-                <Text style={styles.duesAccount} numberOfLines={2}>
+                <Text style={styles.duesAccount}>
                   {current.bankName}
                   {'\n'}
                   {current.accountNo}
@@ -464,7 +482,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   onPress={copyDuesAccount}
                   style={({ pressed }) => [styles.secondaryButton, styles.fill, pressed && styles.pressed]}
                 >
-                  <Ionicons name={duesState === 'copied' ? 'checkmark' : 'copy-outline'} size={15} color={colors.textStrong} />
+                  <Ionicons name={duesState === 'copied' ? 'checkmark' : 'copy-outline'} size={14} color={colors.textStrong} />
                   <Text style={styles.secondaryButtonText}>{duesState === 'copied' ? '복사됐어요' : '계좌 복사'}</Text>
                 </Pressable>
               )}
@@ -509,7 +527,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           >
             <Text style={styles.tileLabel}>{dues.label}</Text>
             <View style={styles.tileValueRow}>
-              <Text style={styles.tileValue}>{dues.value}</Text>
+              <Text style={[styles.tileValue, dues.value.length > 8 && { fontSize: 16 }]}>{dues.value}</Text>
               <Text style={styles.tileUnit}>{dues.unit}</Text>
             </View>
             <Text style={styles.tileLink}>{isAdmin ? '정산 관리' : '입금 계좌 보기'} →</Text>
@@ -520,7 +538,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} hitSlop={touch.slop}>
+              <Pressable onPress={() => navigation.navigate('Attendance')}>
                 <Text style={styles.sectionLink}>전체보기 ›</Text>
               </Pressable>
             </View>
@@ -549,7 +567,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                       {d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}
                     </Text>
                     <View style={styles.rowMetaRow}>
-                      <Text style={styles.rowMeta} numberOfLines={1}>
+                      <Text style={styles.rowMeta}>
                         {m.location ?? '장소 미정'}
                       </Text>
                       <MatchWeatherText match={m} />
@@ -569,6 +587,27 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </>
         )}
       </ScrollView>
+      {next && votingId === next.id && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setVotingId(null)}>
+          <View style={styles.voteOverlay}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setVotingId(null)} accessibilityLabel="닫기" />
+            <View style={styles.voteSheet}>
+              <View style={styles.heroTopRow}>
+                <Text style={[styles.emptyTitle, styles.spacer]}>참석 체크</Text>
+                <Pressable onPress={() => setVotingId(null)} accessibilityRole="button" accessibilityLabel="닫기">
+                  <Ionicons name="close" size={22} color={colors.text} />
+                </Pressable>
+              </View>
+              <Text style={styles.heroDate}>{new Date(next.match_date).toLocaleString('ko-KR', {
+                month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit',
+              })}</Text>
+              <Text style={styles.heroPlace}>{next.location ?? '장소 미정'}</Text>
+              <Text style={styles.voteStatus}>{voteHint}</Text>
+              {voteRow}
+            </View>
+          </View>
+        </Modal>
+      )}
 
       {!!next && (
         <RosterSheet
@@ -594,27 +633,26 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: size.tabBarClearance, gap: 14 },
-  pressed: { opacity: 0.85 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: size.tabBarClearance, gap: 16 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   spacer: { flex: 1 },
 
+  shortcuts: { flexDirection: 'row', gap: 10 },
+  shortcut: { ...glass, flex: 1, minHeight: 92, paddingVertical: 14, gap: 9, alignItems: 'center', justifyContent: 'center' },
+  shortcutLabel: { color: colors.textStrong, fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  voteOverlay: { flex: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.overlay },
+  voteSheet: { ...glass, backgroundColor: colors.modal, padding: 20, gap: 12 },
+  voteStatus: { color: colors.green, fontSize: 16, fontWeight: '700', lineHeight: 23 },
   hero: {
+    ...glass,
     borderRadius: radius.hero,
     borderWidth: 1,
-    borderColor: colors.greenDeep,
+    borderColor: colors.heroBorder,
     padding: 18,
     overflow: 'hidden',
     gap: 14,
   },
-  heroBall: {
-    position: 'absolute',
-    width: 300,
-    height: 300,
-    right: -118,
-    top: -60,
-    opacity: 0.13,
-  },
-  heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heroTopRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   ddayBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.green },
   ddayText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
   heroLabel: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
@@ -626,16 +664,16 @@ const styles = StyleSheet.create({
   },
   weatherText: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
 
-  heroMain: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  heroMain: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroMainLeft: { flex: 1, gap: 5 },
   heroTime: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 32,
     fontWeight: '800',
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   },
-  heroDate: { color: colors.textStrong, fontSize: 14, fontWeight: '600' },
+  heroDate: { color: colors.textStrong, fontSize: 17, fontWeight: '600' },
   heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
@@ -656,7 +694,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: alpha(colors.text, 0.07),
   },
-  heroFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heroFooterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' },
   heroFooterMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   heroFooterPct: { color: colors.green, fontSize: 12, fontWeight: '700' },
   heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -682,17 +720,15 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
   duesCard: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
+    ...glass,
     borderColor: colors.goldLine,
-    borderRadius: radius.card,
     padding: 16,
     gap: 12,
   },
-  duesHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  duesHead: { gap: 8 },
   duesLabel: { color: colors.gold, fontSize: 12, fontWeight: '700' },
-  duesAmount: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  duesAccount: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'right', lineHeight: 17 },
+  duesAmount: { flexShrink: 1, color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  duesAccount: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'left', lineHeight: 17 },
   iconButton: {
     width: 44,
     height: 44,
@@ -718,20 +754,18 @@ const styles = StyleSheet.create({
   votePillAttend: { backgroundColor: colors.greenTrack, borderColor: colors.green },
   votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   votePillUndecided: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
-  votePillText: { color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
+  votePillText: { textAlign: 'center', color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
   votePillTextAttend: { color: colors.greenNav },
   votePillTextLight: { color: colors.textStrong },
   votePillTextGold: { color: colors.gold },
 
   emptyHero: {
+    ...glass,
     borderRadius: radius.hero,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: 20,
     gap: 6,
   },
-  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  emptyTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
   emptySubtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19 },
   // flex: 0 으로 되돌리던 방식은 웹에서 flex-basis 0 이 되어 버튼 높이가 0으로 접혔다
   emptyButton: { marginTop: 10 },
@@ -741,9 +775,7 @@ const styles = StyleSheet.create({
   tileRow: { flexDirection: 'row', gap: 10 },
   tile: {
     flex: 1,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     borderRadius: radius.tile,
     padding: 16,
     gap: 8,
@@ -751,6 +783,7 @@ const styles = StyleSheet.create({
   tileLabel: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
   tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   tileValue: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 22,
     fontWeight: '800',
@@ -775,9 +808,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     borderRadius: radius.tile,
     paddingHorizontal: 15,
     paddingVertical: 14,

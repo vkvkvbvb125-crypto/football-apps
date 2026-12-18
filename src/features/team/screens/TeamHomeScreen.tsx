@@ -2,7 +2,8 @@
 // 모달(공지/멤버/투표/장소 검색)과 store 호출은 기존과 100% 동일. UI만 교체했습니다.
 // 추가: 앱 로고 대신 "팀 엠블럼" 슬롯 (업로드 연결 전이라 안내 Alert)
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, Share, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Share, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -17,19 +18,18 @@ import { MemberListModal } from '../components/MemberListModal';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { PollFormModal } from '../../polls/components/PollFormModal';
 import { PollCard } from '../../polls/components/PollCard';
-import { FieldBackground } from '../../../components/FieldBackground';
 import { TabHeader } from '../../../components/TabHeader';
+import { PlanetStill } from '../../../components/PlanetStill';
 import { ErrorRetry } from '../../../components/ErrorRetry';
-import { OrbitLight } from '../../../components/OrbitLight';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { colors, radius, alpha, touch, size } from '../../../theme';
+import { glass, colors, radius, alpha, size } from '../../../theme';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
 function initialOf(name: string) {
-  return name.length > 2 ? name.slice(1) : name;
+  return Array.from(name.trim()).slice(-2).join('');
 }
 
 export function TeamHomeScreen({ navigation }: any) {
@@ -113,26 +113,25 @@ export function TeamHomeScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* 팀 배너 */}
         <View style={styles.banner}>
-          <FieldBackground />
-          <OrbitLight />
           <View style={styles.bannerRow}>
             <View>
               <Pressable
                 onPress={isAdmin ? handlePickEmblem : undefined}
+                accessibilityLabel={isAdmin ? '팀 엠블럼 수정' : '팀 엠블럼'}
                 style={({ pressed }) => [styles.emblem, pressed && isAdmin && styles.pressed]}
               >
                 <Text style={styles.emblemInitials}>{emblemInitials}</Text>
-                <Text style={styles.emblemHint}>EMBLEM</Text>
+                <Text style={styles.emblemHint}>엠블럼</Text>
               </Pressable>
               {isAdmin && (
-                <Pressable onPress={handlePickEmblem} style={styles.emblemEdit} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="수정">
-                  <Ionicons name="pencil" size={11} color={colors.bgRoot} />
-                </Pressable>
+                <View pointerEvents="none" style={styles.emblemEdit}>
+                  <Ionicons name="pencil-outline" size={14} color={colors.bgRoot} />
+                </View>
               )}
             </View>
 
             <View style={styles.bannerBody}>
-              <Text style={styles.teamName} numberOfLines={1}>
+              <Text style={styles.teamName}>
                 {activeTeam.team.name}
               </Text>
               <View style={styles.bannerMetaRow}>
@@ -146,7 +145,7 @@ export function TeamHomeScreen({ navigation }: any) {
               </View>
             </View>
 
-            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOut, '로그아웃')} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="로그아웃">
+            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOut, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
               <Ionicons name="log-out-outline" size={20} color="rgba(255,255,255,0.75)" />
             </Pressable>
           </View>
@@ -158,7 +157,7 @@ export function TeamHomeScreen({ navigation }: any) {
             <View style={styles.card}>
               <View style={styles.rowCard}>
                 <View style={styles.rowIcon}>
-                  <Ionicons name="shield-outline" size={18} color={colors.green} />
+                  <Ionicons name="shield-outline" size={16} color={colors.green} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.rowTitle}>팀 엠블럼 설정</Text>
@@ -175,7 +174,7 @@ export function TeamHomeScreen({ navigation }: any) {
           {isAdmin && (
             <View style={styles.card}>
               <View style={styles.inviteRow}>
-                <View style={{ flex: 1, gap: 3 }}>
+                <View style={{ flexGrow: 1, gap: 3 }}>
                   <Text style={styles.label}>초대 코드</Text>
                   <Text style={styles.inviteCode}>{activeTeam.team.invite_code}</Text>
                 </View>
@@ -202,7 +201,7 @@ export function TeamHomeScreen({ navigation }: any) {
             <Pressable onPress={() => navigation.navigate('TeamSettings')} style={styles.card}>
               <View style={styles.rowCard}>
                 <View style={styles.rowIcon}>
-                  <Ionicons name="settings-outline" size={18} color={colors.green} />
+                  <Ionicons name="settings-outline" size={16} color={colors.green} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.rowTitle}>팀 설정</Text>
@@ -236,7 +235,7 @@ export function TeamHomeScreen({ navigation }: any) {
           <View style={[styles.card, { gap: 12 }]}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>멤버 {members.length}명</Text>
-              <Pressable onPress={() => setMemberListVisible(true)} hitSlop={touch.slop}>
+              <Pressable onPress={() => setMemberListVisible(true)}>
                 <Text style={styles.sectionLink}>전체보기 ›</Text>
               </Pressable>
             </View>
@@ -250,7 +249,7 @@ export function TeamHomeScreen({ navigation }: any) {
                       <Text style={styles.avatarText}>{initialOf(m.displayName)}</Text>
                     </View>
                     <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={styles.memberName} numberOfLines={1}>
+                      <Text style={styles.memberName}>
                         {m.displayName}
                         {isMe ? ' (나)' : ''}
                       </Text>
@@ -277,7 +276,6 @@ export function TeamHomeScreen({ navigation }: any) {
               <View style={styles.sectionHeadRight}>
                 {isAdmin && (
                   <Pressable
-                    hitSlop={touch.slop}
                     onPress={() => {
                       setEditingAnnouncement(null);
                       setFormVisible(true);
@@ -285,7 +283,7 @@ export function TeamHomeScreen({ navigation }: any) {
                     <Ionicons name="add-circle-outline" size={20} color={colors.green} />
                   </Pressable>
                 )}
-                <Pressable onPress={() => setListVisible(true)} hitSlop={touch.slop}>
+                <Pressable onPress={() => setListVisible(true)}>
                   <Text style={styles.sectionLink}>전체보기 ›</Text>
                 </Pressable>
               </View>
@@ -296,7 +294,10 @@ export function TeamHomeScreen({ navigation }: any) {
             ) : announcements.length === 0 && !announcementsLoaded ? (
               <ActivityIndicator color={colors.green} />
             ) : announcements.length === 0 ? (
-              <Text style={styles.empty}>등록된 공지가 없어요</Text>
+              <View style={styles.emptyRow}>
+                <PlanetStill size={58} />
+                <Text style={styles.emptyHint}>{isAdmin ? '아직 공지가 없어요. 위의 + 버튼으로 팀 소식을 전해보세요.' : '새 공지가 등록되면 여기에서 확인할 수 있어요.'}</Text>
+              </View>
             ) : (
               <View>
                 {announcements.slice(0, 3).map((a) => (
@@ -329,7 +330,7 @@ export function TeamHomeScreen({ navigation }: any) {
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>투표</Text>
               {isAdmin && (
-                <Pressable onPress={() => setPollFormVisible(true)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="투표 만들기">
+                <Pressable onPress={() => setPollFormVisible(true)} accessibilityRole="button" accessibilityLabel="투표 만들기">
                   <Ionicons name="add-circle-outline" size={20} color={colors.green} />
                 </Pressable>
               )}
@@ -339,7 +340,10 @@ export function TeamHomeScreen({ navigation }: any) {
             ) : polls.length === 0 && !pollsLoaded ? (
               <ActivityIndicator color={colors.green} />
             ) : polls.length === 0 ? (
-              <Text style={styles.empty}>등록된 투표가 없어요</Text>
+              <View style={styles.emptyRow}>
+                <PlanetStill size={58} />
+                <Text style={styles.emptyHint}>{isAdmin ? '위의 + 버튼으로 팀원들의 의견을 모아보세요.' : '참여할 투표가 등록되면 여기에서 확인할 수 있어요.'}</Text>
+              </View>
             ) : (
               polls.map((poll) => (
                 <PollCard
@@ -421,9 +425,12 @@ export function TeamHomeScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: size.tabBarClearance },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
 
+  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  emptyHint: { flex: 1, color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   banner: {
+    ...glass,
     marginHorizontal: 20,
     marginTop: 8,
     borderRadius: radius.hero,
@@ -431,7 +438,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.greenDeep,
   },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20 },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   emblem: {
     width: 56,
     height: 56,
@@ -444,7 +451,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emblemInitials: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.5 },
-  emblemHint: { color: alpha(colors.text, 0.5), fontSize: 8, fontWeight: '800' },
+  emblemHint: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
   emblemEdit: {
     position: 'absolute',
     right: -5,
@@ -459,7 +466,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bannerBody: { flex: 1, gap: 6 },
-  teamName: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
+  teamName: { color: colors.text, fontSize: 23, fontWeight: '800', letterSpacing: -0.4 },
   bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   roleBadge: {
     paddingHorizontal: 9,
@@ -472,11 +479,7 @@ const styles = StyleSheet.create({
 
   content: { padding: 20, gap: 14 },
   card: {
-    backgroundColor: colors.card,
-    borderTopColor: colors.greenLine,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     padding: 16,
   },
 
@@ -492,13 +495,13 @@ const styles = StyleSheet.create({
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   rowSub: { color: colors.textBody, fontSize: 12, fontWeight: '500' },
 
-  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   inviteCode: {
     color: colors.text,
     fontSize: 21,
     fontWeight: '800',
-    letterSpacing: 3,
+    letterSpacing: 1.5,
     fontVariant: ['tabular-nums'],
   },
   inviteButtons: { flexDirection: 'row', gap: 8 },
@@ -574,7 +577,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenSoft,
     marginTop: 1,
   },
-  pinBadgeText: { color: colors.green, fontSize: 9.5, fontWeight: '800' },
+  pinBadgeText: { color: colors.green, fontSize: 11, fontWeight: '800' },
   noticeTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   noticeBody: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
 });

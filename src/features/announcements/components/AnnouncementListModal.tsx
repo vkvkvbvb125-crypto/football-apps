@@ -1,8 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, View, Modal } from 'react-native';
+import { ScrollView, StyleSheet, View, Modal } from 'react-native';
+import { ScreenBackground } from '../../../components/ScreenBackground';
+import { Pressable } from '../../../components/Pressable';
+import { EmptyState } from '../../../components/EmptyState';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors, font, touch } from '../../../theme';
+import { glass, colors, font } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -24,22 +27,23 @@ export function AnnouncementListModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
+        <ScreenBackground />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>공지사항</Text>
-          <Pressable onPress={onClose} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="닫기">
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기">
             <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
         </View>
 
         {announcements.length === 0 ? (
-          <Text style={styles.emptyText}>등록된 공지가 없어요</Text>
+          <EmptyState title="등록된 공지가 없어요" actionLabel={isAdmin ? '공지 작성' : '닫기'} onAction={isAdmin ? onCreate : onClose} />
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
             {announcements.map((a) => (
               <Pressable key={a.id} style={styles.item} onPress={() => onSelect(a)}>
                 <View style={styles.itemHeader}>
-                  {a.is_pinned && <Ionicons name="pin" size={12} color={colors.green} />}
-                  <Text style={styles.itemTitle} numberOfLines={1}>
+                  {a.is_pinned && <Ionicons name="pin-outline" size={14} color={colors.green} />}
+                  <Text style={styles.itemTitle}>
                     {a.title}
                   </Text>
                 </View>
@@ -51,9 +55,9 @@ export function AnnouncementListModal({
           </ScrollView>
         )}
 
-        {isAdmin && (
+        {isAdmin && announcements.length > 0 && (
           <Pressable style={styles.fab} onPress={onCreate} accessibilityRole="button" accessibilityLabel="공지 작성">
-            <Ionicons name="add" size={28} color="#0B0F0D" />
+            <Ionicons name="add" size={26} color="#0B0F0D" />
           </Pressable>
         )}
       </View>
@@ -78,21 +82,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     ...font.sheetTitle,
   },
-  emptyText: {
-    marginTop: 40,
-    textAlign: 'center',
-    color: colors.placeholder,
-    fontSize: 13,
-  },
   list: {
     paddingHorizontal: 20,
     paddingBottom: 100,
     gap: 12,
   },
   item: {
-    backgroundColor: colors.modal,
-    borderRadius: 16,
-    borderWidth: 1,
+    ...glass,
     borderColor: colors.borderModal,
     padding: 16,
   },
@@ -105,7 +101,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 17,
   },
   itemBody: {
     marginTop: 6,

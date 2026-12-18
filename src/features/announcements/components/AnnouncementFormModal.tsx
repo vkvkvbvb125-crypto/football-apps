@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import type { AnnouncementRow } from '../services/announcementsService';
 import { colors, font } from '../../../theme';
@@ -31,7 +32,7 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={styles.card}>
+        <ScrollView style={styles.card} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{editing ? '공지 수정' : '공지 작성'}</Text>
 
           <TextInput
@@ -50,15 +51,17 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
             multiline
           />
 
-          <View style={styles.pinRow}>
+          <Pressable style={styles.pinRow} accessibilityRole="switch" accessibilityState={{ checked: isPinned }}
+            onPress={() => setIsPinned((p) => !p)}>
             <Text style={styles.pinLabel}>상단에 고정</Text>
             <Switch
+              accessible={false}
+              pointerEvents="none"
               value={isPinned}
-              onValueChange={setIsPinned}
               trackColor={{ false: colors.borderModal, true: colors.green }}
               thumbColor={colors.text}
             />
-          </View>
+          </Pressable>
 
           <View style={styles.buttonRow}>
             <Pressable style={styles.cancelButton} onPress={onClose}>
@@ -68,7 +71,7 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
               <Text style={styles.confirmText}>저장</Text>
             </Pressable>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -81,10 +84,17 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   card: {
+    maxHeight: '90%',
+    flexGrow: 0,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
     backgroundColor: colors.modal,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 24,
+  },
+  form: {
+    padding: 22,
+    paddingBottom: 36,
     gap: 12,
   },
   title: {
@@ -93,9 +103,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   input: {
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.borderModal,
-    borderRadius: 10,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
     color: colors.text,
@@ -124,7 +135,7 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     backgroundColor: colors.modalRaised,
   },
@@ -135,7 +146,7 @@ const styles = StyleSheet.create({
   confirmButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
     backgroundColor: colors.green,
   },

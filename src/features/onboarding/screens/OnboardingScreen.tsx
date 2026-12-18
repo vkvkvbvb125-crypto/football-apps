@@ -3,12 +3,13 @@
 import { useMemo, useState } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { OnboardingScene, type SceneKind } from '../components/OnboardingScenes';
-import { colors, touch } from '../../../theme';
+import { colors } from '../../../theme';
 
 // 그림은 이미지 대신 코드로 그린 장면(OnboardingScene)이다.
 const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
@@ -100,7 +101,7 @@ export function OnboardingScreen({ onDone }: Props) {
               />
             ))}
           </View>
-          <Pressable onPress={onDone} hitSlop={touch.slop}>
+          <Pressable onPress={onDone}>
             <Text style={styles.skip}>건너뛰기</Text>
           </Pressable>
         </View>
@@ -149,9 +150,9 @@ const styles = StyleSheet.create({
   // height:'100%'는 부모가 flex를 안 줘도 화면 전체를 차지하게 하는 보험
   root: { flex: 1, height: '100%', paddingHorizontal: 24, paddingTop: 8 },
 
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 26 },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   segments: { flex: 1, flexDirection: 'row', gap: 5 },
-  segment: { height: 3, borderRadius: 2, backgroundColor: colors.border },
+  segment: { height: 4, borderRadius: 2, backgroundColor: colors.border },
   segmentPast: { backgroundColor: colors.greenDeep },
   segmentNow: { backgroundColor: colors.green },
   skip: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
@@ -159,9 +160,9 @@ const styles = StyleSheet.create({
   // 이미지는 남는 공간만 차지하고, 하단 CTA를 절대 밀어내지 않는다
   imageArea: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 80, marginHorizontal: -18 },
 
-  copy: { flexShrink: 0, alignItems: 'center', gap: 10, paddingTop: 18, paddingBottom: 22 },
-  label: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.greenTint },
-  labelText: { color: colors.green, fontSize: 10.5, fontWeight: '800', letterSpacing: 1 },
+  copy: { flexShrink: 0, alignItems: 'center', gap: 10, paddingTop: 10, paddingBottom: 18 },
+  label: { borderWidth: 1, borderColor: colors.greenLine, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenTint },
+  labelText: { color: colors.green, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
   title: {
     color: colors.text,
     fontSize: 29,
@@ -175,7 +176,7 @@ const styles = StyleSheet.create({
   ctaRow: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
   prev: {
     width: 54,
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
   },
   next: {
     flex: 1,
-    height: 54,
+    minHeight: 54,
     borderRadius: 16,
     backgroundColor: colors.green,
     alignItems: 'center',

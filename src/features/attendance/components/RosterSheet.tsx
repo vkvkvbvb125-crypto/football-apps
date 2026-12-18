@@ -1,9 +1,10 @@
 // src/features/attendance/components/RosterSheet.tsx
 // 참석 명단 시트 — 필터(전체/참석/불참/미투표) + 개별 독촉 + 일괄 독촉
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, font, radius, alpha, touch } from '../../../theme';
+import { colors, font, radius, alpha } from '../../../theme';
 
 export type VoteStatus = 'attend' | 'absent' | 'undecided' | 'pending';
 
@@ -109,7 +110,7 @@ export function RosterSheet({
               <Text style={styles.title}>참석 명단</Text>
               <Text style={styles.subtitle}>{matchLabel}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={touch.slop}>
+            <Pressable onPress={onClose}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
@@ -142,7 +143,7 @@ export function RosterSheet({
                       style={[styles.avatar, m.status === 'attend' ? styles.avatarAttend : styles.avatarDefault]}
                     >
                       <Text style={[styles.avatarText, { color: m.status === 'attend' ? colors.green : colors.textSage }]}>
-                        {m.name.slice(1)}
+                        {Array.from(m.name.trim()).slice(-2).join('')}
                       </Text>
                     </View>
 
@@ -170,7 +171,6 @@ export function RosterSheet({
                       <Pressable
                         onPress={() => handlePoke(m)}
                         style={[styles.poke, done && styles.pokeDone]}
-                        hitSlop={touch.slop}
                       >
                         <Text style={[styles.pokeText, done && { color: colors.green }]}>
                           {done ? '전송됨' : '독촉'}
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 20, paddingBottom: 14 },
   title: { color: colors.text, ...font.sheetTitle },
-  subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
   tabs: {
@@ -238,9 +238,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'transparent' },
+  tab: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'transparent' },
   tabOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  tabText: { color: colors.tabIdle, fontSize: 11.5, fontWeight: '800' },
+  tabText: { color: colors.tabIdle, fontSize: 12, fontWeight: '800' },
   tabTextOn: { color: colors.green },
 
   list: { paddingHorizontal: 20 },
@@ -258,15 +258,16 @@ const styles = StyleSheet.create({
   avatarText: { fontSize: 11, fontWeight: '800' },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  name: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
+  name: { flexShrink: 1, color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   adminBadge: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: alpha(colors.gold, 0.14) },
-  adminBadgeText: { color: colors.gold, fontSize: 9.5, fontWeight: '800' },
+  adminBadgeText: { color: colors.gold, fontSize: 11, fontWeight: '800' },
   meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
   statusChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
-  statusText: { fontSize: 10.5, fontWeight: '800' },
+  statusText: { fontSize: 11, fontWeight: '800' },
 
   poke: {
+    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 9,
@@ -275,7 +276,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pokeDone: { backgroundColor: colors.greenTint, borderColor: 'transparent' },
-  pokeText: { color: colors.textBody, fontSize: 10.5, fontWeight: '800' },
+  pokeText: { color: colors.textBody, fontSize: 11, fontWeight: '800' },
 
   empty: { alignItems: 'center', paddingVertical: 40 },
   emptyText: { color: colors.textFaint, fontSize: 12.5, fontWeight: '600' },

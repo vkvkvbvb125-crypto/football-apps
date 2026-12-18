@@ -11,9 +11,10 @@
 //   1) match.capacity (컬럼을 추가했다면)
 //   2) venue.capacity (제휴구장 정원)
 //   3) DEFAULT_CAPACITY (팀 설정값 없을 때의 최종 폴백)
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, alpha } from '../../../theme';
+import { glass, colors, alpha } from '../../../theme';
 
 export const DEFAULT_CAPACITY = 12;
 
@@ -79,13 +80,13 @@ export function ScheduleRow({
       <View style={styles.divider} />
       <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
         <Text style={styles.time}>{timeLabel}</Text>
-        <Text style={styles.sub} numberOfLines={1}>
+        <Text style={styles.sub}>
           {subLabel}
         </Text>
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
         <Text style={styles.count}>
-          {confirmed}/{capacity}
+          참석 {confirmed}/{capacity}명
         </Text>
         <View style={[styles.badge, { backgroundColor: tone.bg }]}>
           <Text style={[styles.badgeText, { color: tone.fg }]}>{badge}</Text>
@@ -100,23 +101,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    borderRadius: 16,
     paddingVertical: 13,
     paddingHorizontal: 14,
     marginBottom: 10,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
   },
   rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
   month: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  day: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  day: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  time: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  count: { color: colors.text, fontSize: 12.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  count: { color: colors.green, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: 12, fontWeight: '800' },
 });

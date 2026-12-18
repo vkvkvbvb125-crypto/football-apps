@@ -2,7 +2,8 @@
 // 캘린더는 경기 유무 점(dot)만 표시한다 — 날씨는 MatchWeatherBlock에서만 다룬다
 // (예전엔 날짜 칸에 날씨 이모지 틴트 + 애니메이션을 넣었었는데, 리디자인에서 캘린더와
 // 날씨 표시를 분리하기로 하면서 뺐다).
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { colors } from '../../../theme';
 
@@ -60,19 +61,21 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
             return (
               <Pressable
                 key={di}
-                style={styles.cell}
+                style={({ pressed }) => [styles.cell, pressed && { opacity: 0.65 }]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={`${date.getMonth() + 1}월 ${date.getDate()}일${isToday ? ", 오늘" : ""}${hasMatch ? ", 경기 예정" : ""}`}
                 onPress={() => onSelectDate(date)}
               >
-                <View style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}>
+                <View style={[styles.dayCircle, hasMatch && styles.matchDay, isSelected && styles.dayCircleSelected]}>
                   <Text
                     style={[
                       styles.dayText,
                       weekday === 0 && styles.dayTextSunday,
                       weekday === 6 && styles.dayTextSaturday,
+                      hasMatch && styles.dayTextMatch,
                       isToday && styles.dayTextToday,
+                      isSelected && styles.dayTextSelected,
                     ]}
                   >
                     {date.getDate()}
@@ -97,7 +100,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectD
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 4,
     paddingVertical: 16,
   },
   weekdayRow: {
@@ -133,14 +136,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  matchDay: { backgroundColor: colors.greenSoft },
+  dayTextMatch: { color: colors.greenNav, fontWeight: '800' },
+  dayTextSelected: { color: colors.bgRoot, fontWeight: '800' },
   dayCircleSelected: {
-    backgroundColor: colors.greenTrack,
+    backgroundColor: colors.green,
     borderWidth: 1,
     borderColor: colors.green,
   },
   dayText: {
     color: colors.text,
-    fontSize: 16,
+    fontSize: 17,
   },
   dayTextSunday: {
     color: colors.danger,
@@ -155,8 +161,8 @@ const styles = StyleSheet.create({
   dot: {
     position: 'absolute',
     bottom: 1,
-    width: 5,
-    height: 5,
+    width: 12,
+    height: 4,
     borderRadius: 2.5,
     backgroundColor: colors.green,
   },
@@ -176,8 +182,8 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   legendDot: {
-    width: 8,
-    height: 8,
+    width: 12,
+    height: 4,
     borderRadius: 4,
   },
   legendText: {

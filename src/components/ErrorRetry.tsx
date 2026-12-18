@@ -1,11 +1,14 @@
 // src/components/ErrorRetry.tsx — 불러오기 실패 문구 + 다시 시도 버튼 (목록·카드 안에서 쓰는 작은 오류 상태)
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from './Pressable';
+import { PlanetStill } from './PlanetStill';
 import { Text } from './nativeText';
 import { colors, radius, size } from '../theme';
 
 export function ErrorRetry({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <View style={styles.wrap} accessibilityRole="alert">
+      <PlanetStill size={56} />
       <Text style={styles.text}>{message}</Text>
       <Pressable
         onPress={onRetry}

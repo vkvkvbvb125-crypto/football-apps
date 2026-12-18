@@ -1,9 +1,11 @@
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScreenBackground } from '../../../components/ScreenBackground';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { SkillTag } from '../../../types/database';
 import type { TeamMemberWithProfile } from '../services/teamService';
-import { colors, touch } from '../../../theme';
+import { colors, glass } from '../../../theme';
 
 const SKILL_CYCLE: (SkillTag | null)[] = ['상', '중', '하', null];
 
@@ -58,9 +60,10 @@ export function MemberListModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
+        <ScreenBackground />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>멤버 ({members.length})</Text>
-          <Pressable onPress={onClose} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="닫기">
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기">
             <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
         </View>
@@ -146,10 +149,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   item: {
-    backgroundColor: colors.modal,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
+    ...glass,
     padding: 14,
     gap: 10,
   },

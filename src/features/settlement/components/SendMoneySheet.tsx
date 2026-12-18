@@ -5,9 +5,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, font, touch } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 const REMEMBER_KEY = 'kickday.sendApp';
 
@@ -154,7 +155,7 @@ export function SendMoneySheet({
               <Text style={styles.title}>어떤 앱으로 보낼까요?</Text>
               <Text style={styles.subtitle}>계좌·금액이 미리 입력된 송금 화면이 열려요</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={touch.slop}>
+            <Pressable onPress={onClose}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
@@ -202,9 +203,9 @@ export function SendMoneySheet({
             })}
           </View>
 
-          <Pressable onPress={() => setRemember((v) => !v)} style={styles.rememberRow} hitSlop={touch.slop}>
+          <Pressable onPress={() => setRemember((v) => !v)} style={styles.rememberRow}>
             <View style={[styles.rememberBox, remember ? styles.checkOn : styles.checkOff]}>
-              <Text style={[styles.checkMark, { fontSize: 10 }, !remember && { color: 'transparent' }]}>✓</Text>
+              <Text style={[styles.checkMark, { fontSize: 11 }, !remember && { color: 'transparent' }]}>✓</Text>
             </View>
             <Text style={styles.rememberText}>다음부터 이 앱으로 바로 열기</Text>
           </Pressable>
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.text, ...font.sheetTitle },
-  subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
   target: {
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  targetLabel: { color: colors.textDim, fontSize: 10.5, fontWeight: '700' },
+  targetLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   targetAccount: { color: colors.textStrong, fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
   targetHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   amount: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   appNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   appName: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   appTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.greenSoft },
-  appTagText: { color: colors.green, fontSize: 9.5, fontWeight: '800' },
+  appTagText: { color: colors.green, fontSize: 11, fontWeight: '800' },
   appMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

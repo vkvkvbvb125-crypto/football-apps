@@ -4,9 +4,10 @@
 // 1인당 금액은 settlementStore.splitAmount()와 반드시 같은 계산이어야 미리보기와 실제
 // 저장값이 어긋나지 않는다 (10원 단위 올림 + surplus는 실제로 그렇게 저장되는 값).
 import { useEffect, useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
-import { colors, font, alpha, size, touch } from '../../../theme';
+import { colors, font, alpha, size } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
 
 export interface Attendee {
@@ -61,7 +62,7 @@ export function CreateSettlementSheet({
               <Text style={styles.title}>정산 만들기</Text>
               <Text style={styles.subtitle}>{matchLabel}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={touch.slop}>
+            <Pressable onPress={onClose}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
@@ -149,7 +150,7 @@ export function CreateSettlementSheet({
                 </Text>
                 <Text style={styles.accountHolder}>예금주 {account.holder}</Text>
               </View>
-              <Pressable onPress={onClose} hitSlop={touch.slop}>
+              <Pressable onPress={onClose}>
                 <Text style={styles.accountEdit}>변경</Text>
               </Pressable>
             </View>
@@ -192,12 +193,12 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.text, ...font.sheetTitle },
-  subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  labelHint: { color: colors.textFaint, fontSize: 10.5, fontWeight: '600' },
+  labelHint: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
@@ -222,7 +223,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  quickText: { color: colors.textMuted, fontSize: 11.5, fontWeight: '800' },
+  quickText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
 
   calcCard: {
     padding: 14,
@@ -243,7 +244,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   calcDivider: { height: 1, backgroundColor: colors.greenSoft },
-  calcNote: { color: colors.gold, fontSize: 10.5, fontWeight: '600', lineHeight: 15 },
+  calcNote: { color: colors.gold, fontSize: 11, fontWeight: '600', lineHeight: 15 },
 
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
@@ -268,10 +269,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  accountLabel: { color: colors.textDim, fontSize: 10.5, fontWeight: '700' },
+  accountLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   accountNo: { color: colors.textStrong, fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
   accountHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  accountEdit: { color: colors.green, fontSize: 11.5, fontWeight: '800' },
+  accountEdit: { color: colors.green, fontSize: 12, fontWeight: '800' },
 
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },

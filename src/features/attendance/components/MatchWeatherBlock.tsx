@@ -7,7 +7,8 @@
 //
 // 실내구장 안내 배너는 [실외 구장 + D-3 이내 + 비/눈] 일 때만 뜬다.
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { colors, alpha } from '../../../theme';
 import { weatherEmoji, weatherLabel, type MatchWeather as ServiceWeather } from '../services/weatherService';
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  noneText: { color: colors.textFaint, fontSize: 11.5, fontWeight: '600' },
+  noneText: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
 
   box: {
     flexDirection: 'row',
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   noteAlert: { backgroundColor: colors.blueSoft },
   noteMuted: { backgroundColor: colors.fillSubtle },
-  noteText: { color: colors.textDim, fontSize: 10.5, fontWeight: '800' },
+  noteText: { color: colors.textDim, fontSize: 11, fontWeight: '800' },
 
   advice: {
     gap: 10,
@@ -234,11 +235,11 @@ const styles = StyleSheet.create({
     borderColor: alpha(colors.blue, 0.18),
   },
   adviceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  adviceText: { flex: 1, color: colors.blueText, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  adviceText: { flex: 1, color: colors.blueText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
   adviceCta: { flexDirection: 'row', gap: 8 },
   keep: {
     flex: 1,
-    height: 40,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
   keepText: { color: colors.textBody, fontSize: 12.5, fontWeight: '800' },
   indoor: {
     flex: 1,
-    height: 40,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',

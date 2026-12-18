@@ -6,6 +6,7 @@
 // 사용하는 쪽 JSX(<Text>, <TextInput>)는 이름이 같아서 바꿀 게 없다.
 import { Text as RNText, TextInput as RNTextInput } from 'react-native';
 import type { TextProps, TextInputProps } from 'react-native';
+import { size } from '../theme';
 import { fontFamilyForStyle } from '../lib/fonts';
 
 export function Text({ style, ...rest }: TextProps) {
@@ -17,5 +18,5 @@ interface TextInputPropsWithRef extends TextInputProps {
 }
 
 export function TextInput({ style, ref, ...rest }: TextInputPropsWithRef) {
-  return <RNTextInput ref={ref} {...rest} style={[{ fontFamily: fontFamilyForStyle(style) }, style]} />;
+  return <RNTextInput ref={ref} {...rest} style={[{ minWidth: size.touch, minHeight: size.touch, fontFamily: fontFamilyForStyle(style) }, style]} />;
 }

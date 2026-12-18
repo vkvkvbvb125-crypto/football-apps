@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
-import { colors, alpha, touch } from '../../../theme';
+import { glass, colors, alpha } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -26,7 +27,7 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
       <View style={styles.header}>
         <Text style={styles.question}>{poll.question}</Text>
         {isAdmin && (
-          <Pressable onPress={onDelete} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="삭제">
+          <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel="삭제">
             <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
           </Pressable>
         )}
@@ -46,7 +47,7 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
               onPress={() => onVote(index)}
             >
               <View style={[styles.optionFill, { width: `${percent}%` }]} />
-              <Text style={[styles.optionText, isMine && styles.optionTextSelected]} numberOfLines={1}>
+              <Text style={[styles.optionText, isMine && styles.optionTextSelected]}>
                 {option}
               </Text>
               <Text style={[styles.optionCount, isMine && styles.optionTextSelected]}>
@@ -66,10 +67,8 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.modal,
-    borderRadius: 14,
+    ...glass,
     padding: 16,
-    borderWidth: 1,
     borderColor: colors.borderModal,
     gap: 10,
   },
@@ -85,7 +84,7 @@ const styles = StyleSheet.create({
   question: {
     flex: 1,
     color: colors.text,
-    fontSize: 14,
+    fontSize: 17,
     fontWeight: '700',
   },
   options: {
@@ -95,7 +94,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.borderModal,
     backgroundColor: colors.bgScreen,
@@ -114,6 +113,7 @@ const styles = StyleSheet.create({
     backgroundColor: alpha(colors.green, 0.2),
   },
   optionText: {
+    marginRight: 8,
     flex: 1,
     color: colors.textStrong,
     fontSize: 13,

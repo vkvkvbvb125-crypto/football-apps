@@ -6,11 +6,12 @@
 // 되돌릴 수 없게 실제로 처리하려면 별도 RPC/cascade 설계가 필요해서 여기선 뺐다.
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState } from '../../../components/EmptyState';
-import { colors, radius, font, alpha, touch } from '../../../theme';
+import { EmptyState, PlanetLoading } from '../../../components/EmptyState';
+import { glass, colors, radius, font, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -118,21 +119,20 @@ export function TeamSettingsScreen({ navigation }: any) {
     return (
       <ScreenGradient>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="뒤로">
+          <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="뒤로">
             <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
           </Pressable>
           <Text style={styles.headerTitle}>팀 설정</Text>
         </View>
         {loadError ? (
           <EmptyState
-            emoji="⚠️"
             title="팀 설정을 불러오지 못했어요"
             subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
             actionLabel="다시 시도"
             onAction={() => setReloadKey((k) => k + 1)}
           />
         ) : (
-          <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+          <PlanetLoading />
         )}
       </ScreenGradient>
     );
@@ -141,7 +141,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   return (
     <ScreenGradient>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="뒤로">
+        <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="뒤로">
           <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
         </Pressable>
         <Text style={styles.headerTitle}>팀 설정</Text>
@@ -237,9 +237,9 @@ export function TeamSettingsScreen({ navigation }: any) {
             {members.map((m) => (
               <View key={m.id} style={styles.memberRow}>
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{m.name.slice(1)}</Text>
+                  <Text style={styles.avatarText}>{Array.from(m.name.trim()).slice(-2).join('')}</Text>
                 </View>
-                <Text style={styles.memberName} numberOfLines={1}>
+                <Text style={styles.memberName}>
                   {m.name}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 5 }}>
@@ -308,22 +308,21 @@ const styles = StyleSheet.create({
   scroll: { padding: 20, paddingBottom: 60, gap: 14 },
 
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     padding: 16,
     gap: 9,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  cardHead: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   cardTitle: { color: colors.text, fontSize: 14.5, fontWeight: '800' },
-  cardSub: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
+  cardSub: { color: colors.green, fontSize: 12, fontWeight: '700' },
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
   hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
 
-  row: { flexDirection: 'row', gap: 5 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginHorizontal: -9 },
   chip: {
     flex: 1,
+    flexBasis: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 11,
     borderRadius: 11,
@@ -370,7 +369,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10 },
+  segItem: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 10, borderRadius: 10 },
   segItemOn: { backgroundColor: colors.greenTint, borderWidth: 1, borderColor: colors.greenDeep },
   segText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
@@ -390,7 +389,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.textSage, fontSize: 10.5, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '800' },
   memberName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   lvBtn: {
     minWidth: 44,
@@ -403,7 +402,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   lvBtnOn: { backgroundColor: colors.green, borderColor: colors.green },
-  lvBtnText: { color: colors.textDim, fontSize: 11.5, fontWeight: '800' },
+  lvBtnText: { color: colors.textDim, fontSize: 12, fontWeight: '800' },
 
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   toggleTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },

@@ -11,6 +11,8 @@ import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScree
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
 import { registerForPushNotifications } from '../features/notifications/services/pushService';
+import { ScreenBackground } from '../components/ScreenBackground';
+import { PlanetStill } from '../components/PlanetStill';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
@@ -23,6 +25,8 @@ const navTheme = {
 function LoadingScreen() {
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgScreen }}>
+      <ScreenBackground />
+      <PlanetStill size={116} />
       <ActivityIndicator size="large" color={colors.green} />
     </View>
   );
@@ -62,7 +66,7 @@ export function RootNavigator() {
 
   return (
     <NavigationContainer theme={navTheme}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {!onboardingSeen ? (
           <Stack.Screen name="Onboarding">
             {() => <OnboardingScreen onDone={markOnboardingSeen} />}

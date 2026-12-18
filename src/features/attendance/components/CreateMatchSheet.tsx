@@ -7,9 +7,10 @@
 //   - "다음 3개월치 한번에 생성" (매주 같은 요일/시간, 12경기)
 import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, font, alpha, touch } from '../../../theme';
+import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
@@ -116,7 +117,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
           <View style={styles.handle} />
           <View style={styles.head}>
             <Text style={styles.title}>경기 만들기</Text>
-            <Pressable onPress={onClose} hitSlop={touch.slop}>
+            <Pressable onPress={onClose}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
@@ -127,7 +128,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                 onPress={() => setUseDefaults((v) => !v)}
                 style={[styles.defaultBox, !useDefaults && styles.defaultBoxOff]}
               >
-                <Ionicons name="repeat" size={15} color={useDefaults ? colors.green : colors.textDim} />
+                <Ionicons name="repeat" size={14} color={useDefaults ? colors.green : colors.textDim} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={[styles.defaultTitle, !useDefaults && { color: colors.textDim }]}>
                     정기모임 기본값 {useDefaults ? '적용' : '해제됨'}
@@ -171,7 +172,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
               {pendingPlace ? (
                 <View style={styles.warn}>
-                  <Ionicons name="alert-circle-outline" size={15} color="#E3C489" />
+                  <Ionicons name="alert-circle-outline" size={14} color="#E3C489" />
                   <Text style={styles.warnText}>
                     인기 시간대 구장은 이미 선점됐을 수 있어요. 투표 마감 후 바로 예약하는 걸 권해요.
                   </Text>
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pendingToggleOn: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
-  pendingToggleText: { color: colors.textMuted, fontSize: 10.5, fontWeight: '800' },
+  pendingToggleText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
 
   warn: {
     flexDirection: 'row',
@@ -386,7 +387,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: alpha(colors.gold, 0.22),
   },
-  warnText: { flex: 1, color: colors.goldText, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  warnText: { flex: 1, color: colors.goldText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
 
   tabs: {
     flexDirection: 'row',
@@ -397,7 +398,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: 'transparent' },
+  tab: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: 'transparent' },
   tabOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   tabText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
@@ -407,15 +408,15 @@ const styles = StyleSheet.create({
   venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   venueName: { color: colors.text, fontSize: 13.5, fontWeight: '800' },
   venueTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
-  venueTagText: { fontSize: 9.5, fontWeight: '800' },
+  venueTagText: { fontSize: 11, fontWeight: '800' },
   venueMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
 
   slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 10 },
-  slot: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
+  slot: { justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
   slotOpen: { backgroundColor: alpha(colors.green, 0.08), borderColor: colors.greenDeep },
   slotClosed: { backgroundColor: alpha(colors.text, 0.03), borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.green, borderColor: colors.green },
-  slotText: { fontSize: 10.5, fontWeight: '800' },
+  slotText: { fontSize: 11, fontWeight: '800' },
   slotTextClosed: { color: colors.textOff, textDecorationLine: 'line-through' },
 
   preset: {

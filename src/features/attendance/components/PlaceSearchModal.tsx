@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -89,7 +90,7 @@ export function PlaceSearchModal({ value, onSelect }: PlaceSearchModalProps) {
             <Text style={styles.title}>경기 장소 검색</Text>
 
             <View style={styles.searchRow}>
-              <Ionicons name="search" size={15} color={colors.placeholder} />
+              <Ionicons name="search" size={14} color={colors.placeholder} />
               <TextInput
                 style={styles.searchInput}
                 placeholder="장소명으로 검색"
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
   },
   categoryTagText: {
     color: colors.green,
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
   },
   placeAddress: {

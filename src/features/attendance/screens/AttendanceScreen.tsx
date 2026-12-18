@@ -11,13 +11,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
-import { OrbitLight } from '../../../components/OrbitLight';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, shadow, font, touch, size } from '../../../theme';
+import { glass, colors, radius, shadow, font, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../stores/attendanceStore';
@@ -71,6 +71,8 @@ function monthOffsetFor(date: Date): number {
 }
 
 export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any>) {
+  const { width } = useWindowDimensions();
+  const calendarInset = Math.max(0, Math.min(20, (width - 7 * size.touch - 10) / 2));
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const myUserId = useAuthStore((s) => s.session?.user.id);
@@ -349,7 +351,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
       {!activeTeam ? (
         <EmptyState
-          emoji="🗓️"
           title="팀에 가입하면 일정이 표시돼요"
           subtitle={'먼저 팀을 만들거나 가입해보세요'}
           actionLabel="팀 만들기 / 가입"
@@ -368,15 +369,14 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           {!!error && (
             <View style={styles.errorRow}>
               <Text style={styles.errorText}>{error}</Text>
-              <Pressable onPress={() => loadMatches()} hitSlop={touch.slop}>
+              <Pressable onPress={() => loadMatches()}>
                 <Text style={styles.retryText}>다시 시도</Text>
               </Pressable>
             </View>
           )}
 
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-            <View style={styles.calendarCard}>
-              <OrbitLight showTrack={false} />
+            <View style={[styles.calendarCard, { marginHorizontal: calendarInset }]}>
               <CalendarGrid
                 year={visibleMonth.year}
                 month={visibleMonth.month}
@@ -439,7 +439,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       isAdmin={!!isAdmin}
                       onPress={() => setBookingMatch(selectedMatch)}
                     />
-                    <Pressable onPress={() => setRosterMatch(selectedMatch)} hitSlop={touch.slop} style={styles.rosterLinkRow}>
+                    <Pressable onPress={() => setRosterMatch(selectedMatch)} style={styles.rosterLinkRow}>
                       <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
                     </Pressable>
                   </View>
@@ -459,9 +459,10 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
               {upcomingMatches.length === 0 ? (
                 <EmptyState
-                  emoji="🗓️"
                   title="아직 등록된 경기가 없어요"
-                  subtitle="홈 화면의 경기 만들기 버튼으로 새 경기를 만들어보세요"
+                  subtitle={isAdmin ? '달력에서 날짜를 선택한 뒤 경기를 만들어보세요' : '총무가 경기를 등록하면 참석 여부를 선택할 수 있어요'}
+                  actionLabel={isAdmin ? '경기 만들기' : '홈으로'}
+                  onAction={isAdmin ? handleOpenCreate : () => navigation.navigate('Home')}
                 />
               ) : (
                 upcomingMatches.map((match) => {
@@ -628,7 +629,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },
   retryText: { color: colors.green, fontSize: 13, fontWeight: '700' },
@@ -637,34 +638,27 @@ const styles = StyleSheet.create({
 
   scroll: { paddingBottom: size.tabBarClearance },
   calendarCard: {
-    marginHorizontal: 20,
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     borderTopColor: colors.greenDeep,
     overflow: 'hidden',
   },
 
   detailWrap: { paddingHorizontal: 20, paddingTop: 16, gap: 8 },
-  rosterLinkRow: { alignSelf: 'flex-end', paddingHorizontal: 2 },
+  rosterLinkRow: { justifyContent: 'center', alignSelf: 'flex-end', paddingHorizontal: 2 },
   rosterLinkText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
 
   noMatchHint: {
     marginHorizontal: 20,
     marginTop: 16,
     padding: 16,
-    borderRadius: radius.card,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     alignItems: 'center',
   },
   noMatchHintText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
 
   scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
   scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
-  scheduleTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
+  scheduleTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
   scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
 
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
@@ -724,10 +718,9 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 20,
     width: 160,
-    backgroundColor: colors.card,
+    ...glass,
+    backgroundColor: colors.modal,
     borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
     overflow: 'hidden',
     ...shadow.floating,
   },

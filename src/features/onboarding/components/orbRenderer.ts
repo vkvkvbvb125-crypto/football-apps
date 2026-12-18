@@ -118,15 +118,7 @@ export function renderOrb(
   }));
   globe.add(lines);
 
-  // Batch the orbiting motes with the nodes to avoid a separate particle pass.
   const weights = positions.map((_, i) => .74 + (i * 17 % 11) * .032);
-  for (let i = 0; i < 220; i++) {
-    const y = 1 - (i + .5) / 110;
-    const radius = 1.03 + (i * 31 % 97) / 290;
-    const r = Math.sqrt(1 - y * y);
-    positions.push(new THREE.Vector3(r * Math.cos(i * 2.4), y, r * Math.sin(i * 2.4)).multiplyScalar(radius));
-    weights.push(.09 + (i % 7) * .024);
-  }
   const particles = new THREE.BufferGeometry().setFromPoints(positions);
   particles.setAttribute('weight', new THREE.Float32BufferAttribute(weights, 1));
   const nodes = new THREE.Points(particles, new THREE.ShaderMaterial({

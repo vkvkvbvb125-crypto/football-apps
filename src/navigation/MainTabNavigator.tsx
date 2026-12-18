@@ -4,7 +4,8 @@
 // 직접 그려서 nativeText 래퍼(Pretendard 폰트 주입)를 타지 않기 때문.
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Image, Platform, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AttendanceScreen } from '../features/attendance/screens/AttendanceScreen';
@@ -20,29 +21,38 @@ const ACTIVE = colors.greenNav;
 const IDLE = colors.tabIdle;
 
 function tabLabel(title: string) {
-  return ({ color }: { color: string }) => <Text style={[styles.label, { color }]}>{title}</Text>;
+  return ({ color }: { color: string }) => <Text maxFontSizeMultiplier={1.15} style={[styles.label, { color }]}>{title}</Text>;
 }
 
-function CenterTab({ focused }: { focused: boolean }) {
-  return (
-    <View style={[styles.center, focused && styles.centerOn]}>
-      <Image source={require('../../assets/nav-ball.png')} style={{ width: 40, height: 40 }} resizeMode="contain" />
+type TabGlyph = 'home-outline' | 'calendar-outline' | 'ball' | 'card-outline' | 'people-outline';
+
+function tabIcon(name: TabGlyph) {
+  return ({ color, focused }: { color: string; focused: boolean }) => (
+    <View style={[styles.glyph, name === 'ball' && styles.ring, focused && styles.lit]}>
+      {name === 'ball' ? (
+        <Image source={require('../../assets/nav-ball.png')} style={styles.ball} resizeMode="contain" />
+      ) : (
+        <Ionicons name={name} size={22} color={color} />
+      )}
     </View>
   );
 }
 
 export function MainTabNavigator() {
   useTeamRealtime();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarShowLabel: true,
+        animation: 'fade',
+        tabBarLabelPosition: 'below-icon',
+        tabBarIconStyle: styles.iconArea,
         tabBarActiveTintColor: ACTIVE,
         tabBarInactiveTintColor: IDLE,
-        tabBarStyle: styles.bar,
+        tabBarStyle: [styles.bar, { bottom: Math.max(12, insets.bottom) }],
         tabBarItemStyle: styles.item,
-        // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 paddingBottom 96
+        // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 size.tabBarClearance 적용
         tabBarBackground: () => <View style={styles.barBg} />,
       }}
     >
@@ -51,7 +61,7 @@ export function MainTabNavigator() {
         component={HomeScreen}
         options={{
           tabBarLabel: tabLabel('홈'),
-          tabBarIcon: ({ color }) => <Ionicons name="home-outline" size={20} color={color} />,
+          tabBarIcon: tabIcon('home-outline'),
         }}
       />
       <Tab.Screen
@@ -59,16 +69,16 @@ export function MainTabNavigator() {
         component={AttendanceScreen}
         options={{
           tabBarLabel: tabLabel('일정'),
-          tabBarIcon: ({ color }) => <Ionicons name="calendar-outline" size={20} color={color} />,
+          tabBarIcon: tabIcon('calendar-outline'),
         }}
       />
       <Tab.Screen
         name="Assignment"
         component={AssignmentScreen}
         options={{
-          tabBarLabel: () => null,
-          tabBarIcon: ({ focused }) => <CenterTab focused={focused} />,
-          tabBarItemStyle: [styles.item, { paddingTop: 0 }],
+          tabBarLabel: tabLabel('경기'),
+          tabBarAccessibilityLabel: '경기 운영',
+          tabBarIcon: tabIcon('ball'),
         }}
       />
       <Tab.Screen
@@ -76,7 +86,7 @@ export function MainTabNavigator() {
         component={SettlementScreen}
         options={{
           tabBarLabel: tabLabel('정산'),
-          tabBarIcon: ({ color }) => <Ionicons name="card-outline" size={20} color={color} />,
+          tabBarIcon: tabIcon('card-outline'),
         }}
       />
       <Tab.Screen
@@ -84,7 +94,7 @@ export function MainTabNavigator() {
         component={TeamHomeScreen}
         options={{
           tabBarLabel: tabLabel('팀'),
-          tabBarIcon: ({ color }) => <Ionicons name="people-outline" size={20} color={color} />,
+          tabBarIcon: tabIcon('people-outline'),
         }}
       />
     </Tab.Navigator>
@@ -94,55 +104,39 @@ export function MainTabNavigator() {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    left: 8,
-    right: 8,
-    bottom: 10,
-    height: 60,
+    start: 14,
+    end: 14,
+    height: 76,
+    paddingVertical: 0,
+    paddingBottom: 0,
+    paddingHorizontal: 6,
     borderRadius: 20,
-    borderTopWidth: 0,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderTopWidth: 1,
+    borderColor: colors.borderControl,
     backgroundColor: 'transparent',
     elevation: 0,
     shadowColor: '#000',
-    shadowOpacity: 0.45,
-    shadowRadius: 18,
+    shadowOpacity: 0.42,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
-    paddingBottom: 0,
-    paddingTop: 0,
   },
-  barBg: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    top: 0,
-    bottom: 0,
-    borderRadius: 20,
-    backgroundColor: alpha(colors.bgRoot, 0.94),
-    overflow: 'hidden',
-  },
-  item: { paddingTop: 8, height: 60 },
-  label: { fontSize: 10, fontWeight: '700', marginTop: 1, marginBottom: 8 },
-
-  center: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    marginTop: -14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bgRoot,
-    borderWidth: 1,
-    borderColor: colors.greenDeep,
-    ...Platform.select({ android: { elevation: 6 } }),
-  },
-  centerOn: {
-    backgroundColor: colors.cardAlt,
+  barBg: { ...StyleSheet.absoluteFill, borderRadius: 20, backgroundColor: alpha(colors.cardAlt, 0.97) },
+  item: { flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' },
+  // The caption is out of flow. The icon area fills the symmetric tab button
+  // padding so each glyph, including the ring, is centered in the bar itself.
+  iconArea: { flex: 1, width: 32 },
+  glyph: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  ring: {
     borderWidth: 1.5,
-    borderColor: ACTIVE,
-    shadowColor: ACTIVE,
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 0 },
+    borderColor: colors.green,
+    backgroundColor: colors.greenTint,
+    boxShadow: '0 0 10px rgba(87,238,154,0.28)',
+  },
+  ball: { width: 26, height: 26 },
+  label: { position: 'absolute', bottom: 3, lineHeight: 15, fontSize: 11, fontWeight: '700' },
+  lit: {
+    backgroundColor: colors.greenSoft,
+    boxShadow: '0 0 14px rgba(87,238,154,0.45)',
   },
 });

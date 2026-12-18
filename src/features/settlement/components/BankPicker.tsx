@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Modal, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, touch } from '../../../theme';
+import { colors } from '../../../theme';
 
 interface Bank {
   name: string;
@@ -77,7 +78,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
             {manualMode ? (
               <>
                 <View style={styles.titleRow}>
-                  <Pressable onPress={() => setManualMode(false)} hitSlop={touch.slop} accessibilityRole="button" accessibilityLabel="뒤로">
+                  <Pressable onPress={() => setManualMode(false)} accessibilityRole="button" accessibilityLabel="뒤로">
                     <Ionicons name="chevron-back" size={22} color={colors.textMuted} />
                   </Pressable>
                   <Text style={styles.title}>은행명 직접 입력</Text>
@@ -106,7 +107,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
                 <Text style={styles.title}>은행 선택</Text>
 
                 <View style={styles.searchRow}>
-                  <Ionicons name="search" size={15} color={colors.placeholder} />
+                  <Ionicons name="search" size={14} color={colors.placeholder} />
                   <TextInput
                     style={styles.searchInput}
                     placeholder="은행 검색"
@@ -140,7 +141,7 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
                     setManualMode(true);
                   }}
                 >
-                  <Ionicons name="add-circle-outline" size={15} color={colors.textMuted} />
+                  <Ionicons name="add-circle-outline" size={14} color={colors.textMuted} />
                   <Text style={styles.manualLinkText}>목록에 없는 은행 (직접 입력)</Text>
                 </Pressable>
               </>

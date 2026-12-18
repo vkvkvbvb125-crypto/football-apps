@@ -38,13 +38,7 @@ function buildNetwork(count: number) {
         }
       });
   });
-  // 주변에 흩날리는 입자 (구 바깥 고리 영역)
-  const dust = Array.from({ length: 44 }, (_, i) => {
-    const a = i * 2.39996 + 0.7;
-    const rr = 1.08 + ((i * 37) % 23) / 60; // 1.08 ~ 1.45
-    return { x: Math.cos(a) * rr, y: Math.sin(a) * rr * 0.98, s: 0.6 + ((i * 13) % 7) / 7 };
-  });
-  return { pts, edges, dust };
+  return { pts, edges };
 }
 
 const planet = buildNetwork(96);
@@ -111,16 +105,12 @@ export function NetworkOrb({ size, active, children }: OrbProps) {
             <Stop offset="1" stopColor="#24ff52" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Ellipse cx="150" cy="251" rx="82" ry="45" fill="url(#bloom)" opacity={0.55} />
-        <Ellipse cx="150" cy="266" rx="57" ry="33" fill="url(#bloom)" opacity={0.43} />
+        <Ellipse cx="150" cy="251" rx="72" ry="42" fill="url(#bloom)" opacity={0.55} />
+        <Ellipse cx="150" cy="271" rx="44" ry="29" fill="url(#bloom)" opacity={0.43} />
         <Circle cx="150" cy="150" r="123" fill="url(#bloom)" />
         {[94, 97, 102].map(r => (
           <Circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#8cff83" strokeOpacity={0.42} strokeWidth={0.65} />
         ))}
-        {planet.dust.map(({ x, y, s }, i) => (
-          <Circle key={i} cx={150 + x * 96} cy={150 + y * 96} r={s * 0.82} fill="#56ff64" opacity={0.28 + i % 4 * 0.16} />
-        ))}
-
       </Svg>
       {(!motion || !ready) && (
         <PlanetStill size={box} />
@@ -137,7 +127,7 @@ export function NetworkOrb({ size, active, children }: OrbProps) {
 
 /** 구 아래 동심원 파문. 고정 링 + 바깥으로 퍼지는 링 2개. */
 export function OrbRipple({ width, active }: { width: number; active: boolean }) {
-  const h = width * 0.24;
+  const h = width * 0.34;
   const cx = width / 2;
   const cy = h / 2;
   const waves = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
@@ -156,7 +146,7 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
     if (!active) waves.forEach((v) => v.setValue(0));
   }, [active, waves]);
 
-  const ring = (rx: number, op: number, sw = 0.8) => (
+  const ring = (rx: number, op: number, sw = 0.55) => (
     <Ellipse cx={cx} cy={cy} rx={rx} ry={rx * 0.195} fill="none" stroke={GREEN} strokeOpacity={op} strokeWidth={sw} />
   );
 
@@ -176,19 +166,18 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
             <Stop offset="1" stopColor="#058923" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Ellipse cx={cx} cy={cy * 1.16} rx={cx} ry={cy * 0.84} fill="url(#planetShadow)" />
-        <Ellipse cx={cx} cy={cy * 0.75} rx={cx * 0.68} ry={cy * 0.72} fill="url(#rippleFill)" opacity={0.48} />
+        <Ellipse cx={cx} cy={cy * 1.1} rx={cx} ry={cy * 0.84} fill="url(#planetShadow)" />
+        <Ellipse cx={cx} cy={cy * 0.58} rx={cx * 0.54} ry={cy * 0.58} fill="url(#rippleFill)" opacity={0.32} />
         <Ellipse cx={cx} cy={cy} rx={cx} ry={cy} fill="url(#rippleFill)" />
-        <Ellipse cx={cx} cy={cy} rx={cx * 0.38} ry={cy * 0.72} fill="url(#rippleFill)" />
-        {ring(width * 0.48, 0.74)}
-        {ring(width * 0.4, 0.28)}
-        {ring(width * 0.30, 0.83)}
-        {ring(width * 0.21, 0.66)}
-        {ring(width * 0.14, 0.86)}
-        {ring(width * 0.105, 0.58)}
-        {ring(width * 0.075, 0.64)}
+        <Ellipse cx={cx} cy={cy} rx={cx * 0.38} ry={cy * 0.58} fill="url(#rippleFill)" />
+        {ring(width * 0.475, 0.075, 0.4)}
+        {ring(width * 0.39, 0.16, 0.45)}
+        {ring(width * 0.30, 0.28)}
+        {ring(width * 0.21, 0.4)}
+        {ring(width * 0.14, 0.5)}
+        {ring(width * 0.105, 0.55)}
+        {ring(width * 0.075, 0.62)}
         <Ellipse cx={cx} cy={cy} rx={width * 0.035} ry={1} fill="#dfffd3" />
-        <Ellipse cx={cx} cy={cy * 1.78} rx={width * 0.21} ry={2.5} fill="url(#rippleFill)" />
       </Svg>
       {waves.map((v, i) => (
         <Animated.View
@@ -196,13 +185,13 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
           style={[
             StyleSheet.absoluteFill,
             {
-              opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.6, 0] }),
+              opacity: v.interpolate({ inputRange: [0, 0.15, 0.72, 1], outputRange: [0, 0.44, 0.08, 0] }),
               transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }) }],
             },
           ]}
         >
           <Svg width={width} height={h}>
-            {ring(width * 0.48, 0.9, 0.9)}
+            {ring(width * 0.475, 0.7, 0.5)}
           </Svg>
         </Animated.View>
       ))}
@@ -212,16 +201,16 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
 
 /** 첫 장면: 구 + 빛기둥 + 파문. 주어진 영역(w×h)에 비율로 맞춘다. */
 export function OrbIntroScene({ width, height, active }: { width: number; height: number; active: boolean }) {
-  // 원본 이미지 비율: 구 지름 ≈ 화면 폭의 절반, 파문 폭 ≈ 1.2D
-  const D = Math.max(60, Math.min(width * 0.5, height / 1.6));
+  // 가장 넓은 고리도 구 지름의 76% 이내. 그림자와 반사광이 겹치도록 배치한다.
+  const D = Math.max(0, Math.min(width * 0.56, height / 1.6));
   const motion = useMotion(active);
-  const ripple = D * 1.2;
+  const ripple = D * 0.8;
   return (
     <View style={[styles.center, { width, height }]}>
       <View style={{ width: D * 1.5, height: D * 1.5, marginTop: -D * 0.3 }}>
         <NetworkOrb size={D} active={active} />
       </View>
-      <View style={{ marginTop: -D * 0.18 }}>
+      <View style={{ marginTop: -D * 0.22 }}>
         <OrbRipple width={ripple} active={motion} />
       </View>
     </View>
@@ -229,6 +218,6 @@ export function OrbIntroScene({ width, height, active }: { width: number; height
 }
 
 const styles = StyleSheet.create({
-  badge: { position: 'absolute', backgroundColor: 'rgba(2, 22, 11, 0.86)', borderColor: GREEN, borderWidth: 1 },
+  badge: { boxShadow: '0 0 20px rgba(87,238,154,0.42)', position: 'absolute', backgroundColor: 'rgba(2, 22, 11, 0.86)', borderColor: GREEN, borderWidth: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

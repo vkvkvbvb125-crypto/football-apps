@@ -1,5 +1,5 @@
 // src/features/timer/components/TimerPanel.tsx — 타이머 가독성/터치 수정판
-// 기존 기능 100% 유지: 호루라기 사운드, 진동, ParticleSphere, 총무만 조작, 쿼터 길이 즉석 수정.
+// 기존 기능 100% 유지: 호루라기 사운드, 진동, 총무만 조작, 쿼터 길이 즉석 수정.
 //
 // ⚠ 수정 요약:
 // 1) 시간 표시가 30px + "00:09:32"(시:분:초)라 작고 읽기 어려웠다 → 44px, 쿼터는 분:초만
@@ -9,17 +9,15 @@
 // 3) "경기 전"에 링을 0.475로 고정하던 눈속임을 없애고 실제 잔여 비율(1.0)을 보여준다.
 // 4) 쿼터 길이 입력이 10px 회색 텍스트라 편집 가능한지 알 수 없었다 → 라벨 + 밑줄 강조.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { AppState, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
-import { PlanetStill } from '../../../components/PlanetStill';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { ParticleSphere } from '../../assignment/components/ParticleSphere';
-import { colors, touch } from '../../../theme';
+import { colors } from '../../../theme';
 
 const STROKE_WIDTH = 6;
-const PARTICLE_OVERFLOW = 60;
 
 function formatTime(totalSeconds: number) {
   const clamped = Math.max(0, totalSeconds);
@@ -165,13 +163,6 @@ export function TimerPanel({
       </View>
 
       <View style={[styles.ringSection, { width: ringSize, height: ringSize }]}>
-        <View style={[styles.particleLayer, { width: ringSize, height: ringSize }]} pointerEvents="none">
-          <PlanetStill size={ringSize * 1.42} style={{ position: 'absolute', opacity: 0.19 }} />
-          <View style={{ transform: [{ scaleX: (ringSize + PARTICLE_OVERFLOW) / ringSize }] }}>
-            <ParticleSphere size={ringSize} />
-          </View>
-        </View>
-
         <Svg width={ringSize} height={ringSize}>
           <Circle
             cx={ringSize / 2}
@@ -198,7 +189,7 @@ export function TimerPanel({
 
         <View style={styles.ringCenter} pointerEvents="box-none">
           <Text style={styles.stateLabel}>{stateLabel}</Text>
-          <Text style={styles.timeDisplay}>{formatTime(remainingSeconds)}</Text>
+          <Text style={[styles.timeDisplay, remainingSeconds >= 3600 && { fontSize: Math.min(38, ringSize * 0.17) }]} numberOfLines={1} adjustsFontSizeToFit>{formatTime(remainingSeconds)}</Text>
           {isAdmin ? (
             <View style={styles.quarterEditRow}>
               <TextInput
@@ -223,7 +214,7 @@ export function TimerPanel({
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             onPress={handleReset}
           >
-            <Ionicons name="refresh-outline" size={15} color={colors.textMuted} />
+            <Ionicons name="refresh-outline" size={14} color={colors.textMuted} />
             <Text style={styles.secondaryButtonText}>초기화</Text>
           </Pressable>
 
@@ -244,7 +235,7 @@ export function TimerPanel({
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             onPress={handleAddMinute}
           >
-            <Ionicons name="add" size={15} color={colors.textMuted} />
+            <Ionicons name="add" size={14} color={colors.textMuted} />
             <Text style={styles.secondaryButtonText}>1분</Text>
           </Pressable>
         </View>
@@ -254,7 +245,7 @@ export function TimerPanel({
         <Text style={styles.scoreText}>
           A팀 {scoreA} : {scoreB} B팀
         </Text>
-        <Pressable onPress={onPressScore} hitSlop={touch.slop}>
+        <Pressable onPress={onPressScore}>
           <Text style={styles.scoreLink}>스코어 기록 →</Text>
         </Pressable>
       </View>
@@ -264,23 +255,18 @@ export function TimerPanel({
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  quarterChip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.greenSurface },
-  quarterText: { color: colors.green, fontSize: 11, fontWeight: '800' },
-  headSub: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  quarterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenSurface },
+  quarterText: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 
   ringSection: {
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'visible',
-  },
-  particleLayer: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   ringCenter: {
     position: 'absolute',
@@ -291,7 +277,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stateLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  stateLabel: { color: colors.green, fontSize: 15, fontWeight: '700' },
   timeDisplay: {
     marginTop: 4,
     color: colors.text,
@@ -303,9 +289,10 @@ const styles = StyleSheet.create({
   },
   quarterEditRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 2 },
   quarterInput: {
-    minWidth: 24,
+    minWidth: 44,
+    minHeight: 44,
     color: colors.green,
-    fontSize: 12.5,
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
     padding: 0,
@@ -314,8 +301,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   quarterInputLocked: { color: colors.textDim, borderBottomColor: 'transparent' },
-  quarterUnit: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
-  quarterStatic: { marginTop: 3, color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  quarterUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  quarterStatic: { marginTop: 3, color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   controlRow: {
     flexDirection: 'row',
@@ -354,6 +341,7 @@ const styles = StyleSheet.create({
   primaryButtonTextPause: { color: colors.gold },
 
   scoreRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -363,6 +351,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  scoreText: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
-  scoreLink: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
+  scoreText: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  scoreLink: { color: colors.green, fontSize: 12, fontWeight: '700' },
 });

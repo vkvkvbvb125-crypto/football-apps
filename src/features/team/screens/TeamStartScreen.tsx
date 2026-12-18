@@ -4,11 +4,12 @@
 // 이름 입력 폼 + 실제 키보드 입력을 붙였다.
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors, alpha, touch } from '../../../theme';
+import { glass, colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
@@ -55,8 +56,8 @@ export function TeamStartScreen() {
 
   return (
     <ScreenGradient>
-      <View style={styles.root}>
-        <Pressable onPress={signOut} hitSlop={touch.slop} style={styles.signOutRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
+        <Pressable onPress={signOut} style={styles.signOutRow}>
           <Text style={styles.signOutText}>로그아웃</Text>
         </Pressable>
 
@@ -156,25 +157,22 @@ export function TeamStartScreen() {
             <Text style={styles.ctaText}>{loading ? '만드는 중…' : '만들기'}</Text>
           </Pressable>
         ) : null}
-      </View>
+      </ScrollView>
     </ScreenGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 34, gap: 18 },
-  signOutRow: { position: 'absolute', top: 8, right: 24 },
+  root: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 34, gap: 18 },
+  signOutRow: { alignSelf: 'flex-end', justifyContent: 'center' },
   signOutText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  greet: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  greet: { flex: 1, color: colors.textDim, fontSize: 12, fontWeight: '700' },
   title: { color: colors.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.7, lineHeight: 34 },
 
   card: {
-    borderRadius: 18,
     padding: 16,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
   },
   cardOn: { backgroundColor: alpha(colors.green, 0.09), borderColor: colors.greenDeep },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -204,7 +202,7 @@ const styles = StyleSheet.create({
   },
   codeCell: {
     flex: 1,
-    height: 42,
+    height: 48,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -214,10 +212,10 @@ const styles = StyleSheet.create({
   },
   codeCellActive: { borderColor: colors.green },
   codeText: { color: colors.text, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  hiddenInput: { position: 'absolute', width: 0, height: 0, opacity: 0 },
+  hiddenInput: { position: 'absolute', minWidth: 0, minHeight: 0, width: 0, height: 0, opacity: 0 },
 
   errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
-  note: { color: colors.textFaint, fontSize: 11.5, textAlign: 'center', lineHeight: 18 },
+  note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

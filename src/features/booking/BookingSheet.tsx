@@ -1,9 +1,10 @@
 // src/features/booking/BookingSheet.tsx — 경기 구장 예약 기록 시트 (총무)
 // 구장에 직접 예약한 뒤 구장명·대관비·예약번호를 남기면 대관비가 정산으로 이어진다 (bookingStore 참고).
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../components/Pressable';
 import { Text, TextInput } from '../../components/nativeText';
-import { colors, font, radius, size, touch } from '../../theme';
+import { colors, font, radius, size } from '../../theme';
 import { SYNC_MESSAGE, useBookingStore, type Booking } from './bookingStore';
 
 const QUICK = [60000, 80000, 100000, 120000];
@@ -62,7 +63,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
                 {matchLabel}
               </Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={touch.slop}>
+            <Pressable onPress={onClose}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>

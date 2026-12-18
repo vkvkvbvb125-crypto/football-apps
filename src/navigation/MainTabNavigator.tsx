@@ -4,9 +4,10 @@
 // 직접 그려서 nativeText 래퍼(Pretendard 폰트 주입)를 타지 않기 때문.
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
+import { PlanetStill } from '../components/PlanetStill';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AttendanceScreen } from '../features/attendance/screens/AttendanceScreen';
 import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
@@ -28,9 +29,9 @@ type TabGlyph = 'home-outline' | 'calendar-outline' | 'ball' | 'card-outline' | 
 
 function tabIcon(name: TabGlyph) {
   return ({ color, focused }: { color: string; focused: boolean }) => (
-    <View style={[styles.glyph, name === 'ball' && styles.ring, focused && styles.lit]}>
+    <View style={name === 'ball' ? [styles.ring, focused && styles.ringLit] : [styles.glyph, focused && styles.lit]}>
       {name === 'ball' ? (
-        <Image source={require('../../assets/nav-ball.png')} style={styles.ball} resizeMode="contain" />
+        <PlanetStill size={30} />
       ) : (
         <Ionicons name={name} size={22} color={color} />
       )}
@@ -106,11 +107,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     start: 14,
     end: 14,
-    height: 76,
+    height: 72,
     paddingVertical: 0,
     paddingBottom: 0,
     paddingHorizontal: 6,
-    borderRadius: 20,
+    borderRadius: 12,
     borderWidth: 1,
     borderTopWidth: 1,
     borderColor: colors.borderControl,
@@ -121,22 +122,24 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  barBg: { ...StyleSheet.absoluteFill, borderRadius: 20, backgroundColor: alpha(colors.cardAlt, 0.97) },
+  barBg: { ...StyleSheet.absoluteFill, borderRadius: 12, backgroundColor: alpha(colors.cardAlt, 0.97) },
   item: { flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  // The caption is out of flow. The icon area fills the symmetric tab button
-  // padding so each glyph, including the ring, is centered in the bar itself.
-  iconArea: { flex: 1, width: 32 },
-  glyph: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  // Caption is out of flow at a fixed bottom, so every label shares one baseline and
+  // every glyph (ring included) centers on the same line above it.
+  iconArea: { flex: 1, width: 44, marginBottom: 14 },
+  glyph: { width: 44, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  // Selected tab: a crisp tinted plate, no blur glow.
+  lit: { backgroundColor: colors.greenSoft },
   ring: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1.5,
-    borderColor: colors.green,
-    backgroundColor: colors.greenTint,
-    boxShadow: '0 0 10px rgba(87,238,154,0.28)',
+    borderColor: colors.greenLine,
+    backgroundColor: colors.bgRoot,
   },
-  ball: { width: 26, height: 26 },
-  label: { position: 'absolute', bottom: 3, lineHeight: 15, fontSize: 11, fontWeight: '700' },
-  lit: {
-    backgroundColor: colors.greenSoft,
-    boxShadow: '0 0 14px rgba(87,238,154,0.45)',
-  },
+  ringLit: { borderColor: colors.green, backgroundColor: colors.greenTint },
+  label: { position: 'absolute', bottom: 8, lineHeight: 14, fontSize: 11, fontWeight: '700' },
 });

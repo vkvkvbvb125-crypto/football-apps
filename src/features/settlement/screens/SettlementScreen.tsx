@@ -200,7 +200,9 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const remindCount = unpaidShares.filter((s) => !s.markedPaid && s.teamMemberId).length;
   const collected = current ? current.shares.filter((s) => s.paid).reduce((t, s) => t + s.amount, 0) : 0;
   const myShare = current?.shares.find((s) => s.isMe);
-  const visibleShares = current ? (isAdmin && onlyUnpaid ? unpaidShares : current.shares) : [];
+  // 미납 → 확인 대기 → 입금 완료 순 (같은 상태 안에서는 기존 순서 유지)
+  const shareRank = (s: { paid: boolean; markedPaid: boolean }) => (s.paid ? 2 : s.markedPaid ? 1 : 0);
+  const visibleShares = current ? [...(isAdmin && onlyUnpaid ? unpaidShares : current.shares)].sort((x, y) => shareRank(x) - shareRank(y)) : [];
   const selectedIds = unpaidShares.map((s) => s.id).filter((id) => selectedShareIds[id]);
   const paidRate = current?.shares.length ? Math.round(100 * paidCount / current.shares.length) : null;
   const allPaid = !!current && current.shares.length > 0 && paidCount === current.shares.length;

@@ -82,16 +82,48 @@ export function PendingSettlementCard({
 }
 
 /** 정산 이력이 아예 없는 팀의 빈 상태 */
+const FLOW = [
+  { icon: 'football-outline', title: '경기 종료', sub: '참석 투표 인원이 정산 대상이 돼요' },
+  { icon: 'calculator-outline', title: '정산 만들기', sub: '대관비를 넣으면 1인당 금액이 계산돼요' },
+  { icon: 'checkmark-done-outline', title: '입금 확인', sub: '입금한 사람·미납자가 색으로 나뉘어요' },
+] as const;
+
 export function SettlementEmpty({ isAdmin, onSchedule }: { isAdmin: boolean; onSchedule: () => void }) {
   return (
-    <EmptyState
-      title="아직 정산할 경기가 없어요"
-      subtitle={isAdmin ? '경기가 끝나면 회비를 정산할 수 있어요' : '총무가 정산을 등록하면 내 회비가 표시돼요'}
-      actionLabel="일정 보기"
-      onAction={onSchedule}
-    />
+    <View style={emptyStyles.wrap}>
+      <View style={styles.card}>
+        <EmptyState
+          title="아직 정산할 경기가 없어요"
+          subtitle={isAdmin ? '경기가 끝나면 회비를 정산할 수 있어요' : '총무가 정산을 등록하면 내 회비가 표시돼요'}
+          actionLabel="일정 보기"
+          onAction={onSchedule}
+        />
+      </View>
+      <View style={[styles.card, { gap: 0, paddingVertical: 6 }]}>
+        {FLOW.map((f, i) => (
+          <View key={f.title} style={[emptyStyles.step, i > 0 && emptyStyles.stepLine]}>
+            <View style={emptyStyles.stepIcon}>
+              <Ionicons name={f.icon} size={18} color={colors.green} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={emptyStyles.stepTitle}>{i + 1}. {f.title}</Text>
+              <Text style={emptyStyles.stepSub}>{f.sub}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
   );
 }
+
+const emptyStyles = StyleSheet.create({
+  wrap: { paddingHorizontal: 20, paddingTop: 8, gap: 12 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  stepLine: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  stepIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
+  stepTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  stepSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500' },
+});
 
 const styles = StyleSheet.create({
   card: {

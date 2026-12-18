@@ -17,6 +17,8 @@ import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
+import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
+import { usePollsStore } from '../../polls/stores/pollsStore';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
@@ -103,6 +105,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const confirmPaid = useSettlementStore((s) => s.confirmPaid);
   const [duesState, setDuesState] = useState<'idle' | 'copied' | 'failed'>('idle');
 
+  const announcements = useAnnouncementsStore((s) => s.announcements);
+  const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
+  const polls = usePollsStore((s) => s.polls);
+  const loadPolls = usePollsStore((s) => s.loadPolls);
+
   const [rosterOpen, setRosterOpen] = useState(false);
   const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
 
@@ -111,6 +118,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     loadMatches();
     loadMembers();
     loadSettlements(activeTeam.team.id, activeTeam.membershipId);
+    loadAnnouncements();
+    loadPolls();
   }, [activeTeam?.team.id]);
 
   const isAdmin = activeTeam?.role === 'admin';
@@ -222,6 +231,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       };
     });
   }, [next, members, activeTeam?.membershipId]);
+
+  // 팀 소식: 고정(또는 최신) 공지 1개 + 마감 전 투표 1개
+  const topNotice = announcements[0] ?? null;
+  const openPoll = polls.find((p) => !p.deadline || new Date(p.deadline).getTime() > now) ?? null;
+  const myPollAnswered = !!openPoll?.responses.some((r) => r.team_member_id === activeTeam?.membershipId);
 
   // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
   if (!activeTeam) return null;
@@ -513,6 +527,40 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
         </View>
 
+        <Pressable
+          style={({ pressed }) => [styles.newsCard, pressed && styles.pressed]}
+          onPress={() => navigation.navigate('Team')}
+          accessibilityRole="button"
+          accessibilityLabel="팀 소식 보기"
+        >
+          <View style={styles.newsRow}>
+            <View style={styles.newsIcon}>
+              <Ionicons name="megaphone-outline" size={16} color={colors.green} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={styles.newsLabel}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
+              <Text style={styles.newsTitle} numberOfLines={1}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+          </View>
+          <View style={[styles.newsRow, styles.newsDivider]}>
+            <View style={styles.newsIcon}>
+              <Ionicons name="stats-chart-outline" size={16} color={colors.green} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={styles.newsLabel}>
+                {openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}
+              </Text>
+              <Text style={styles.newsTitle} numberOfLines={1}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
+            </View>
+            {openPoll && !myPollAnswered ? (
+              <View style={styles.newsChip}><Text style={styles.newsChipText}>참여하기</Text></View>
+            ) : (
+              <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+            )}
+          </View>
+        </Pressable>
+
         {later.length > 0 && (
           <>
             <View style={styles.sectionHeader}>
@@ -617,6 +665,15 @@ const styles = StyleSheet.create({
   spacer: { flex: 1 },
 
   shortcuts: { flexDirection: 'row', gap: 10 },
+
+  newsCard: { ...glass, paddingHorizontal: 16, paddingVertical: 4 },
+  newsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
+  newsDivider: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  newsIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
+  newsLabel: { color: colors.textDim, fontSize: 11.5, fontWeight: '700' },
+  newsTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  newsChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.greenSoft },
+  newsChipText: { color: colors.green, fontSize: 12, fontWeight: '800' },
   shortcut: { ...glass, flex: 1, minHeight: 92, paddingVertical: 14, gap: 9, alignItems: 'center', justifyContent: 'center' },
   shortcutLabel: { color: colors.textStrong, fontSize: 14, fontWeight: '700', textAlign: 'center' },
   voteOverlay: { flex: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.overlay },

@@ -167,17 +167,12 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
           </RadialGradient>
         </Defs>
         <Ellipse cx={cx} cy={cy * 1.1} rx={cx} ry={cy * 0.84} fill="url(#planetShadow)" />
-        <Ellipse cx={cx} cy={cy * 0.58} rx={cx * 0.54} ry={cy * 0.58} fill="url(#rippleFill)" opacity={0.32} />
-        <Ellipse cx={cx} cy={cy} rx={cx} ry={cy} fill="url(#rippleFill)" />
-        <Ellipse cx={cx} cy={cy} rx={cx * 0.38} ry={cy * 0.58} fill="url(#rippleFill)" />
-        {ring(width * 0.475, 0.075, 0.4)}
-        {ring(width * 0.39, 0.16, 0.45)}
-        {ring(width * 0.30, 0.28)}
-        {ring(width * 0.21, 0.4)}
-        {ring(width * 0.14, 0.5)}
-        {ring(width * 0.105, 0.55)}
-        {ring(width * 0.075, 0.62)}
-        <Ellipse cx={cx} cy={cy} rx={width * 0.035} ry={1} fill="#dfffd3" />
+        {/* 좁고 흐린 파문: 바닥 빛은 낮게, 고리는 3개만 */}
+        <Ellipse cx={cx} cy={cy} rx={cx * 0.7} ry={cy * 0.7} fill="url(#rippleFill)" opacity={0.45} />
+        {ring(width * 0.4, 0.06, 0.4)}
+        {ring(width * 0.26, 0.14, 0.45)}
+        {ring(width * 0.14, 0.26)}
+        <Ellipse cx={cx} cy={cy} rx={width * 0.03} ry={0.8} fill="#dfffd3" opacity={0.7} />
       </Svg>
       {waves.map((v, i) => (
         <Animated.View
@@ -185,13 +180,13 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
           style={[
             StyleSheet.absoluteFill,
             {
-              opacity: v.interpolate({ inputRange: [0, 0.15, 0.72, 1], outputRange: [0, 0.44, 0.08, 0] }),
+              opacity: v.interpolate({ inputRange: [0, 0.15, 0.72, 1], outputRange: [0, 0.22, 0.04, 0] }),
               transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }) }],
             },
           ]}
         >
           <Svg width={width} height={h}>
-            {ring(width * 0.475, 0.7, 0.5)}
+            {ring(width * 0.4, 0.5, 0.45)}
           </Svg>
         </Animated.View>
       ))}
@@ -204,7 +199,7 @@ export function OrbIntroScene({ width, height, active }: { width: number; height
   // 가장 넓은 고리도 구 지름의 76% 이내. 그림자와 반사광이 겹치도록 배치한다.
   const D = Math.max(0, Math.min(width * 0.56, height / 1.6));
   const motion = useMotion(active);
-  const ripple = D * 0.8;
+  const ripple = D * 0.62;
   return (
     <View style={[styles.center, { width, height }]}>
       <View style={{ width: D * 1.5, height: D * 1.5, marginTop: -D * 0.3 }}>

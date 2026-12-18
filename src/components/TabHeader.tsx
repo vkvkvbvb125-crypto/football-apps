@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
+import { PlanetStill } from './PlanetStill';
 import { colors, shadow, touch } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
@@ -35,6 +36,7 @@ export function TabHeader({ title }: TabHeaderProps) {
 
   return (
     <View style={styles.wrap}>
+      <PlanetStill size={74} style={styles.planet} />
       <View style={styles.titleRow}>
         <Text style={styles.title}>{title}</Text>
         {!!teamName && (
@@ -87,6 +89,7 @@ export function TabHeader({ title }: TabHeaderProps) {
 }
 
 const styles = StyleSheet.create({
+  planet: { position: 'absolute', right: 52, top: -12, opacity: 0.52 },
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -95,7 +98,7 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 12,
   },
-  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minWidth: 0 },
+  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minWidth: 0, paddingRight: 52 },
   title: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
   team: { color: colors.textFaint, fontSize: 12, fontWeight: '600', flexShrink: 1 },
 

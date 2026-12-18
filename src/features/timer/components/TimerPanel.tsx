@@ -11,6 +11,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
+import { PlanetStill } from '../../../components/PlanetStill';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
@@ -165,6 +166,7 @@ export function TimerPanel({
 
       <View style={[styles.ringSection, { width: ringSize, height: ringSize }]}>
         <View style={[styles.particleLayer, { width: ringSize, height: ringSize }]} pointerEvents="none">
+          <PlanetStill size={ringSize * 1.42} style={{ position: 'absolute', opacity: 0.19 }} />
           <View style={{ transform: [{ scaleX: (ringSize + PARTICLE_OVERFLOW) / ringSize }] }}>
             <ParticleSphere size={ringSize} />
           </View>

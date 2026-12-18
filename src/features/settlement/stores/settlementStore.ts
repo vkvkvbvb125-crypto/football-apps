@@ -101,6 +101,11 @@ const mapSettlement = (s: any, myMemberId: string): Settlement => ({
   shares: (s.settlement_shares ?? []).map((r: any) => mapShare(r, myMemberId)),
 });
 
+/** update 가 RLS 로 걸러져 0행이면 PostgREST 는 오류 없이 끝난다 — 성공처럼 화면만 바뀌지 않게 직접 확인 */
+function assertUpdated(rows: unknown[] | null, expected: number) {
+  if ((rows?.length ?? 0) < expected) throw new Error('권한이 없거나 이미 바뀐 정산이에요. 새로고침 후 다시 시도해주세요.');
+}
+
 const SELECT = `
   id, match_id, total_amount, per_person, surplus, memo,
   bank_name, account_no, account_holder, status, created_at,
@@ -205,11 +210,13 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async markPaid(shareId, on) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settlement_shares')
       .update({ marked_paid_at: on ? new Date().toISOString() : null })
-      .eq('id', shareId);
+      .eq('id', shareId)
+      .select('id');
     if (error) throw error;
+    assertUpdated(data, 1);
     set((s) =>
       s.current
         ? {
@@ -224,11 +231,13 @@ export const useSettlementStore = create<State>((set, get) => ({
 
   async confirmPaid(shareIds) {
     if (shareIds.length === 0) return;
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settlement_shares')
       .update({ confirmed_at: new Date().toISOString() })
-      .in('id', shareIds);
+      .in('id', shareIds)
+      .select('id');
     if (error) throw error;
+    assertUpdated(data, shareIds.length);
     set((s) =>
       s.current
         ? {
@@ -242,11 +251,13 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async complete(settlementId) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settlements')
       .update({ status: 'done', completed_at: new Date().toISOString() })
-      .eq('id', settlementId);
+      .eq('id', settlementId)
+      .select('id');
     if (error) throw error;
+    assertUpdated(data, 1);
     set((s) => ({
       current: null,
       past: s.current ? [{ ...s.current, status: 'done' }, ...s.past] : s.past,

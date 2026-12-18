@@ -157,7 +157,7 @@ export function CreateSettlementSheet({
               {valid ? `${targets.length}명에게 정산 요청 보내기` : '총 비용을 입력해주세요'}
             </Text>
           </Pressable>
-          <Text style={styles.note}>참석자에게 알림이 가고, 각자 송금 화면에서 바로 보낼 수 있어요</Text>
+          <Text style={styles.note}>참석자는 정산 탭과 홈에서 금액·계좌를 보고 바로 송금할 수 있어요</Text>
         </View>
       </KeyboardAvoidingView>
     </Modal>

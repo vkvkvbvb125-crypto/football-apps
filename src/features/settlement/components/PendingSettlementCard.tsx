@@ -68,7 +68,7 @@ export function PendingSettlementCard({
         </>
       ) : (
         <View style={styles.waitBox}>
-          <Text style={styles.waitText}>총무가 정산을 등록하면 알림으로 알려드려요</Text>
+          <Text style={styles.waitText}>총무가 정산을 등록하면 여기와 홈에 내 금액이 보여요</Text>
         </View>
       )}
     </View>

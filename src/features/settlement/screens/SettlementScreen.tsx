@@ -5,7 +5,7 @@
 // 가장 최근 것만 current로 보인다(나머지는 status='open'인 채로 DB엔 남아있음).
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
@@ -107,17 +107,38 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const toggleSelectShare = (shareId: string) => setSelectedShareIds((prev) => ({ ...prev, [shareId]: !prev[shareId] }));
 
+  // 실패를 화면에 보여준다 (전에는 await 없이 던져서 unhandled rejection 으로 사라짐)
+  const run = async (fn: () => Promise<void>, fallback: string) => {
+    setActionError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setActionError(e instanceof Error && e.message ? e.message : fallback);
+    }
+  };
+
   const confirmSelected = async () => {
     const ids = Object.keys(selectedShareIds).filter((id) => selectedShareIds[id]);
     if (ids.length === 0) return;
-    setSelectedShareIds({});
-    await confirmPaid(ids);
+    await run(async () => {
+      await confirmPaid(ids);
+      setSelectedShareIds({});
+    }, '입금 확인에 실패했어요');
+  };
+
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = async () => {
+    if (!activeTeam) return;
+    setRefreshing(true);
+    await Promise.all([loadMatches(), load(activeTeam.team.id, activeTeam.membershipId)]);
+    setRefreshing(false);
   };
 
   const remindUnpaid = async () => {
     if (!current || !activeTeam) return;
     const unpaidUserIds = current.shares
-      .filter((s) => !s.paid && s.teamMemberId)
+      // "입금했어요"를 이미 누른 사람은 총무 확인만 남았으니 독촉하지 않는다
+      .filter((s) => !s.paid && !s.markedPaid && s.teamMemberId)
       .map((s) => members.find((m) => m.id === s.teamMemberId)?.userId)
       .filter((id): id is string => !!id);
     if (unpaidUserIds.length === 0) return;
@@ -173,6 +194,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const paidCount = current ? current.shares.filter((s) => s.paid).length : 0;
   const unpaidShares = current ? current.shares.filter((s) => !s.paid) : [];
+  const markedShares = unpaidShares.filter((s) => s.markedPaid);
+  const remindCount = unpaidShares.filter((s) => !s.markedPaid && s.teamMemberId).length;
   const collected = current ? current.shares.filter((s) => s.paid).reduce((t, s) => t + s.amount, 0) : 0;
   const myShare = current?.shares.find((s) => s.isMe);
   const visibleShares = current ? (isAdmin && onlyUnpaid ? unpaidShares : current.shares) : [];
@@ -196,7 +219,11 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       ) : !hasAnySettlement ? (
         <SettlementEmpty isAdmin={!!isAdmin} />
       ) : (
-        <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />}
+        >
           {!!error && <Text style={styles.errorText}>{error}</Text>}
           {!!actionError && <Text style={styles.errorText}>{actionError}</Text>}
 
@@ -249,7 +276,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                   )}
 
                   <Pressable
-                    onPress={() => markPaid(myShare.id, !myShare.markedPaid)}
+                    onPress={() => run(() => markPaid(myShare.id, !myShare.markedPaid), '입금 표시에 실패했어요')}
                     style={({ pressed }) => [styles.paidBtn, myShare.markedPaid && styles.paidBtnDone, pressed && styles.pressed]}
                   >
                     <Text style={[styles.paidText, myShare.markedPaid && { color: colors.green }]}>
@@ -299,6 +326,14 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                   >
                     <Text style={[styles.filterText, onlyUnpaid && { color: colors.green }]}>미입금만 {unpaidShares.length}</Text>
                   </Pressable>
+                  {markedShares.length > 0 && selectedIds.length === 0 && (
+                    <Pressable
+                      onPress={() => setSelectedShareIds(Object.fromEntries(markedShares.map((s) => [s.id, true])))}
+                      style={({ pressed }) => [styles.filterChip, pressed && styles.pressed]}
+                    >
+                      <Text style={[styles.filterText, { color: colors.gold }]}>입금 표시 {markedShares.length}명 선택</Text>
+                    </Pressable>
+                  )}
                   {selectedIds.length > 0 && (
                     <Pressable onPress={confirmSelected} style={({ pressed }) => [styles.bulkBtn, pressed && styles.pressed]}>
                       <Text style={styles.bulkText}>{selectedIds.length}명 입금 확인</Text>
@@ -309,12 +344,14 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
               <View style={styles.payments}>
                 {visibleShares.map((s) => {
-                  const canToggle = isAdmin || s.isMe;
+                  const canToggle = isAdmin ? !s.paid : s.isMe;
                   const isSelected = !!selectedShareIds[s.id];
                   const handlePress = () => {
                     if (!canToggle) return;
-                    if (s.isMe) markPaid(s.id, !s.markedPaid);
-                    else if (isAdmin && !s.paid) toggleSelectShare(s.id);
+                    // 총무는 자기 몫도 다른 사람처럼 선택→입금 확인. 전에는 본인 행이 markPaid 로만 가서
+                    // 총무가 정산 대상이면 끝까지 확인이 안 돼 '정산 완료'가 영영 안 떴다.
+                    if (isAdmin) toggleSelectShare(s.id);
+                    else run(() => markPaid(s.id, !s.markedPaid), '입금 표시에 실패했어요');
                   };
                   const label = s.guestName ?? nameFor(s.teamMemberId);
                   return (
@@ -331,6 +368,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                         {label}
                         {s.isMe ? ' (나)' : ''}
                       </Text>
+                      {s.markedPaid && !s.paid && <Text style={styles.markedTag}>입금 표시</Text>}
                       <Text style={styles.paymentAmount}>{s.amount.toLocaleString()}원</Text>
                       <View style={[styles.check, s.paid ? styles.checkOn : isSelected ? styles.checkSelected : null]}>
                         {s.paid && <Ionicons name="checkmark" size={13} color={colors.bgRoot} />}
@@ -344,21 +382,21 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               {isAdmin &&
                 (allPaid ? (
                   <Pressable
-                    onPress={() => completeSettlement(current.id)}
+                    onPress={() => run(() => completeSettlement(current.id), '정산 완료 처리에 실패했어요')}
                     style={({ pressed }) => [styles.completeBtn, pressed && styles.pressed]}
                   >
                     <Ionicons name="checkmark-circle" size={17} color={colors.bgRoot} />
                     <Text style={styles.completeText}>정산 완료 처리</Text>
                   </Pressable>
                 ) : (
-                  unpaidShares.length > 0 && (
+                  remindCount > 0 && (
                     <Pressable onPress={remindUnpaid} style={({ pressed }) => [styles.remindBtn, remindState === 'sent' && styles.remindBtnDone, pressed && styles.pressed]}>
                       <Text style={[styles.remindText, remindState === 'sent' && { color: colors.green }, remindState === 'failed' && { color: colors.danger }]}>
                         {remindState === 'sent'
                           ? '독촉 알림을 보냈어요'
                           : remindState === 'failed'
                             ? '알림 전송 실패 · 다시 시도'
-                            : `미입금 ${unpaidShares.length}명에게 알림`}
+                            : `미입금 ${remindCount}명에게 알림`}
                       </Text>
                     </Pressable>
                   )
@@ -495,6 +533,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
+  markedTag: { color: colors.gold, fontSize: 11, fontWeight: '700' },
   list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
   pressed: { opacity: 0.85 },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
@@ -594,8 +633,9 @@ const styles = StyleSheet.create({
 
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    minHeight: size.touch,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: colors.fillSubtle,
     borderWidth: 1,
@@ -603,7 +643,7 @@ const styles = StyleSheet.create({
   },
   filterChipOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   filterText: { color: colors.textMuted, fontSize: 11.5, fontWeight: '800' },
-  bulkBtn: { marginLeft: 'auto', paddingHorizontal: 13, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.green },
+  bulkBtn: { marginLeft: 'auto', minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.green },
   bulkText: { color: colors.bgRoot, fontSize: 11.5, fontWeight: '800' },
 
   payments: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 2 },

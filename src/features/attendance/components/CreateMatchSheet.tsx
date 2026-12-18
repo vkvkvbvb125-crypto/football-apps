@@ -262,7 +262,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                           );
                         })
                       )}
-                      <Text style={styles.hint}>예약 가능 시간을 고르면 구장에 예약 요청이 함께 전송돼요</Text>
+                      <Text style={styles.hint}>예약 가능 시간을 고르면 경기 시작 시각이 채워져요 (구장 예약은 직접 해 주세요)</Text>
                     </View>
                   ) : (
                     <View style={{ gap: 8 }}>

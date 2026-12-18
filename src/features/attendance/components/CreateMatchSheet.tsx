@@ -13,6 +13,7 @@ import { colors } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
+import { DAY_MS, dayKey, kstDate } from '../../../lib/kst';
 
 export interface VenueOption {
   id: string;
@@ -78,17 +79,14 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
   })})`;
 
   const submit = () => {
-    const matchDate = new Date(selectedDate);
-    const [h, m] = time.split(':').map(Number);
-    matchDate.setHours(h || 0, m || 0, 0, 0);
+    // 슬롯/입력 시각은 KST 벽시계 → 기기 시간대와 무관하게 KST로 해석
+    const day = dayKey(selectedDate);
+    const matchDate = kstDate(day, time);
 
     let voteDeadline: string | null = null;
     const preset = DEADLINE_PRESETS[deadlineIdx];
     if (preset?.days != null) {
-      const d = new Date(matchDate);
-      d.setDate(d.getDate() - preset.days);
-      d.setHours(23, 59, 0, 0);
-      voteDeadline = d.toISOString();
+      voteDeadline = new Date(kstDate(day, '23:59').getTime() - preset.days * DAY_MS).toISOString();
     }
 
     onSubmit({

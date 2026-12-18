@@ -34,6 +34,7 @@ import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../
 import { resolveCapacity } from '../utils/capacity';
 import { fetchMatchWeather, type MatchWeather as ServiceWeather } from '../services/weatherService';
 import { fetchPartnerVenues, venueMeta } from '../services/venueService';
+import { DAY_MS, dayKey as ymd, kstDate, kstFormat } from '../../../lib/kst';
 import type { PlaceResult } from '../services/placeService';
 import type { MatchWithVotes } from '../services/attendanceService';
 
@@ -151,7 +152,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   }, [matches]);
 
   const upcomingMatches = useMemo(() => {
-    const startOfToday = new Date().setHours(0, 0, 0, 0);
+    const startOfToday = kstDate(kstFormat(new Date()).slice(0, 10), '00:00').getTime();
     return matches
       .filter((m) => new Date(m.match_date).getTime() >= startOfToday)
       .sort((a, b) => new Date(a.match_date).getTime() - new Date(b.match_date).getTime());
@@ -206,7 +207,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     const d = new Date(match.match_date);
     setSelectedDate(d);
     setEditingMatchId(match.id);
-    setTimeText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+    setTimeText(kstFormat(d).slice(11));
     setSelectedPlace(
       match.location
         ? {
@@ -220,7 +221,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     );
     setQuarterMinutesText(String(match.quarter_minutes));
     setDeadlineText(
-      match.vote_deadline ? new Date(match.vote_deadline).toISOString().slice(0, 16).replace('T', ' ') : ''
+      match.vote_deadline ? kstFormat(new Date(match.vote_deadline)) : ''
     );
     setModalVisible(true);
   };
@@ -239,14 +240,14 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
   const handleEditSubmit = () => {
     if (!editingMatchId || !timeText.trim()) return;
-    const matchDate = new Date(selectedDate);
     const [hours, minutes] = timeText.trim().split(':').map(Number);
     if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
-    matchDate.setHours(hours, minutes, 0, 0);
+    const matchDate = kstDate(ymd(selectedDate), timeText.trim());
 
     let voteDeadline: string | null = null;
     if (deadlineText.trim()) {
-      const d = new Date(deadlineText.trim().replace(' ', 'T') + ':00');
+      const [day, hhmm = ''] = deadlineText.trim().split(' ');
+      const d = kstDate(day, hhmm);
       if (!Number.isNaN(d.getTime())) voteDeadline = d.toISOString();
     }
 
@@ -281,8 +282,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         : null;
 
       const inputs = Array.from({ length: payload.repeatCount }, (_, i) => {
-        const d = new Date(firstMatchDate);
-        d.setDate(d.getDate() + i * 7);
+        const d = new Date(firstMatchDate.getTime() + i * 7 * DAY_MS);
         return {
           ...base,
           matchDate: d.toISOString(),

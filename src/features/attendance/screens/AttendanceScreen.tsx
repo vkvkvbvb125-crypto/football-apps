@@ -600,7 +600,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.85 },
-  errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 8, paddingHorizontal: 20 },
+  errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },
   retryText: { color: colors.green, fontSize: 13, fontWeight: '700' },
   weatherLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },

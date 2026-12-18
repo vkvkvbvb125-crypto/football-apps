@@ -386,7 +386,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <View style={styles.tile}>
             <Text style={styles.tileLabel}>이번 달 참석률</Text>
             <View style={styles.tileValueRow}>
-              <Text style={styles.tileValue}>{matchesLoaded ? monthRate : '–'}</Text>
+              <Text style={styles.tileValue}>{matchesLoaded && !showError ? monthRate : '–'}</Text>
               <Text style={styles.tileUnit}>%</Text>
             </View>
             <View style={styles.tileTrack}>

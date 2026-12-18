@@ -218,7 +218,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             end={{ x: 1, y: 1 }}
             style={styles.hero}
           >
-            <Image source={require('../../../../assets/축구공.png')} style={styles.heroBall} resizeMode="contain" />
+            <Image source={require('../../../../assets/soccer-ball.png')} style={styles.heroBall} resizeMode="contain" />
 
             <View style={styles.heroTopRow}>
               <View style={styles.ddayBadge}>

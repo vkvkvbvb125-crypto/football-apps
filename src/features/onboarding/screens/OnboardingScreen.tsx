@@ -10,7 +10,7 @@ import { colors } from '../../../theme';
 
 const SLIDES = [
   {
-    img: require('../../../../assets/onbording-1.png'),
+    img: require('../../../../assets/onboarding-1.webp'),
     label: '킥데이 소개',
     t1: '풋살,',
     t2: '연결의 시작',
@@ -18,35 +18,35 @@ const SLIDES = [
     sub: '경기 찾기부터 팀 관리까지, 킥데이와 함께',
   },
   {
-    img: require('../../../../assets/onbording-2.png'),
+    img: require('../../../../assets/onboarding-2.webp'),
     label: 'STEP 01',
     t1: '팀을 만들고',
     t2: '팀원을 초대하세요',
     sub: '초대 링크 하나로 팀 구성 완료',
   },
   {
-    img: require('../../../../assets/onbording-3.png'),
+    img: require('../../../../assets/onboarding-3.webp'),
     label: 'STEP 02',
     t1: '경기 일정을',
     t2: '쉽게 관리하세요',
     sub: '참가 여부와 일정 조율을 한눈에',
   },
   {
-    img: require('../../../../assets/onbording-4.png'),
+    img: require('../../../../assets/onboarding-4.webp'),
     label: 'STEP 03',
     t1: '참석 인원으로',
     t2: '팀을 나눠보세요',
     sub: '랜덤 분배 후 필요하면 직접 조정할 수 있어요',
   },
   {
-    img: require('../../../../assets/onbording-5.png'),
+    img: require('../../../../assets/onboarding-5.webp'),
     label: 'STEP 04',
     t1: '회비 정산도',
     t2: '자동으로 계산해요',
     sub: '총무는 입금 확인 체크만 하면 끝',
   },
   {
-    img: require('../../../../assets/onbording-1.png'),
+    img: require('../../../../assets/onboarding-1.webp'),
     label: 'STEP 05',
     t1: '킥데이와 함께',
     t2: '풋살을 시작해보세요',

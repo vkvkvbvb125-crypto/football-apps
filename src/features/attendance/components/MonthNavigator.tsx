@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
+import { touch } from '../../../theme';
 
 interface MonthNavigatorProps {
   offset: number;
@@ -15,11 +16,11 @@ export function MonthNavigator({ offset, onChange }: MonthNavigatorProps) {
 
   return (
     <View style={styles.row}>
-      <Pressable onPress={() => onChange(offset - 1)} hitSlop={8}>
+      <Pressable onPress={() => onChange(offset - 1)} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="이전 달">
         <Ionicons name="chevron-back" size={20} color="#8A9490" />
       </Pressable>
       <Text style={styles.label}>{label}</Text>
-      <Pressable onPress={() => onChange(offset + 1)} hitSlop={8}>
+      <Pressable onPress={() => onChange(offset + 1)} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="다음 달">
         <Ionicons name="chevron-forward" size={20} color="#8A9490" />
       </Pressable>
     </View>

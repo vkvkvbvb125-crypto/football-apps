@@ -6,7 +6,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
 
 export interface Attendee {
@@ -56,7 +56,7 @@ export function CreateSettlementSheet({
               <Text style={styles.title}>정산 만들기</Text>
               <Text style={styles.subtitle}>{matchLabel}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={touch.linkSlop}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
@@ -139,7 +139,7 @@ export function CreateSettlementSheet({
                 </Text>
                 <Text style={styles.accountHolder}>예금주 {account.holder}</Text>
               </View>
-              <Pressable onPress={onClose} hitSlop={8}>
+              <Pressable onPress={onClose} hitSlop={touch.linkSlop}>
                 <Text style={styles.accountEdit}>변경</Text>
               </Pressable>
             </View>

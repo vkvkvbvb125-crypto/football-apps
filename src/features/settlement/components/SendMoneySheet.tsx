@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 const REMEMBER_KEY = 'kickday.sendApp';
 
@@ -154,7 +154,7 @@ export function SendMoneySheet({
               <Text style={styles.title}>어떤 앱으로 보낼까요?</Text>
               <Text style={styles.subtitle}>계좌·금액이 미리 입력된 송금 화면이 열려요</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={touch.linkSlop}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
@@ -202,7 +202,7 @@ export function SendMoneySheet({
             })}
           </View>
 
-          <Pressable onPress={() => setRemember((v) => !v)} style={styles.rememberRow} hitSlop={6}>
+          <Pressable onPress={() => setRemember((v) => !v)} style={styles.rememberRow} hitSlop={touch.linkSlop}>
             <View style={[styles.rememberBox, remember ? styles.checkOn : styles.checkOff]}>
               <Text style={[styles.checkMark, { fontSize: 10 }, !remember && { color: 'transparent' }]}>✓</Text>
             </View>

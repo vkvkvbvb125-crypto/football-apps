@@ -9,7 +9,7 @@ import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius } from '../../../theme';
+import { colors, radius, touch } from '../../../theme';
 import { initialOf } from '../../../lib/format';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -189,7 +189,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                               <Text style={[styles.groupTitle, { color: tint }]}>{group}팀</Text>
                               <Text style={[styles.groupCount, { color: tint }]}>{list.length}명</Text>
                               {isAdmin && isLast && labels.length > 2 && (
-                                <Pressable onPress={() => removeLastGroup(match.id)} hitSlop={8}>
+                                <Pressable onPress={() => removeLastGroup(match.id)} hitSlop={touch.linkSlop.top} accessibilityRole="button" accessibilityLabel="마지막 조 삭제">
                                   <Ionicons name="trash-outline" size={13} color={colors.textMuted} />
                                 </Pressable>
                               )}

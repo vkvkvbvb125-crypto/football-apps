@@ -1,7 +1,7 @@
 // src/features/attendance/components/SelectedMatchSection.tsx — 캘린더에서 고른 날짜의 경기 상세 + 명단 링크
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 import { daysUntil, ddayLabel, formatMatchHeadline, formatTime } from '../../../lib/format';
 import { MatchDetailCard, type WaitlistEntry } from './MatchDetailCard';
 import { toMatchWeatherBlockData } from './MatchWeatherBlock';
@@ -81,7 +81,7 @@ export function SelectedMatchSection({
         onKeepOutdoor={onKeepOutdoor}
         onFindIndoor={onFindIndoor}
       />
-      <Pressable onPress={onOpenRoster} hitSlop={6} style={styles.rosterLinkRow}>
+      <Pressable onPress={onOpenRoster} hitSlop={touch.linkSlop} style={styles.rosterLinkRow}>
         <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
       </Pressable>
     </View>

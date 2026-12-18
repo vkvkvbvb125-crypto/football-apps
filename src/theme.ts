@@ -76,3 +76,10 @@ export const shadow = {
     elevation: 6,
   },
 } as const;
+
+// 터치 영역: 44pt 이상이 되도록 hitSlop을 늘린다 (레이아웃은 그대로)
+// 글자 링크는 가로 폭은 충분하니 세로만 크게, 아이콘(18~24px)은 사방 14
+export const touch = {
+  linkSlop: { top: 16, bottom: 16, left: 8, right: 8 },
+  iconSlop: 14,
+} as const;

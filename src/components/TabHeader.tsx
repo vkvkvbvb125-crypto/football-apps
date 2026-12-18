@@ -44,7 +44,7 @@ export function TabHeader({ title }: TabHeaderProps) {
         )}
       </View>
 
-      <Pressable onPress={handleOpenBell} hitSlop={10} style={styles.bell}>
+      <Pressable onPress={handleOpenBell} hitSlop={10} accessibilityRole="button" accessibilityLabel="알림" style={styles.bell}>
         <Ionicons name="notifications-outline" size={21} color={colors.textStrong} />
         {unreadCount > 0 && (
           <View style={styles.badge}>

@@ -15,7 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { ParticleSphere } from '../../assignment/components/ParticleSphere';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 const STROKE_WIDTH = 6;
 const PARTICLE_OVERFLOW = 60;
@@ -232,7 +232,7 @@ export function TimerPanel({
         <Text style={styles.scoreText}>
           A팀 {scoreA} : {scoreB} B팀
         </Text>
-        <Pressable onPress={onPressScore} hitSlop={8}>
+        <Pressable onPress={onPressScore} hitSlop={touch.linkSlop}>
           <Text style={styles.scoreLink}>스코어 기록 →</Text>
         </Pressable>
       </View>

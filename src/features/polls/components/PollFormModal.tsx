@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 interface PollFormModalProps {
   visible: boolean;
@@ -71,7 +71,7 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
                 }
               />
               {options.length > 2 && (
-                <Pressable onPress={() => handleRemoveOption(i)} hitSlop={8}>
+                <Pressable onPress={() => handleRemoveOption(i)} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="선택지 삭제">
                   <Ionicons name="close-circle-outline" size={20} color="#8A9490" />
                 </Pressable>
               )}

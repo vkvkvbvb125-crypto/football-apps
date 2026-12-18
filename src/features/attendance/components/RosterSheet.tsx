@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 import type { TeamMemberWithProfile } from '../../team/services/teamService';
 
 export type VoteStatus = 'attend' | 'absent' | 'undecided' | 'pending';
@@ -126,7 +126,7 @@ export function RosterSheet({
               <Text style={styles.title}>참석 명단</Text>
               <Text style={styles.subtitle}>{matchLabel}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose} hitSlop={touch.linkSlop}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>

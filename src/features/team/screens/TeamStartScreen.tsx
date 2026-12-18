@@ -8,7 +8,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
@@ -54,7 +54,7 @@ export function TeamStartScreen() {
   return (
     <ScreenGradient>
       <View style={styles.root}>
-        <Pressable onPress={signOut} hitSlop={8} style={styles.signOutRow}>
+        <Pressable onPress={signOut} hitSlop={touch.linkSlop} style={styles.signOutRow}>
           <Text style={styles.signOutText}>로그아웃</Text>
         </Pressable>
 

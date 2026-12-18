@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View, Modal } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -26,7 +26,7 @@ export function AnnouncementListModal({
       <View style={styles.root}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>공지사항</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
+          <Pressable onPress={onClose} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="닫기">
             <Ionicons name="close" size={24} color="#FFFFFF" />
           </Pressable>
         </View>
@@ -52,7 +52,7 @@ export function AnnouncementListModal({
         )}
 
         {isAdmin && (
-          <Pressable style={styles.fab} onPress={onCreate}>
+          <Pressable style={styles.fab} onPress={onCreate} accessibilityRole="button" accessibilityLabel="공지 작성">
             <Ionicons name="add" size={28} color="#0B0F0D" />
           </Pressable>
         )}

@@ -146,12 +146,16 @@ export function NextMatchHero({
             <Pressable
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
               onPress={onOpenRoster}
+              accessibilityRole="button"
+              accessibilityLabel="참석 명단 보기"
             >
               <Ionicons name="people-outline" size={19} color={colors.textStrong} />
             </Pressable>
             <Pressable
               style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
               onPress={onCreateMatch}
+              accessibilityRole="button"
+              accessibilityLabel="경기 만들기"
             >
               <Ionicons name="add" size={20} color={colors.textStrong} />
             </Pressable>

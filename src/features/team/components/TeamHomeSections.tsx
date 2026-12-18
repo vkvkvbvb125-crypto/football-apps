@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from '../../../components/nativeText';
 import { FieldBackground } from '../../../components/FieldBackground';
-import { colors, radius } from '../../../theme';
+import { colors, radius, touch } from '../../../theme';
 import { initialOf } from '../../../lib/format';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
@@ -36,7 +36,7 @@ export function TeamBanner(p: {
             <Text style={styles.emblemHint}>EMBLEM</Text>
           </Pressable>
           {isAdmin && (
-            <Pressable onPress={onPickEmblem} style={styles.emblemEdit} hitSlop={8}>
+            <Pressable onPress={onPickEmblem} style={styles.emblemEdit} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="팀 엠블럼 지정">
               <Ionicons name="pencil" size={11} color={colors.bgRoot} />
             </Pressable>
           )}
@@ -57,7 +57,7 @@ export function TeamBanner(p: {
           </View>
         </View>
 
-        <Pressable onPress={onSignOut} hitSlop={8}>
+        <Pressable onPress={onSignOut} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="로그아웃">
           <Ionicons name="log-out-outline" size={20} color="rgba(255,255,255,0.75)" />
         </Pressable>
       </View>
@@ -156,7 +156,7 @@ export function MemberPreview(p: { members: TeamMemberWithProfile[]; myMembershi
     <View style={[styles.card, { gap: 12 }]}>
       <View style={styles.sectionHead}>
         <Text style={styles.sectionTitle}>멤버 {members.length}명</Text>
-        <Pressable onPress={onOpenAll} hitSlop={8}>
+        <Pressable onPress={onOpenAll} hitSlop={touch.linkSlop}>
           <Text style={styles.sectionLink}>전체보기 ›</Text>
         </Pressable>
       </View>
@@ -207,13 +207,15 @@ export function AnnouncementSection(p: {
         <View style={styles.sectionHeadRight}>
           {isAdmin && (
             <Pressable
-              hitSlop={8}
+              hitSlop={touch.iconSlop}
+              accessibilityRole="button"
+              accessibilityLabel="공지 작성"
               onPress={onCreate}
             >
               <Ionicons name="add-circle-outline" size={20} color={colors.green} />
             </Pressable>
           )}
-          <Pressable onPress={onOpenList} hitSlop={8}>
+          <Pressable onPress={onOpenList} hitSlop={touch.linkSlop}>
             <Text style={styles.sectionLink}>전체보기 ›</Text>
           </Pressable>
         </View>
@@ -264,7 +266,7 @@ export function PollSection(p: {
       <View style={styles.sectionHead}>
         <Text style={styles.sectionTitle}>투표</Text>
         {isAdmin && (
-          <Pressable onPress={onCreate} hitSlop={8}>
+          <Pressable onPress={onCreate} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="투표 만들기">
             <Ionicons name="add-circle-outline" size={20} color={colors.green} />
           </Pressable>
         )}

@@ -6,7 +6,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 
 const SLIDES = [
   {
@@ -92,7 +92,7 @@ export function OnboardingScreen({ onDone }: Props) {
               />
             ))}
           </View>
-          <Pressable onPress={onDone} hitSlop={8}>
+          <Pressable onPress={onDone} hitSlop={touch.linkSlop}>
             <Text style={styles.skip}>건너뛰기</Text>
           </Pressable>
         </View>
@@ -124,6 +124,8 @@ export function OnboardingScreen({ onDone }: Props) {
           <Pressable
             disabled={index === 0}
             onPress={() => goTo(Math.max(0, index - 1))}
+            accessibilityRole="button"
+            accessibilityLabel="이전"
             style={[styles.prev, index === 0 && { opacity: 0.3 }]}
           >
             <Ionicons name="chevron-back" size={20} color={colors.textMuted} />

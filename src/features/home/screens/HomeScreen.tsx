@@ -6,7 +6,7 @@ import { Text } from '../../../components/nativeText';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors } from '../../../theme';
+import { colors, touch } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -135,7 +135,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} hitSlop={8}>
+              <Pressable onPress={() => navigation.navigate('Attendance')} hitSlop={touch.linkSlop}>
                 <Text style={styles.sectionLink}>전체보기 ›</Text>
               </Pressable>
             </View>

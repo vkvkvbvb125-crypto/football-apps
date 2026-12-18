@@ -1,7 +1,7 @@
 // src/features/home/components/StatTiles.tsx — 이번 달 참석률 / 회비 타일
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { colors, radius, touch } from '../../../theme';
 import type { HomeStats } from '../hooks/useHomeStats';
 
 interface Props extends HomeStats {
@@ -29,7 +29,7 @@ export function StatTiles({ monthRate, dues, isAdmin, onOpenSettlement }: Props)
           <Text style={styles.tileValue}>{dues.value}</Text>
           <Text style={styles.tileUnit}>{dues.unit}</Text>
         </View>
-        <Pressable onPress={onOpenSettlement} hitSlop={6}>
+        <Pressable onPress={onOpenSettlement} hitSlop={touch.linkSlop}>
           <Text style={styles.tileLink}>{isAdmin ? '정산 관리' : '입금 계좌 보기'} →</Text>
         </Pressable>
       </View>

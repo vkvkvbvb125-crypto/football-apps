@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors, radius } from '../../../theme';
+import { colors, radius, touch } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -107,7 +107,7 @@ export function TeamSettingsScreen({ navigation }: any) {
     return (
       <ScreenGradient>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable onPress={() => navigation.goBack()} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="뒤로">
             <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
           </Pressable>
           <Text style={styles.headerTitle}>팀 설정</Text>
@@ -120,7 +120,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   return (
     <ScreenGradient>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+        <Pressable onPress={() => navigation.goBack()} hitSlop={touch.iconSlop} accessibilityRole="button" accessibilityLabel="뒤로">
           <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
         </Pressable>
         <Text style={styles.headerTitle}>팀 설정</Text>

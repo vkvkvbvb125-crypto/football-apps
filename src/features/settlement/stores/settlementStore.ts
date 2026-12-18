@@ -29,6 +29,8 @@ export interface Settlement {
   accountHolder: string | null;
   status: 'open' | 'done' | 'skipped';
   createdAt: string;
+  /** 총액에 들어 있는 예약 대관비 (null = 예약 기록과 연결 안 됨) */
+  bookingFee: number | null;
   shares: ShareRow[];
 }
 
@@ -98,6 +100,7 @@ const mapSettlement = (s: any, myMemberId: string): Settlement => ({
   accountHolder: s.account_holder,
   status: s.status,
   createdAt: s.created_at,
+  bookingFee: s.booking_fee ?? null,
   shares: (s.settlement_shares ?? []).map((r: any) => mapShare(r, myMemberId)),
 });
 
@@ -106,9 +109,9 @@ function assertUpdated(rows: unknown[] | null, expected: number) {
   if ((rows?.length ?? 0) < expected) throw new Error('권한이 없거나 이미 바뀐 정산이에요. 새로고침 후 다시 시도해주세요.');
 }
 
+// settlements 는 * — booking_fee 같은 새 컬럼이 마이그레이션 전 서버에 없어도 조회가 깨지지 않게
 const SELECT = `
-  id, match_id, total_amount, per_person, surplus, memo,
-  bank_name, account_no, account_holder, status, created_at,
+  *,
   settlement_shares (
     id, team_member_id, guest_name, amount, exempt,
     marked_paid_at, confirmed_at,

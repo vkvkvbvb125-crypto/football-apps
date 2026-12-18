@@ -1,6 +1,8 @@
 export type TeamRole = 'admin' | 'member';
 export type SkillTag = '상' | '중' | '하';
 export type MatchStatus = 'open' | 'locked' | 'completed';
+/** 예약 대관비 → 정산 반영 결과 */
+export type BookingSync = 'no_settlement' | 'updated' | 'unchanged' | 'locked' | 'unlinked';
 export type AttendanceStatus = 'attend' | 'absent' | 'undecided';
 /** 총무 설정. 팀 분배 균형 계산에 사용 (3 상 / 2 중 / 1 하) */
 export type SkillLevel = 1 | 2 | 3;
@@ -146,6 +148,8 @@ export interface Database {
           created_by: string | null;
           created_at: string;
           completed_at: string | null;
+          /** 이 정산 총액에 들어 있는 예약 대관비. null = 예약 기록과 연결 안 됨 (20261219_match_booking_settlement.sql) */
+          booking_fee: number | null;
         };
         Insert: {
           match_id: string;
@@ -162,6 +166,22 @@ export interface Database {
           completed_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['settlements']['Insert']>;
+        Relationships: [];
+      };
+      match_bookings: {
+        Row: {
+          match_id: string;
+          team_id: string;
+          venue_name: string;
+          fee: number;
+          booking_ref: string | null;
+          memo: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       settlement_shares: {
@@ -404,6 +424,10 @@ export interface Database {
       };
     };
     Functions: {
+      save_match_booking: {
+        Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null };
+        Returns: { sync: BookingSync; settlement_id: string | null };
+      };
       create_team: {
         Args: { p_name: string };
         Returns: Database['public']['Tables']['teams']['Row'];

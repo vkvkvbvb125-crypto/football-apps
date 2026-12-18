@@ -44,7 +44,7 @@ export function PendingSettlementCard({
         <Text style={styles.title}>{matchLabel}</Text>
         <Text style={styles.sub}>
           참석 {attendeeCount}명
-          {suggestedTotal != null ? ` · 구장비 ${suggestedTotal.toLocaleString()}원 (저장된 값)` : ''}
+          {suggestedTotal != null ? ` · 대관비 ${suggestedTotal.toLocaleString()}원 (예약 기록)` : ''}
         </Text>
       </View>
 
@@ -52,7 +52,11 @@ export function PendingSettlementCard({
         <>
           <View style={styles.hintBox}>
             <Ionicons name="information-circle-outline" size={15} color={colors.textMuted} />
-            <Text style={styles.hintText}>총 비용만 입력하면 참석자 수로 1인당 금액을 자동 계산해요</Text>
+            <Text style={styles.hintText}>
+              {suggestedTotal != null
+                ? '예약 기록의 대관비가 총 비용에 미리 들어가요 · 참석자 수로 1인당 금액 자동 계산'
+                : '총 비용만 입력하면 참석자 수로 1인당 금액을 자동 계산해요'}
+            </Text>
           </View>
           <View style={styles.ctaRow}>
             {!!onSkip && (

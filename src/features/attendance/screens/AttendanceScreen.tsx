@@ -32,6 +32,9 @@ import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
 import { ScheduleRow, resolveBadge } from '../components/ScheduleRow';
 import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../components/CreateMatchSheet';
 import { resolveCapacity } from '../utils/capacity';
+import { useBookingStore } from '../../booking/bookingStore';
+import { BookingSheet, BookingSummary } from '../../booking/BookingSheet';
+import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { fetchMatchWeather, type MatchWeather as ServiceWeather } from '../services/weatherService';
 import { fetchPartnerVenues, venueMeta } from '../services/venueService';
 import { DAY_MS, dayKey as ymd, kstDate, kstFormat } from '../../../lib/kst';
@@ -94,6 +97,12 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const [quarterMinutesText, setQuarterMinutesText] = useState('10');
   const [deadlineText, setDeadlineText] = useState('');
   const [rosterMatch, setRosterMatch] = useState<MatchWithVotes | null>(null);
+  const [bookingMatch, setBookingMatch] = useState<MatchWithVotes | null>(null);
+  const bookings = useBookingStore((s) => s.byMatch);
+  const currentSettlement = useSettlementStore((s) => s.current);
+  const pastSettlements = useSettlementStore((s) => s.past);
+  const settlementFor = (matchId: string) =>
+    currentSettlement?.matchId === matchId ? currentSettlement : pastSettlements.find((x) => x.matchId === matchId) ?? null;
   const [matchWeatherById, setMatchWeatherById] = useState<Record<string, ServiceWeather>>({});
   const [weatherDecisions, setWeatherDecisions] = useState<Record<string, 'keep' | 'indoor'>>({});
   const [weatherLoading, setWeatherLoading] = useState(false);
@@ -421,6 +430,13 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       onKeepOutdoor={() => setWeatherDecision(selectedMatch, 'keep')}
                       onFindIndoor={() => setWeatherDecision(selectedMatch, 'indoor')}
                     />
+                    <BookingSummary
+                      booking={bookings[selectedMatch.id]}
+                      settlementFee={settlementFor(selectedMatch.id)?.bookingFee ?? null}
+                      hasSettlement={!!settlementFor(selectedMatch.id)}
+                      isAdmin={!!isAdmin}
+                      onPress={() => setBookingMatch(selectedMatch)}
+                    />
                     <Pressable onPress={() => setRosterMatch(selectedMatch)} hitSlop={touch.slop} style={styles.rosterLinkRow}>
                       <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
                     </Pressable>
@@ -574,6 +590,17 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           </View>
         </Pressable>
       </Modal>
+
+      {!!bookingMatch && (
+        <BookingSheet
+          visible
+          onClose={() => setBookingMatch(null)}
+          matchId={bookingMatch.id}
+          matchLabel={`${new Date(bookingMatch.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} 경기`}
+          defaultVenue={bookingMatch.location ?? ''}
+          booking={bookings[bookingMatch.id]}
+        />
+      )}
 
       <RosterSheet
         visible={!!rosterMatch}

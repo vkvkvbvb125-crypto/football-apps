@@ -10,6 +10,7 @@ import { useTeamStore } from '../features/team/stores/teamStore';
 import { useAttendanceStore } from '../features/attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../features/assignment/stores/assignmentStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
+import { useBookingStore } from '../features/booking/bookingStore';
 
 export function useTeamRealtime() {
   const teamId = useTeamStore((s) => s.activeTeam?.team.id);
@@ -26,6 +27,9 @@ export function useTeamRealtime() {
     const reloadAssignments = () => later('assignments', () => useAssignmentStore.getState().loadAssignments());
     const reloadSettlements = () => later('settlements', () => useSettlementStore.getState().load(teamId, membershipId));
 
+    const reloadBookings = () => later('bookings', () => useBookingStore.getState().load(teamId));
+    useBookingStore.getState().load(teamId);
+
     const byTeam = `team_id=eq.${teamId}`;
     // attendance_votes / team_assignments / settlement_shares 에는 team_id 가 없다 — RLS 가 내 팀 행만 보내 준다
     const channel = supabase
@@ -35,12 +39,18 @@ export function useTeamRealtime() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_assignments' }, reloadAssignments)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter: byTeam }, reloadSettlements)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'settlement_shares' }, reloadSettlements)
+      // 예약 대관비가 바뀌면 정산 금액도 서버에서 다시 계산되므로 둘 다
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'match_bookings', filter: byTeam }, () => {
+        reloadBookings();
+        reloadSettlements();
+      })
       .subscribe();
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       reloadMatches();
       reloadSettlements();
+      reloadBookings();
     });
 
     return () => {

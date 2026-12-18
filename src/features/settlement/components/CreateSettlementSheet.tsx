@@ -3,10 +3,10 @@
 // 총액을 넣으면 1인당 금액이 자동 계산되고, 참석자만 대상으로 요청이 발송된다.
 // 1인당 금액은 settlementStore.splitAmount()와 반드시 같은 계산이어야 미리보기와 실제
 // 저장값이 어긋나지 않는다 (10원 단위 올림 + surplus는 실제로 그렇게 저장되는 값).
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
-import { colors, font, alpha, touch } from '../../../theme';
+import { colors, font, alpha, size, touch } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
 
 export interface Attendee {
@@ -38,6 +38,11 @@ export function CreateSettlementSheet({
   const [totalText, setTotalText] = useState(String(suggestedTotal ?? ''));
   const [exempt, setExempt] = useState<Record<string, boolean>>({});
   const [memo, setMemo] = useState('');
+
+  // 시트를 열 때마다 예약 기록의 대관비로 다시 채운다 (시트는 닫혀도 마운트돼 있어 첫 값만 남던 문제)
+  useEffect(() => {
+    if (visible) setTotalText(suggestedTotal != null ? String(suggestedTotal) : '');
+  }, [visible, suggestedTotal]);
 
   const targets = useMemo(() => attendees.filter((a) => !exempt[a.id]), [attendees, exempt]);
   const total = Number(totalText.replace(/[^0-9]/g, '')) || 0;
@@ -75,6 +80,11 @@ export function CreateSettlementSheet({
                 />
                 <Text style={styles.inputUnit}>원</Text>
               </View>
+              {suggestedTotal != null && (
+                <Text style={styles.bookingNote}>
+                  예약 기록의 대관비 {suggestedTotal.toLocaleString()}원이 들어갔어요 · 기타 비용이 있으면 더해서 고치세요
+                </Text>
+              )}
               <View style={styles.quickRow}>
                 {QUICK.map((q) => (
                   <Pressable key={q} onPress={() => setTotalText(String(q))} style={styles.quick}>
@@ -123,7 +133,7 @@ export function CreateSettlementSheet({
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>메모 (선택)</Text>
               <TextInput
-                style={[styles.input, { height: 46, fontSize: 14, fontWeight: '600' }]}
+                style={[styles.input, { flex: 0, height: size.control, fontSize: 14, fontWeight: '600' }]}
                 value={memo}
                 onChangeText={setMemo}
                 placeholder="구장비 + 음료"
@@ -165,6 +175,7 @@ export function CreateSettlementSheet({
 }
 
 const styles = StyleSheet.create({
+  bookingNote: { color: colors.green, fontSize: 12, fontWeight: '600', lineHeight: 17 },
   overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '90%',

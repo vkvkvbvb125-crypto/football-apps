@@ -16,6 +16,7 @@ import { colors, radius, font, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../stores/settlementStore';
+import { useBookingStore } from '../../booking/bookingStore';
 import { fetchTeamSettings } from '../../team/services/teamSettingsService';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { BankPicker } from '../components/BankPicker';
@@ -55,6 +56,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const markPaid = useSettlementStore((s) => s.markPaid);
   const confirmPaid = useSettlementStore((s) => s.confirmPaid);
   const completeSettlement = useSettlementStore((s) => s.complete);
+  const bookings = useBookingStore((s) => s.byMatch);
 
   const [defaultAccount, setDefaultAccount] = useState<AccountDraft | null>(null);
   const [accountDraft, setAccountDraft] = useState<AccountDraft>(EMPTY_ACCOUNT);
@@ -232,6 +234,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               <PendingSettlementCard
                 matchLabel={m.label}
                 attendeeCount={m.attendCount}
+                suggestedTotal={bookings[m.matchId]?.fee}
                 daysSince={m.daysSince}
                 isAdmin={!!isAdmin}
                 onCreate={() => openCreateSheet(m.matchId)}
@@ -250,6 +253,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.cardSub}>
                     참석 {current.shares.length}명 · 1인당 {current.perPerson.toLocaleString()}원
                   </Text>
+                  <BookingLinkLine fee={bookings[current.matchId]?.fee} linkedFee={current.bookingFee} />
                 </View>
                 <View style={[styles.statusChip, allPaid ? styles.statusDone : styles.statusOngoing]}>
                   <Text style={[styles.statusText, { color: allPaid ? colors.green : colors.gold }]}>
@@ -445,6 +449,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
               }`
             : ''
         }
+        suggestedTotal={createSheetMatch ? bookings[createSheetMatch.id]?.fee : undefined}
         attendees={
           createSheetMatch
             ? createSheetMatch.votes.filter((v) => v.status === 'attend').map((v) => ({ id: v.team_member_id, name: nameFor(v.team_member_id) }))
@@ -532,7 +537,26 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   );
 }
 
+/** 진행 중 정산이 예약 기록 대관비와 연결됐는지 한 줄로 */
+function BookingLinkLine({ fee, linkedFee }: { fee?: number; linkedFee: number | null }) {
+  if (fee == null && linkedFee == null) return null;
+  const synced = fee != null && linkedFee === fee;
+  const text = synced
+    ? `대관비 ${fee.toLocaleString()}원 · 예약 기록과 연결됨`
+    : linkedFee == null
+      ? `예약 기록 대관비 ${fee!.toLocaleString()}원 · 이 정산과는 연결 안 됨`
+      : `예약 기록 대관비가 ${fee?.toLocaleString() ?? '-'}원으로 바뀜 · 입금이 시작돼 정산은 ${linkedFee.toLocaleString()}원 그대로`;
+  return (
+    <View style={styles.linkRow}>
+      <Ionicons name={synced ? 'link' : 'alert-circle-outline'} size={13} color={synced ? colors.green : colors.gold} />
+      <Text style={[styles.linkText, { color: synced ? colors.green : colors.gold }]}>{text}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  linkText: { flexShrink: 1, fontSize: 11.5, fontWeight: '700' },
   markedTag: { color: colors.gold, fontSize: 11, fontWeight: '700' },
   list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
   pressed: { opacity: 0.85 },

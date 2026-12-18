@@ -29,9 +29,9 @@ export function LoginScreen() {
           end={{ x: 0.5, y: 1 }}
         />
         {scene.w > 0 && (
-          // 워드마크 자리를 비워 두고 위쪽 78%에 장면을 그린다
+          // 워드마크 자리를 비워 두고 위쪽 90%에 장면을 그린다
           <View style={styles.scene} pointerEvents="none">
-            <OrbIntroScene width={scene.w} height={scene.h * 0.78} active />
+            <OrbIntroScene width={scene.w} height={scene.h * 0.9} active />
           </View>
         )}
         <LinearGradient

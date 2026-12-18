@@ -1,7 +1,7 @@
 // src/features/home/screens/HomeScreen.tsx — 리디자인 v3
 // 히어로(D-day·참석 링) / 총무 모집 현황+독촉+명단 / 멤버 투표·내 회비 / 이후 일정.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
@@ -91,6 +91,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const matches = useAttendanceStore((s) => s.matches);
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
+  const matchesLoaded = useAttendanceStore((s) => s.loaded);
+  const matchesError = useAttendanceStore((s) => s.error);
   const vote = useAttendanceStore((s) => s.vote);
 
   const current = useSettlementStore((s) => s.current);
@@ -106,9 +108,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     loadSettlements(activeTeam.team.id, activeTeam.membershipId);
   }, [activeTeam?.team.id]);
 
-  if (!activeTeam) return null;
-
-  const isAdmin = activeTeam.role === 'admin';
+  const isAdmin = activeTeam?.role === 'admin';
   const now = Date.now();
 
   const upcoming = useMemo(
@@ -129,7 +129,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const absent = next ? next.votes.filter((v) => v.status === 'absent').length : 0;
   const pending = Math.max(0, members.length - attend - absent);
   const pct = Math.min(1, attend / total);
-  const myVote = next?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status ?? null;
+  const myVote = next?.votes.find((v) => v.team_member_id === activeTeam?.membershipId)?.status ?? null;
 
   // 이번 달 참석률 (내 기준 / 총무는 팀 평균)
   const monthRate = useMemo(() => {
@@ -147,7 +147,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       return Math.round((sum / thisMonth.length) * 100);
     }
     const mine = thisMonth.filter((m) =>
-      m.votes.some((v) => v.team_member_id === activeTeam.membershipId && v.status === 'attend')
+      m.votes.some((v) => v.team_member_id === activeTeam?.membershipId && v.status === 'attend')
     ).length;
     return Math.round((mine / thisMonth.length) * 100);
   }, [matches, isAdmin, members.length]);
@@ -187,6 +187,13 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     });
   }, [next, members, activeTeam?.membershipId]);
 
+  // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
+  if (!activeTeam) return null;
+
+  // 첫 로드 전/로드 실패 시 "예정된 경기가 없어요"로 오인되지 않도록 별도 상태를 보여준다
+  const showLoading = !matchesLoaded && matches.length === 0;
+  const showError = !!matchesError && matches.length === 0;
+
   const remindNotVoted = () => {
     if (!next) return;
     const notVotedUserIds = members
@@ -211,7 +218,23 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     <ScreenGradient>
       <TabHeader title="홈" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {next ? (
+        {showLoading ? (
+          <View style={[styles.emptyHero, styles.stateHero]}>
+            <ActivityIndicator color={colors.green} />
+            <Text style={styles.emptySubtitle}>경기 일정을 불러오는 중…</Text>
+          </View>
+        ) : showError ? (
+          <View style={styles.emptyHero}>
+            <Text style={styles.emptyTitle}>일정을 불러오지 못했어요</Text>
+            <Text style={styles.emptySubtitle}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
+            <Pressable
+              style={({ pressed }) => [styles.primaryButton, styles.emptyButton, pressed && styles.pressed]}
+              onPress={() => loadMatches()}
+            >
+              <Text style={styles.primaryButtonText}>다시 시도</Text>
+            </Pressable>
+          </View>
+        ) : next ? (
           <LinearGradient
             colors={['#16281D', '#0F1B15', '#0D1512']}
             start={{ x: 0.1, y: 0 }}
@@ -288,7 +311,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <View style={styles.heroActionRow}>
                   <Pressable
                     disabled={pending === 0}
-                    style={({ pressed }) => [styles.primaryButton, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.primaryButton, styles.fill, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
                     onPress={remindNotVoted}
                   >
                     <Text style={styles.primaryButtonText}>{reminded ? '알림을 보냈어요' : '독촉 알림 보내기'}</Text>
@@ -363,7 +386,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <View style={styles.tile}>
             <Text style={styles.tileLabel}>이번 달 참석률</Text>
             <View style={styles.tileValueRow}>
-              <Text style={styles.tileValue}>{monthRate}</Text>
+              <Text style={styles.tileValue}>{matchesLoaded && !showError ? monthRate : '–'}</Text>
               <Text style={styles.tileUnit}>%</Text>
             </View>
             <View style={styles.tileTrack}>
@@ -533,7 +556,6 @@ const styles = StyleSheet.create({
   heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   primaryButton: {
-    flex: 1,
     height: 44,
     borderRadius: 13,
     backgroundColor: colors.green,
@@ -581,7 +603,10 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   emptySubtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19 },
-  emptyButton: { marginTop: 10, flex: 0 },
+  // flex: 0 으로 되돌리던 방식은 웹에서 flex-basis 0 이 되어 버튼 높이가 0으로 접혔다
+  emptyButton: { marginTop: 10 },
+  fill: { flex: 1 },
+  stateHero: { alignItems: 'center', paddingVertical: 28, gap: 10 },
 
   tileRow: { flexDirection: 'row', gap: 10 },
   tile: {

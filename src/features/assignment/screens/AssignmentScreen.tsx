@@ -14,6 +14,7 @@ import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../stores/assignmentStore';
 import { groupLabelsFor } from '../services/assignmentService';
+import { resolveCapacity } from '../../attendance/utils/capacity';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ScoreboardPanel } from '../../timer/components/ScoreboardPanel';
 
@@ -119,9 +120,11 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-          {view === 'timer' ? (
-            nearestMatch ? (
+          {/* 타이머는 탭을 바꿔도 계속 돌아야 하므로 언마운트하지 않고 숨기기만 한다 (전에는 스코어 탭으로 가면 초기화됨) */}
+          {!!nearestMatch && (
+            <View style={view === 'timer' ? undefined : styles.hidden}>
               <TimerPanel
+                key={nearestMatch.id}
                 initialQuarterMinutes={nearestMatch.quarter_minutes}
                 quarter={quarter}
                 onQuarterEnd={() => setQuarter((q) => Math.min(4, q + 1))}
@@ -130,7 +133,10 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                 onPressScore={() => setView('score')}
                 isAdmin={!!isAdmin}
               />
-            ) : (
+            </View>
+          )}
+          {view === 'timer' ? (
+            nearestMatch ? null : (
               <EmptyState emoji="⏱️" title="운영할 경기가 없어요" subtitle="일정 탭에서 경기가 등록되면 여기서 타이머를 쓸 수 있어요" />
             )
           ) : view === 'score' ? (
@@ -168,7 +174,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
               {matchesWithAttendees.map((match) => {
                 const mine = assignments.filter((a) => a.match_id === match.id);
                 const labels = groupLabelsFor(match.team_count);
-                const attendees = match.votes.filter((v) => v.status === 'attend').length;
+                const attendees = resolveCapacity(match.votes, match.capacity ?? 12, members.length).attendCount;
                 const d = new Date(match.match_date);
 
                 return (
@@ -267,6 +273,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { display: 'none' },
   pressed: { opacity: 0.8 },
 
   segment: {

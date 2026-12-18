@@ -131,6 +131,10 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   vote: async (matchId, status) => {
     const activeTeam = useTeamStore.getState().activeTeam;
     if (!activeTeam) return;
+    const current = get()
+      .matches.find((m) => m.id === matchId)
+      ?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
+    if (current === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
     try {
       await castVoteRequest(matchId, activeTeam.membershipId, status);
       await get().loadMatches();

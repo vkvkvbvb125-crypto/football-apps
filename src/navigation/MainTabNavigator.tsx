@@ -12,6 +12,7 @@ import { AssignmentScreen } from '../features/assignment/screens/AssignmentScree
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
 import { colors, alpha } from '../theme';
+import { useTeamRealtime } from '../lib/useTeamRealtime';
 
 const Tab = createBottomTabNavigator();
 
@@ -31,6 +32,7 @@ function CenterTab({ focused }: { focused: boolean }) {
 }
 
 export function MainTabNavigator() {
+  useTeamRealtime();
   return (
     <Tab.Navigator
       screenOptions={{

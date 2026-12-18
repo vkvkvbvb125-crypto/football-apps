@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { updateMatchTeamCount } from '../../attendance/services/attendanceService';
 import { useTeamStore } from '../../team/stores/teamStore';
+import { resolveCapacity } from '../../attendance/utils/capacity';
+import { SKILL_BUCKET_ORDER, shuffle, splitTeams } from '../utils/splitTeams';
 import { fetchAssignments, groupLabelsFor, saveAssignments, updateAssignment } from '../services/assignmentService';
 import type { Database } from '../../../types/database';
 
@@ -18,8 +20,6 @@ interface AssignmentState {
   addGroup: (matchId: string) => Promise<void>;
   removeLastGroup: (matchId: string) => Promise<void>;
 }
-
-const SKILL_BUCKET_ORDER = ['상', '중', '하', '미지정'] as const;
 
 export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   assignments: [],
@@ -40,11 +40,12 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   },
   randomize: async (matchId) => {
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
-    const attendeeIds = (match?.votes ?? [])
-      .filter((v) => v.status === 'attend')
-      .map((v) => v.team_member_id);
-
     const members = useTeamStore.getState().members;
+    // 정원을 넘겨 대기 중인 사람은 팀에 넣지 않는다 (일정·홈과 같은 정원 규칙)
+    const attendeeIds = match
+      ? resolveCapacity(match.votes, match.capacity ?? 12, members.length).confirmed
+      : [];
+
     const buckets: Record<(typeof SKILL_BUCKET_ORDER)[number], string[]> = {
       상: [],
       중: [],
@@ -56,17 +57,10 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       buckets[skillTag ?? '미지정'].push(teamMemberId);
     });
     SKILL_BUCKET_ORDER.forEach((key) => {
-      buckets[key] = [...buckets[key]].sort(() => Math.random() - 0.5);
+      buckets[key] = shuffle(buckets[key]);
     });
 
-    const teamCount = match?.team_count ?? 2;
-    const labels = groupLabelsFor(teamCount);
-    const assignments: { teamMemberId: string; groupLabel: string }[] = [];
-    SKILL_BUCKET_ORDER.forEach((key) => {
-      buckets[key].forEach((teamMemberId, i) => {
-        assignments.push({ teamMemberId, groupLabel: labels[i % teamCount] });
-      });
-    });
+    const assignments = splitTeams(buckets, groupLabelsFor(match?.team_count ?? 2));
 
     set({ loading: true, error: null });
     try {

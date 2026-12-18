@@ -9,7 +9,7 @@
 // 3) "경기 전"에 링을 0.475로 고정하던 눈속임을 없애고 실제 잔여 비율(1.0)을 보여준다.
 // 4) 쿼터 길이 입력이 10px 회색 텍스트라 편집 가능한지 알 수 없었다 → 라벨 + 밑줄 강조.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { AppState, Pressable, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
@@ -63,7 +63,11 @@ export function TimerPanel({
   const [quarterMinutes, setQuarterMinutes] = useState(initialQuarterMinutes);
   const [remainingSeconds, setRemainingSeconds] = useState(quarterMinutes * 60);
   const [isRunning, setIsRunning] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // 남은 시간은 "끝나는 시각"에서 계산한다. setInterval 로 1초씩 빼면 앱이 백그라운드에 있거나
+  // JS 가 바쁠 때 틱이 밀려 실제보다 느리게 간다.
+  const endAtRef = useRef<number | null>(null);
+  const onQuarterEndRef = useRef(onQuarterEnd);
+  onQuarterEndRef.current = onQuarterEnd;
 
   const player = useAudioPlayer(require('../../../../assets/sounds/whistle.mp3'));
 
@@ -82,35 +86,50 @@ export function TimerPanel({
 
   useEffect(() => {
     if (!isRunning) return;
-    intervalRef.current = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          Vibration.vibrate(500);
-          playWhistle(3);
-          setIsRunning(false);
-          onQuarterEnd();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const tick = () => {
+      if (endAtRef.current == null) return;
+      const left = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemainingSeconds(left);
+      if (left === 0) {
+        // 부수효과는 setState 갱신 함수 밖에서 — 갱신 함수는 두 번 불릴 수 있어(StrictMode) 쿼터가 두 칸 넘어가곤 했다
+        endAtRef.current = null;
+        setIsRunning(false);
+        Vibration.vibrate(500);
+        playWhistle(3);
+        onQuarterEndRef.current();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    // 백그라운드에서 돌아오면 바로 다시 계산
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && tick());
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      clearInterval(id);
+      sub.remove();
     };
   }, [isRunning]);
 
   // 쿼터가 바뀌면(다음 쿼터로 넘어가면) 새 쿼터 길이로 리셋
   useEffect(() => {
+    endAtRef.current = null;
     setIsRunning(false);
     setRemainingSeconds(quarterMinutes * 60);
   }, [quarter]);
 
   const handleStartPause = () => {
-    if (!isRunning) playWhistle(1);
-    setIsRunning((r) => !r);
+    if (isRunning) {
+      endAtRef.current = null;
+      setIsRunning(false);
+      return;
+    }
+    if (remainingSeconds <= 0) return; // 0분이면 시작하자마자 쿼터가 넘어가던 문제
+    endAtRef.current = Date.now() + remainingSeconds * 1000;
+    playWhistle(1);
+    setIsRunning(true);
   };
 
   const handleReset = () => {
+    endAtRef.current = null;
     setIsRunning(false);
     setRemainingSeconds(quarterMinutes * 60);
   };
@@ -122,6 +141,7 @@ export function TimerPanel({
   };
 
   const handleAddMinute = () => {
+    if (endAtRef.current != null) endAtRef.current += 60_000;
     setRemainingSeconds((prev) => prev + 60);
   };
 

@@ -25,7 +25,9 @@ export interface CapacityResult {
 
 /**
  * 참석 투표를 정원 기준으로 확정/대기로 나눈다.
- * - 선착순: updated_at 오름차순 (없으면 배열 순서)
+ * - 선착순: updated_at 오름차순. updated_at은 "상태가 바뀐 시각"이어야 한다
+ *   (20261219_vote_order_realtime.sql 트리거). 트리거가 없으면 불참→참석으로 바꾼 사람이
+ *   처음 투표 시각 그대로 남아 앞사람을 대기로 밀어낸다.
  * - attendCount는 항상 min(참석 투표 수, capacity)
  */
 export function resolveCapacity(
@@ -39,7 +41,8 @@ export function resolveCapacity(
     .sort((a, b) => {
       const ta = a.updated_at ? new Date(a.updated_at).getTime() : 0;
       const tb = b.updated_at ? new Date(b.updated_at).getTime() : 0;
-      return ta - tb;
+      // 같은 시각이면 id 순 — 기기마다 DB 응답 순서가 달라도 대기 순번이 같게
+      return ta - tb || (a.team_member_id < b.team_member_id ? -1 : a.team_member_id > b.team_member_id ? 1 : 0);
     });
 
   const confirmed = attendVotes.slice(0, capacity).map((v) => v.team_member_id);

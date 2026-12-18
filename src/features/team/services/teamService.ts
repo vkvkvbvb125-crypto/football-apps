@@ -11,9 +11,15 @@ export interface TeamMembership {
 }
 
 export async function fetchMyMemberships(): Promise<TeamMembership[]> {
+  // RLS(team_members_select)는 "내 팀의 모든 멤버"를 보여주므로 반드시 내 user_id로 거른다.
+  // 거르지 않으면 가장 먼저 가입한 사람(보통 총무)의 행이 내 멤버십으로 잡혀 일반 멤버가 총무로 보인다.
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) return [];
   const { data: memberships, error } = await supabase
     .from('team_members')
     .select('*')
+    .eq('user_id', userId)
     .order('joined_at', { ascending: true });
   if (error) throw error;
   if (!memberships || memberships.length === 0) return [];

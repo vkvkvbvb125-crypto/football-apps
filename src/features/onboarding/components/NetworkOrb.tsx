@@ -3,9 +3,9 @@
 // - 점: 피보나치 구 위의 점을 기울여 정사영(앞면만 밝게). 선: 각 점의 가까운 이웃 5개(삼각망처럼 보이게).
 // - 애니메이션은 transform/opacity만 쓰고 네이티브 드라이버로 돌린다(UI 스레드).
 //   active=false가 되거나 언마운트되면 루프를 멈춘다.
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Line, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
 // 웹은 네이티브 드라이버가 없어 경고만 남기므로 끈다(동작은 같음).
 export const NATIVE_DRIVER = Platform.OS !== 'web';
@@ -15,12 +15,12 @@ const POINTS = 72; // 앞면에 보이는 점은 이 절반 정도
 
 type P3 = { x: number; y: number; z: number };
 
-function buildNetwork() {
+function buildNetwork(count = POINTS) {
   const golden = Math.PI * (3 - Math.sqrt(5));
   const tilt = 0.45;
   const pts: P3[] = [];
-  for (let i = 0; i < POINTS; i++) {
-    const y = 1 - (i / (POINTS - 1)) * 2;
+  for (let i = 0; i < count; i++) {
+    const y = 1 - (i / (count - 1)) * 2;
     const r = Math.sqrt(1 - y * y);
     const t = golden * i;
     const x = Math.cos(t) * r;
@@ -225,12 +225,120 @@ export function NetworkOrb({ size, active, children }: OrbProps) {
   );
 }
 
+// Batch edges and light layers by depth to keep the SVG tree small on mobile.
+const sphere = buildNetwork(60);
+const levels = 10;
+
+function SpinningMesh({ active }: { active: boolean }) {
+  const [angle, setAngle] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    let last = performance.now();
+    let frame: number;
+    const tick = (now: number) => {
+      const elapsed = now - last;
+      if (elapsed >= 1000 / 30 - 1) {
+        last = now;
+        setAngle(a => a + Math.min(elapsed, 100) * Math.PI / 15000);
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [active]);
+
+  const sin = Math.sin(angle);
+  const cos = Math.cos(angle);
+  const points = sphere.pts.map(p => {
+    const x = p.x * cos + p.z * sin;
+    const z = p.z * cos - p.x * sin;
+    // Perspective camera four radii away, normalized to a 99-unit silhouette.
+    const k = 99 * Math.sqrt(15) / (4 - z);
+    const cx = 150 + x * k;
+    const cy = 150 - p.y * k;
+    return { z, cx, cy, xy: cx.toFixed(2) + ',' + cy.toFixed(2) };
+  });
+  const bands = Array.from({ length: levels }, () => ({ lines: '', dots: '' }));
+  const band = (z: number) => bands[Math.round((z + 1) * (levels - 1) / 2)];
+  for (const [i, j] of sphere.edges) {
+    const a = points[i], b = points[j];
+    band((a.z + b.z) / 2).lines += `M${a.xy}L${b.xy}`;
+  }
+  for (const point of points) {
+    // Round caps on short subpaths draw all dots of one size in one pass.
+    band(point.z).dots += `M${point.xy}h0.01`;
+  }
+  return (
+    <G fill="none" strokeLinecap="round">
+      {points.map(({ cx, cy, z }, i) => (
+        <Circle key={i} cx={cx} cy={cy} r={9 + z * 8} fill="url(#nodeBloom)" opacity={((1 + z) / 2) ** 2} />
+      ))}
+      {bands.map(({ lines, dots }, i) => {
+        const t = i / (levels - 1);
+        const light = t ** 2;
+        const diameter = 1 + 4.2 * light;
+        return (
+          <G key={i}>
+            {lines && <Path d={lines} stroke="#82ff8a" strokeWidth={0.35 + light * 0.65}
+              strokeOpacity={0.055 + light * 0.58} />}
+            {dots && (
+              <Path d={dots} stroke="#f5fff1" strokeWidth={diameter}
+                strokeOpacity={Math.min(1, 0.15 + light * 1.25)} />
+            )}
+          </G>
+        );
+      })}
+    </G>
+  );
+}
+
+function IntroSphere({ size, active }: { size: number; active: boolean }) {
+  const box = size * 1.5;
+  return (
+    <Svg width={box} height={box} viewBox="0 0 300 300">
+      <Defs>
+        <RadialGradient id="nodeBloom" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#f1ffdb" />
+          <Stop offset="0.16" stopColor="#86ff76" />
+          <Stop offset="0.3" stopColor="#44ff45" stopOpacity={0.52} />
+          <Stop offset="0.6" stopColor="#38ff48" stopOpacity={0.14} />
+          <Stop offset="1" stopColor="#38ff48" stopOpacity={0} />
+        </RadialGradient>
+        <RadialGradient id="shell" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#010704" />
+          <Stop offset="0.74" stopColor="#031509" />
+          <Stop offset="0.91" stopColor="#06401b" />
+          <Stop offset="0.98" stopColor="#219541" />
+          <Stop offset="1" stopColor="#adff9d" />
+        </RadialGradient>
+        <RadialGradient id="bloom" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#d6ffae" />
+          <Stop offset="0.25" stopColor="#57ff62" stopOpacity={0.65} />
+          <Stop offset="1" stopColor="#24ff52" stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx="150" cy="251" rx="82" ry="45" fill="url(#bloom)" opacity={0.55} />
+      <Circle cx="150" cy="150" r="123" fill="url(#bloom)" />
+      <Circle cx="150" cy="150" r="100" fill="url(#shell)" />
+      {[94, 97, 102].map(r => (
+        <Circle key={r} cx="150" cy="150" r={r} fill="none" stroke="#8cff83" strokeOpacity={0.42} strokeWidth={0.65} />
+      ))}
+      {NET.dust.map(({ x, y, s }, i) => (
+        <Circle key={i} cx={150 + x * 96} cy={150 + y * 96} r={s * 0.82} fill="#56ff64" opacity={0.28 + i % 4 * 0.16} />
+      ))}
+      <SpinningMesh active={active} />
+      <Ellipse cx="108" cy="64" rx="30" ry="8" rotation={-27} origin="108,64" fill="url(#bloom)" />
+      <Ellipse cx="150" cy="248" rx="36" ry="7" fill="url(#bloom)" />
+    </Svg>
+  );
+}
+
 /** 구 아래 동심원 파문. 고정 링 + 바깥으로 퍼지는 링 2개. */
 export function OrbRipple({ width, active }: { width: number; active: boolean }) {
   const h = width * 0.24;
   const cx = width / 2;
   const cy = h / 2;
-  const waves = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
+  const waves = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
 
   useLoop(active, () =>
     Animated.stagger(
@@ -246,8 +354,8 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
     if (!active) waves.forEach((v) => v.setValue(0));
   }, [active, waves]);
 
-  const ring = (rx: number, op: number, sw = 1.2) => (
-    <Ellipse cx={cx} cy={cy} rx={rx} ry={rx * 0.22} fill="none" stroke={GREEN} strokeOpacity={op} strokeWidth={sw} />
+  const ring = (rx: number, op: number, sw = 0.8) => (
+    <Ellipse cx={cx} cy={cy} rx={rx} ry={rx * 0.195} fill="none" stroke={GREEN} strokeOpacity={op} strokeWidth={sw} />
   );
 
   return (
@@ -255,18 +363,24 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
       <Svg width={width} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
           <RadialGradient id="rippleFill" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor="#A7FFC4" stopOpacity={1} />
-            <Stop offset="0.15" stopColor={GREEN} stopOpacity={0.8} />
-            <Stop offset="0.55" stopColor="#16A34A" stopOpacity={0.45} />
-            <Stop offset="0.85" stopColor="#15803D" stopOpacity={0.3} />
-            <Stop offset="1" stopColor="#14532D" stopOpacity={0} />
+            <Stop offset="0" stopColor="#edffce" />
+            <Stop offset="0.06" stopColor="#65ff77" />
+            <Stop offset="0.24" stopColor="#16ff48" stopOpacity={0.48} />
+            <Stop offset="0.6" stopColor="#08ab35" stopOpacity={0.18} />
+            <Stop offset="1" stopColor="#058923" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Ellipse cx={cx} cy={cy} rx={width * 0.5} ry={h * 0.5} fill="url(#rippleFill)" />
-        {ring(width * 0.47, 0.55)}
-        {ring(width * 0.33, 0.6)}
-        {ring(width * 0.2, 0.75, 1.6)}
-        {ring(width * 0.1, 0.9, 1.6)}
+        <Ellipse cx={cx} cy={cy} rx={cx} ry={cy} fill="url(#rippleFill)" />
+        <Ellipse cx={cx} cy={cy} rx={cx * 0.38} ry={cy * 0.72} fill="url(#rippleFill)" />
+        {ring(width * 0.48, 0.74)}
+        {ring(width * 0.4, 0.28)}
+        {ring(width * 0.30, 0.83)}
+        {ring(width * 0.21, 0.66)}
+        {ring(width * 0.14, 0.86)}
+        {ring(width * 0.105, 0.58)}
+        {ring(width * 0.075, 0.64)}
+        <Ellipse cx={cx} cy={cy} rx={width * 0.035} ry={1} fill="#dfffd3" />
+        <Ellipse cx={cx} cy={cy * 1.78} rx={width * 0.21} ry={2.5} fill="url(#rippleFill)" />
       </Svg>
       {waves.map((v, i) => (
         <Animated.View
@@ -274,13 +388,13 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
           style={[
             StyleSheet.absoluteFill,
             {
-              opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.9, 0] }),
+              opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.6, 0] }),
               transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }) }],
             },
           ]}
         >
           <Svg width={width} height={h}>
-            {ring(width * 0.48, 0.9, 1.4)}
+            {ring(width * 0.48, 0.9, 0.9)}
           </Svg>
         </Animated.View>
       ))}
@@ -296,9 +410,9 @@ export function OrbIntroScene({ width, height, active }: { width: number; height
   return (
     <View style={[styles.center, { width, height }]}>
       <View style={{ width: D * 1.5, height: D * 1.5, marginTop: -D * 0.3 }}>
-        <NetworkOrb size={D} active={active} />
+        <IntroSphere size={D} active={active} />
       </View>
-      <View style={{ marginTop: -D * 0.2 }}>
+      <View style={{ marginTop: -D * 0.18 }}>
         <OrbRipple width={ripple} active={active} />
       </View>
     </View>

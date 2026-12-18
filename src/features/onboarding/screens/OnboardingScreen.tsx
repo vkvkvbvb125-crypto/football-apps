@@ -1,16 +1,18 @@
 // src/features/onboarding/screens/OnboardingScreen.tsx — 리디자인 적용판
 // 진행 세그먼트 + 하단 고정 다음/이전 CTA. 마지막 장에서 로그인으로 넘어간다.
 import { useMemo, useState } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
+import { OrbIntroScene } from '../components/NetworkOrb';
 import { colors } from '../../../theme';
 
-const SLIDES = [
+// img가 없는 장은 코드로 그린 장면(OrbIntroScene)을 쓴다.
+const SLIDES: { img?: number; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
   {
-    img: require('../../../../assets/onboarding-1.webp'),
     label: '킥데이 소개',
     t1: '풋살,',
     t2: '연결의 시작',
@@ -46,7 +48,6 @@ const SLIDES = [
     sub: '총무는 입금 확인 체크만 하면 끝',
   },
   {
-    img: require('../../../../assets/onboarding-1.webp'),
     label: 'STEP 05',
     t1: '킥데이와 함께',
     t2: '풋살을 시작해보세요',
@@ -64,6 +65,11 @@ export function OnboardingScreen({ onDone }: Props) {
   const slide = SLIDES[index];
   const isLast = index === SLIDES.length - 1;
   const insets = useSafeAreaInsets();
+  const [area, setArea] = useState({ w: 0, h: 0 });
+  const onArtLayout = (e: LayoutChangeEvent) => {
+    const { width: w, height: h } = e.nativeEvent.layout;
+    if (w !== area.w || h !== area.h) setArea({ w, h });
+  };
 
   const fades = useMemo(() => SLIDES.map((_, i) => new Animated.Value(i === 0 ? 1 : 0)), []);
 
@@ -97,15 +103,21 @@ export function OnboardingScreen({ onDone }: Props) {
           </Pressable>
         </View>
 
-        <View style={styles.imageArea}>
-          {SLIDES.map((s, i) => (
-            <Animated.Image
-              key={i}
-              source={s.img}
-              resizeMode="contain"
-              style={[StyleSheet.absoluteFill, { opacity: fades[i], width: '100%', height: '100%' }]}
-            />
-          ))}
+        <View style={styles.imageArea} onLayout={onArtLayout}>
+          {SLIDES.map((s, i) =>
+            s.img ? (
+              <Animated.Image
+                key={i}
+                source={s.img}
+                resizeMode="contain"
+                style={[StyleSheet.absoluteFill, { opacity: fades[i], width: '100%', height: '100%' }]}
+              />
+            ) : (
+              <Animated.View key={i} style={[StyleSheet.absoluteFill, { opacity: fades[i], pointerEvents: 'none' }]}>
+                {area.w > 0 && <OrbIntroScene width={area.w} height={area.h} active={i === index} />}
+              </Animated.View>
+            ),
+          )}
         </View>
 
         <View style={styles.copy}>

@@ -71,7 +71,7 @@ export function CreateSettlementSheet({
               <Text style={styles.label}>총 비용</Text>
               <View style={styles.inputRow}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { flex: 1 }]}
                   value={totalText}
                   onChangeText={setTotalText}
                   keyboardType="number-pad"
@@ -133,7 +133,7 @@ export function CreateSettlementSheet({
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>메모 (선택)</Text>
               <TextInput
-                style={[styles.input, { flex: 0, height: size.control, fontSize: 14, fontWeight: '600' }]}
+                style={[styles.input, { height: size.control, fontSize: 14, fontWeight: '600' }]}
                 value={memo}
                 onChangeText={setMemo}
                 placeholder="구장비 + 음료"
@@ -201,7 +201,6 @@ const styles = StyleSheet.create({
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
-    flex: 1,
     height: 54,
     paddingHorizontal: 14,
     borderRadius: 13,

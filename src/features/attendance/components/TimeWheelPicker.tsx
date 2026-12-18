@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 export const ITEM_HEIGHT = 44;
 const VISIBLE_COUNT = 3;
@@ -260,8 +260,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
+    ...font.sheetTitle,
     textAlign: 'center',
   },
   buttonRow: {

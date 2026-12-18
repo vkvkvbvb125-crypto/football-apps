@@ -75,6 +75,8 @@ export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
 export const font = {
   hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
   screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },
+  // 모달·바텀시트·스택 화면 헤더 제목 (16~20 혼재하던 것을 하나로)
+  sheetTitle: { fontSize: 18, fontWeight: '800' as const, letterSpacing: -0.3 },
   section: { fontSize: 15, fontWeight: '800' as const, letterSpacing: -0.2 },
   cardTitle: { fontSize: 14, fontWeight: '700' as const },
   body: { fontSize: 13, fontWeight: '500' as const },

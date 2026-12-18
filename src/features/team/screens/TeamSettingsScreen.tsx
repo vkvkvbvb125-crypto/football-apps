@@ -9,7 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -282,7 +282,7 @@ export function TeamSettingsScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 12 },
-  headerTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  headerTitle: { color: colors.text, ...font.sheetTitle },
   scroll: { padding: 20, paddingBottom: 60, gap: 14 },
 
   card: {

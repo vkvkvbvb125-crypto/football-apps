@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface PollFormModalProps {
   visible: boolean;
@@ -123,8 +123,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
+    ...font.sheetTitle,
     marginBottom: 4,
   },
   input: {

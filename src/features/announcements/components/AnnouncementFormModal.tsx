@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface AnnouncementFormModalProps {
   visible: boolean;
@@ -89,8 +89,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
+    ...font.sheetTitle,
     marginBottom: 4,
   },
   input: {

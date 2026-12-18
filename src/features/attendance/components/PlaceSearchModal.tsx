@@ -4,7 +4,7 @@ import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { searchPlaces, type PlaceResult } from '../services/placeService';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 const CATEGORIES = ['풋살장', '축구장', '운동장', '체육관'];
 
@@ -189,8 +189,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
+    ...font.sheetTitle,
     textAlign: 'center',
     marginBottom: 14,
   },

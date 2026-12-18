@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   pill: {
     flex: 1,
     height: 46,
-    borderRadius: 13,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.fillSubtle,

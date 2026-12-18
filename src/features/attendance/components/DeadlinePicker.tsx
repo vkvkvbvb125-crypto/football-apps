@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import { HOURS, MINUTES, Wheel, pad, reelStyles } from './TimeWheelPicker';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 function parseTime(value: string, fallback: { hour: number; minute: number }) {
   const timePart = value.trim().split(' ')[1];
@@ -155,8 +155,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
+    ...font.sheetTitle,
   },
   hint: {
     color: colors.textMuted,

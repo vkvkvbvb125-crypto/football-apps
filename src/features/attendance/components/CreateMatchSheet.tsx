@@ -9,7 +9,7 @@ import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  title: { flex: 1, color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  title: { flex: 1, color: colors.text, ...font.sheetTitle },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },

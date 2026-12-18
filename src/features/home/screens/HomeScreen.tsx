@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
   primaryButton: {
     flex: 1,
     height: 44,
-    borderRadius: 13,
+    borderRadius: radius.button,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
@@ -544,7 +544,7 @@ const styles = StyleSheet.create({
   iconButton: {
     width: 44,
     height: 44,
-    borderRadius: 13,
+    borderRadius: radius.button,
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
     borderColor: '#2A3A32',
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
   votePill: {
     flex: 1,
     height: 46,
-    borderRadius: 13,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.fillSubtle,

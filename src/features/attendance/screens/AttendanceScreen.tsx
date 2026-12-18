@@ -16,7 +16,7 @@ import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius, shadow } from '../../../theme';
+import { colors, radius, shadow, font } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../stores/attendanceStore';
@@ -648,7 +648,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.borderControlStrong,
     marginBottom: 10,
   },
-  modalTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3, marginBottom: 2 },
+  modalTitle: { color: colors.text, ...font.sheetTitle, marginBottom: 2 },
   fieldLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
   input: {
     borderWidth: 1,
@@ -664,7 +664,7 @@ const styles = StyleSheet.create({
   modalCancel: {
     flex: 1,
     height: 50,
-    borderRadius: 15,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.fillSubtle,
@@ -675,7 +675,7 @@ const styles = StyleSheet.create({
   modalSubmit: {
     flex: 1,
     height: 50,
-    borderRadius: 15,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.green,

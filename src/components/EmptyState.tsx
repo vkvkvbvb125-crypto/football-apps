@@ -1,7 +1,7 @@
 // src/components/EmptyState.tsx — 리디자인 적용판
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
-import { colors } from '../theme';
+import { colors, font, radius } from '../theme';
 
 interface Props {
   emoji?: string;
@@ -44,13 +44,13 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   emoji: { fontSize: 26 },
-  title: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2, textAlign: 'center' },
+  title: { color: colors.text, ...font.section, textAlign: 'center' },
   subtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19, textAlign: 'center' },
   action: {
     marginTop: 8,
     height: 46,
     paddingHorizontal: 20,
-    borderRadius: 14,
+    borderRadius: radius.button,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',

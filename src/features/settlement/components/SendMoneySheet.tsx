@@ -7,7 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 const REMEMBER_KEY = 'kickday.sendApp';
 
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  title: { color: colors.text, ...font.sheetTitle },
   subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 

@@ -2,7 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View, Modal } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -76,8 +76,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: colors.text,
-    fontSize: 20,
-    fontWeight: '800',
+    ...font.sheetTitle,
   },
   emptyText: {
     marginTop: 40,

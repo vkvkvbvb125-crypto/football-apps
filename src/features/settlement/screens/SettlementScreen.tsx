@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../stores/settlementStore';
@@ -654,7 +654,7 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 10,
   },
-  accountModalTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  accountModalTitle: { color: colors.text, ...font.sheetTitle },
   accountModalSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600', marginBottom: 4 },
   accountModalClose: { marginTop: 8, alignItems: 'center' },
   accountModalCloseText: { color: colors.green, fontSize: 12.5, fontWeight: '700' },

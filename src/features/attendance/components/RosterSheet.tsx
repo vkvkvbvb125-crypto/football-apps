@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font, radius } from '../../../theme';
 
 export type VoteStatus = 'attend' | 'absent' | 'undecided' | 'pending';
 
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 12 },
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingHorizontal: 20, paddingBottom: 14 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  title: { color: colors.text, ...font.sheetTitle },
   subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   pokeAll: {
     height: 44,
     paddingHorizontal: 16,
-    borderRadius: 13,
+    borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.green,

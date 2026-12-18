@@ -9,6 +9,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle } from 'react-native-svg';
+import { OrbitLight } from '../../../components/OrbitLight';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { colors, radius, alpha, touch, size } from '../../../theme';
@@ -276,7 +277,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             <Text
               style={[
                 styles.votePillText,
-                on && opt.status === 'attend' && (myWait > 0 ? styles.votePillTextGold : styles.votePillTextDark),
+                on && opt.status === 'attend' && (myWait > 0 ? styles.votePillTextGold : styles.votePillTextAttend),
                 on && opt.status === 'absent' && styles.votePillTextLight,
                 on && opt.status === 'undecided' && styles.votePillTextGold,
               ]}
@@ -312,12 +313,13 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         ) : next ? (
           <LinearGradient
-            colors={[colors.heroTop, colors.heroMid, colors.cardAlt]}
+            colors={[colors.greenDeep, colors.heroMid, colors.cardAlt]}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.hero}
           >
             <Image source={require('../../../../assets/soccer-ball.png')} style={styles.heroBall} resizeMode="contain" />
+            <OrbitLight />
 
             <View style={styles.heroTopRow}>
               <View style={styles.ddayBadge}>
@@ -599,7 +601,7 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: radius.hero,
     borderWidth: 1,
-    borderColor: colors.heroBorder,
+    borderColor: colors.greenDeep,
     padding: 18,
     overflow: 'hidden',
     gap: 14,
@@ -614,15 +616,15 @@ const styles = StyleSheet.create({
   },
   heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   ddayBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.green },
-  ddayText: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
-  heroLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  ddayText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
+  heroLabel: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   weatherChip: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: colors.fillMuted,
   },
-  weatherText: { color: colors.textBody, fontSize: 11, fontWeight: '600' },
+  weatherText: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
 
   heroMain: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
   heroMainLeft: { flex: 1, gap: 5 },
@@ -635,7 +637,7 @@ const styles = StyleSheet.create({
   },
   heroDate: { color: colors.textStrong, fontSize: 14, fontWeight: '600' },
   heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  heroPlace: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
   ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
   ringCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
@@ -646,7 +648,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
-  ringDen: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
+  ringDen: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
 
   heroFooter: {
     gap: 9,
@@ -655,12 +657,12 @@ const styles = StyleSheet.create({
     borderTopColor: alpha(colors.text, 0.07),
   },
   heroFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroFooterMeta: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
-  heroFooterPct: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
+  heroFooterMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
+  heroFooterPct: { color: colors.green, fontSize: 12, fontWeight: '700' },
   heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   primaryButton: {
-    height: 44,
+    minHeight: 44,
     borderRadius: radius.button,
     backgroundColor: colors.green,
     alignItems: 'center',
@@ -705,7 +707,7 @@ const styles = StyleSheet.create({
   voteRow: { flexDirection: 'row', gap: 8 },
   votePill: {
     flex: 1,
-    height: 46,
+    minHeight: 48,
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
@@ -713,11 +715,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  votePillAttend: { backgroundColor: colors.green, borderColor: colors.green },
+  votePillAttend: { backgroundColor: colors.greenTrack, borderColor: colors.green },
   votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   votePillUndecided: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
-  votePillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
-  votePillTextDark: { color: colors.bgRoot },
+  votePillText: { color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
+  votePillTextAttend: { color: colors.greenNav },
   votePillTextLight: { color: colors.textStrong },
   votePillTextGold: { color: colors.gold },
 
@@ -743,10 +745,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.tile,
-    padding: 14,
-    gap: 6,
+    padding: 16,
+    gap: 8,
   },
-  tileLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  tileLabel: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
   tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   tileValue: {
     color: colors.text,
@@ -758,7 +760,7 @@ const styles = StyleSheet.create({
   tileUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   tileTrack: { height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
   tileFill: { height: '100%', borderRadius: 2, backgroundColor: colors.green },
-  tileLink: { color: colors.gold, fontSize: 11, fontWeight: '700' },
+  tileLink: { color: colors.gold, fontSize: 12, fontWeight: '700' },
 
   sectionHeader: {
     flexDirection: 'row',
@@ -766,7 +768,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
-  sectionTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   row: {
@@ -781,7 +783,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   rowDate: { width: 44, alignItems: 'center', gap: 1 },
-  rowMon: { color: colors.green, fontSize: 10, fontWeight: '800' },
+  rowMon: { color: colors.green, fontSize: 12, fontWeight: '800' },
   rowDay: {
     color: colors.text,
     fontSize: 19,
@@ -789,7 +791,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
-  rowDow: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
+  rowDow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   rowDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
   rowBody: { flex: 1, gap: 3 },
   rowTime: {
@@ -799,7 +801,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   rowMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowMeta: { color: colors.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  rowMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   rowRight: { alignItems: 'flex-end', gap: 4 },
   rowCount: {
     color: colors.text,
@@ -808,5 +810,5 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   rowChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  rowChipText: { fontSize: 10, fontWeight: '800' },
+  rowChipText: { fontSize: 12, fontWeight: '800' },
 });

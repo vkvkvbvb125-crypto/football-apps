@@ -13,6 +13,7 @@ import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
+import { OrbitLight } from '../../../components/OrbitLight';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
@@ -375,6 +376,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
           <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
             <View style={styles.calendarCard}>
+              <OrbitLight showTrack={false} />
               <CalendarGrid
                 year={visibleMonth.year}
                 month={visibleMonth.month}
@@ -640,7 +642,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
-    paddingVertical: 8,
+    borderTopColor: colors.greenDeep,
     overflow: 'hidden',
   },
 
@@ -658,12 +660,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     alignItems: 'center',
   },
-  noMatchHintText: { color: colors.textFaint, fontSize: 12.5, fontWeight: '600' },
+  noMatchHintText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
 
   scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
   scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
   scheduleTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
-  scheduleCount: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
 
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   modalCard: {

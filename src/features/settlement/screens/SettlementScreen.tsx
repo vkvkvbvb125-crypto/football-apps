@@ -9,6 +9,7 @@ import { ActivityIndicator, Alert, Modal, Platform, Pressable, RefreshControl, S
 import { Text, TextInput } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
+import { OrbitLight } from '../../../components/OrbitLight';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
@@ -245,6 +246,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
           {current && (
             <View style={styles.card}>
+              <OrbitLight />
               <View style={styles.cardHead}>
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>
@@ -556,14 +558,16 @@ function BookingLinkLine({ fee, linkedFee }: { fee?: number; linkedFee: number |
 
 const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  linkText: { flexShrink: 1, fontSize: 11.5, fontWeight: '700' },
-  markedTag: { color: colors.gold, fontSize: 11, fontWeight: '700' },
+  linkText: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
+  markedTag: { color: colors.gold, fontSize: 12, fontWeight: '700' },
   list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
   pressed: { opacity: 0.85 },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
 
   card: {
+    overflow: 'hidden',
     backgroundColor: colors.card,
+    borderTopColor: colors.greenDeep,
     borderRadius: radius.hero,
     borderWidth: 1,
     borderColor: colors.border,
@@ -571,15 +575,15 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
-  cardSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
+  cardSub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   statusChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   statusDone: { backgroundColor: colors.greenSoft },
   statusOngoing: { backgroundColor: alpha(colors.gold, 0.14) },
-  statusText: { fontSize: 11, fontWeight: '800' },
+  statusText: { fontSize: 12, fontWeight: '800' },
 
   myDue: { gap: 10 },
-  myDueLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  myDueLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   myDueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
   myDueAmount: {
     color: colors.text,
@@ -626,14 +630,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSoft,
   },
-  accountLabel: { color: colors.textDim, fontSize: 10.5, fontWeight: '700' },
+  accountLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   accountText: { color: colors.textStrong, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  accountHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  accountHolder: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   copyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    height: 36,
+    minHeight: size.touch,
     paddingHorizontal: 13,
     borderRadius: 11,
     backgroundColor: colors.green,
@@ -650,12 +654,12 @@ const styles = StyleSheet.create({
     letterSpacing: -1,
     fontVariant: ['tabular-nums'],
   },
-  progressTotal: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  progressTotal: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   progressCount: { color: colors.green, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   track: { height: 8, borderRadius: 4, backgroundColor: colors.divider, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 4, backgroundColor: colors.green },
 
-  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  filterRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterChip: {
     minHeight: size.touch,
     justifyContent: 'center',
@@ -666,9 +670,9 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   filterChipOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  filterText: { color: colors.textMuted, fontSize: 11.5, fontWeight: '800' },
+  filterText: { color: colors.textBody, fontSize: 12, fontWeight: '800' },
   bulkBtn: { marginLeft: 'auto', minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.green },
-  bulkText: { color: colors.bgRoot, fontSize: 11.5, fontWeight: '800' },
+  bulkText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
 
   payments: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 2 },
   paymentRow: {
@@ -687,9 +691,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.textSage, fontSize: 10, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 12, fontWeight: '800' },
   paymentName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  paymentAmount: { color: colors.textDim, fontSize: 12, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  paymentAmount: { color: colors.textBody, fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   check: {
     width: 22,
     height: 22,
@@ -725,7 +729,7 @@ const styles = StyleSheet.create({
   remindBtnDone: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   remindText: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
 
-  pastTitle: { color: colors.textDim, fontSize: 12.5, fontWeight: '800', marginTop: 4 },
+  pastTitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800', marginTop: 4 },
   pastCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -737,7 +741,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   pastLabel: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  pastSub: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  pastSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   pastAmount: { color: colors.text, fontSize: 13.5, fontWeight: '800', fontVariant: ['tabular-nums'] },
 
   input: {

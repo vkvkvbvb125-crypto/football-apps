@@ -311,7 +311,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <View style={styles.heroActionRow}>
                   <Pressable
                     disabled={pending === 0}
-                    style={({ pressed }) => [styles.primaryButton, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.primaryButton, styles.fill, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
                     onPress={remindNotVoted}
                   >
                     <Text style={styles.primaryButtonText}>{reminded ? '알림을 보냈어요' : '독촉 알림 보내기'}</Text>
@@ -556,7 +556,6 @@ const styles = StyleSheet.create({
   heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   primaryButton: {
-    flex: 1,
     height: 44,
     borderRadius: 13,
     backgroundColor: colors.green,
@@ -604,7 +603,9 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   emptySubtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19 },
-  emptyButton: { marginTop: 10, flex: 0 },
+  // flex: 0 으로 되돌리던 방식은 웹에서 flex-basis 0 이 되어 버튼 높이가 0으로 접혔다
+  emptyButton: { marginTop: 10 },
+  fill: { flex: 1 },
   stateHero: { alignItems: 'center', paddingVertical: 28, gap: 10 },
 
   tileRow: { flexDirection: 'row', gap: 10 },

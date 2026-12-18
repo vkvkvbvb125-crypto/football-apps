@@ -1,10 +1,12 @@
 // src/features/auth/screens/LoginScreen.tsx — 리디자인 적용판
-// 상단 56%: 로고 이미지 + 글로우, 하단: 태그라인 + 카카오 CTA
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+// 상단 56%: 온보딩 1장과 같은 코드 장면(구 + 파문) + 글로우, 하단: 태그라인 + 카카오 CTA
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../stores/authStore';
+import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
 import { colors, alpha } from '../../../theme';
 
 export function LoginScreen() {
@@ -12,21 +14,26 @@ export function LoginScreen() {
   const signingIn = useAuthStore((s) => s.signingIn);
   const error = useAuthStore((s) => s.error);
   const insets = useSafeAreaInsets();
+  const [scene, setScene] = useState({ w: 0, h: 0 });
 
   return (
     <View style={styles.root}>
-      <View style={styles.hero}>
+      <View
+        style={styles.hero}
+        onLayout={(e) => setScene({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      >
         <LinearGradient
           colors={[alpha(colors.green, 0.22), 'transparent']}
           style={styles.glow}
           start={{ x: 0.5, y: 0.2 }}
           end={{ x: 0.5, y: 1 }}
         />
-        <Image
-          source={require('../../../../assets/onboarding-1.webp')}
-          resizeMode="contain"
-          style={styles.logo}
-        />
+        {scene.w > 0 && (
+          // 워드마크 자리를 비워 두고 위쪽 78%에 장면을 그린다
+          <View style={styles.scene} pointerEvents="none">
+            <OrbIntroScene width={scene.w} height={scene.h * 0.78} active />
+          </View>
+        )}
         <LinearGradient
           colors={[alpha(colors.bgRoot, 0.55), alpha(colors.bgRoot, 0), alpha(colors.bgRoot, 0.72), colors.bgRoot]}
           locations={[0, 0.26, 0.76, 1]}
@@ -77,7 +84,7 @@ const styles = StyleSheet.create({
 
   hero: { height: '56%', overflow: 'hidden' },
   glow: { position: 'absolute', top: '-10%', left: '-20%', right: '-20%', bottom: 0 },
-  logo: { position: 'absolute', top: '-2%', alignSelf: 'center', width: '104%', height: '104%' },
+  scene: { position: 'absolute', top: 0, left: 0, right: 0 },
   wordmark: { position: 'absolute', left: 0, right: 0, bottom: 4, alignItems: 'center', gap: 6, paddingHorizontal: 28 },
   brand: {
     color: colors.text,

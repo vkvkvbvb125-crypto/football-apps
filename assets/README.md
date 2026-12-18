@@ -19,7 +19,6 @@
 
 | 파일 | 크기 | 쓰는 곳 |
 |---|---|---|
-| `onboarding-1.webp` | 1024×1536, WebP q85 (알파 유지) | 로그인 화면 (온보딩 그림은 코드로 그림: `src/features/onboarding/components`) |
 | `soccer-ball.png` | 512×512 | 홈 히어로(표시 300pt) |
 | `nav-ball.png` | 120×120 (40pt @3x) | 탭바 가운데 버튼 |
 | `kickday_logo.png` | 128×134 | 팀 시작 화면 |

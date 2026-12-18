@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { colors } from '../../../theme';
 
 interface AnnouncementDetailModalProps {
   announcement: AnnouncementRow | null;
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dateText: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 12,
   },
   bodyScroll: {

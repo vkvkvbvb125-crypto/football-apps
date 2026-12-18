@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
 
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  labelHint: { color: '#5F6B66', fontSize: 10.5, fontWeight: '600' },
+  labelHint: { color: colors.textFaint, fontSize: 10.5, fontWeight: '600' },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   },
   chipOff: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: colors.border },
   chipText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  chipTextOff: { color: '#5F6B66', textDecorationLine: 'line-through' },
+  chipTextOff: { color: colors.textFaint, textDecorationLine: 'line-through' },
 
   accountBox: {
     flexDirection: 'row',
@@ -265,5 +265,5 @@ const styles = StyleSheet.create({
 
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
-  note: { color: '#5F6B66', fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

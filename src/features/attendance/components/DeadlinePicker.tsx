@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import { HOURS, MINUTES, Wheel, pad, reelStyles } from './TimeWheelPicker';
+import { colors } from '../../../theme';
 
 function parseTime(value: string, fallback: { hour: number; minute: number }) {
   const timePart = value.trim().split(' ')[1];
@@ -64,7 +65,7 @@ export function DeadlinePicker({ value, onChange, matchDate, matchTime }: Deadli
   return (
     <>
       <Pressable style={styles.field} onPress={handleOpen}>
-        <Ionicons name="flag-outline" size={16} color={isSet ? '#4ADE80' : '#5A625E'} />
+        <Ionicons name="flag-outline" size={16} color={isSet ? '#4ADE80' : colors.placeholder} />
         <Text style={[styles.fieldText, !isSet && styles.fieldTextPlaceholder]}>{formatDisplay(value)}</Text>
       </Pressable>
 
@@ -128,7 +129,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   fieldTextPlaceholder: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontWeight: '400',
   },
   overlay: {

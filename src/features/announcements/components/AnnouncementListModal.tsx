@@ -2,6 +2,7 @@ import { Pressable, ScrollView, StyleSheet, View, Modal } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { colors } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
   emptyText: {
     marginTop: 40,
     textAlign: 'center',
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 13,
   },
   list: {

@@ -4,6 +4,7 @@
 // 날씨 표시를 분리하기로 하면서 뺐다).
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
+import { colors } from '../../../theme';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -104,7 +105,7 @@ const styles = StyleSheet.create({
   weekdayText: {
     flex: 1,
     textAlign: 'center',
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 12,

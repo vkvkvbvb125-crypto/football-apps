@@ -254,5 +254,5 @@ const styles = StyleSheet.create({
   },
   waitPosText: { color: colors.gold, fontSize: 10, fontWeight: '800' },
   waitName: { flex: 1, color: '#C9D3CF', fontSize: 12.5, fontWeight: '600' },
-  waitNote: { color: '#5F6B66', fontSize: 11, fontWeight: '600' },
+  waitNote: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 });

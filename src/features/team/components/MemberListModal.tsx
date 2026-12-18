@@ -4,6 +4,7 @@ import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { SkillTag } from '../../../types/database';
 import type { TeamMemberWithProfile } from '../services/teamService';
+import { colors } from '../../../theme';
 
 const SKILL_CYCLE: (SkillTag | null)[] = ['상', '중', '하', null];
 
@@ -178,7 +179,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   itemSelfTag: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontWeight: '400',
     fontSize: 12,
   },

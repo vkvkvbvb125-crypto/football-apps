@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
+import { colors } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -126,7 +127,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   footer: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 11,
   },
 });

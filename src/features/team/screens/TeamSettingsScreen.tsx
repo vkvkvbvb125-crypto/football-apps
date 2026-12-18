@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.text, fontSize: 14.5, fontWeight: '800' },
   cardSub: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
-  hint: { color: '#5F6B66', fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
+  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
 
   row: { flexDirection: 'row', gap: 5 },
   chip: {

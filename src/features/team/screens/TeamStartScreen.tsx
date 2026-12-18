@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   hiddenInput: { position: 'absolute', width: 0, height: 0, opacity: 0 },
 
   errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
-  note: { color: '#5F6B66', fontSize: 11.5, textAlign: 'center', lineHeight: 18 },
+  note: { color: colors.textFaint, fontSize: 11.5, textAlign: 'center', lineHeight: 18 },
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

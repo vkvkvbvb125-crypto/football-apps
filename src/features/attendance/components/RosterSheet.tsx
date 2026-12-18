@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
   pokeText: { color: '#C9D3CF', fontSize: 10.5, fontWeight: '800' },
 
   empty: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: '#5F6B66', fontSize: 12.5, fontWeight: '600' },
+  emptyText: { color: colors.textFaint, fontSize: 12.5, fontWeight: '600' },
 
   footer: {
     flexDirection: 'row',

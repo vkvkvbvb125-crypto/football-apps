@@ -293,5 +293,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
-  note: { color: '#5F6B66', fontSize: 11, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
+  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
 });

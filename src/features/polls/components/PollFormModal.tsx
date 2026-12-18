@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../../theme';
 
 interface PollFormModalProps {
   visible: boolean;
@@ -53,7 +54,7 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
           <TextInput
             style={styles.input}
             placeholder="질문"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={question}
             onChangeText={setQuestion}
           />
@@ -63,7 +64,7 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
               <TextInput
                 style={[styles.input, styles.optionInput]}
                 placeholder={`선택지 ${i + 1}`}
-                placeholderTextColor="#5A625E"
+                placeholderTextColor={colors.placeholder}
                 value={option}
                 onChangeText={(text) =>
                   setOptions((prev) => prev.map((o, idx) => (idx === i ? text : o)))
@@ -87,7 +88,7 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
           <TextInput
             style={styles.input}
             placeholder="마감시간 (선택, YYYY-MM-DD HH:mm)"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={deadlineText}
             onChangeText={setDeadlineText}
           />

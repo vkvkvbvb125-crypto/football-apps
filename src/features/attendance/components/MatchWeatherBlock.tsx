@@ -187,7 +187,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  noneText: { color: '#5F6B66', fontSize: 11.5, fontWeight: '600' },
+  noneText: { color: colors.textFaint, fontSize: 11.5, fontWeight: '600' },
 
   box: {
     flexDirection: 'row',

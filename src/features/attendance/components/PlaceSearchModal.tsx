@@ -4,6 +4,7 @@ import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { searchPlaces, type PlaceResult } from '../services/placeService';
+import { colors } from '../../../theme';
 
 const CATEGORIES = ['풋살장', '축구장', '운동장', '체육관'];
 
@@ -78,7 +79,7 @@ export function PlaceSearchModal({ value, onSelect }: PlaceSearchModalProps) {
   return (
     <>
       <Pressable style={styles.field} onPress={() => setModalVisible(true)}>
-        <Ionicons name="location-outline" size={16} color={value ? '#4ADE80' : '#5A625E'} />
+        <Ionicons name="location-outline" size={16} color={value ? '#4ADE80' : colors.placeholder} />
         <Text style={[styles.fieldText, !value && styles.fieldTextPlaceholder]}>{value?.name ?? '장소 검색'}</Text>
       </Pressable>
 
@@ -88,11 +89,11 @@ export function PlaceSearchModal({ value, onSelect }: PlaceSearchModalProps) {
             <Text style={styles.title}>경기 장소 검색</Text>
 
             <View style={styles.searchRow}>
-              <Ionicons name="search" size={15} color="#5A625E" />
+              <Ionicons name="search" size={15} color={colors.placeholder} />
               <TextInput
                 style={styles.searchInput}
                 placeholder="장소명으로 검색"
-                placeholderTextColor="#5A625E"
+                placeholderTextColor={colors.placeholder}
                 value={query}
                 onChangeText={setQuery}
                 autoFocus
@@ -168,7 +169,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   fieldTextPlaceholder: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontWeight: '400',
   },
   overlay: {
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   emptyText: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 13,
     textAlign: 'center',
     paddingVertical: 20,

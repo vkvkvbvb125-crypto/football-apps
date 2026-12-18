@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
   },
   titleRow: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minWidth: 0 },
   title: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
-  team: { color: '#5F6B66', fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  team: { color: colors.textFaint, fontSize: 12, fontWeight: '600', flexShrink: 1 },
 
   bell: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
   badge: {

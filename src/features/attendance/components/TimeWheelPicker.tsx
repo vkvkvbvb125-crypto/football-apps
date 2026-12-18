@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { colors } from '../../../theme';
 
 export const ITEM_HEIGHT = 44;
 const VISIBLE_COUNT = 3;
@@ -146,7 +147,7 @@ export const reelStyles = StyleSheet.create({
     backgroundColor: '#4ADE80',
   },
   itemText: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 18,
     fontWeight: '700',
   },

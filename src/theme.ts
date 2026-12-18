@@ -28,9 +28,10 @@ export const colors = {
   textStrong: '#E7ECE9',
   textBody: '#C9D3CF',
   textMuted: '#8A9490',
-  textDim: '#6F7B76',
-  textFaint: '#5F6B66',
-  placeholder: '#5A625E',
+  // 대비(WCAG AA 4.5:1, card #111A16 기준): textDim 5.1:1, textFaint 4.6:1, placeholder 4.7:1(inputBg)
+  textDim: '#808C87',
+  textFaint: '#7A847F',
+  placeholder: '#77817C',
 
   // 상태
   danger: '#F87171',

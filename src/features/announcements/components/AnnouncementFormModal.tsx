@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { colors } from '../../../theme';
 
 interface AnnouncementFormModalProps {
   visible: boolean;
@@ -36,14 +37,14 @@ export function AnnouncementFormModal({ visible, editing, onClose, onSubmit }: A
           <TextInput
             style={styles.input}
             placeholder="제목"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={title}
             onChangeText={setTitle}
           />
           <TextInput
             style={[styles.input, styles.bodyInput]}
             placeholder="내용"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={body}
             onChangeText={setBody}
             multiline

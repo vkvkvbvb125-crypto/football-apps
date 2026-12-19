@@ -1,7 +1,7 @@
 // src/lib/useTeamRealtime.ts — 팀 데이터 실시간 반영
 // 다른 사람이 투표·경기 수정·팀 분배·입금 표시를 하면 Supabase Realtime(postgres_changes)으로 받아
 // 해당 store 를 다시 불러온다. 변경이 몰려도 400ms 로 묶어 한 번만 부른다.
-// 서버 쪽 준비: supabase/migrations/20261219_vote_order_realtime.sql (publication 등록). 없으면 이벤트가 안 올 뿐 앱은 그대로 동작.
+// 서버 쪽 준비: supabase/migrations/20261219000100_vote_order_realtime.sql (publication 등록). 없으면 이벤트가 안 올 뿐 앱은 그대로 동작.
 // 놓친 변경(백그라운드·연결 끊김)은 앱이 포그라운드로 돌아올 때 한 번 다시 불러와 메운다.
 import { useEffect } from 'react';
 import { AppState } from 'react-native';

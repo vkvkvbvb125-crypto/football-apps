@@ -1,4 +1,4 @@
--- 20261219_vote_order_realtime.sql
+-- 20261219000100_vote_order_realtime.sql
 -- 1) 참석 투표 선착순(대기 순번) 바로잡기
 --    앱은 attendance_votes.updated_at 오름차순으로 정원/대기를 나눈다(src/features/attendance/utils/capacity.ts).
 --    그런데 updated_at 은 insert 때 default now() 만 있고 갱신 트리거가 없어서, upsert 로 상태를 바꿔도

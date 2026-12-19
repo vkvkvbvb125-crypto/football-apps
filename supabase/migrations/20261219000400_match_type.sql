@@ -1,4 +1,4 @@
--- 20261219_match_type.sql
+-- 20261219000400_match_type.sql
 -- 경기 유형: 자체전(intra, 팀원끼리 팀 나누기) / 대외전(external, 다른 팀과 경기).
 -- 대외전 상대는 가입하지 않은 팀이어도 되므로 이름만 텍스트로 저장한다(opponent_name).
 -- 기존 일정은 default 로 'intra' 가 채워진다. RLS 정책은 행 단위라 컬럼 추가로 바뀌지 않는다(matches 정책 그대로).

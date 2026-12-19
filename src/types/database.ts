@@ -44,7 +44,7 @@ export interface Database {
           home_address: string | null;
           home_latitude: number | null;
           home_longitude: number | null;
-          /** 종목 — 팀 단위 고정 (20261219_team_sport.sql 적용 전 서버엔 없음) */
+          /** 종목 — 팀 단위 고정 (20261219000300_team_sport.sql 적용 전 서버엔 없음) */
           sport?: Sport;
           created_by: string;
           created_at: string;
@@ -100,7 +100,7 @@ export interface Database {
           capacity: number;
           venue_id: string | null;
           location_pending: boolean;
-          /** 20261219_match_type.sql 적용 전 서버엔 없음 → 없으면 자체전 */
+          /** 20261219000400_match_type.sql 적용 전 서버엔 없음 → 없으면 자체전 */
           match_type?: MatchType;
           opponent_name?: string | null;
           created_by: string;
@@ -160,7 +160,7 @@ export interface Database {
           created_by: string | null;
           created_at: string;
           completed_at: string | null;
-          /** 이 정산 총액에 들어 있는 예약 대관비. null = 예약 기록과 연결 안 됨 (20261219_match_booking_settlement.sql) */
+          /** 이 정산 총액에 들어 있는 예약 대관비. null = 예약 기록과 연결 안 됨 (20261219000200_match_booking_settlement.sql) */
           booking_fee: number | null;
         };
         Insert: {
@@ -188,7 +188,7 @@ export interface Database {
           fee: number;
           booking_ref: string | null;
           memo: string | null;
-          /** 외부 예약 페이지(http/https). 20261219_booking_link.sql 적용 전 서버엔 없음 */
+          /** 외부 예약 페이지(http/https). 20261219000500_booking_link.sql 적용 전 서버엔 없음 */
           booking_url?: string | null;
           created_by: string | null;
           created_at: string;
@@ -198,7 +198,7 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
-      /** 팀 즐겨찾기 구장 (20261219_booking_link.sql). 읽기 팀 멤버, 쓰기 총무 */
+      /** 팀 즐겨찾기 구장 (20261219000500_booking_link.sql). 읽기 팀 멤버, 쓰기 총무 */
       favorite_venues: {
         Row: {
           id: string;

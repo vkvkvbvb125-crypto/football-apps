@@ -1,4 +1,4 @@
--- 20261219_match_booking_settlement.sql
+-- 20261219000200_match_booking_settlement.sql
 -- 경기 예약 기록(셀프 기록) + 대관비 → 정산 자동 반영
 --
 -- 흐름
@@ -143,7 +143,7 @@ $$;
 revoke execute on function public.save_match_booking(uuid, text, int, text, text) from public, anon;
 grant execute on function public.save_match_booking(uuid, text, int, text, text) to authenticated;
 
--- 실시간: 다른 총무가 예약 기록을 고치면 바로 보이게 (20261219_vote_order_realtime.sql 과 같은 방식)
+-- 실시간: 다른 총무가 예약 기록을 고치면 바로 보이게 (20261219000100_vote_order_realtime.sql 과 같은 방식)
 do $$
 begin
   if exists (select 1 from pg_publication where pubname = 'supabase_realtime')

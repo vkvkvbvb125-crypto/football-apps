@@ -1,14 +1,14 @@
--- 20261219_booking_link.sql
+-- 20261219000500_booking_link.sql
 -- 예약 연결 1단계: 경기 예약 기록에 외부 예약 페이지 링크 + 팀 즐겨찾기 구장.
 --   - 앱 안에서 예약·결제를 하지 않는다. 링크는 외부 브라우저로 열기만 한다.
---   - 대관비 → 정산 반영은 20261219_match_booking_settlement.sql 의 흐름(save_match_booking, 정산 생성 트리거)을 그대로 쓴다.
+--   - 대관비 → 정산 반영은 20261219000200_match_booking_settlement.sql 의 흐름(save_match_booking, 정산 생성 트리거)을 그대로 쓴다.
 --     1인당 금액 = 정산 총액 ÷ 정산 대상 인원, 10원 단위 올림(앱 src/features/settlement/utils/split.ts 와 같은 규칙), 0명이면 0원.
 --   - venues(제휴 구장)는 모든 팀이 같이 보는 공용 목록이고, favorite_venues 는 팀이 직접 적어 두는 비공개 목록이라 따로 둔다
 --     (제휴 구장 데이터를 팀이 고칠 수 없게, 제휴 여부와 무관하게 쓰도록). 둘 사이 외래키는 두지 않는다.
 --
 -- 링크 규칙: http/https 만, 공백 없음, 500자 이하, 호스트에 점이 있어야 함 (javascript:, intent: 등 차단). 앱 isHttpUrl 과 같은 규칙.
 --
--- 적용 순서: 20261219_match_booking_settlement.sql → 이 파일 → 앱.
+-- 적용 순서: 20261219000200_match_booking_settlement.sql → 이 파일 → 앱.
 -- 운영 DB 에는 아직 적용하지 않음.
 
 alter table match_bookings add column if not exists booking_url text;

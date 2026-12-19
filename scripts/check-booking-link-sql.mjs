@@ -28,9 +28,9 @@ const sec = read('20261218_security_rls.sql');
 const rpc = sec.slice(sec.indexOf('create or replace function create_settlement('), sec.indexOf('revoke execute on function create_settlement'));
 await db.exec(rpc);
 // 검증 대상
-await db.exec(read('20261219_match_booking_settlement.sql'));
-await db.exec(read('20261219_booking_link.sql'));
-await db.exec(read('20261219_booking_link.sql')); // 두 번 적용해도 깨지지 않는지
+await db.exec(read('20261219000200_match_booking_settlement.sql'));
+await db.exec(read('20261219000500_booking_link.sql'));
+await db.exec(read('20261219000500_booking_link.sql')); // 두 번 적용해도 깨지지 않는지
 
 const ADMIN = '00000000-0000-0000-0000-0000000000a1', MEMBER = '00000000-0000-0000-0000-0000000000b2';
 const one = async (q, p) => (await db.query(q, p)).rows[0];

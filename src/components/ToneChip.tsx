@@ -25,7 +25,7 @@ export function IconTile({ tone, icon, size = 36 }: { tone: Tone; icon: Componen
 }
 
 const styles = StyleSheet.create({
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, flexShrink: 1 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, flexShrink: 1 },
   chipText: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
   tile: { borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

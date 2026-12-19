@@ -43,6 +43,8 @@ export interface CreateMatchInput {
   createdBy: string;
   locationPending?: boolean;
   capacity?: number;
+  /** 대외전이면 상대 팀명 필수 */
+  opponentName?: string | null;
 }
 
 export async function createMatch(input: CreateMatchInput) {
@@ -59,6 +61,8 @@ export async function createMatch(input: CreateMatchInput) {
     created_by: input.createdBy,
     location_pending: input.locationPending ?? false,
     capacity: input.capacity,
+    // 자체전은 기본값(intra)에 맡긴다 — match_type 마이그레이션 전 서버에서도 자체전 생성은 그대로 되게
+    ...(input.opponentName ? { match_type: 'external' as const, opponent_name: input.opponentName } : {}),
   });
   if (error) throw error;
 }

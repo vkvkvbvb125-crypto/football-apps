@@ -30,7 +30,7 @@ import { PlaceSearchModal } from '../components/PlaceSearchModal';
 import { RosterSheet, type RosterMember } from '../components/RosterSheet';
 import { MatchDetailCard, type WaitlistEntry } from '../components/MatchDetailCard';
 import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
-import { ScheduleRow, resolveBadge } from '../components/ScheduleRow';
+import { ScheduleRow, matchTypeChip, resolveBadge } from '../components/ScheduleRow';
 import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../components/CreateMatchSheet';
 import { resolveCapacity } from '../utils/capacity';
 import { useBookingStore } from '../../booking/bookingStore';
@@ -288,6 +288,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
       // 종목 기본값: 쿼터(전후반) 시간·정원
       quarterMinutes: sport.periodMinutes,
       capacity: sport.capacity,
+      opponentName: payload.opponentName,
       locationPending: payload.locationPending,
     };
 
@@ -498,6 +499,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       confirmed={cap.attendCount}
                       capacity={match.capacity}
                       badge={badge}
+                      typeChip={matchTypeChip(match)}
                       selected={dateKey(d) === dateKey(selectedDate)}
                       onPress={() => {
                         setSelectedDate(d);

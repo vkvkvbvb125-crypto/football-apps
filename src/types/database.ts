@@ -3,6 +3,8 @@ import type { Sport } from '../lib/sport';
 export type TeamRole = 'admin' | 'member';
 export type SkillTag = '상' | '중' | '하';
 export type MatchStatus = 'open' | 'locked' | 'completed';
+/** 자체전 / 대외전 */
+export type MatchType = 'intra' | 'external';
 /** 예약 대관비 → 정산 반영 결과 */
 export type BookingSync = 'no_settlement' | 'updated' | 'unchanged' | 'locked' | 'unlinked';
 export type AttendanceStatus = 'attend' | 'absent' | 'undecided';
@@ -98,6 +100,9 @@ export interface Database {
           capacity: number;
           venue_id: string | null;
           location_pending: boolean;
+          /** 20261219_match_type.sql 적용 전 서버엔 없음 → 없으면 자체전 */
+          match_type?: MatchType;
+          opponent_name?: string | null;
           created_by: string;
           created_at: string;
         };
@@ -116,6 +121,8 @@ export interface Database {
           capacity?: number;
           venue_id?: string | null;
           location_pending?: boolean;
+          match_type?: MatchType;
+          opponent_name?: string | null;
           created_by: string;
         };
         Update: Partial<Database['public']['Tables']['matches']['Insert']>;

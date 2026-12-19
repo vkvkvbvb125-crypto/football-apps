@@ -14,7 +14,9 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha, raised, tones } from '../../../theme';
+import { glass, colors, alpha, raised, tones, type Tone } from '../../../theme';
+import { ToneChip } from '../../../components/ToneChip';
+import type { MatchType } from '../../../types/database';
 
 export const DEFAULT_CAPACITY = 12;
 
@@ -44,6 +46,11 @@ export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
   '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
 };
 
+/** 자체전/대외전 칩 — 일정·홈이 같은 표기를 쓴다. match_type 이 없으면(마이그레이션 전) 자체전 */
+export function matchTypeChip(m: { match_type?: MatchType | null; opponent_name?: string | null }): { tone: Tone; label: string } {
+  return m.match_type === 'external' ? { tone: 'blue', label: `대외전 vs ${m.opponent_name ?? ''}`.trim() } : { tone: 'neutral', label: '자체전' };
+}
+
 interface Props {
   monthLabel: string; // "8월"
   dayLabel: string; // "4"
@@ -53,6 +60,7 @@ interface Props {
   confirmed: number;
   capacity: number;
   badge: MatchBadge;
+  typeChip: { tone: Tone; label: string };
   selected?: boolean;
   onPress?: () => void;
 }
@@ -66,6 +74,7 @@ export function ScheduleRow({
   confirmed,
   capacity,
   badge,
+  typeChip,
   selected,
   onPress,
 }: Props) {
@@ -84,6 +93,7 @@ export function ScheduleRow({
         <Text style={styles.sub}>
           {subLabel}
         </Text>
+        <ToneChip tone={typeChip.tone} label={typeChip.label} />
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
         <Text style={styles.count}>

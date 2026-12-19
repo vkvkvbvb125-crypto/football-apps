@@ -9,13 +9,12 @@ import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
-import { Text } from '../../../components/nativeText';
+import { Text, TextInput } from '../../../components/nativeText';
 import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
 import { DAY_MS, dayKey, kstDate } from '../../../lib/kst';
-
 
 export interface VenueOption {
   id: string;
@@ -38,6 +37,8 @@ export interface CreateMatchPayload {
   placeCategory: string | null;
   locationPending: boolean;
   voteDeadline: string | null;
+  /** 대외전 상대 팀명 (자체전이면 null) */
+  opponentName: string | null;
   /** 3개월 반복 생성 여부 */
   repeatWeekly: boolean;
   repeatCount: number;
@@ -69,6 +70,8 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
   const [searchPlace, setSearchPlace] = useState<PlaceResult | null>(null);
   const [deadlineIdx, setDeadlineIdx] = useState(1);
   const [repeat, setRepeat] = useState(false);
+  const [external, setExternal] = useState(false);
+  const [opponent, setOpponent] = useState('');
 
   const venue = useMemo(() => venues.find((v) => v.id === venueId) ?? null, [venues, venueId]);
 
@@ -100,13 +103,16 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
       placeCategory: mode === 'search' ? (searchPlace?.category ?? null) : venue?.isIndoor ? '실내' : '실외',
       locationPending: pendingPlace,
       voteDeadline,
+      opponentName: external ? opponent.trim() : null,
       repeatWeekly: repeat,
       repeatCount: repeat ? 12 : 1,
     });
     onClose();
   };
 
-  const canSubmit = pendingPlace || (mode === 'partner' ? !!venueId : !!searchPlace);
+  // 대외전이면 상대 팀명 필수 (DB check 와 같은 규칙: 공백 제외 1~40자)
+  const opponentMissing = external && !opponent.trim();
+  const canSubmit = !opponentMissing && (pendingPlace || (mode === 'partner' ? !!venueId : !!searchPlace));
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -155,6 +161,41 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
               </View>
             </View>
             <TimeWheelPicker value={time} onChange={setTime} />
+
+            <View style={{ gap: 8 }}>
+              <Text style={styles.label}>경기 유형</Text>
+              <View style={styles.tabs} accessibilityRole="radiogroup">
+                {([false, true] as const).map((ext) => (
+                  <Pressable
+                    key={String(ext)}
+                    onPress={() => setExternal(ext)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: external === ext }}
+                    style={[styles.tab, external === ext && styles.tabOn]}
+                  >
+                    <Text style={[styles.tabText, external === ext && { color: colors.green }]}>{ext ? '대외전' : '자체전'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+              {external ? (
+                <>
+                  <TextInput
+                    value={opponent}
+                    onChangeText={setOpponent}
+                    placeholder="상대 팀 이름 (예: 한강 FC)"
+                    placeholderTextColor={colors.placeholder}
+                    maxLength={40}
+                    accessibilityLabel="상대 팀 이름"
+                    style={[styles.input, opponentMissing && styles.inputError]}
+                  />
+                  <Text style={[styles.hint, opponentMissing && { color: colors.danger }]}>
+                    {opponentMissing ? '대외전은 상대 팀 이름이 필요해요' : '상대 팀은 앱에 가입하지 않아도 돼요'}
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.hint}>우리 팀원끼리 팀을 나눠 뛰어요</Text>
+              )}
+            </View>
 
             <View style={{ gap: 8 }}>
               <View style={styles.labelRow}>
@@ -363,6 +404,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+    backgroundColor: colors.inputBg,
+  },
+  inputError: { borderColor: colors.danger },
   readonlyText: { color: colors.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
 
   pendingToggle: {

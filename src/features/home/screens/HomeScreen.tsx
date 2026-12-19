@@ -14,7 +14,7 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, alpha, size, gradients, raised, statusTone, tones } from '../../../theme';
 import { AvatarStack } from '../../../components/Avatar';
-import { IconTile } from '../../../components/ToneChip';
+import { IconTile, ToneChip } from '../../../components/ToneChip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -27,7 +27,7 @@ import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weath
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
-import { BADGE_TONE, resolveBadge } from '../../attendance/components/ScheduleRow';
+import { BADGE_TONE, matchTypeChip, resolveBadge } from '../../attendance/components/ScheduleRow';
 import type { AttendanceStatus } from '../../../types/database';
 import { sportOf } from '../../../lib/sport';
 
@@ -345,6 +345,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                     {next.location ?? '장소 미정'}
                   </Text>
                 </View>
+                <ToneChip {...matchTypeChip(next)} />
               </View>
 
               <PlanetStill size={94} glow />
@@ -567,6 +568,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                       </Text>
                       <MatchWeatherText match={m} />
                     </View>
+                    <ToneChip {...matchTypeChip(m)} />
                   </View>
                   <View style={styles.rowRight}>
                     <Text style={styles.rowCount}>
@@ -783,7 +785,7 @@ const styles = StyleSheet.create({
   },
   rowDow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   rowDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  rowBody: { flex: 1, gap: 3 },
+  rowBody: { flex: 1, minWidth: 0, gap: 3 },
   rowTime: {
     color: colors.textStrong,
     fontSize: 14,

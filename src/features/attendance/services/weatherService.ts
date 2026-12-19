@@ -1,4 +1,5 @@
 import { supabase } from '../../../lib/supabase';
+import { isForecastRange, weatherRegion, type Coords } from '../utils/venueFinder';
 
 export interface MatchWeather {
   available: boolean;
@@ -92,6 +93,17 @@ export function fetchMatchWeather(
   cache.set(key, { promise, timestamp: Date.now() });
   promise.catch(() => cache.delete(key));
   return promise;
+}
+
+/**
+ * 구장 찾기 화면의 공통 날씨 칩용 — 구장마다가 아니라 지역(0.05° 격자) 단위로 한 번만 조회한다.
+ * 같은 지역·경기 시각이면 위 캐시가 진행 중 요청까지 공유하므로 중복 요청이 나가지 않고,
+ * 예보 범위 밖 날짜는 아예 요청하지 않는다.
+ */
+export function fetchRegionWeather(at: Coords, matchDateIso: string): Promise<MatchWeather> {
+  if (!isForecastRange(matchDateIso)) return Promise.resolve({ available: false });
+  const r = weatherRegion(at);
+  return fetchMatchWeather(r.latitude, r.longitude, matchDateIso);
 }
 
 export function weatherEmoji(pty: string, sky: string): string {

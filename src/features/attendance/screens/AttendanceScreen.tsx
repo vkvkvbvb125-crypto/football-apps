@@ -563,6 +563,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             <Text style={styles.fieldLabel}>장소</Text>
             <PlaceSearchModal
               value={selectedPlace}
+              matchDateIso={kstDate(ymd(selectedDate), timeText.trim()).toISOString()}
               onSelect={(place: PlaceResult) =>
                 setSelectedPlace({
                   name: place.name,

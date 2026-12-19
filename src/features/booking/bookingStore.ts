@@ -8,8 +8,10 @@ import { supabase } from '../../lib/supabase';
 import type { BookingSync, Database } from '../../types/database';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useSettlementStore } from '../settlement/stores/settlementStore';
+import { isHttpUrl } from '../settlement/utils/split';
 
 export type Booking = Database['public']['Tables']['match_bookings']['Row'];
+export type FavoriteVenue = Database['public']['Tables']['favorite_venues']['Row'];
 
 /** 저장 결과를 사용자 문구로 */
 export const SYNC_MESSAGE: Record<BookingSync, string> = {
@@ -22,18 +24,31 @@ export const SYNC_MESSAGE: Record<BookingSync, string> = {
 
 interface BookingState {
   byMatch: Record<string, Booking>;
+  /** 팀 즐겨찾기 구장 — 마이그레이션 전 서버면 빈 목록 */
+  favorites: FavoriteVenue[];
   loaded: boolean;
   error: string | null;
   load: (teamId: string) => Promise<void>;
-  save: (input: { matchId: string; venueName: string; fee: number; bookingRef?: string }) => Promise<BookingSync>;
+  save: (input: { matchId: string; venueName: string; fee: number; bookingRef?: string; bookingUrl?: string }) => Promise<BookingSync>;
+  addFavorite: (input: { teamId: string; name: string; defaultFee: number | null; bookingUrl: string | null }) => Promise<void>;
 }
 
 export const useBookingStore = create<BookingState>((set, get) => ({
   byMatch: {},
+  favorites: [],
   loaded: false,
   error: null,
 
   async load(teamId) {
+    // 즐겨찾기는 부가 기능 — 실패(마이그레이션 전 서버)해도 예약 기록은 그대로 쓴다
+    supabase
+      .from('favorite_venues')
+      .select('*')
+      .eq('team_id', teamId)
+      .order('created_at')
+      .then(({ data: favs }) => {
+        if (useTeamStore.getState().activeTeam?.team.id === teamId) set({ favorites: favs ?? [] });
+      });
     const { data, error } = await supabase.from('match_bookings').select('*').eq('team_id', teamId);
     if (error) {
       // 마이그레이션 전 서버면 테이블이 없다 — 예약 기록 기능만 숨기고 나머지는 그대로
@@ -43,12 +58,16 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ byMatch: Object.fromEntries((data ?? []).map((b) => [b.match_id, b])), loaded: true, error: null });
   },
 
-  async save({ matchId, venueName, fee, bookingRef }) {
+  async save({ matchId, venueName, fee, bookingRef, bookingUrl }) {
+    const url = bookingUrl?.trim() || null;
+    if (url && !isHttpUrl(url)) throw new Error('예약 링크는 http:// 또는 https:// 로 시작하는 주소만 쓸 수 있어요');
     const { data, error } = await supabase.rpc('save_match_booking', {
       p_match_id: matchId,
       p_venue_name: venueName,
       p_fee: fee,
       p_booking_ref: bookingRef ?? null,
+      // 링크가 없으면 인자를 빼서 링크 마이그레이션 전 서버에서도 저장되게
+      ...(url ? { p_booking_url: url } : {}),
     });
     if (error) throw error;
     const now = new Date().toISOString();
@@ -62,6 +81,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
           venue_name: venueName.trim(),
           fee,
           booking_ref: bookingRef?.trim() || null,
+          booking_url: url,
           memo: prev?.memo ?? null,
           created_by: prev?.created_by ?? null,
           created_at: prev?.created_at ?? now,
@@ -73,5 +93,17 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     const team = useTeamStore.getState().activeTeam;
     if (team && data?.sync !== 'no_settlement') useSettlementStore.getState().load(team.team.id, team.membershipId);
     return data?.sync ?? 'no_settlement';
+  },
+
+  async addFavorite({ teamId, name, defaultFee, bookingUrl }) {
+    const url = bookingUrl?.trim() || null;
+    if (url && !isHttpUrl(url)) throw new Error('예약 링크는 http:// 또는 https:// 로 시작하는 주소만 쓸 수 있어요');
+    const { data, error } = await supabase
+      .from('favorite_venues')
+      .upsert({ team_id: teamId, name: name.trim(), default_fee: defaultFee, booking_url: url }, { onConflict: 'team_id,name' })
+      .select('*')
+      .single();
+    if (error) throw error;
+    set((s) => ({ favorites: [...s.favorites.filter((f) => f.id !== data.id && f.name !== data.name), data] }));
   },
 }));

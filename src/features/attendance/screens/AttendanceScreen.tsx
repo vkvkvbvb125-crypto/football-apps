@@ -103,6 +103,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const [rosterMatch, setRosterMatch] = useState<MatchWithVotes | null>(null);
   const [bookingMatch, setBookingMatch] = useState<MatchWithVotes | null>(null);
   const bookings = useBookingStore((s) => s.byMatch);
+  const favorites = useBookingStore((s) => s.favorites);
+  const saveBooking = useBookingStore((s) => s.save);
   const currentSettlement = useSettlementStore((s) => s.current);
   const pastSettlements = useSettlementStore((s) => s.past);
   const settlementFor = (matchId: string) =>
@@ -278,7 +280,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     setModalVisible(false);
   };
 
-  const handleCreateSubmit = (payload: CreateMatchPayload) => {
+  const handleCreateSubmit = async (payload: CreateMatchPayload) => {
     const base = {
       location: payload.locationPending ? '' : (payload.locationText ?? ''),
       address: payload.locationPending ? null : payload.address,
@@ -306,9 +308,19 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           voteDeadline: deadlineOffsetMs != null ? new Date(d.getTime() - deadlineOffsetMs).toISOString() : null,
         };
       });
-      createMatches(inputs);
+      attachFavoriteBooking(await createMatches(inputs), payload.favorite);
     } else {
-      createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline });
+      attachFavoriteBooking(await createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline }), payload.favorite);
+    }
+  };
+
+  // 즐겨찾기 구장에 기본 대관비가 있으면 만든 경기마다 예약 기록(구장·대관비·링크)을 붙인다 → 정산 총 비용으로 이어짐
+  const attachFavoriteBooking = (matchIds: string[], fav: CreateMatchPayload['favorite']) => {
+    if (!fav || fav.default_fee == null) return;
+    for (const matchId of matchIds) {
+      saveBooking({ matchId, venueName: fav.name, fee: fav.default_fee, bookingUrl: fav.booking_url ?? undefined }).catch(() => {
+        // 예약 기록 실패는 경기 생성과 별개 — 일정 화면의 "구장 예약 기록"에서 다시 남길 수 있다
+      });
     }
   };
 
@@ -610,6 +622,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           matchLabel={`${new Date(bookingMatch.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} 경기`}
           defaultVenue={bookingMatch.location ?? ''}
           booking={bookings[bookingMatch.id]}
+          teamId={bookingMatch.team_id}
+          attendCount={resolveCapacity(bookingMatch.votes, bookingMatch.capacity, members.length).attendCount}
         />
       )}
 
@@ -630,6 +644,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         selectedDate={selectedDate}
         defaults={undefined}
         venues={partnerVenues}
+        favorites={favorites}
         onSubmit={handleCreateSubmit}
       />
     </ScreenGradient>

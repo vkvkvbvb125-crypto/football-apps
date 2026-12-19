@@ -22,9 +22,10 @@ interface AttendanceState {
   loading: boolean;
   error: string | null;
   loadMatches: () => Promise<void>;
-  createMatch: (input: Omit<CreateMatchInput, 'teamId' | 'createdBy'>) => Promise<void>;
+  /** 만든 경기 id 들 (실패하면 빈 배열, 오류는 error 에) */
+  createMatch: (input: Omit<CreateMatchInput, 'teamId' | 'createdBy'>) => Promise<string[]>;
   /** 반복 생성 등 여러 경기를 한 번에 만들 때 — 알림은 한 번만 보낸다 */
-  createMatches: (inputs: Omit<CreateMatchInput, 'teamId' | 'createdBy'>[]) => Promise<void>;
+  createMatches: (inputs: Omit<CreateMatchInput, 'teamId' | 'createdBy'>[]) => Promise<string[]>;
   updateMatch: (matchId: string, input: UpdateMatchInput) => Promise<void>;
   updateMatchStatus: (matchId: string, status: MatchStatus) => Promise<void>;
   deleteMatch: (matchId: string) => Promise<void>;
@@ -51,10 +52,10 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   },
   createMatch: async (input) => {
     const activeTeam = useTeamStore.getState().activeTeam;
-    if (!activeTeam) return;
+    if (!activeTeam) return [];
     set({ loading: true, error: null });
     try {
-      await createMatchRequest({ ...input, teamId: activeTeam.team.id, createdBy: activeTeam.membershipId });
+      const id = await createMatchRequest({ ...input, teamId: activeTeam.team.id, createdBy: activeTeam.membershipId });
       await get().loadMatches();
 
       const matchDate = new Date(input.matchDate);
@@ -73,17 +74,20 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       ).catch(() => {
         // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
       });
+      return [id];
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
+      return [];
     }
   },
   createMatches: async (inputs) => {
     const activeTeam = useTeamStore.getState().activeTeam;
-    if (!activeTeam || inputs.length === 0) return;
+    if (!activeTeam || inputs.length === 0) return [];
     set({ loading: true, error: null });
+    const ids: string[] = [];
     try {
       for (const input of inputs) {
-        await createMatchRequest({ ...input, teamId: activeTeam.team.id, createdBy: activeTeam.membershipId });
+        ids.push(await createMatchRequest({ ...input, teamId: activeTeam.team.id, createdBy: activeTeam.membershipId }));
       }
       await get().loadMatches();
 
@@ -101,6 +105,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
     }
+    return ids; // 중간에 실패해도 이미 만든 경기 id 는 돌려준다
   },
   updateMatch: async (matchId, input) => {
     set({ loading: true, error: null });

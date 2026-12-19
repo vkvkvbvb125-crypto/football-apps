@@ -1,11 +1,18 @@
 // src/features/booking/BookingSheet.tsx — 경기 구장 예약 기록 시트 (총무)
-// 구장에 직접 예약한 뒤 구장명·대관비·예약번호를 남기면 대관비가 정산으로 이어진다 (bookingStore 참고).
+// 구장에 직접 예약한 뒤 구장명·대관비·예약번호·예약 링크를 남기면 대관비가 정산으로 이어진다 (bookingStore 참고).
+// 예약·결제는 앱 안에서 하지 않는다 — 예약 링크는 외부 브라우저로 열기만 한다.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../components/Pressable';
 import { Text, TextInput } from '../../components/nativeText';
 import { colors, font, radius, size } from '../../theme';
 import { SYNC_MESSAGE, useBookingStore, type Booking } from './bookingStore';
+import { isHttpUrl, splitAmount } from '../settlement/utils/split';
+
+/** 예약 페이지를 외부 브라우저로 연다 (http/https 만) */
+export function openBookingUrl(url: string | null | undefined) {
+  if (url && isHttpUrl(url)) Linking.openURL(url.trim()).catch(() => {});
+}
 
 const QUICK = [60000, 80000, 100000, 120000];
 
@@ -16,13 +23,20 @@ interface Props {
   matchLabel: string;
   defaultVenue: string;
   booking?: Booking;
+  teamId: string;
+  /** 지금 참석(정원 안) 인원 — 1인당 예상 금액 미리보기용 */
+  attendCount: number;
 }
 
-export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVenue, booking }: Props) {
+export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVenue, booking, teamId, attendCount }: Props) {
   const save = useBookingStore((s) => s.save);
+  const favorites = useBookingStore((s) => s.favorites);
+  const addFavorite = useBookingStore((s) => s.addFavorite);
   const [venue, setVenue] = useState('');
   const [feeText, setFeeText] = useState('');
   const [ref, setRef] = useState('');
+  const [url, setUrl] = useState('');
+  const [favState, setFavState] = useState<'idle' | 'saved' | 'failed'>('idle');
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -31,18 +45,39 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
     setVenue(booking?.venue_name ?? defaultVenue);
     setFeeText(booking ? String(booking.fee) : '');
     setRef(booking?.booking_ref ?? '');
+    setUrl(booking?.booking_url ?? '');
     setResult(null);
+    setFavState('idle');
   }, [visible, booking?.updated_at]);
 
   const fee = Number(feeText.replace(/[^0-9]/g, '')) || 0;
-  const valid = !!venue.trim() && fee > 0;
+  const urlBad = !!url.trim() && !isHttpUrl(url);
+  const valid = !!venue.trim() && fee > 0 && !urlBad;
+  // 정산과 같은 규칙: 대관비 ÷ 참석 인원, 10원 단위 올림. 0명이면 계산하지 않는다
+  const { perPerson } = splitAmount(fee, attendCount);
+
+  const pickFavorite = (f: (typeof favorites)[number]) => {
+    setVenue(f.name);
+    if (f.default_fee != null) setFeeText(String(f.default_fee));
+    setUrl(f.booking_url ?? '');
+    setFavState('idle');
+  };
+
+  const saveFavorite = async () => {
+    try {
+      await addFavorite({ teamId, name: venue, defaultFee: fee > 0 ? fee : null, bookingUrl: url || null });
+      setFavState('saved');
+    } catch {
+      setFavState('failed');
+    }
+  };
 
   const submit = async () => {
     if (!valid || saving) return; // 저장 중 연타 방지 (서버도 차액만 반영해 이중 반영은 없음)
     setSaving(true);
     setResult(null);
     try {
-      const sync = await save({ matchId, venueName: venue, fee, bookingRef: ref });
+      const sync = await save({ matchId, venueName: venue, fee, bookingRef: ref, bookingUrl: url });
       setResult({ ok: true, text: SYNC_MESSAGE[sync] });
     } catch (e) {
       setResult({ ok: false, text: e instanceof Error && e.message ? e.message : '저장하지 못했어요. 다시 시도해주세요' });
@@ -67,6 +102,30 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
+
+          <ScrollView contentContainerStyle={{ gap: 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          {favorites.length > 0 && (
+            <View style={{ gap: 8 }}>
+              <Text style={styles.label}>즐겨찾기 구장</Text>
+              <View style={styles.favRow}>
+                {favorites.map((f) => {
+                  const on = f.name === venue.trim();
+                  return (
+                    <Pressable
+                      key={f.id}
+                      onPress={() => pickFavorite(f)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      style={[styles.fav, on && styles.favOn]}
+                    >
+                      <Text style={[styles.favName, on && { color: colors.green }]} numberOfLines={1}>{f.name}</Text>
+                      {f.default_fee != null && <Text style={styles.favFee}>{f.default_fee.toLocaleString()}원</Text>}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          )}
 
           <View style={{ gap: 8 }}>
             <Text style={styles.label}>구장</Text>
@@ -99,6 +158,29 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
                 </Pressable>
               ))}
             </View>
+            <Text style={styles.perPerson}>
+              {fee <= 0
+                ? '대관비를 넣으면 1인당 금액을 미리 보여드려요'
+                : attendCount > 0
+                  ? `지금 참석 ${attendCount}명 기준 1인당 ${perPerson.toLocaleString()}원 (10원 단위 올림)`
+                  : '참석자가 정해지면 1인당 금액이 계산돼요'}
+            </Text>
+          </View>
+
+          <View style={{ gap: 8 }}>
+            <Text style={styles.label}>예약 링크 (선택)</Text>
+            <TextInput
+              style={[styles.input, urlBad && { borderColor: colors.danger }]}
+              value={url}
+              onChangeText={setUrl}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              placeholder="https:// 구장 예약 페이지 주소"
+              placeholderTextColor={colors.placeholder}
+              accessibilityLabel="예약 링크"
+            />
+            {urlBad && <Text style={[styles.perPerson, { color: colors.danger }]}>http:// 또는 https:// 로 시작하는 주소만 쓸 수 있어요</Text>}
           </View>
 
           <View style={{ gap: 8 }}>
@@ -112,7 +194,16 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
             />
           </View>
 
-          <Text style={styles.note}>대관비는 이 경기 정산의 총 비용으로 자동으로 이어져요. 입금이 시작된 정산은 바꾸지 않아요.</Text>
+          {!!venue.trim() && !urlBad && (
+            <Pressable onPress={saveFavorite} disabled={favState === 'saved'} accessibilityRole="button" style={styles.favSave}>
+              <Text style={[styles.favSaveText, favState === 'failed' && { color: colors.danger }]}>
+                {favState === 'saved' ? '즐겨찾기에 저장했어요' : favState === 'failed' ? '즐겨찾기 저장 실패 · 다시 시도' : '이 구장을 즐겨찾기에 저장'}
+              </Text>
+            </Pressable>
+          )}
+
+          <Text style={styles.note}>대관비는 이 경기 정산의 총 비용으로 자동으로 이어져요. 입금이 시작된 정산은 바꾸지 않아요. 예약·결제는 구장 페이지에서 직접 해 주세요.</Text>
+          </ScrollView>
 
           {!!result && (
             <Text style={[styles.result, { color: result.ok ? colors.green : colors.danger }]} accessibilityLiveRegion="polite">
@@ -140,6 +231,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
+    maxHeight: '92%',
     backgroundColor: colors.modal,
     borderTopLeftRadius: radius.hero,
     borderTopRightRadius: radius.hero,
@@ -180,6 +272,24 @@ const styles = StyleSheet.create({
   },
   quickText: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
   note: { color: colors.textDim, fontSize: 12, lineHeight: 17 },
+  perPerson: { color: colors.textMuted, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  favRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  fav: {
+    maxWidth: '100%',
+    minHeight: size.touch,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radius.button,
+    backgroundColor: colors.fillSubtle,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+  },
+  favOn: { borderColor: colors.green },
+  favName: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
+  favFee: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  favSave: { alignSelf: 'flex-start', minHeight: size.touch, justifyContent: 'center' },
+  favSaveText: { color: colors.green, fontSize: 13, fontWeight: '800' },
   result: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
   cta: {
     height: size.controlLg,
@@ -228,6 +338,16 @@ export function BookingSummary({
           {booking ? `${booking.venue_name} · 대관비 ${booking.fee.toLocaleString()}원` : '구장 예약 기록'}
         </Text>
         <Text style={[summary.status, { color: status.tone }]}>{status.text}</Text>
+        {!!booking?.booking_url && (
+          <Pressable
+            onPress={() => openBookingUrl(booking.booking_url)}
+            accessibilityRole="link"
+            accessibilityLabel="구장 예약 페이지 열기 (외부 브라우저)"
+            style={summary.linkBtn}
+          >
+            <Text style={summary.link}>예약 페이지 열기 ↗</Text>
+          </Pressable>
+        )}
       </View>
       {isAdmin && <Text style={summary.action}>{booking ? '수정 ›' : '기록 ›'}</Text>}
     </Pressable>
@@ -250,4 +370,6 @@ const summary = StyleSheet.create({
   title: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   status: { fontSize: 12, fontWeight: '600' },
   action: { color: colors.green, fontSize: 13, fontWeight: '800' },
+  linkBtn: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  link: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
 });

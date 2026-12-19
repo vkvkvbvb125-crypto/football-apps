@@ -14,6 +14,7 @@ import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
+import type { FavoriteVenue } from '../../booking/bookingStore';
 import { DAY_MS, dayKey, kstDate } from '../../../lib/kst';
 
 export interface VenueOption {
@@ -39,6 +40,8 @@ export interface CreateMatchPayload {
   voteDeadline: string | null;
   /** 대외전 상대 팀명 (자체전이면 null) */
   opponentName: string | null;
+  /** 즐겨찾기 구장을 골랐으면 그 구장 — 기본 대관비가 있으면 만든 경기에 예약 기록(대관비·링크)을 붙인다 */
+  favorite: FavoriteVenue | null;
   /** 3개월 반복 생성 여부 */
   repeatWeekly: boolean;
   repeatCount: number;
@@ -51,6 +54,8 @@ interface Props {
   /** team_settings 기반 기본값 (없으면 undefined) */
   defaults?: { weekdayLabel: string; time: string; venueName: string } | null;
   venues: VenueOption[];
+  /** 팀 즐겨찾기 구장 */
+  favorites: FavoriteVenue[];
   onSubmit: (p: CreateMatchPayload) => void;
 }
 
@@ -60,7 +65,7 @@ const DEADLINE_PRESETS = [
   { label: '직접 설정', days: null as number | null },
 ];
 
-export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, venues, onSubmit }: Props) {
+export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, venues, favorites, onSubmit }: Props) {
   const [useDefaults, setUseDefaults] = useState(!!defaults);
   const [time, setTime] = useState(defaults?.time ?? '20:00');
   const [pendingPlace, setPendingPlace] = useState(false);
@@ -72,6 +77,11 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
   const [repeat, setRepeat] = useState(false);
   const [external, setExternal] = useState(false);
   const [opponent, setOpponent] = useState('');
+  const [favorite, setFavorite] = useState<FavoriteVenue | null>(null);
+  const placeFromSearch = (p: PlaceResult | null) => {
+    setSearchPlace(p);
+    if (p) setFavorite(null);
+  };
 
   const venue = useMemo(() => venues.find((v) => v.id === venueId) ?? null, [venues, venueId]);
 
@@ -93,10 +103,11 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
       voteDeadline = new Date(kstDate(day, '23:59').getTime() - preset.days * DAY_MS).toISOString();
     }
 
+    const fav = pendingPlace ? null : favorite;
     onSubmit({
       matchDate: matchDate.toISOString(),
-      venueId: pendingPlace ? null : mode === 'partner' ? venueId : null,
-      locationText: pendingPlace ? null : mode === 'search' ? (searchPlace?.name ?? null) : (venue?.name ?? null),
+      venueId: pendingPlace || fav ? null : mode === 'partner' ? venueId : null,
+      locationText: pendingPlace ? null : fav ? fav.name : mode === 'search' ? (searchPlace?.name ?? null) : (venue?.name ?? null),
       address: mode === 'search' ? (searchPlace?.address ?? null) : null,
       latitude: mode === 'search' ? (searchPlace?.latitude ?? null) : null,
       longitude: mode === 'search' ? (searchPlace?.longitude ?? null) : null,
@@ -104,6 +115,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
       locationPending: pendingPlace,
       voteDeadline,
       opponentName: external ? opponent.trim() : null,
+      favorite: fav,
       repeatWeekly: repeat,
       repeatCount: repeat ? 12 : 1,
     });
@@ -112,7 +124,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
   // 대외전이면 상대 팀명 필수 (DB check 와 같은 규칙: 공백 제외 1~40자)
   const opponentMissing = external && !opponent.trim();
-  const canSubmit = !opponentMissing && (pendingPlace || (mode === 'partner' ? !!venueId : !!searchPlace));
+  const canSubmit = !opponentMissing && (pendingPlace || !!favorite || (mode === 'partner' ? !!venueId : !!searchPlace));
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -219,6 +231,38 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                 </View>
               ) : (
                 <View style={{ gap: 10 }}>
+                  {favorites.length > 0 && (
+                    <View style={{ gap: 7 }}>
+                      <Text style={styles.hint}>즐겨찾기 구장</Text>
+                      <View style={styles.favRow}>
+                        {favorites.map((f) => {
+                          const on = favorite?.id === f.id;
+                          return (
+                            <Pressable
+                              key={f.id}
+                              onPress={() => {
+                                setFavorite(on ? null : f);
+                                if (!on) setSearchPlace(null);
+                              }}
+                              accessibilityRole="button"
+                              accessibilityState={{ selected: on }}
+                              style={[styles.fav, on && styles.presetOn]}
+                            >
+                              <Text style={[styles.presetText, on && { color: colors.green }]} numberOfLines={1}>{f.name}</Text>
+                              {f.default_fee != null && <Text style={styles.favFee}>대관비 {f.default_fee.toLocaleString()}원</Text>}
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                      {!!favorite && (
+                        <Text style={styles.hint}>
+                          {favorite.default_fee != null
+                            ? '만들면 이 구장·대관비·예약 링크가 예약 기록으로 붙어 정산까지 이어져요'
+                            : '기본 대관비가 없어 장소만 채워요 · 대관비는 일정에서 기록해 주세요'}
+                        </Text>
+                      )}
+                    </View>
+                  )}
                   {venues.length > 0 && (
                     <View style={styles.tabs}>
                       <Pressable onPress={() => setMode('partner')} style={[styles.tab, mode === 'partner' && styles.tabOn]}>
@@ -309,7 +353,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                     <View style={{ gap: 8 }}>
                       <PlaceSearchModal
                         value={searchPlace ? { name: searchPlace.name } : null}
-                        onSelect={setSearchPlace}
+                        onSelect={placeFromSearch}
                       />
                       <Text style={styles.hint}>카카오맵 기준으로 현재 위치 주변 풋살장을 찾아요</Text>
                     </View>
@@ -416,6 +460,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBg,
   },
   inputError: { borderColor: colors.danger },
+  favRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  fav: {
+    maxWidth: '100%',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.inputBg,
+  },
+  favFee: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
   readonlyText: { color: colors.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
 
   pendingToggle: {

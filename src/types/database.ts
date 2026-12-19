@@ -188,12 +188,35 @@ export interface Database {
           fee: number;
           booking_ref: string | null;
           memo: string | null;
+          /** 외부 예약 페이지(http/https). 20261219_booking_link.sql 적용 전 서버엔 없음 */
+          booking_url?: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
         };
         Insert: never;
         Update: never;
+        Relationships: [];
+      };
+      /** 팀 즐겨찾기 구장 (20261219_booking_link.sql). 읽기 팀 멤버, 쓰기 총무 */
+      favorite_venues: {
+        Row: {
+          id: string;
+          team_id: string;
+          name: string;
+          default_fee: number | null;
+          booking_url: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          team_id: string;
+          name: string;
+          default_fee?: number | null;
+          booking_url?: string | null;
+          created_by?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['favorite_venues']['Insert']>;
         Relationships: [];
       };
       settlement_shares: {
@@ -437,7 +460,7 @@ export interface Database {
     };
     Functions: {
       save_match_booking: {
-        Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null };
+        Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null; p_booking_url?: string | null };
         Returns: { sync: BookingSync; settlement_id: string | null };
       };
       create_team: {

@@ -70,12 +70,8 @@ interface State {
   complete: (settlementId: string) => Promise<void>;
 }
 
-/** 10원 단위 올림 + 차액 */
-export function splitAmount(total: number, count: number) {
-  if (count <= 0) return { perPerson: 0, surplus: 0 };
-  const perPerson = Math.ceil(total / count / 10) * 10;
-  return { perPerson, surplus: perPerson * count - total };
-}
+/** 10원 단위 올림 + 차액 — utils/split.ts 에 있다 (순수 함수라 scripts/check-booking-split.ts 로 점검) */
+export { splitAmount } from '../utils/split';
 
 const mapShare = (r: any, myMemberId: string): ShareRow => ({
   id: r.id,

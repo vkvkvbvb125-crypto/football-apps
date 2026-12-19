@@ -11,7 +11,7 @@ Cloudflare Pages에 이 폴더를 그대로 올린다. 두 가지 일을 한다.
 |---|---|---|
 | `.well-known/apple-app-site-association` | `[APPLE_TEAM_ID]` | Apple Developer → Membership (10자리) |
 | `.well-known/assetlinks.json` | `[ANDROID_SHA256_FINGERPRINT]` | `npx eas credentials` → Android → 업로드 키의 SHA-256 |
-| `index.html` | `[APP_STORE_ID]` | App Store Connect에서 앱을 만들면 나오는 숫자 |
+| `index.html` | `var APP_STORE_ID = ''` | App Store Connect에서 앱을 만들면 나오는 숫자. 비어 있는 동안 iOS의 설치 버튼은 링크 없이 「iOS 앱 출시 예정」으로 보인다 |
 
 값을 못 채운 채로 올려도 사이트는 뜬다. 다만 링크를 눌렀을 때 앱이 자동으로 열리지 않고
 안내 페이지가 뜬다 — 인증에 실패하면 OS가 그냥 브라우저로 보낸다.

@@ -25,7 +25,7 @@ function tell(title: string, message: string) {
   else Alert.alert(title, message);
 }
 
-/** 서버 오류 → 사용자 문구. LAST_ADMIN:<팀이름> 은 delete_my_account()의 임시 가드(총무 팀 처리 결정 대기). */
+/** 서버 오류 → 사용자 문구. LAST_ADMIN:<팀이름> 은 team_members_guard_last_admin 트리거(다른 멤버가 있는 팀의 유일한 총무). */
 export function deleteErrorMessage(message: string): string {
   const m = message.match(/LAST_ADMIN:(.+)/);
   if (m) return `'${m[1].trim()}' 팀의 총무가 나뿐이에요.\n다른 멤버를 총무로 임명한 뒤 다시 시도해주세요.`;

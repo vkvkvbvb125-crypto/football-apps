@@ -65,7 +65,23 @@ await db.query(`select delete_my_account()`);
 assert.equal(await count(`select count(*) n from teams where id = $1`, [soloTeam]), 0);
 assert.equal(await count(`select count(*) n from matches where team_id = $1`, [soloTeam]), 0);
 
-// 5) 로그인 안 한 호출은 거부
+// 5) 내보내기·총무 해제 경로도 DB 가 막는다 (20261220000600 트리거)
+const [A1, A2, M1] = [await user(), await user(), await user()];
+const t2 = (await one(`insert into teams (name, created_by) values ('FC2', $1) returning id`, [A1])).id;
+const a1 = (await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin') returning id`, [t2, A1])).id;
+const a2 = (await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin') returning id`, [t2, A2])).id;
+await db.query(`insert into team_members (team_id, user_id, role) values ($1, $2, 'member')`, [t2, M1]);
+await db.query(`delete from team_members where id = $1`, [a2]);                 // 총무 둘 중 하나는 빠질 수 있다
+await assert.rejects(db.query(`delete from team_members where id = $1`, [a1]), /LAST_ADMIN:FC2/);
+await assert.rejects(db.query(`update team_members set role = 'member' where id = $1`, [a1]), /LAST_ADMIN:FC2/);
+await db.query(`update team_members set skill_tag = skill_tag where id = $1`, [a1]); // 역할 외 수정은 그대로
+await db.query(`delete from teams where id = $1`, [t2]);                         // 팀째 삭제는 막지 않는다
+assert.equal(await count(`select count(*) n from team_members where team_id = $1`, [t2]), 0);
+const t3 = (await one(`insert into teams (name, created_by) values ('ALONE', $1) returning id`, [M1])).id;
+const m3 = (await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin') returning id`, [t3, M1])).id;
+await db.query(`delete from team_members where id = $1`, [m3]);                 // 남는 멤버가 없으면 마지막 총무도 빠질 수 있다
+
+// 6) 로그인 안 한 호출은 거부
 await db.exec(`reset test.uid`);
 await assert.rejects(db.query(`select delete_my_account()`), /not authenticated/);
 console.log('check-account-deletion OK');

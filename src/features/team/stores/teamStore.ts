@@ -33,6 +33,8 @@ interface TeamState {
   reset: () => void;
 }
 
+const lastAdminMessage = '마지막 총무는 내보낼 수 없어요. 먼저 다른 총무를 임명해주세요.';
+
 export const useTeamStore = create<TeamState>((set, get) => ({
   memberships: [],
   activeTeam: null,
@@ -114,14 +116,16 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     const target = get().members.find((m) => m.id === teamMemberId);
     const adminCount = get().members.filter((m) => m.role === 'admin').length;
     if (target?.role === 'admin' && adminCount <= 1) {
-      set({ error: '마지막 총무는 내보낼 수 없어요. 먼저 다른 총무를 임명해주세요.' });
+      set({ error: lastAdminMessage });
       return;
     }
     try {
       await removeMemberRequest(teamMemberId);
       await get().loadMembers();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '멤버 내보내기에 실패했습니다.' });
+      // 다른 총무가 동시에 빠진 경우 서버 트리거가 LAST_ADMIN:<팀이름> 으로 막는다
+      const message = err instanceof Error ? err.message : '';
+      set({ error: message.startsWith('LAST_ADMIN:') ? lastAdminMessage : message || '멤버 내보내기에 실패했습니다.' });
     }
   },
   reset: () => set({ memberships: [], activeTeam: null, members: [], loaded: false, error: null }),

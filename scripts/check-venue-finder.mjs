@@ -21,7 +21,7 @@ registerHooks({
   },
 });
 
-const { distanceKm, formatKm, sortByDistance, isIndoorPlace, weatherRegion, isForecastRange } = await import('../src/features/attendance/utils/venueFinder.ts');
+const { distanceKm, formatKm, sortByDistance, isIndoorPlace, weatherRegion, isForecastRange, weatherKey, resolveLocation } = await import('../src/features/attendance/utils/venueFinder.ts');
 const { fetchRegionWeather } = await import('../src/features/attendance/services/weatherService.ts');
 
 // ── 거리 ──
@@ -75,5 +75,56 @@ assert.equal(invokes.length, 2);
 const far = await fetchRegionWeather({ latitude: 35.1, longitude: 129.0 }, new Date(Date.now() + 20 * 86_400_000).toISOString());
 assert.equal(far.available, false);
 assert.equal(invokes.length, 2);
+
+// ── 구장별 날씨 매칭 키 (내 위치 날씨를 구장에 붙이지 않음, 늦은 응답은 자기 지역 키에만) ──
+const busan = { latitude: 35.1796, longitude: 129.0756 };
+assert.equal(weatherKey(busan, soon), `35.2|129.1|${soon}`);
+assert.notEqual(weatherKey(busan, soon), weatherKey(cityHall, soon), '다른 지역은 다른 키');
+assert.equal(weatherKey(cityHall, soon), weatherKey({ latitude: 37.567, longitude: 126.979 }, soon), '같은 지역은 같은 키');
+assert.notEqual(weatherKey(cityHall, soon), weatherKey(cityHall, 'other-iso'), '경기 시각이 다르면 다른 키');
+for (const bad of [null, undefined, {}, { latitude: NaN, longitude: 127 }, { latitude: 0, longitude: 0 }]) {
+  assert.equal(weatherKey(bad, soon), null, `좌표 없으면 날씨 없음: ${JSON.stringify(bad)}`);
+}
+// 서울(내 위치)에서 부산을 검색: 서울 응답이 늦게 와도 부산 구장 키로는 조회되지 않는다
+const byKey = {};
+byKey[weatherKey(busan, soon)] = 'busan-weather';
+byKey[weatherKey(cityHall, soon)] = 'seoul-weather'; // 이전 검색의 늦은 응답
+assert.equal(byKey[weatherKey(busan, soon)], 'busan-weather');
+
+// ── 위치 확인: 권한 거부 vs GPS 일시 실패 ──
+const fakeLoc = (o) => {
+  const calls = { request: 0, gps: 0 };
+  return {
+    calls,
+    getForegroundPermissionsAsync: async () => o.perm,
+    requestForegroundPermissionsAsync: async () => (calls.request++, o.afterRequest ?? o.perm),
+    hasServicesEnabledAsync: async () => o.services ?? true,
+    getCurrentPositionAsync: () => (calls.gps++, o.gps ?? Promise.resolve({ coords: cityHall })),
+  };
+};
+const G = { granted: true, canAskAgain: true };
+let api = fakeLoc({ perm: G });
+assert.deepEqual(await resolveLocation(api, { ask: true }), { kind: 'ok', coords: cityHall });
+// 다시 물을 수 있으면 ask 일 때만 요청 창
+api = fakeLoc({ perm: { granted: false, canAskAgain: true }, afterRequest: G });
+assert.equal((await resolveLocation(api, { ask: false })).kind, 'denied');
+assert.equal(api.calls.request, 0, '설정 복귀 재확인(ask=false)에서는 요청 창을 띄우지 않음');
+assert.equal((await resolveLocation(api, { ask: true })).kind, 'ok');
+// 다시 묻지 않음 → 설정 열기 안내
+api = fakeLoc({ perm: { granted: false, canAskAgain: false } });
+assert.deepEqual(await resolveLocation(api, { ask: true }), { kind: 'denied', canAskAgain: false });
+assert.equal(api.calls.request, 0);
+// 위치 서비스 꺼짐 / GPS 오류 / 타임아웃 → unavailable(재시도), denied 아님
+assert.deepEqual(await resolveLocation(fakeLoc({ perm: G, services: false }), { ask: true }), { kind: 'unavailable', servicesOff: true });
+assert.deepEqual(await resolveLocation(fakeLoc({ perm: G, gps: Promise.reject(new Error('x')) }), { ask: true }), { kind: 'unavailable', servicesOff: false });
+assert.deepEqual(await resolveLocation(fakeLoc({ perm: G, gps: new Promise(() => {}) }), { ask: true, timeoutMs: 20 }), { kind: 'unavailable', servicesOff: false });
+// 권한 확인 자체 실패도 일시 실패로
+assert.equal((await resolveLocation({ ...fakeLoc({ perm: G }), getForegroundPermissionsAsync: async () => { throw new Error('x'); } }, { ask: true })).kind, 'unavailable');
+// 이전 좌표가 있어도 권한은 매번 다시 확인: 회수됐으면 denied, 유지면 GPS 재호출 없이 그 좌표
+api = fakeLoc({ perm: { granted: false, canAskAgain: false } });
+assert.equal((await resolveLocation(api, { ask: true, cached: gangnam })).kind, 'denied');
+api = fakeLoc({ perm: G });
+assert.deepEqual(await resolveLocation(api, { ask: true, cached: gangnam }), { kind: 'ok', coords: gangnam });
+assert.equal(api.calls.gps, 0);
 
 console.log('venue-finder OK');

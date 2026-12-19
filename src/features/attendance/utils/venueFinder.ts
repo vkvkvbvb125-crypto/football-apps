@@ -43,3 +43,69 @@ export function isForecastRange(matchDateIso: string, now = Date.now()): boolean
   const hours = (new Date(matchDateIso).getTime() - now) / 3_600_000;
   return hours <= 240 && hours >= -3;
 }
+
+/**
+ * 구장 카드 날씨 매칭 키 — 각 구장 좌표의 지역(0.05° 격자)+경기 시각. 좌표가 없으면 null(날씨를 붙이지 않는다).
+ * 응답은 이 키로만 저장·조회하므로 늦게 온 이전 검색 응답이 다른 지역 구장에 붙지 않는다.
+ */
+export function weatherKey(c: Partial<Coords> | null | undefined, matchDateIso: string): string | null {
+  const lat = c?.latitude;
+  const lon = c?.longitude;
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (lat === 0 && lon === 0) return null; // 빈 좌표 문자열이 0 으로 바뀐 경우
+  const r = weatherRegion({ latitude: lat, longitude: lon });
+  return `${r.latitude}|${r.longitude}|${matchDateIso}`;
+}
+
+/** 현재 위치 확인 결과 — 권한 거부(설정 필요 여부 포함)와 GPS 일시 실패를 구분한다 */
+export type LocationOutcome =
+  | { kind: 'ok'; coords: Coords }
+  | { kind: 'denied'; canAskAgain: boolean }
+  | { kind: 'unavailable'; servicesOff: boolean };
+
+interface PermissionLike {
+  granted: boolean;
+  canAskAgain: boolean;
+}
+/** expo-location 중 쓰는 부분만 (점검 스크립트에서 가짜로 바꿔 끼운다) */
+export interface LocationApi {
+  getForegroundPermissionsAsync(): Promise<PermissionLike>;
+  requestForegroundPermissionsAsync(): Promise<PermissionLike>;
+  hasServicesEnabledAsync(): Promise<boolean>;
+  getCurrentPositionAsync(options: object): Promise<{ coords: Coords }>;
+}
+
+/**
+ * 매번 권한을 새로 확인한다(이전 결과 캐시 안 씀). ask=true 면 다시 물을 수 있을 때만 권한 요청 창을 띄운다.
+ * 권한이 지금 허용돼 있고 이미 받은 좌표(cached)가 있으면 GPS 를 다시 켜지 않는다.
+ */
+export async function resolveLocation(
+  api: LocationApi,
+  { ask, cached = null, timeoutMs = 15_000 }: { ask: boolean; cached?: Coords | null; timeoutMs?: number }
+): Promise<LocationOutcome> {
+  let perm: PermissionLike;
+  try {
+    perm = await api.getForegroundPermissionsAsync();
+    if (!perm.granted && ask && perm.canAskAgain) perm = await api.requestForegroundPermissionsAsync();
+  } catch {
+    return { kind: 'unavailable', servicesOff: false };
+  }
+  if (!perm.granted) return { kind: 'denied', canAskAgain: perm.canAskAgain };
+  if (cached) return { kind: 'ok', coords: cached };
+  const servicesOn = await api.hasServicesEnabledAsync().catch(() => true);
+  if (!servicesOn) return { kind: 'unavailable', servicesOff: true };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const pos = await Promise.race([
+      api.getCurrentPositionAsync({}),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), timeoutMs);
+      }),
+    ]);
+    return { kind: 'ok', coords: { latitude: pos.coords.latitude, longitude: pos.coords.longitude } };
+  } catch {
+    return { kind: 'unavailable', servicesOff: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}

@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, FlatList, Linking, Modal, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +7,15 @@ import * as Location from 'expo-location';
 import { searchPlaces, type PlaceResult } from '../services/placeService';
 import { fetchRegionWeather } from '../services/weatherService';
 import { toMatchWeatherBlockData, type MatchWeather } from './MatchWeatherBlock';
-import { formatKm, isIndoorPlace, sortByDistance, type Coords } from '../utils/venueFinder';
+import {
+  formatKm,
+  isIndoorPlace,
+  resolveLocation,
+  sortByDistance,
+  weatherKey,
+  type Coords,
+  type LocationOutcome,
+} from '../utils/venueFinder';
 import { colors, font } from '../../../theme';
 
 const CATEGORIES = ['풋살장', '축구장', '운동장', '체육관'];
@@ -29,31 +37,51 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
   const [error, setError] = useState<string | null>(null);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locating, setLocating] = useState(false);
-  const [locationDenied, setLocationDenied] = useState(false);
-  const [weather, setWeather] = useState<MatchWeather | null | 'none'>(null);
+  // 위치 실패 원인: 권한 거부(denied)와 GPS 일시 실패(unavailable)를 구분해 안내·동작을 다르게 한다
+  const [locationIssue, setLocationIssue] = useState<Exclude<LocationOutcome, { kind: 'ok' }> | null>(null);
+  // 구장마다 그 구장 지역(weatherKey) 기준 날씨. 키로만 조회하므로 늦게 온 이전 응답이 다른 구장에 붙지 않는다.
+  const [weatherByKey, setWeatherByKey] = useState<Record<string, MatchWeather | 'none'>>({});
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const coordsRef = useRef<Coords | null>(null);
+  coordsRef.current = coords;
+  const locateSeq = useRef(0);
 
-  // 모달이 열릴 때 현재 위치를 가져와 근처 풋살장을 거리순으로 보여 준다. 권한 거부·실패 시 검색으로만 찾는다.
-  useEffect(() => {
-    if (!modalVisible || coords || locationDenied) return;
-    let cancelled = false;
+  // 매번 권한을 새로 확인한다(이전 결과 캐시 안 씀). 마지막 호출 결과만 반영.
+  const locate = useCallback(async (ask: boolean) => {
+    const seq = ++locateSeq.current;
     setLocating(true);
-    (async () => {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') throw new Error('denied');
-        const position = await Location.getCurrentPositionAsync({});
-        if (!cancelled) setCoords({ latitude: position.coords.latitude, longitude: position.coords.longitude });
-      } catch {
-        if (!cancelled) setLocationDenied(true);
-      } finally {
-        if (!cancelled) setLocating(false);
-      }
-    })();
+    const out = await resolveLocation(Location, { ask, cached: coordsRef.current });
+    if (seq !== locateSeq.current) return;
+    setLocating(false);
+    if (out.kind === 'ok') {
+      setCoords(out.coords);
+      setLocationIssue(null);
+    } else {
+      setCoords(null);
+      setLocationIssue(out);
+    }
+  }, []);
+
+  // 모달을 열 때마다 권한부터 다시 확인해 근처 풋살장을 거리순으로 보여 준다. 닫으면 진행 중 확인 결과는 버린다.
+  useEffect(() => {
+    if (!modalVisible) return;
+    locate(true);
     return () => {
-      cancelled = true;
+      locateSeq.current++;
+      setLocating(false);
+      setLocationIssue(null);
     };
-  }, [modalVisible, coords, locationDenied]);
+  }, [modalVisible, locate]);
+
+  // 거부·위치 서비스 꺼짐 상태에서 설정 앱에 다녀오면(active) 다시 확인해 허용됐으면 자동 복구한다
+  const hasIssue = !!locationIssue;
+  useEffect(() => {
+    if (!modalVisible || !hasIssue) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') locate(false);
+    });
+    return () => sub.remove();
+  }, [modalVisible, hasIssue, locate]);
 
   const trimmed = query.trim();
   const nearbyMode = !trimmed && !!coords;
@@ -93,25 +121,29 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
 
   const sorted = useMemo(() => sortByDistance(results, coords), [results, coords]);
 
-  // 날씨는 구장마다가 아니라 지역 단위로 한 번: 내 위치(없으면 첫 결과)의 지역 + 경기 시각
-  const weatherAt = coords ?? sorted[0] ?? null;
-  const regionLabel = coords ? '내 주변' : sorted[0]?.address.split(' ').slice(0, 2).join(' ') ?? '';
-  const weatherLat = weatherAt?.latitude;
-  const weatherLon = weatherAt?.longitude;
+  // 날씨는 각 구장 좌표의 지역 단위로 조회(같은 지역은 한 번). 내 위치 날씨는 쓰지 않는다.
   useEffect(() => {
-    if (!modalVisible || !matchDateIso || weatherLat == null || weatherLon == null) {
-      setWeather(null);
-      return;
+    if (!modalVisible || !matchDateIso) return;
+    const seen = new Set<string>();
+    for (const p of sorted) {
+      const key = weatherKey(p, matchDateIso);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      fetchRegionWeather(p, matchDateIso)
+        .then((w) => toMatchWeatherBlockData(w) ?? ('none' as const))
+        .catch(() => 'none' as const)
+        .then((v) => setWeatherByKey((prev) => (prev[key] === v ? prev : { ...prev, [key]: v })));
     }
-    let cancelled = false;
-    setWeather(null);
-    fetchRegionWeather({ latitude: weatherLat, longitude: weatherLon }, matchDateIso)
-      .then((w) => !cancelled && setWeather(toMatchWeatherBlockData(w) ?? 'none'))
-      .catch(() => !cancelled && setWeather('none'));
-    return () => {
-      cancelled = true;
-    };
-  }, [modalVisible, matchDateIso, weatherLat, weatherLon]);
+  }, [modalVisible, matchDateIso, sorted]);
+
+  const weatherOf = (c: Coords | undefined) => {
+    const key = matchDateIso ? weatherKey(c, matchDateIso) : null;
+    return key ? weatherByKey[key] : undefined;
+  };
+  // 상단 칩: 첫 결과(위치가 있으면 가장 가까운) 구장의 지역 날씨
+  const headPlace = sorted[0];
+  const weather = weatherOf(headPlace);
+  const regionLabel = headPlace?.address.split(' ').slice(0, 2).join(' ') ?? '';
 
   const close = () => {
     setQuery('');
@@ -125,7 +157,7 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
     close();
   };
 
-  const showWeather = !!matchDateIso && !!weatherAt && sorted.length > 0;
+  const showWeather = !!matchDateIso && sorted.length > 0;
 
   return (
     <>
@@ -162,10 +194,32 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
               ))}
             </View>
 
-            {locationDenied && (
-              <Text style={styles.hintText}>
-                위치 권한이 꺼져 있어 근처 구장을 보여 드릴 수 없어요. 구장 이름이나 지역(예: 마포 풋살장)으로 검색해 주세요
-              </Text>
+            {locationIssue && !locating && (
+              <>
+                <Text style={styles.hintText}>
+                  {locationIssue.kind === 'denied'
+                    ? '위치 권한이 꺼져 있어 근처 구장을 보여 드릴 수 없어요. 권한을 허용하거나 구장 이름·지역(예: 마포 풋살장)으로 검색해 주세요'
+                    : locationIssue.servicesOff
+                      ? '휴대폰 위치 서비스(GPS)가 꺼져 있어요. 켜고 다시 시도하거나 구장 이름·지역으로 검색해 주세요'
+                      : '현재 위치를 잠시 가져오지 못했어요. 다시 시도하거나 구장 이름·지역으로 검색해 주세요'}
+                </Text>
+                <Pressable
+                  style={[styles.chip, styles.hintAction]}
+                  onPress={() =>
+                    locationIssue.kind === 'denied' && !locationIssue.canAskAgain
+                      ? Linking.openSettings().catch(() => {})
+                      : locate(true)
+                  }
+                >
+                  <Text style={styles.chipText}>
+                    {locationIssue.kind === 'unavailable'
+                      ? '다시 시도'
+                      : locationIssue.canAskAgain
+                        ? '위치 권한 허용'
+                        : '설정 열기'}
+                  </Text>
+                </Pressable>
+              </>
             )}
 
             {showWeather && weather && (
@@ -225,13 +279,16 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
                           <Text style={styles.indoorTagText}>실내 · 날씨 영향 없음</Text>
                         </View>
                       )}
-                      {showWeather && !indoor && weather && weather !== 'none' && (
-                        <View style={styles.categoryTag}>
-                          <Text style={styles.weatherTagText}>
-                            {weather.emoji} {weather.stateText}
-                          </Text>
-                        </View>
-                      )}
+                      {showWeather && !indoor && (() => {
+                        const w = weatherOf(item);
+                        return w && w !== 'none' ? (
+                          <View style={styles.categoryTag}>
+                            <Text style={styles.weatherTagText}>
+                              {w.emoji} {w.stateText}
+                            </Text>
+                          </View>
+                        ) : null;
+                      })()}
                     </View>
                   </Pressable>
                 );
@@ -334,6 +391,10 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 11,
     textAlign: 'center',
+  },
+  hintAction: {
+    alignSelf: 'center',
+    marginTop: 8,
   },
   loading: {
     marginTop: 16,

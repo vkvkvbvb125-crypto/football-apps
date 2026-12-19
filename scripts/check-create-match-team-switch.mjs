@@ -3,6 +3,7 @@
 // (a) A팀 경기 생성 응답 전 B팀 전환  (b) A팀 예약 저장 응답 전 B팀 전환  (c) A팀 일정 조회 응답 전 B팀 전환
 // (d) H-1: B팀 전환 뒤 B팀 일정 조회가 지연·실패해도 A팀 경기에 B팀 구장이 저장되지 않음
 // (e) M-1: A팀 경기 생성(단건·반복)·수정·상태 변경·취소·투표 실패가 B팀 전환 뒤 도착해도 B팀 화면에 오류를 띄우거나 B팀 로딩을 끝내지 않음
+// (f) M-4: 같은 6개 요청의 성공이 B팀 전환 뒤 도착해도 B팀 일정을 다시 조회하거나 B팀 오류·로딩·일정을 건드리지 않음
 // → 어느 경우에도 A팀 정보가 B팀 화면 상태·캐시에 들어가지 않고, 다른 팀 경기·구장 조합은 서버에 보내지 않는다.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -82,10 +83,13 @@ await switchTo('A', [favA]);
   const teamId = useTeamStore.getState().activeTeam.team.id;
   const created = attendance().createMatch({ matchDate: '2026-12-26T10:00:00Z', voteDeadline: null, location: '' });
   const createReq = await take('createMatch', 'A');
-  await switchTo('B', [favB]); // 응답 전 전환
+  await switchTo('B', [favB], matchesB); // 응답 전 전환
   createReq.resolve('matchA1');
-  (await take('fetchMatches', 'B')).resolve(matchesB); // 생성 뒤 다시 불러오기는 지금 활성 팀(B) 것
-  attachFavoriteBooking(teamId, await created, favA);
+  // M-4: 생성 뒤 다시 불러오기는 요청을 시작한 A팀이 아직 활성 팀일 때만 — B팀 일정을 한 번 더 조회하지 않는다
+  await flush();
+  assert.equal(pending.filter((p) => p.kind === 'fetchMatches').length, 0, 'A팀 생성 성공 뒤 B팀 일정을 다시 조회하면 안 됨');
+  const ids = await created;
+  attachFavoriteBooking(teamId, ids, favA);
   await flush();
   // 저장 직전 검증: A팀 경기는 지금 활성 팀(B) 경기가 아니므로 서버에 보내지 않는다 (예약 기록은 A팀으로 돌아가 다시 남김)
   assert.equal(rpcCount(), 0, '활성 팀이 아닌 팀 경기에는 예약 기록을 저장하지 않음');
@@ -232,6 +236,60 @@ await switchTo('A', [favA], [matchA('matchA3')]);
   await del;
   assert.equal(attendance().error, '취소 실패');
   assert.equal(attendance().loading, false);
+}
+
+// ── (f) M-4: A팀 요청 성공이 B팀 전환 뒤 도착 — B팀 일정 조회 대기 중·실패 뒤·성공 뒤 모두 ──
+{
+  const successAfterSwitch = async (label, start, kind, key, n = 1) => {
+    for (const bState of ['pending', 'failed', 'loaded']) {
+      const tag = `${label}/${bState}`;
+      await switchTo('A', [favA], [matchA('matchA5')]);
+      const req = start();
+      const first = await take(kind, key);
+      useTeamStore.setState({ activeTeam: membership('B') });
+      const loadB = attendance().loadMatches();
+      const reqB = await take('fetchMatches', 'B');
+      if (bState === 'failed') (reqB.reject(new Error('B팀 조회 실패')), await loadB);
+      if (bState === 'loaded') (reqB.resolve(matchesB), await loadB);
+      const before = attendance();
+      first.resolve('matchA9');
+      for (let i = 1; i < n; i++) (await take(kind, key)).resolve('matchA9'); // 반복 생성의 나머지 요청
+      await flush();
+      assert.equal(pending.filter((p) => p.kind === 'fetchMatches').length, 0, `${tag}: A팀 성공 뒤 B팀 일정을 다시 조회하면 안 됨`);
+      await req;
+      const now = attendance();
+      assert.equal(now.teamId, 'B');
+      assert.equal(now.loading, before.loading, `${tag}: A팀 성공이 B팀 로딩을 바꾸면 안 됨`);
+      assert.equal(now.error, before.error, `${tag}: A팀 성공이 B팀 오류를 지우면 안 됨`);
+      assert.equal(now.loaded, before.loaded);
+      assert.equal(now.matches, before.matches, `${tag}: A팀 성공이 B팀 일정을 덮으면 안 됨`);
+      if (bState === 'pending') {
+        assert.equal(now.loading, true, `${tag}: B팀 로딩이 먼저 끝나면 안 됨`);
+        reqB.resolve(matchesB);
+        await loadB;
+        assert.equal(attendance().loading, false);
+        assert.deepEqual(attendance().matches, matchesB);
+      }
+      if (bState === 'failed') assert.equal(now.error, 'B팀 조회 실패');
+      if (bState === 'loaded') assert.deepEqual(now.matches, matchesB);
+    }
+  };
+  const input = { matchDate: '2026-12-26T10:00:00Z', voteDeadline: null, location: '' };
+  await successAfterSwitch('createMatch', async () => assert.deepEqual(await attendance().createMatch(input), ['matchA9']), 'createMatch', 'A');
+  await successAfterSwitch('createMatches', async () => assert.deepEqual(await attendance().createMatches([input, input]), ['matchA9', 'matchA9']), 'createMatch', 'A', 2);
+  await successAfterSwitch('updateMatch', () => attendance().updateMatch('matchA5', {}), 'updateMatch', 'matchA5');
+  await successAfterSwitch('updateMatchStatus', () => attendance().updateMatchStatus('matchA5', 'closed'), 'updateMatchStatus', 'matchA5');
+  await successAfterSwitch('deleteMatch', () => attendance().deleteMatch('matchA5'), 'deleteMatch', 'matchA5');
+  await successAfterSwitch('vote', () => attendance().vote('matchAv', 'attend'), 'castVote', 'matchAv');
+
+  // 대조: 전환이 없으면 성공 뒤 그 팀 일정을 한 번 다시 불러온다
+  await switchTo('A', [favA], [matchA('matchA5')]);
+  const upd = attendance().updateMatch('matchA5', {});
+  (await take('updateMatch', 'matchA5')).resolve();
+  (await take('fetchMatches', 'A')).resolve([matchA('matchA5')]);
+  await upd;
+  assert.equal(attendance().loading, false);
+  assert.equal(pending.filter((p) => p.kind === 'fetchMatches').length, 0, '대조: 다시 불러오기는 한 번만');
 }
 
 assert.equal(pending.length, 0, `남은 요청: ${pending.map((p) => p.kind).join(', ')}`);

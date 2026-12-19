@@ -36,6 +36,7 @@ interface AttendanceState {
 
 // 요청을 보낸 팀이 아직 활성 팀인지 — 팀을 바꾼 뒤 늦게 온 이전 팀 응답(일정·오류·로딩 해제)이 새 팀 화면을 덮지 않게
 // (settlementStore.isActiveTeam 과 같은 방식)
+// 성공 뒤 다시 불러오기도 요청을 시작한 팀이 아직 활성 팀일 때만 — 아니면 새 팀 조회를 한 번 더 하거나 새 팀 로딩·오류를 건드리게 된다 (M-4)
 const isActiveTeam = (teamId: string | undefined) => !!teamId && useTeamStore.getState().activeTeam?.team.id === teamId;
 
 export const useAttendanceStore = create<AttendanceState>((set, get) => ({
@@ -66,7 +67,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const id = await createMatchRequest({ ...input, teamId: activeTeam.team.id, createdBy: activeTeam.membershipId });
-      await get().loadMatches();
+      if (isActiveTeam(activeTeam.team.id)) await get().loadMatches();
 
       const matchDate = new Date(input.matchDate);
       const dateLabel = matchDate.toLocaleString('ko-KR', {
@@ -100,7 +101,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       for (const input of inputs) {
         ids.push(await createMatchRequest({ ...input, teamId: activeTeam.team.id, createdBy: activeTeam.membershipId }));
       }
-      await get().loadMatches();
+      if (isActiveTeam(activeTeam.team.id)) await get().loadMatches();
 
       const first = inputs[0];
       const dateLabel = new Date(first.matchDate).toLocaleString('ko-KR', { month: 'long', day: 'numeric' });
@@ -123,7 +124,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await updateMatchRequest(matchId, input);
-      await get().loadMatches();
+      if (isActiveTeam(teamId)) await get().loadMatches();
     } catch (err) {
       if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 수정에 실패했습니다.', loading: false });
     }
@@ -132,7 +133,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     const teamId = useTeamStore.getState().activeTeam?.team.id;
     try {
       await updateMatchStatusRequest(matchId, status);
-      await get().loadMatches();
+      if (isActiveTeam(teamId)) await get().loadMatches();
     } catch (err) {
       if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 상태 변경에 실패했습니다.' });
     }
@@ -142,7 +143,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await deleteMatchRequest(matchId);
-      await get().loadMatches();
+      if (isActiveTeam(teamId)) await get().loadMatches();
     } catch (err) {
       if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 취소에 실패했습니다.', loading: false });
     }
@@ -156,7 +157,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     if (current === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
     try {
       await castVoteRequest(matchId, activeTeam.membershipId, status);
-      await get().loadMatches();
+      if (isActiveTeam(activeTeam.team.id)) await get().loadMatches();
     } catch (err) {
       if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });
     }

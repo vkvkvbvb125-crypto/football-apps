@@ -42,13 +42,13 @@ function dayDiff(iso: string) {
   return Math.round((a.getTime() - b.getTime()) / 86400000);
 }
 
-function ddayLabel(iso: string) {
+export function ddayLabel(iso: string) {
   const d = dayDiff(iso);
   return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
 
 /** 경기 날씨 한 줄 (기존 weatherService 그대로 사용) */
-function useMatchWeather(match?: MatchWithVotes | null) {
+export function useMatchWeather(match?: MatchWithVotes | null) {
   const [text, setText] = useState<string | null>(null);
 
   useEffect(() => {

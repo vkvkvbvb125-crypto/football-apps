@@ -1,0 +1,139 @@
+// src/features/matchday/utils/matchday.ts
+// 매치데이 순수 로직 — 단계 판정(경기 전 → 당일 → 종료 후), 보여 줄 경기 고르기, 두 번 탭 득점 기록, 점수·MVP 집계.
+// 점검: node scripts/check-matchday.ts
+
+export type MatchdayPhase = 'pre' | 'day' | 'post';
+
+export interface MatchLike {
+  id: string;
+  match_date: string;
+  status: 'open' | 'locked' | 'completed';
+}
+
+const HOUR = 3600_000;
+/** 총무가 종료를 안 눌러도 시작 후 이만큼 지나면 종료 후 단계로 본다 */
+export const AUTO_END_MS = 4 * HOUR;
+/** 종료 후 단계(MVP·리포트·정산)를 매치데이에 계속 보여 주는 기간 (경기 시작 기준) */
+export const POST_KEEP_MS = 36 * HOUR;
+
+const kstDay = (t: number) => new Date(t + 9 * HOUR).toISOString().slice(0, 10);
+
+/** 경기 하나의 단계. 당일 = 한국시간으로 경기 날짜와 같은 날(또는 시작 시각이 지남). */
+export function matchdayPhase(match: MatchLike, now: number): MatchdayPhase {
+  if (match.status === 'completed') return 'post';
+  const start = Date.parse(match.match_date);
+  if (now >= start + AUTO_END_MS) return 'post';
+  if (now >= start || kstDay(now) === kstDay(start)) return 'day';
+  return 'pre';
+}
+
+/**
+ * 지금 매치데이에 띄울 경기.
+ * 1) 당일 진행 경기 → 2) 끝난 지 얼마 안 된 경기(가장 최근) → 3) 다음 경기 → 없으면 null
+ */
+export function pickMatchdayMatch<M extends MatchLike>(matches: M[], now: number): M | null {
+  const sorted = [...matches].sort((a, b) => Date.parse(a.match_date) - Date.parse(b.match_date));
+  const day = sorted.find((m) => matchdayPhase(m, now) === 'day');
+  if (day) return day;
+  const recent = sorted.filter((m) => matchdayPhase(m, now) === 'post' && now - Date.parse(m.match_date) <= POST_KEEP_MS);
+  if (recent.length > 0) return recent[recent.length - 1];
+  return sorted.find((m) => matchdayPhase(m, now) === 'pre') ?? null;
+}
+
+// ─── 득점 ───────────────────────────────────────
+
+/** 대외전 상대 득점 side */
+export const OPP = 'OPP';
+
+export interface GoalLike {
+  side: string;
+  quarter: number;
+}
+
+/** 득점 기록에 쓰는 편: 자체전은 팀 분배 라벨, 대외전은 우리(A)와 상대(OPP) */
+export function goalSides(match: { team_count: number; match_type?: 'intra' | 'external' }): string[] {
+  if (match.match_type === 'external') return ['A', OPP];
+  return Array.from({ length: Math.max(2, match.team_count) }, (_, i) => String.fromCharCode(65 + i));
+}
+
+export function scoreBySide(goals: GoalLike[], sides: string[]): Record<string, number> {
+  const score = Object.fromEntries(sides.map((s) => [s, 0])) as Record<string, number>;
+  goals.forEach((g) => {
+    score[g.side] = (score[g.side] ?? 0) + 1;
+  });
+  return score;
+}
+
+/** 지금 진행 중인 쿼터 = 종료 저장된 마지막 쿼터 + 1 */
+export function currentQuarter(quarters: { quarter: number }[]): number {
+  return quarters.reduce((max, q) => Math.max(max, q.quarter), 0) + 1;
+}
+
+/** 첫 탭으로 고른 득점자 */
+export interface GoalDraft {
+  scorerId: string;
+  side: string;
+}
+
+export interface NewGoal {
+  side: string;
+  scorerId: string | null;
+  assistId: string | null;
+}
+
+/**
+ * 두 번 탭 득점 기록.
+ * - 첫 탭: 득점자 선택 (draft)
+ * - 두 번째 탭: 같은 편 다른 선수 → 그 선수 도움으로 기록 / 같은 선수 한 번 더 → 도움 없이 기록
+ * - 두 번째 탭이 다른 편 선수면 득점자를 그 선수로 바꾼다 (잘못 누른 경우)
+ */
+export function applyTap(draft: GoalDraft | null, tap: { memberId: string; side: string }): { draft: GoalDraft | null; goal?: NewGoal } {
+  if (!draft || draft.side !== tap.side) return { draft: { scorerId: tap.memberId, side: tap.side } };
+  return {
+    draft: null,
+    goal: { side: draft.side, scorerId: draft.scorerId, assistId: tap.memberId === draft.scorerId ? null : tap.memberId },
+  };
+}
+
+// ─── MVP ───────────────────────────────────────
+
+/** 최다 득표자들 (동표면 모두). 표가 없으면 빈 배열 */
+export function mvpWinners(votes: { candidate_id: string }[]): string[] {
+  const count = new Map<string, number>();
+  votes.forEach((v) => count.set(v.candidate_id, (count.get(v.candidate_id) ?? 0) + 1));
+  const max = Math.max(0, ...count.values());
+  return max === 0 ? [] : [...count].filter(([, c]) => c === max).map(([id]) => id);
+}
+
+// ─── 지금 할 일 ─────────────────────────────────
+
+export interface NextActionInput {
+  phase: MatchdayPhase;
+  isAdmin: boolean;
+  myVote: 'attend' | 'absent' | 'undecided' | null;
+  voteClosed: boolean;
+  hasAssignments: boolean;
+  checkedIn: boolean;
+  amConfirmed: boolean;
+  myMvpVoted: boolean;
+  hasSettlement: boolean;
+}
+
+export type NextActionKey = 'vote' | 'split' | 'checkin' | 'record' | 'mvp' | 'settle' | 'report' | 'wait';
+
+/** 화면 맨 위 "지금 할 일" — 단계별로 가장 먼저 해야 할 것 하나 */
+export function nextAction(i: NextActionInput): NextActionKey {
+  if (i.phase === 'pre') {
+    if (!i.myVote && !i.voteClosed) return 'vote';
+    if (i.isAdmin && !i.hasAssignments) return 'split';
+    return 'wait';
+  }
+  if (i.phase === 'day') {
+    if (i.amConfirmed && !i.checkedIn) return 'checkin';
+    if (i.isAdmin && !i.hasAssignments) return 'split';
+    return 'record';
+  }
+  if (!i.myMvpVoted) return 'mvp';
+  if (i.isAdmin && !i.hasSettlement) return 'settle';
+  return 'report';
+}

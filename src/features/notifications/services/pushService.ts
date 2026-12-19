@@ -39,12 +39,9 @@ export async function notifyTeam(
   if (error) throw error;
 }
 
-/** 참석 취소로 정원 안에 들어온 대기자에게 알림. 서버가 "지금 정원 안인지"를 다시 확인한다. */
-export async function notifyPromotion(matchId: string, teamMemberIds: string[]) {
-  if (teamMemberIds.length === 0) return;
-  const { error } = await supabase.functions.invoke('notify-promotion', {
-    body: { matchId, teamMemberIds },
-  });
+/** 참석 취소 뒤 호출. 승격 대상은 서버 기록(waitlist_promotions)으로만 정해지고, 같은 승격은 한 번만 보낸다. */
+export async function notifyPromotion(matchId: string) {
+  const { error } = await supabase.functions.invoke('notify-promotion', { body: { matchId } });
   if (error) throw error;
 }
 

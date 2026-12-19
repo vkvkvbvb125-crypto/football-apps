@@ -3,8 +3,6 @@ import type { AttendanceStatus } from '../../../types/database';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { notifyPromotion, notifyTeam } from '../../notifications/services/pushService';
-import { promotedByVoteChange } from '../utils/capacity';
-import { sportOf } from '../../../lib/sport';
 import {
   castVote as castVoteRequest,
   createMatch as createMatchRequest,
@@ -160,15 +158,14 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     const match = get().matches.find((m) => m.id === matchId);
     const current = match?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
     if (current === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
-    // 내가 빠지면서 정원 안으로 들어오는 대기자 (투표 전 목록 기준으로 계산)
-    const promoted = match
-      ? promotedByVoteChange(match.votes, match.capacity ?? sportOf(activeTeam.team).capacity, activeTeam.membershipId, status)
-      : [];
     try {
       await castVoteRequest(matchId, activeTeam.membershipId, status);
-      notifyPromotion(matchId, promoted).catch(() => {
-        // 알림 실패는 조용히 무시 (투표 자체는 이미 성공)
-      });
+      // 참석을 취소했으면 서버에 승격 알림을 부탁한다. 누구에게 보낼지는 서버 기록(waitlist_promotions)이 정한다.
+      if (current === 'attend') {
+        notifyPromotion(matchId).catch(() => {
+          // 알림 실패는 조용히 무시 (투표 자체는 이미 성공)
+        });
+      }
       if (isActiveTeam(activeTeam.team.id)) await get().loadMatches();
     } catch (err) {
       if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });

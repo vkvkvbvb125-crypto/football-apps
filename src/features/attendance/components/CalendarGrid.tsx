@@ -5,7 +5,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { alpha, colors } from '../../../theme';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -69,7 +69,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, showCount
                 accessibilityLabel={`${date.getMonth() + 1}월 ${date.getDate()}일${isToday ? ", 오늘" : ""}${hasMatch ? ", 경기 예정" : ""}`}
                 onPress={() => onSelectDate(date)}
               >
-                <View style={[styles.dayCircle, hasMatch && styles.matchDay, isSelected && styles.dayCircleSelected]}>
+                <View style={[styles.dayCircle, isSelected && styles.dayCircleSelected]}>
                   <Text
                     style={[
                       styles.dayText,
@@ -92,7 +92,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, showCount
 
       <View style={styles.legendRow}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: colors.green }]} />
+          <View style={styles.legendDot} />
           <Text style={styles.legendText}>경기일</Text>
           {showCount && <Text style={styles.matchCount}>{month + 1}월 총 {matchDays}일</Text>}
         </View>
@@ -139,13 +139,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  matchDay: { backgroundColor: colors.greenSoft },
-  dayTextMatch: { color: colors.greenNav, fontWeight: '800' },
+  dayTextMatch: { fontWeight: '800' },
   dayTextSelected: { color: colors.bgRoot, fontWeight: '800' },
+  // 선택일: 초록 원 + 글로우
   dayCircleSelected: {
     backgroundColor: colors.green,
     borderWidth: 1,
     borderColor: colors.green,
+    shadowColor: colors.green,
+    shadowOpacity: 0.7,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
   },
   dayText: {
     color: colors.text,
@@ -161,13 +166,18 @@ const styles = StyleSheet.create({
     color: colors.green,
     fontWeight: '700',
   },
+  // 경기일: 앰버 점
   dot: {
     position: 'absolute',
-    bottom: 1,
-    width: 12,
-    height: 4,
-    borderRadius: 2.5,
-    backgroundColor: colors.green,
+    bottom: 2,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.amber,
+    shadowColor: colors.amber,
+    shadowOpacity: 0.6,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
   },
   legendRow: {
     flexDirection: 'row',
@@ -177,7 +187,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: colors.borderModal,
+    borderTopColor: alpha(colors.text, 0.06),
   },
   legendItem: {
     flexDirection: 'row',
@@ -185,11 +195,12 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   legendDot: {
-    width: 12,
-    height: 4,
-    borderRadius: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.amber,
   },
-  matchCount: { color: colors.green, fontSize: 16, fontWeight: '800', marginLeft: 8 },
+  matchCount: { color: colors.textStrong, fontSize: 13, fontWeight: '800', marginLeft: 8 },
   legendText: {
     color: colors.textMuted,
     fontSize: 12,

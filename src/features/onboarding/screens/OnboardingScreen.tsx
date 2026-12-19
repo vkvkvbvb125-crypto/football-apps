@@ -9,16 +9,17 @@ import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { OnboardingScene, type SceneKind } from '../components/OnboardingScenes';
+import { FeatureChips } from '../components/FeatureChips';
+import { GradientText } from '../../../components/GradientText';
 import { colors } from '../../../theme';
 
 // 그림은 이미지 대신 코드로 그린 장면(OnboardingScene)이다.
-const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; accent?: boolean; sub: string }[] = [
+const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; sub: string }[] = [
   {
     scene: 'intro',
     label: '풋살 팀 운영 앱',
     t1: '우리 팀 풋살 운영,',
     t2: '킥데이 하나로',
-    accent: true,
     sub: '일정 · 참석 투표 · 팀 나누기 · 회비 정산까지',
   },
   {
@@ -54,7 +55,6 @@ const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; accent?
     label: 'STEP 05',
     t1: '킥데이와 함께',
     t2: '풋살을 시작해보세요',
-    accent: true,
     sub: '카카오 계정으로 3초면 시작할 수 있어요',
   },
 ];
@@ -119,12 +119,12 @@ export function OnboardingScreen({ onDone }: Props) {
           <View style={styles.label}>
             <Text style={styles.labelText}>{slide.label}</Text>
           </View>
-          <Text style={styles.title}>
-            {slide.t1}
-            {'\n'}
-            <Text style={{ color: slide.accent ? colors.green : colors.text }}>{slide.t2}</Text>
-          </Text>
+          <View style={styles.titleBlock}>
+            <Text style={styles.title}>{slide.t1}</Text>
+            <GradientText id={`onb-title-${index}`} text={slide.t2} fontSize={29} lineHeight={37} />
+          </View>
           <Text style={styles.sub}>{slide.sub}</Text>
+          {index === 0 && <FeatureChips />}
         </View>
 
         <View style={styles.ctaRow}>
@@ -163,6 +163,7 @@ const styles = StyleSheet.create({
   copy: { flexShrink: 0, alignItems: 'center', gap: 10, paddingTop: 10, paddingBottom: 18 },
   label: { borderWidth: 1, borderColor: colors.greenLine, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenTint },
   labelText: { color: colors.green, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  titleBlock: { alignSelf: 'stretch', alignItems: 'center' },
   title: {
     color: colors.text,
     fontSize: 29,

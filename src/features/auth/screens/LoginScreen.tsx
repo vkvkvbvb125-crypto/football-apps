@@ -8,6 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore } from '../stores/authStore';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
+import { FeatureChips } from '../../onboarding/components/FeatureChips';
+import { GradientText } from '../../../components/GradientText';
 import { colors } from '../../../theme';
 
 export function LoginScreen() {
@@ -42,8 +44,11 @@ export function LoginScreen() {
 
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 24 }]}>
           <View style={styles.taglineBlock}>
-            <Text style={styles.tagline}>우리 팀의 매주 그 시간</Text>
-            <Text style={styles.taglineSub}>일정 · 참석 투표 · 팀 나누기 · 회비 정산을 한 곳에서</Text>
+            <Text style={styles.tagline}>우리 팀의</Text>
+            <GradientText id="login-title" text="매주 그 시간" fontSize={28} lineHeight={36} />
+            <View style={styles.chips}>
+              <FeatureChips />
+            </View>
           </View>
 
           <View style={{ gap: 14, alignItems: 'center' }}>
@@ -88,10 +93,10 @@ const styles = StyleSheet.create({
   },
   brandEn: { color: colors.green, fontSize: 12, fontWeight: '800', letterSpacing: 4.8 },
 
-  bottom: { gap: 36, paddingHorizontal: 24, paddingTop: 16 },
-  taglineBlock: { gap: 8, alignItems: 'center' },
-  taglineSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', textAlign: 'center' },
-  tagline: { color: colors.textStrong, fontSize: 18, fontWeight: '600', letterSpacing: -0.2, textAlign: 'center' },
+  bottom: { gap: 28, paddingHorizontal: 24, paddingTop: 16 },
+  taglineBlock: { alignItems: 'center' },
+  tagline: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.8, lineHeight: 36, textAlign: 'center' },
+  chips: { marginTop: 14 },
 
   hintRow: { borderRadius: 22, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.greenTint, paddingHorizontal: 14, paddingVertical: 7, flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.green },

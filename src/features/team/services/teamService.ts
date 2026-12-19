@@ -56,6 +56,8 @@ export interface TeamMemberWithProfile {
   userId: string;
   role: TeamMemberRow['role'];
   skillTag: TeamMemberRow['skill_tag'];
+  /** team_members.position (자유 텍스트, 비어 있을 수 있음) */
+  position: string | null;
   displayName: string;
   avatarUrl: string | null;
 }
@@ -100,6 +102,7 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithPr
       userId: m.user_id,
       role: m.role,
       skillTag: m.skill_tag,
+      position: m.position ?? null,
       displayName: profile?.display_name ?? '멤버',
       avatarUrl: profile?.avatar_url ?? null,
     };

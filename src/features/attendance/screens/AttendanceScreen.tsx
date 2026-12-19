@@ -424,6 +424,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       isAdmin={isAdmin ?? false}
                       waitlist={waitlistEntriesFor(cap.waitlist)}
                       weatherDecision={weatherDecisions[selectedMatch.id] ?? null}
+                      settlementLinked={!!settlementFor(selectedMatch.id)}
                       onVote={(status) => vote(selectedMatch.id, status)}
                       onOpenMenu={() => {
                         setActionAnchorY(160);

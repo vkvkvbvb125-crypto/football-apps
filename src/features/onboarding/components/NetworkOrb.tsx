@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AccessibilityInfo, AppState, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { OrbSurface } from './OrbSurface';
 
-const NATIVE_DRIVER = Platform.OS !== 'web';
 const GREEN = '#4ADE80';
 
 type P3 = { x: number; y: number; z: number };
@@ -70,16 +69,6 @@ function useMotion(active: boolean) {
   return active && enabled;
 }
 
-function useLoop(active: boolean, make: () => Animated.CompositeAnimation, deps: unknown[] = []) {
-  useEffect(() => {
-    if (!active) return;
-    const anim = make();
-    anim.start();
-    return () => anim.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, ...deps]);
-}
-
 interface OrbProps {
   /** 구 지름(px) */
   size: number;
@@ -125,71 +114,30 @@ export function NetworkOrb({ size, active, children }: OrbProps) {
   );
 }
 
-/** 구 아래 동심원 파문. 고정 링 + 바깥으로 퍼지는 링 2개. */
-export function OrbRipple({ width, active }: { width: number; active: boolean }) {
+/** 구 아래 파문 3겹 — 가장 넓은 고리도 구 지름보다 좁고, 바깥으로 갈수록 흐려진다. */
+export function OrbRipple({ width }: { width: number }) {
   const h = width * 0.34;
   const cx = width / 2;
   const cy = h / 2;
-  const waves = useMemo(() => [new Animated.Value(0), new Animated.Value(0)], []);
-
-  useLoop(active, () =>
-    Animated.stagger(
-      1600,
-      waves.map((v) =>
-        Animated.loop(
-          Animated.timing(v, { toValue: 1, duration: 3200, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER }),
-        ),
-      ),
-    ),
+  const ring = (rx: number, op: number, sw: number) => (
+    <Ellipse cx={cx} cy={cy} rx={rx} ry={rx * 0.22} fill="none" stroke={GREEN} strokeOpacity={op} strokeWidth={sw} />
   );
-  useEffect(() => {
-    if (!active) waves.forEach((v) => v.setValue(0));
-  }, [active, waves]);
-
-  const ring = (rx: number, op: number, sw = 0.55) => (
-    <Ellipse cx={cx} cy={cy} rx={rx} ry={rx * 0.195} fill="none" stroke={GREEN} strokeOpacity={op} strokeWidth={sw} />
-  );
-
   return (
     <View style={{ width, height: h }}>
       <Svg width={width} height={h} style={StyleSheet.absoluteFill}>
         <Defs>
-          <RadialGradient id="planetShadow">
-            <Stop offset="0" stopColor="#000402" stopOpacity={0.94} />
-            <Stop offset="1" stopColor="#000402" stopOpacity={0} />
-          </RadialGradient>
           <RadialGradient id="rippleFill" cx="50%" cy="50%" r="50%">
             <Stop offset="0" stopColor="#edffce" />
-            <Stop offset="0.06" stopColor="#65ff77" />
-            <Stop offset="0.24" stopColor="#16ff48" stopOpacity={0.48} />
-            <Stop offset="0.6" stopColor="#08ab35" stopOpacity={0.18} />
+            <Stop offset="0.08" stopColor="#65ff77" stopOpacity={0.8} />
+            <Stop offset="0.4" stopColor="#16ff48" stopOpacity={0.22} />
             <Stop offset="1" stopColor="#058923" stopOpacity={0} />
           </RadialGradient>
         </Defs>
-        <Ellipse cx={cx} cy={cy * 1.1} rx={cx} ry={cy * 0.84} fill="url(#planetShadow)" />
-        {/* 좁고 흐린 파문: 바닥 빛은 낮게, 고리는 3개만 */}
-        <Ellipse cx={cx} cy={cy} rx={cx * 0.7} ry={cy * 0.7} fill="url(#rippleFill)" opacity={0.45} />
-        {ring(width * 0.4, 0.06, 0.4)}
-        {ring(width * 0.26, 0.14, 0.45)}
-        {ring(width * 0.14, 0.26)}
-        <Ellipse cx={cx} cy={cy} rx={width * 0.03} ry={0.8} fill="#dfffd3" opacity={0.7} />
+        <Ellipse cx={cx} cy={cy} rx={cx * 0.62} ry={cy * 0.62} fill="url(#rippleFill)" opacity={0.55} />
+        {ring(width * 0.47, 0.16, 0.8)}
+        {ring(width * 0.32, 0.32, 1)}
+        {ring(width * 0.17, 0.55, 1.2)}
       </Svg>
-      {waves.map((v, i) => (
-        <Animated.View
-          key={i}
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              opacity: v.interpolate({ inputRange: [0, 0.15, 0.72, 1], outputRange: [0, 0.22, 0.04, 0] }),
-              transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.15, 1] }) }],
-            },
-          ]}
-        >
-          <Svg width={width} height={h}>
-            {ring(width * 0.4, 0.5, 0.45)}
-          </Svg>
-        </Animated.View>
-      ))}
     </View>
   );
 }
@@ -197,16 +145,15 @@ export function OrbRipple({ width, active }: { width: number; active: boolean })
 /** 첫 장면: 구 + 빛기둥 + 파문. 주어진 영역(w×h)에 비율로 맞춘다. */
 export function OrbIntroScene({ width, height, active }: { width: number; height: number; active: boolean }) {
   // 가장 넓은 고리도 구 지름의 76% 이내. 그림자와 반사광이 겹치도록 배치한다.
-  const D = Math.max(0, Math.min(width * 0.56, height / 1.6));
-  const motion = useMotion(active);
-  const ripple = D * 0.62;
+  const D = Math.max(0, Math.min(width * 0.64, height / 1.5));
+  const ripple = D * 0.8;
   return (
     <View style={[styles.center, { width, height }]}>
-      <View style={{ width: D * 1.5, height: D * 1.5, marginTop: -D * 0.3 }}>
+      <View style={{ width: D * 1.5, height: D * 1.5, marginTop: -D * 0.2 }}>
         <NetworkOrb size={D} active={active} />
       </View>
       <View style={{ marginTop: -D * 0.22 }}>
-        <OrbRipple width={ripple} active={motion} />
+        <OrbRipple width={ripple} />
       </View>
     </View>
   );

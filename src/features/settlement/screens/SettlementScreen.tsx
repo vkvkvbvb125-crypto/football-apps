@@ -13,7 +13,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { glass, colors, radius, font, alpha, size } from '../../../theme';
+import Svg, { Circle } from 'react-native-svg';
+import { glass, colors, radius, font, alpha, size, raised, statusTone, tones } from '../../../theme';
+import { Avatar } from '../../../components/Avatar';
+import { ToneChip } from '../../../components/ToneChip';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../stores/settlementStore';
@@ -33,9 +36,45 @@ interface AccountDraft {
 
 const EMPTY_ACCOUNT: AccountDraft = { bankName: '', accountNo: '', accountHolder: '' };
 
-function initialOf(name: string) {
-  return Array.from(name.trim()).slice(-2).join('');
+const SHARE_STATUS = {
+  unpaid: { label: '미납', tone: statusTone.unpaid },
+  marked: { label: '확인 대기', tone: statusTone.marked },
+  paid: { label: '입금 완료', tone: statusTone.paid },
+} as const;
+const shareStatus = (s: { paid: boolean; markedPaid: boolean }) => (s.paid ? 'paid' : s.markedPaid ? 'marked' : 'unpaid');
+
+/** 납부율 링 */
+function PaidRing({ rate, size: d = 92 }: { rate: number | null; size?: number }) {
+  const stroke = 9;
+  const r = (d - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(100, rate ?? 0));
+  return (
+    <View style={{ width: d, height: d, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={`납부율 ${rate ?? 0}%`}>
+      <Svg width={d} height={d} style={StyleSheet.absoluteFill}>
+        <Circle cx={d / 2} cy={d / 2} r={r} stroke={alpha(colors.text, 0.08)} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={d / 2}
+          cy={d / 2}
+          r={r}
+          stroke={colors.green}
+          strokeWidth={stroke}
+          fill="none"
+          strokeLinecap="round"
+          strokeDasharray={`${(c * v) / 100} ${c}`}
+          transform={`rotate(-90 ${d / 2} ${d / 2})`}
+        />
+      </Svg>
+      <Text style={ringStyles.value}>{rate === null ? '—' : `${rate}%`}</Text>
+      <Text style={ringStyles.label}>납부율</Text>
+    </View>
+  );
 }
+
+const ringStyles = StyleSheet.create({
+  value: { color: colors.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 24 },
+  label: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+});
 
 export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -253,20 +292,16 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                     {current.memo || '이번 정산'}
                   </Text>
                   <Text style={styles.cardSub}>
-                    참석 {current.shares.length}명 · 1인당 {current.perPerson.toLocaleString()}원
+                    정산 대상 {current.shares.length}명 · 총 {current.totalAmount.toLocaleString()}원
                   </Text>
                   <BookingLinkLine fee={bookings[current.matchId]?.fee} linkedFee={current.bookingFee} />
                 </View>
-                <View style={[styles.statusChip, allPaid ? styles.statusDone : styles.statusOngoing]}>
-                  <Text style={[styles.statusText, { color: allPaid ? colors.green : colors.gold }]}>
-                    {allPaid ? '전원 입금 완료' : '정산 진행 중'}
-                  </Text>
-                </View>
+                <ToneChip tone={allPaid ? 'green' : 'amber'} label={allPaid ? '전원 입금 완료' : '정산 진행 중'} />
               </View>
 
               {!isAdmin && myShare && (
                 <View style={styles.myDue}>
-                  <Text style={[styles.myDueLabel, { color: myShare.paid ? colors.green : myShare.markedPaid ? colors.blueText : colors.gold }]}>{myShare.paid ? '내 회비 · 입금 완료' : myShare.markedPaid ? '내 회비 · 확인 대기' : '내 회비 · 미납'}</Text>
+                  <Text style={[styles.myDueLabel, { color: tones[SHARE_STATUS[shareStatus(myShare)].tone].fg }]}>{myShare.paid ? '내 회비 · 입금 완료' : myShare.markedPaid ? '내 회비 · 확인 대기' : '내 회비 · 미납'}</Text>
                   <View style={styles.myDueRow}>
                     <Text style={[styles.myDueAmount, myShare.amount >= 100_000_000 && { fontSize: 28 }, myShare.paid && styles.myDuePaid]}>
                       {myShare.amount.toLocaleString()}
@@ -309,37 +344,32 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                 </View>
               </Pressable>
 
-              <View style={{ gap: 8 }}>
-                <View style={styles.progressRow}>
-                  <View style={styles.metric}>
-                    <Text style={styles.metricLabel}>납부율</Text>
-                    <Text style={styles.progressCount}>{paidRate === null ? '—' : paidRate + '%'}</Text>
+              <View style={styles.summary}>
+                <PaidRing rate={paidRate} />
+                <View style={styles.summaryBody}>
+                  <Text style={styles.metricLabel}>1인당</Text>
+                  <View style={styles.myDueRow}>
+                    <Text style={[styles.perPerson, current.perPerson >= 10_000_000 && { fontSize: 26 }]} numberOfLines={1} adjustsFontSizeToFit>
+                      {current.perPerson.toLocaleString()}
+                    </Text>
+                    <Text style={styles.myDueUnit}>원</Text>
                   </View>
-                  <View style={styles.metric}>
-                    <Text style={styles.metricLabel}>입금 완료</Text>
-                    <Text style={styles.metricValue}>{paidCount}/{current.shares.length}명</Text>
-                  </View>
-                  {isAdmin && (
-                    <>
-                      <View style={styles.metric}>
-                        <Text style={styles.metricLabel}>미납</Text>
-                        <Text style={[styles.metricValue, { color: colors.gold }]}>{unpaidShares.length - markedShares.length}명</Text>
-                      </View>
-                      <View style={styles.metric}>
-                        <Text style={styles.metricLabel}>확인 대기</Text>
-                        <Text style={[styles.metricValue, { color: colors.blueText }]}>{markedShares.length}명</Text>
-                      </View>
-                    </>
-                  )}
+                  <Text style={styles.progressTotal}>
+                    입금 {collected.toLocaleString()}원 / {current.totalAmount.toLocaleString()}원
+                  </Text>
                 </View>
-                <View style={styles.track}>
-                  <View style={[styles.fill, { width: `${paidRate ?? 0}%` }]} />
-                </View>
-                <View style={styles.progressAmountRow}>
-                  <Text style={styles.metricLabel}>입금액</Text>
-                  <Text style={styles.progressAmount}>{collected.toLocaleString()}원</Text>
-                  <Text style={styles.progressTotal}>/ {current.totalAmount.toLocaleString()}원</Text>
-                </View>
+              </View>
+              <View style={styles.countRow}>
+                {(['unpaid', 'marked', 'paid'] as const).map((k) => {
+                  const n = k === 'paid' ? paidCount : k === 'marked' ? markedShares.length : unpaidShares.length - markedShares.length;
+                  const t = tones[SHARE_STATUS[k].tone];
+                  return (
+                    <View key={k} style={[styles.countBox, { backgroundColor: t.bg, borderColor: t.line }]}>
+                      <Text style={[styles.countNum, { color: t.fg }]}>{n}명</Text>
+                      <Text style={styles.metricLabel}>{SHARE_STATUS[k].label}</Text>
+                    </View>
+                  );
+                })}
               </View>
 
               {isAdmin && (
@@ -382,23 +412,20 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                     else run(() => markPaid(s.id, !s.markedPaid), '입금 표시에 실패했어요');
                   };
                   const label = s.guestName ?? nameFor(s.teamMemberId);
+                  const st = SHARE_STATUS[shareStatus(s)];
                   return (
                     <Pressable
                       key={s.id}
                       disabled={!canToggle}
                       onPress={handlePress}
-                      style={({ pressed }) => [styles.paymentRow, pressed && canToggle && styles.pressed]}
+                      style={({ pressed }) => [styles.paymentRow, !s.paid && !s.markedPaid && styles.paymentRowUnpaid, pressed && canToggle && styles.pressed]}
                     >
-                      <View style={styles.avatar}>
-                        <Text style={styles.avatarText}>{initialOf(label)}</Text>
-                      </View>
+                      <Avatar id={s.teamMemberId ?? s.id} name={label} size={30} />
                       <View style={styles.paymentInfo}>
                         <Text style={styles.paymentName}>{label}{s.isMe ? ' (나)' : ''}</Text>
-                        <Text style={[styles.markedTag, { color: s.paid ? colors.green : s.markedPaid ? colors.blueText : colors.gold }]}>
-                          {s.paid ? '입금 완료' : s.markedPaid ? '확인 대기' : '미납'}
-                        </Text>
+                        <ToneChip tone={st.tone} label={st.label} />
                       </View>
-                      <Text style={[styles.paymentAmount, { color: s.paid ? colors.green : colors.text }]}>
+                      <Text style={[styles.paymentAmount, { color: s.paid ? colors.green : !s.markedPaid ? tones.red.fg : colors.text }]}>
                         {s.amount.toLocaleString()}원
                       </Text>
                       <View style={[styles.check, s.paid ? styles.checkOn : isSelected ? styles.checkSelected : null]}>
@@ -422,12 +449,13 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                 ) : (
                   remindCount > 0 && (
                     <Pressable onPress={remindUnpaid} style={({ pressed }) => [styles.remindBtn, remindState === 'sent' && styles.remindBtnDone, pressed && styles.pressed]}>
-                      <Text style={[styles.remindText, remindState === 'sent' && { color: colors.green }, remindState === 'failed' && { color: colors.danger }]}>
+                      <Ionicons name="notifications-outline" size={16} color={remindState === 'sent' ? colors.green : tones.red.fg} />
+                      <Text style={[styles.remindText, remindState === 'sent' && { color: colors.green }]}>
                         {remindState === 'sent'
                           ? '독촉 알림을 보냈어요'
                           : remindState === 'failed'
                             ? '알림 전송 실패 · 다시 시도'
-                            : `미입금 ${remindCount}명에게 알림`}
+                            : `미납 ${remindCount}명에게 알림 보내기`}
                       </Text>
                     </Pressable>
                   )
@@ -584,7 +612,6 @@ function BookingLinkLine({ fee, linkedFee }: { fee?: number; linkedFee: number |
 const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   linkText: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
-  markedTag: { color: colors.gold, fontSize: 12, fontWeight: '700' },
   list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
@@ -592,6 +619,7 @@ const styles = StyleSheet.create({
   card: {
     overflow: 'hidden',
     ...glass,
+    ...raised,
     borderTopColor: colors.greenDeep,
     borderRadius: radius.hero,
     padding: 18,
@@ -600,10 +628,12 @@ const styles = StyleSheet.create({
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   cardTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   cardSub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  statusChip: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
-  statusDone: { backgroundColor: colors.greenSoft },
-  statusOngoing: { backgroundColor: alpha(colors.gold, 0.14) },
-  statusText: { fontSize: 14, fontWeight: '800' },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  summaryBody: { flex: 1, gap: 2, minWidth: 0 },
+  perPerson: { flexShrink: 1, color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -1.2, lineHeight: 40, fontVariant: ['tabular-nums'] },
+  countRow: { flexDirection: 'row', gap: 8 },
+  countBox: { flex: 1, gap: 2, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1 },
+  countNum: { fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
 
   myDue: { gap: 10 },
   myDueLabel: { color: colors.textStrong, fontSize: 15, fontWeight: '700' },
@@ -669,24 +699,9 @@ const styles = StyleSheet.create({
   copyBtnDone: { backgroundColor: colors.greenSurface, borderWidth: 1, borderColor: colors.greenDeep },
   copyText: { color: colors.bgRoot, fontSize: 12.5, fontWeight: '800' },
 
-  progressRow: { flexWrap: 'wrap', gap: 6, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
-  progressAmountRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'baseline', gap: 4 },
-  progressAmount: {
-    color: colors.text,
-    fontSize: 29,
-    fontWeight: '800',
-    letterSpacing: -1,
-    fontVariant: ['tabular-nums'],
-  },
   progressTotal: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   tableHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, paddingRight: 32 },
-  metric: { flexBasis: '45%', flexGrow: 1, gap: 4, backgroundColor: colors.fillSubtle, padding: 12, borderRadius: 14 },
   metricLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  metricValue: { color: colors.textStrong, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  progressCount: { color: colors.green, fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  track: { height: 8, borderRadius: 4, backgroundColor: colors.divider, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.green },
-
   filterRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8 },
   filterChip: {
     minHeight: size.touch,
@@ -708,18 +723,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     paddingVertical: 11,
+    paddingHorizontal: 8,
+    marginHorizontal: -8,
+    borderRadius: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.borderSoft,
   },
-  avatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    backgroundColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: colors.textSage, fontSize: 12, fontWeight: '800' },
+  // 미납은 붉은 톤으로 먼저 보이게
+  paymentRowUnpaid: { backgroundColor: alpha(colors.red, 0.07), borderBottomColor: alpha(colors.red, 0.16) },
   paymentInfo: { flex: 1, gap: 4 },
   paymentName: { color: colors.textStrong, fontSize: 13, fontWeight: '600' },
   paymentAmount: { maxWidth: '46%', textAlign: 'right', color: colors.textStrong, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
@@ -747,16 +758,18 @@ const styles = StyleSheet.create({
   completeText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
 
   remindBtn: {
-    height: 46,
+    minHeight: 48,
     borderRadius: 14,
+    flexDirection: 'row',
+    gap: 7,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.fillSubtle,
+    backgroundColor: tones.red.bg,
     borderWidth: 1,
-    borderColor: colors.borderControl,
+    borderColor: tones.red.line,
   },
   remindBtnDone: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  remindText: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
+  remindText: { color: tones.red.fg, fontSize: 14, fontWeight: '800' },
 
   pastTitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800', marginTop: 4 },
   pastCard: {

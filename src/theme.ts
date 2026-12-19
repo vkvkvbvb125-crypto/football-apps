@@ -73,6 +73,10 @@ export const colors = {
   blueText: '#9FC2E8',
   purple: '#C084FC',
 
+  // v8 보조 색 — 아이콘 타일·포지션 칩·상태 배지에만 쓴다 (면·배경에 쓰지 않음)
+  amber: '#F5B544',
+  red: '#FF7A7A',
+
   // 예외
   kakao: '#FEE500',
   kakaoText: '#3C1E1E',
@@ -85,6 +89,49 @@ export function alpha(hex: string, a: number) {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 }
 
+/** 보조 색 한 벌: 글자/아이콘(fg) + 옅은 바탕(bg) + 테두리(line) */
+function tone(fg: string) {
+  return { fg, bg: alpha(fg, 0.14), line: alpha(fg, 0.32) } as const;
+}
+
+export const tones = {
+  green: tone(colors.green),
+  blue: tone(colors.blue),
+  amber: tone(colors.amber),
+  purple: tone(colors.purple),
+  red: tone(colors.red),
+  neutral: { fg: colors.textMuted, bg: colors.fillMuted, line: colors.borderControl },
+} as const;
+export type Tone = keyof typeof tones;
+
+/** 참석·입금 상태는 어느 화면에서나 같은 색 */
+export const statusTone = {
+  attend: 'green',
+  absent: 'neutral',
+  undecided: 'amber',
+  waiting: 'amber',
+  pending: 'neutral',
+  paid: 'green',
+  marked: 'amber',
+  unpaid: 'red',
+} as const satisfies Record<string, Tone>;
+
+/** 팀원 아바타 색 — 같은 사람은 어느 화면에서나 같은 색 */
+export const avatarPalette = ['#57EE9A', '#60A5FA', '#F5B544', '#C084FC', '#F472B6', '#2DD4BF', '#FB923C', '#A3E635'] as const;
+export function avatarColor(key: string) {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return avatarPalette[h % avatarPalette.length];
+}
+
+/** 그라데이션 — 배경은 은은하게, 히어로·배너만 딥그린 */
+export const gradients = {
+  screen: ['#0B2119', '#050D0B', '#000000'],
+  hero: ['#1E5A3F', '#123425', '#0B1916'],
+  banner: ['#1B4E37', '#0F2A1F', '#0B1916'],
+  title: ['#E3FFB0', '#57EE9A', '#22C7B8'],
+} as const;
+
 export const radius = {
   tile: 20,
   card: 22,
@@ -92,6 +139,7 @@ export const radius = {
   button: 16,
   pill: 999,
   chip: 8,
+  tabBar: 12,
 } as const;
 
 export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
@@ -134,6 +182,14 @@ export const shadow = {
     shadowOffset: { width: 0, height: 8 },
     elevation: 10,
   },
+} as const;
+
+/** 떠 있는 카드: 그림자 + 윗변 하이라이트 */
+export const raised = {
+  ...shadow.card,
+  borderWidth: 1,
+  borderColor: colors.borderSoft,
+  borderTopColor: alpha(colors.text, 0.12),
 } as const;
 
 /** Scrollable surfaces let the screen glow through. Modal backplates stay opaque. */

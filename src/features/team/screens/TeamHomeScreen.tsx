@@ -23,13 +23,16 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { glass, colors, radius, alpha, size } from '../../../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { glass, colors, radius, alpha, size, gradients, raised, type Tone } from '../../../theme';
+import { Avatar } from '../../../components/Avatar';
+import { ToneChip } from '../../../components/ToneChip';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
-function initialOf(name: string) {
-  return Array.from(name.trim()).slice(-2).join('');
-}
+// 포지션 칩 색 — DB position 값이 이 이름과 같을 때만 색을 입힌다
+const POSITION_TONE: Record<string, Tone> = { 피보: 'amber', 골레이로: 'blue', 픽소: 'green', 아라: 'purple' };
+const GRID_LIMIT = 6;
 
 export function TeamHomeScreen({ navigation }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -85,6 +88,11 @@ export function TeamHomeScreen({ navigation }: any) {
 
   if (!activeTeam) return null;
 
+  // 표기("총무 먼저 · 이름순")와 실제 순서를 맞춘다
+  const sortedMembers = [...members].sort(
+    (a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1) || a.displayName.localeCompare(b.displayName, 'ko')
+  );
+
   const isAdmin = activeTeam.role === 'admin';
   const inviteUrl = `${SUPABASE_URL}/functions/v1/invite-redirect?code=${activeTeam.team.invite_code}`;
   const createdAt = new Date(activeTeam.team.created_at ?? Date.now());
@@ -111,7 +119,7 @@ export function TeamHomeScreen({ navigation }: any) {
       <TabHeader title="팀" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {/* 팀 배너 */}
-        <View style={styles.banner}>
+        <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
           <View style={styles.bannerRow}>
             <View>
               <Pressable
@@ -145,10 +153,10 @@ export function TeamHomeScreen({ navigation }: any) {
             </View>
 
             <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOut, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
-              <Ionicons name="log-out-outline" size={20} color="rgba(255,255,255,0.75)" />
+              <Ionicons name="log-out-outline" size={20} color={alpha(colors.text, 0.75)} />
             </Pressable>
           </View>
-        </View>
+        </LinearGradient>
 
         <View style={styles.content}>
           {/* 엠블럼 설정 (총무) */}
@@ -233,39 +241,57 @@ export function TeamHomeScreen({ navigation }: any) {
           {/* 멤버 */}
           <View style={[styles.card, { gap: 12 }]}>
             <View style={styles.sectionHead}>
-              <Text style={styles.sectionTitle}>멤버 {members.length}명</Text>
-              <Pressable onPress={() => setMemberListVisible(true)}>
-                <Text style={styles.sectionLink}>전체보기 ›</Text>
-              </Pressable>
+              <View style={{ flexShrink: 1, gap: 2 }}>
+                <Text style={styles.sectionTitle}>멤버 {members.length}명</Text>
+                {members.length > 1 && <Text style={styles.sortNote}>총무 먼저 · 이름순</Text>}
+              </View>
+              {members.length > 0 && (
+                <Pressable onPress={() => setMemberListVisible(true)}>
+                  <Text style={styles.sectionLink}>전체보기 ›</Text>
+                </Pressable>
+              )}
             </View>
-            <View>
-              {members.slice(0, 5).map((m) => {
-                const isMe = m.id === activeTeam.membershipId;
-                const isTeamAdmin = m.role === 'admin';
-                return (
-                  <View key={m.id} style={styles.memberRow}>
-                    <View style={styles.avatar}>
-                      <Text style={styles.avatarText}>{initialOf(m.displayName)}</Text>
-                    </View>
-                    <View style={{ flex: 1, gap: 1 }}>
-                      <Text style={styles.memberName}>
+            {members.length === 0 ? (
+              <Text style={styles.empty}>멤버를 불러오는 중…</Text>
+            ) : (
+              <View style={styles.grid}>
+                {sortedMembers.slice(0, GRID_LIMIT).map((m) => {
+                  const isMe = m.id === activeTeam.membershipId;
+                  const pos = m.position?.trim();
+                  return (
+                    <View key={m.id} style={styles.playerCard}>
+                      <Avatar id={m.id} name={m.displayName} size={40} />
+                      <Text style={styles.memberName} numberOfLines={2}>
                         {m.displayName}
                         {isMe ? ' (나)' : ''}
                       </Text>
+                      <View style={styles.chipRow}>
+                        {m.role === 'admin' && <ToneChip tone="green" label="총무" />}
+                        {!!pos && <ToneChip tone={POSITION_TONE[pos] ?? 'neutral'} label={pos} />}
+                      </View>
                       <Text style={styles.memberMeta}>{m.skillTag ? `실력 ${m.skillTag}` : '실력 미지정'}</Text>
                     </View>
-                    {isTeamAdmin ? (
-                      <View style={styles.adminBadge}>
-                        <Text style={styles.adminBadgeText}>총무</Text>
-                      </View>
-                    ) : (
-                      <Text style={styles.memberRole}>멤버</Text>
-                    )}
-                  </View>
-                );
-              })}
-              {members.length === 0 && <Text style={styles.empty}>멤버를 불러오는 중…</Text>}
-            </View>
+                  );
+                })}
+              </View>
+            )}
+            {members.length === 1 && (
+              <View style={styles.emptyBlock}>
+                <Text style={styles.emptyHint}>
+                  {isAdmin ? '아직 팀원이 없어요. 초대 링크를 보내 팀원을 모아보세요.' : '아직 다른 팀원이 없어요. 총무가 초대하면 여기에 보여요.'}
+                </Text>
+                {isAdmin && (
+                  <Pressable onPress={handleShareInvite} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
+                    <Text style={styles.smallBtnText}>초대 링크 보내기</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
+            {members.length > GRID_LIMIT && (
+              <Pressable onPress={() => setMemberListVisible(true)} style={({ pressed }) => [styles.smallBtnGhost, pressed && styles.pressed]}>
+                <Text style={styles.smallBtnGhostText}>멤버 {members.length - GRID_LIMIT}명 더 보기</Text>
+              </Pressable>
+            )}
           </View>
 
           {/* 공지사항 */}
@@ -293,8 +319,19 @@ export function TeamHomeScreen({ navigation }: any) {
             ) : announcements.length === 0 && !announcementsLoaded ? (
               <ActivityIndicator color={colors.green} />
             ) : announcements.length === 0 ? (
-              <View style={styles.emptyRow}>
-                <Text style={styles.emptyHint}>{isAdmin ? '아직 공지가 없어요. 위의 + 버튼으로 팀 소식을 전해보세요.' : '새 공지가 등록되면 여기에서 확인할 수 있어요.'}</Text>
+              <View style={styles.emptyBlock}>
+                <Text style={styles.emptyHint}>{isAdmin ? '아직 공지가 없어요. 팀원에게 알릴 소식을 남겨보세요.' : '새 공지가 등록되면 여기에서 확인할 수 있어요.'}</Text>
+                {isAdmin && (
+                  <Pressable
+                    onPress={() => {
+                      setEditingAnnouncement(null);
+                      setFormVisible(true);
+                    }}
+                    style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.smallBtnText}>공지 쓰기</Text>
+                  </Pressable>
+                )}
               </View>
             ) : (
               <View>
@@ -338,8 +375,13 @@ export function TeamHomeScreen({ navigation }: any) {
             ) : polls.length === 0 && !pollsLoaded ? (
               <ActivityIndicator color={colors.green} />
             ) : polls.length === 0 ? (
-              <View style={styles.emptyRow}>
-                <Text style={styles.emptyHint}>{isAdmin ? '위의 + 버튼으로 팀원들의 의견을 모아보세요.' : '참여할 투표가 등록되면 여기에서 확인할 수 있어요.'}</Text>
+              <View style={styles.emptyBlock}>
+                <Text style={styles.emptyHint}>{isAdmin ? '진행 중인 투표가 없어요. 팀원들의 의견을 모아보세요.' : '참여할 투표가 등록되면 여기에서 확인할 수 있어요.'}</Text>
+                {isAdmin && (
+                  <Pressable onPress={() => setPollFormVisible(true)} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
+                    <Text style={styles.smallBtnText}>투표 만들기</Text>
+                  </Pressable>
+                )}
               </View>
             ) : (
               polls.map((poll) => (
@@ -424,16 +466,32 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: size.tabBarClearance },
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
 
-  emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  emptyHint: { flex: 1, color: colors.textMuted, fontSize: 13, lineHeight: 20 },
+  emptyBlock: { gap: 10, alignItems: 'flex-start' },
+  emptyHint: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
+  sortNote: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  playerCard: {
+    flexGrow: 1,
+    flexBasis: '45%',
+    minWidth: 0,
+    gap: 7,
+    padding: 12,
+    borderRadius: radius.tile - 4,
+    backgroundColor: colors.fillSubtle,
+    borderWidth: 1,
+    borderColor: colors.borderSoft,
+    borderTopColor: alpha(colors.text, 0.1),
+  },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   banner: {
     ...glass,
+    ...raised,
     marginHorizontal: 20,
     marginTop: 8,
     borderRadius: radius.hero,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.greenDeep,
+    borderColor: colors.heroBorder,
   },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   emblem: {
@@ -477,6 +535,7 @@ const styles = StyleSheet.create({
   content: { padding: 20, gap: 14 },
   card: {
     ...glass,
+    ...raised,
     padding: 16,
   },
 
@@ -530,35 +589,8 @@ const styles = StyleSheet.create({
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
-  memberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderSoft,
-  },
-  avatar: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: { color: colors.textSage, fontSize: 12, fontWeight: '800' },
-  memberName: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
+  memberName: { color: colors.textStrong, fontSize: 14, fontWeight: '800', lineHeight: 19 },
   memberMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  memberRole: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
-  adminBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.goldLine,
-  },
-  adminBadgeText: { color: colors.gold, fontSize: 12, fontWeight: '800' },
-
   noticeRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',

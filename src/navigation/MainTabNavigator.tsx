@@ -13,7 +13,7 @@ import { AttendanceScreen } from '../features/attendance/screens/AttendanceScree
 import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
-import { colors, alpha } from '../theme';
+import { colors, alpha, radius } from '../theme';
 import { useTeamRealtime } from '../lib/useTeamRealtime';
 
 const Tab = createBottomTabNavigator();
@@ -31,7 +31,7 @@ function tabIcon(name: TabGlyph) {
   return ({ color, focused }: { color: string; focused: boolean }) => (
     <View style={name === 'ball' ? [styles.ring, focused && styles.ringLit] : [styles.glyph, focused && styles.lit]}>
       {name === 'ball' ? (
-        <PlanetStill size={30} />
+        <PlanetStill size={34} />
       ) : (
         <Ionicons name={name} size={22} color={color} />
       )}
@@ -77,8 +77,10 @@ export function MainTabNavigator() {
         name="Assignment"
         component={AssignmentScreen}
         options={{
-          tabBarLabel: tabLabel('경기'),
+          // 가운데 버튼은 기능 미정 — 라벨 없이 초록 링만, 탭바 정중앙에 둔다
+          tabBarLabel: () => null,
           tabBarAccessibilityLabel: '경기 운영',
+          tabBarIconStyle: styles.centerArea,
           tabBarIcon: tabIcon('ball'),
         }}
       />
@@ -111,7 +113,7 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
     paddingBottom: 0,
     paddingHorizontal: 6,
-    borderRadius: 12,
+    borderRadius: radius.tabBar,
     borderWidth: 1,
     borderTopWidth: 1,
     borderColor: colors.borderControl,
@@ -122,24 +124,25 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  barBg: { ...StyleSheet.absoluteFill, borderRadius: 12, backgroundColor: alpha(colors.cardAlt, 0.97) },
+  barBg: { ...StyleSheet.absoluteFill, borderRadius: radius.tabBar, backgroundColor: alpha(colors.cardAlt, 0.97) },
   item: { flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' },
   // Caption is out of flow at a fixed bottom, so every label shares one baseline and
   // every glyph (ring included) centers on the same line above it.
   iconArea: { flex: 1, width: 44, marginBottom: 14 },
+  centerArea: { flex: 1, width: 52, marginBottom: 0 },
   glyph: { width: 44, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   // Selected tab: a crisp tinted plate, no blur glow.
   lit: { backgroundColor: colors.greenSoft },
   ring: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.greenLine,
+    borderWidth: 2,
+    borderColor: colors.green,
     backgroundColor: colors.bgRoot,
   },
-  ringLit: { borderColor: colors.green, backgroundColor: colors.greenTint },
+  ringLit: { backgroundColor: colors.greenSoft },
   label: { position: 'absolute', bottom: 8, lineHeight: 14, fontSize: 11, fontWeight: '700' },
 });

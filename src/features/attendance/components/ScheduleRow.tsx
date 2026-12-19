@@ -14,7 +14,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha } from '../../../theme';
+import { glass, colors, alpha, raised, tones } from '../../../theme';
 
 export const DEFAULT_CAPACITY = 12;
 
@@ -38,8 +38,8 @@ export function resolveBadge(p: {
 }
 
 export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
-  '정원 마감': { bg: colors.greenSoft, fg: colors.green },
-  '마감 임박': { bg: colors.goldSoft, fg: colors.gold },
+  '정원 마감': { bg: tones.green.bg, fg: tones.green.fg },
+  '마감 임박': { bg: tones.amber.bg, fg: tones.amber.fg },
   '투표 마감': { bg: colors.fillSubtle, fg: colors.textMuted },
   '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
 };
@@ -72,6 +72,7 @@ export function ScheduleRow({
   const tone = BADGE_TONE[badge];
   return (
     <Pressable onPress={onPress} style={[styles.row, selected && styles.rowOn]}>
+      <View style={[styles.accent, selected && styles.accentOn]} />
       <View style={styles.dateBlock}>
         <Text style={styles.month}>{monthLabel}</Text>
         <Text style={styles.day}>{dayLabel}</Text>
@@ -103,9 +104,14 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 13,
     paddingHorizontal: 14,
+    paddingLeft: 18,
     marginBottom: 10,
     ...glass,
+    ...raised,
+    overflow: 'hidden',
   },
+  accent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: alpha(colors.green, 0.55) },
+  accentOn: { backgroundColor: colors.green },
   rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
   month: { color: colors.green, fontSize: 12, fontWeight: '800' },

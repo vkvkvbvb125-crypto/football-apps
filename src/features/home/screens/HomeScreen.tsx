@@ -12,7 +12,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { glass, colors, radius, alpha, size } from '../../../theme';
+import { glass, colors, radius, alpha, size, gradients, raised, statusTone, tones } from '../../../theme';
+import { AvatarStack } from '../../../components/Avatar';
+import { IconTile } from '../../../components/ToneChip';
+import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -29,12 +32,6 @@ import type { AttendanceStatus } from '../../../types/database';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
 const UPCOMING_LIMIT = 4;
-
-const VOTE_OPTIONS: { status: AttendanceStatus; label: string }[] = [
-  { status: 'attend', label: '참석' },
-  { status: 'absent', label: '불참' },
-  { status: 'undecided', label: '미정' },
-];
 
 function dayDiff(iso: string) {
   const a = new Date(iso);
@@ -167,16 +164,19 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     return Math.round((mine / thisMonth.length) * 100);
   }, [matches, isAdmin, members.length, activeTeam?.membershipId]);
 
-  // 회비: 총무는 미입금 인원, 멤버는 내 미납액 — 지금 진행 중인 정산(current) 기준
-  const dues = useMemo(() => {
-    if (isAdmin) {
-      const unpaid = current ? current.shares.filter((s) => !s.paid).length : 0;
-      return { value: String(unpaid), unit: '명', label: '미입금' };
-    }
-    const mine = current?.shares.find((s) => s.isMe);
-    const amount = mine && !mine.paid ? mine.amount : 0;
-    return { value: amount.toLocaleString(), unit: '원', label: '내 미납 회비' };
-  }, [current, isAdmin]);
+  // 정산 요약: 진행 중인 정산(current)의 입금·확인 대기·미납 인원
+  const duesSummary = useMemo(() => {
+    if (!current) return null;
+    const paid = current.shares.filter((x) => x.paid).length;
+    const marked = current.shares.filter((x) => !x.paid && x.markedPaid).length;
+    return { paid, marked, unpaid: current.shares.length - paid - marked };
+  }, [current]);
+
+  // 이번 경기 참석 확정자 (대기 제외) — 아바타 묶음
+  const attendees = useMemo(
+    () => (nextCap?.confirmed ?? []).map((id) => ({ id, name: members.find((m) => m.id === id)?.displayName ?? '멤버' })),
+    [nextCap, members]
+  );
 
   const myWait = nextCap?.myWaitPosition ?? 0;
   const voteHint =
@@ -189,6 +189,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         : myVote === 'undecided'
           ? '미정으로 표시했어요'
           : '아직 투표하지 않았어요';
+  const voteHintColor =
+    myWait > 0 ? tones[statusTone.waiting].fg : myVote ? (myVote === 'absent' ? colors.textBody : tones[statusTone[myVote]].fg) : colors.textBody;
 
   // 내 회비: 진행 중인 정산에서 아직 확인 안 된 내 몫 (총무 본인 몫 포함)
   const myShare = current?.shares.find((s) => s.isMe && !s.paid) ?? null;
@@ -266,48 +268,16 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     setTimeout(() => setRemindState('idle'), 2000);
   };
 
-  const shortcuts = [
-    { label: '참석 체크', icon: 'checkmark-circle-outline', open: () => next ? setVotingId(next.id) : navigation.navigate('Attendance') },
-    { label: '일정', icon: 'calendar-outline', open: () => navigation.navigate('Attendance') },
-    { label: '정산', icon: 'wallet-outline', open: () => navigation.navigate('Settlement') },
-  ] as const;
-
   const voteRow = next ? (
-    <View style={styles.voteRow}>
-      {VOTE_OPTIONS.map((opt) => {
-        const on = myVote === opt.status;
-        const label = opt.status === 'attend' && nextCap ? attendButtonLabel(nextCap, myVote) : opt.label;
-        return (
-          <Pressable
-            key={opt.status}
-            onPress={() => {
-              vote(next.id, opt.status);
-              setVotingId(null);
-            }}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            style={({ pressed }) => [
-              styles.votePill,
-              on && opt.status === 'attend' && (myWait > 0 ? styles.votePillUndecided : styles.votePillAttend),
-              on && opt.status === 'absent' && styles.votePillAbsent,
-              on && opt.status === 'undecided' && styles.votePillUndecided,
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text
-              style={[
-                styles.votePillText,
-                on && opt.status === 'attend' && (myWait > 0 ? styles.votePillTextGold : styles.votePillTextAttend),
-                on && opt.status === 'absent' && styles.votePillTextLight,
-                on && opt.status === 'undecided' && styles.votePillTextGold,
-              ]}
-            >
-              {label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </View>
+    <VoteButtons
+      myVote={myVote}
+      attendLabel={nextCap ? attendButtonLabel(nextCap, myVote) : '참석'}
+      waiting={myWait > 0}
+      onVote={(status) => {
+        vote(next.id, status);
+        setVotingId(null);
+      }}
+    />
   ) : null;
 
   return (
@@ -332,7 +302,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         ) : next ? (
           <LinearGradient
-            colors={[colors.greenDeep, colors.heroMid, colors.cardAlt]}
+            colors={gradients.hero}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.hero}
@@ -376,29 +346,35 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </View>
               </View>
 
-              <PlanetStill size={94} />
+              <PlanetStill size={94} glow />
             </Pressable>
 
             <View style={styles.heroFooter}>
-              <View style={styles.attendanceLine}>
-                <Text style={styles.attendanceValue}>참석 {attend}명</Text>
-                <Text style={styles.capacityLabel}>정원 {capacity}명</Text>
+              <View style={styles.attendHead}>
+                <View style={styles.attendanceLine}>
+                  <Text style={styles.attendanceValue}>{attend}</Text>
+                  <Text style={styles.capacityLabel}>/ {capacity}명 참석</Text>
+                </View>
+                {attendees.length > 0 && <AvatarStack people={attendees} max={4} size={30} />}
               </View>
               <View style={styles.attendanceTrack}>
                 <View style={[styles.attendanceFill, { width: `${pct * 100}%` }]} />
               </View>
-              <Text style={styles.voteStatus}>{voteHint}</Text>
+              <View style={styles.heroFooterRow}>
+                <Text style={styles.heroFooterMeta}>
+                  {isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} {matchesLoaded && !showError ? `${monthRate}%` : '–'}
+                </Text>
+                <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
+              </View>
+              <Text style={[styles.voteStatus, { color: voteHintColor }]}>{voteHint}</Text>
               {voteRow}
             </View>
             {isAdmin && (
               <View style={styles.heroFooter}>
-                <View style={styles.heroFooterRow}>
-                  <Text style={styles.heroFooterMeta}>
-                    미투표 {pending}명
-                    {next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
-                  </Text>
-                  <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
-                </View>
+                <Text style={styles.heroFooterMeta}>
+                  미투표 {pending}명
+                  {next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
+                </Text>
                 <View style={styles.heroActionRow}>
                   <Pressable
                     disabled={pending === 0}
@@ -437,16 +413,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             )}
           </View>
         )}
-
-        <View style={styles.shortcuts}>
-          {shortcuts.map(({ label, icon, open }) => (
-            <Pressable key={label} accessibilityRole="button" onPress={open}
-              style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
-              <Ionicons name={icon} color={colors.green} size={26} />
-              <Text style={styles.shortcutLabel}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
 
         {!!myShare && (
           <View style={styles.duesCard}>
@@ -501,52 +467,30 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         )}
 
-        <View style={styles.tileRow}>
-          <View style={styles.tile}>
-            <Text style={styles.tileLabel}>이번 달 참석률</Text>
-            <View style={styles.tileValueRow}>
-              <Text style={styles.tileValue}>{matchesLoaded && !showError ? monthRate : '–'}</Text>
-              <Text style={styles.tileUnit}>%</Text>
-            </View>
-            <View style={styles.tileTrack}>
-              <View style={[styles.tileFill, { width: `${monthRate}%` }]} />
-            </View>
-          </View>
-
-          <Pressable
-            style={({ pressed }) => [styles.tile, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('Settlement')}
-            accessibilityRole="button"
-          >
-            <Text style={styles.tileLabel}>{dues.label}</Text>
-            <View style={styles.tileValueRow}>
-              <Text style={[styles.tileValue, dues.value.length > 8 && { fontSize: 16 }]}>{dues.value}</Text>
-              <Text style={styles.tileUnit}>{dues.unit}</Text>
-            </View>
-            <Text style={styles.tileLink}>{isAdmin ? '정산 관리' : '입금 계좌 보기'} →</Text>
-          </Pressable>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>팀 소식</Text>
         </View>
-
-        <Pressable
-          style={({ pressed }) => [styles.newsCard, pressed && styles.pressed]}
-          onPress={() => navigation.navigate('Team')}
-          accessibilityRole="button"
-          accessibilityLabel="팀 소식 보기"
-        >
-          <View style={styles.newsRow}>
-            <View style={styles.newsIcon}>
-              <Ionicons name="megaphone-outline" size={16} color={colors.green} />
-            </View>
+        <View style={styles.newsCard}>
+          <Pressable
+            style={({ pressed }) => [styles.newsRow, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Team')}
+            accessibilityRole="button"
+            accessibilityLabel="공지 보기"
+          >
+            <IconTile tone="blue" icon="megaphone-outline" />
             <View style={styles.rowBody}>
               <Text style={styles.newsLabel}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
               <Text style={styles.newsTitle} numberOfLines={1}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
-          </View>
-          <View style={[styles.newsRow, styles.newsDivider]}>
-            <View style={styles.newsIcon}>
-              <Ionicons name="stats-chart-outline" size={16} color={colors.green} />
-            </View>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.newsRow, styles.newsDivider, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Team')}
+            accessibilityRole="button"
+            accessibilityLabel="투표 보기"
+          >
+            <IconTile tone="amber" icon="stats-chart-outline" />
             <View style={styles.rowBody}>
               <Text style={styles.newsLabel}>
                 {openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}
@@ -558,8 +502,31 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             ) : (
               <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
             )}
-          </View>
-        </Pressable>
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.newsRow, styles.newsDivider, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Settlement')}
+            accessibilityRole="button"
+            accessibilityLabel="정산 보기"
+          >
+            <IconTile tone="green" icon="wallet-outline" />
+            <View style={styles.rowBody}>
+              <Text style={styles.newsLabel} numberOfLines={1}>
+                {current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}
+              </Text>
+              {duesSummary ? (
+                <View style={styles.duesCounts}>
+                  <Text style={[styles.duesCount, { color: tones[statusTone.paid].fg }]}>입금 {duesSummary.paid}</Text>
+                  <Text style={[styles.duesCount, { color: tones[statusTone.unpaid].fg }]}>미납 {duesSummary.unpaid}</Text>
+                  <Text style={[styles.duesCount, { color: tones[statusTone.marked].fg }]}>확인 대기 {duesSummary.marked}</Text>
+                </View>
+              ) : (
+                <Text style={styles.newsTitle} numberOfLines={1}>진행 중인 정산이 없어요</Text>
+              )}
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+          </Pressable>
+        </View>
 
         {later.length > 0 && (
           <>
@@ -664,21 +631,18 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   spacer: { flex: 1 },
 
-  shortcuts: { flexDirection: 'row', gap: 10 },
-
-  newsCard: { ...glass, paddingHorizontal: 16, paddingVertical: 4 },
+  newsCard: { ...glass, ...raised, paddingHorizontal: 16, paddingVertical: 4 },
   newsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
   newsDivider: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
-  newsIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
   newsLabel: { color: colors.textDim, fontSize: 11.5, fontWeight: '700' },
   newsTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   newsChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.greenSoft },
   newsChipText: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  shortcut: { ...glass, flex: 1, minHeight: 92, paddingVertical: 14, gap: 9, alignItems: 'center', justifyContent: 'center' },
-  shortcutLabel: { color: colors.textStrong, fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  duesCounts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2 },
+  duesCount: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   voteOverlay: { flex: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.overlay },
   voteSheet: { ...glass, backgroundColor: colors.modal, padding: 20, gap: 12 },
-  voteStatus: { color: colors.green, fontSize: 16, fontWeight: '700', lineHeight: 23 },
+  voteStatus: { color: colors.green, fontSize: 14, fontWeight: '700', lineHeight: 20 },
   hero: {
     ...glass,
     borderRadius: radius.hero,
@@ -713,10 +677,11 @@ const styles = StyleSheet.create({
   heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
-  attendanceLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
-  attendanceValue: { color: colors.green, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  capacityLabel: { color: colors.textBody, fontSize: 13, fontWeight: '600' },
-  attendanceTrack: { height: 5, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
+  attendHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  attendanceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  attendanceValue: { color: colors.green, fontSize: 44, lineHeight: 48, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  capacityLabel: { color: colors.textBody, fontSize: 14, fontWeight: '700' },
+  attendanceTrack: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
   attendanceFill: { height: '100%', backgroundColor: colors.green, borderRadius: 3 },
 
   heroFooter: {
@@ -771,24 +736,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  voteRow: { flexDirection: 'row', gap: 8 },
-  votePill: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: radius.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.fillSubtle,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-  },
-  votePillAttend: { backgroundColor: colors.greenTrack, borderColor: colors.green },
-  votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
-  votePillUndecided: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
-  votePillText: { textAlign: 'center', color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
-  votePillTextAttend: { color: colors.greenNav },
-  votePillTextLight: { color: colors.textStrong },
-  votePillTextGold: { color: colors.gold },
 
   emptyHero: {
     ...glass,
@@ -803,28 +750,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   stateHero: { alignItems: 'center', paddingVertical: 28, gap: 10 },
 
-  tileRow: { flexDirection: 'row', gap: 10 },
-  tile: {
-    flex: 1,
-    ...glass,
-    borderRadius: radius.tile,
-    padding: 16,
-    gap: 8,
-  },
-  tileLabel: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
   tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
-  tileValue: {
-    flexShrink: 1,
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
-  },
   tileUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  tileTrack: { height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
-  tileFill: { height: '100%', borderRadius: 2, backgroundColor: colors.green },
-  tileLink: { color: colors.gold, fontSize: 12, fontWeight: '700' },
 
   sectionHeader: {
     flexDirection: 'row',

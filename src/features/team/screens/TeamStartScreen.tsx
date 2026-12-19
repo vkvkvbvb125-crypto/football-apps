@@ -14,6 +14,7 @@ import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
 import { SPORTS, type Sport } from '../../../lib/sport';
+import { AccountLinks } from '../../account/AccountLinks';
 
 // 새 팀은 12자리, 2026-12 이전에 만든 팀은 8자리 초대코드
 const CODE_LENGTH = 12;
@@ -182,6 +183,8 @@ export function TeamStartScreen() {
             <Text style={styles.ctaText}>{loading ? '만드는 중…' : '만들기'}</Text>
           </Pressable>
         ) : null}
+
+        <AccountLinks />
       </ScrollView>
     </ScreenGradient>
   );

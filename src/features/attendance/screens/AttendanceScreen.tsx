@@ -118,8 +118,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
   useEffect(() => {
     if (activeTeam) loadMatches();
-    // 팀이 바뀌면 이전 팀 경기로 열린 예약 시트·경기 만들기 시트를 닫는다 (이전 팀 구장·대관비·링크가 새 팀에 남지 않게)
+    // 팀이 바뀌면 이전 팀 경기로 열린 예약 시트·명단 시트·경기 만들기 시트를 닫는다 (이전 팀 구장·대관비·링크·명단이 새 팀에 남지 않게)
     setBookingMatch(null);
+    setRosterMatch(null);
     setCreateSheetVisible(false);
   }, [activeTeam?.team.id]);
 

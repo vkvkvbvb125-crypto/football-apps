@@ -48,6 +48,17 @@ const emailConfirmRedirectTo = EMAIL_CONFIRM_REDIRECT;
 const naverRedirectUri = Platform.OS === 'web' ? redirectTo : 'https://kickday.app/auth/naver';
 
 /**
+ * 카카오에 넘기는 콜백 주소 — 네이버와 같은 이유·같은 방식이다.
+ *
+ * 카카오 콘솔의 Redirect URI도 http/https만 받는다. 예전엔 kickday://auth-callback을
+ * 직접 넘겨서 콘솔에 등록이 안 되거나(KOE006) Android에서 앱으로 돌아오지 않았다.
+ * 실기기에서는 https 중계 페이지(web/auth/kakao/index.html)를 거쳐 앱 스킴으로 돌아온다.
+ *
+ * ⚠ 이 두 주소는 카카오 개발자 콘솔 [카카오 로그인 > Redirect URI]에 모두 등록되어 있어야 한다.
+ */
+const kakaoRedirectUri = Platform.OS === 'web' ? redirectTo : 'https://kickday.app/auth/kakao';
+
+/**
  * Edge Function 오류를 읽을 수 있는 문구로 바꾼다.
  *
  * supabase-js는 함수가 4xx/5xx를 주면 "Edge Function returned a non-2xx status code"만 던진다.
@@ -121,12 +132,16 @@ export async function signInWithKakao() {
     throw new Error('EXPO_PUBLIC_KAKAO_REST_API_KEY 환경변수가 없습니다.');
   }
 
-  const authUrl = `https://kauth.kakao.com/oauth/authorize?client_id=${encodeURIComponent(
-    KAKAO_REST_API_KEY
-  )}&redirect_uri=${encodeURIComponent(redirectTo)}&response_type=code&scope=${encodeURIComponent(
-    'profile_nickname profile_image'
-  )}`;
+  // 콜백에서 돌아온 state가 이 값과 같아야 받는다(CSRF·남이 보낸 code 주입 방지)
+  const state = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  const authUrl =
+    `https://kauth.kakao.com/oauth/authorize?response_type=code` +
+    `&client_id=${encodeURIComponent(KAKAO_REST_API_KEY)}` +
+    `&redirect_uri=${encodeURIComponent(kakaoRedirectUri)}` +
+    `&scope=${encodeURIComponent('profile_nickname profile_image')}` +
+    `&state=${encodeURIComponent(state)}`;
 
+  // 브라우저가 돌아오길 기다리는 주소는 앱 스킴이다 — 중계 페이지가 https로 받아 kickday://로 넘긴다.
   const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
   if (result.type !== 'success' || !result.url) {
     return null;
@@ -134,12 +149,18 @@ export async function signInWithKakao() {
 
   const { params, errorCode } = QueryParams.getQueryParams(result.url);
   if (errorCode) throw new Error(errorCode);
+  if (params.state !== state) throw new Error('로그인 검증에 실패했습니다.');
+  // 사용자가 동의 화면에서 취소하면 access_denied가 온다 — 실패가 아니라 취소다
+  if (params.error && params.error !== 'access_denied') {
+    throw new Error(params.error_description || params.error);
+  }
 
   const code = params.code;
   if (!code) return null;
 
   const { data: fnData, error: fnError } = await supabase.functions.invoke('kakao-login', {
-    body: { code, redirect_uri: redirectTo },
+    // 토큰 교환의 redirect_uri는 인가 때 쓴 값과 글자 하나까지 같아야 한다
+    body: { code, redirect_uri: kakaoRedirectUri },
   });
   if (fnError) throw await functionError(fnError);
 

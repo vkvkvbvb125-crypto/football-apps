@@ -77,8 +77,9 @@ Supabase 대시보드의 Kakao provider는 **쓰지 않습니다**. 내장 provi
 
 흐름 (`src/features/auth/services/authService.ts`, `supabase/functions/kakao-login/index.ts`):
 
-1. 앱이 `https://kauth.kakao.com/oauth/authorize`를 엽니다. `client_id`는 `EXPO_PUBLIC_KAKAO_REST_API_KEY`, 스코프는 `profile_nickname profile_image`, `redirect_uri`는 `Linking.createURL('auth-callback')`입니다.
-2. 돌아온 인가 코드를 `kakao-login` 함수에 `{ code, redirect_uri }`로 보냅니다.
+1. 앱이 `https://kauth.kakao.com/oauth/authorize`를 엽니다. `client_id`는 `EXPO_PUBLIC_KAKAO_REST_API_KEY`, 스코프는 `profile_nickname profile_image`, `redirect_uri`는 앱(Android·iOS)에서 `https://kickday.app/auth/kakao`(중계 페이지 `web/auth/kakao/index.html`), 웹에서는 `Linking.createURL('auth-callback')`입니다. 무작위 `state`를 붙입니다.
+   중계 페이지는 `code`·`state`·`error`·`error_description`만 골라 `kickday://auth-callback`으로 넘깁니다(네이버 `web/auth/naver`와 같은 구조). 앱은 돌아온 `state`가 보낸 값과 다르면 거부합니다.
+2. 돌아온 인가 코드를 `kakao-login` 함수에 `{ code, redirect_uri }`로 보냅니다(`redirect_uri`는 1번과 같은 값).
 3. 함수가 카카오 토큰 교환 → `/v2/user/me` 조회 → `profiles.kakao_id`로 기존 사용자를 찾고, 없으면 `kakao-<카카오ID>@users.futsalclub.app` 가짜 이메일로 `auth.users`를 만듭니다.
 4. 함수가 `generateLink({ type: 'magiclink' })`로 만든 `hashed_token`을 반환합니다 (메일은 보내지 않음).
 5. 앱이 `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })`로 세션을 만듭니다.
@@ -87,7 +88,7 @@ Supabase 대시보드의 Kakao provider는 **쓰지 않습니다**. 내장 provi
 
 - REST API 키와 Client Secret 발급 → 앱에는 REST API 키(`EXPO_PUBLIC_KAKAO_REST_API_KEY`), Edge Function 시크릿에는 `KAKAO_CLIENT_ID`(같은 REST API 키)와 `KAKAO_CLIENT_SECRET`
 - 카카오 로그인 동의항목: `profile_nickname`, `profile_image`
-- Redirect URI: 앱이 보내는 `Linking.createURL('auth-callback')` 값(빌드 앱은 `kickday://auth-callback`, Expo Go는 `exp://.../--/auth-callback` 형태)을 등록해야 합니다. 카카오 콘솔에 이 주소가 그대로 등록되는지는 **미확인**입니다.
+- Redirect URI: `https://kickday.app/auth/kakao`(앱)와 웹 개발 주소(`http://localhost:8081/auth-callback` 등)를 등록합니다. 카카오 콘솔은 http/https만 받으므로 `kickday://`는 등록하지 않습니다. Expo Go(`exp://`)는 중계 페이지가 `kickday://`로만 넘기므로 카카오 로그인이 앱으로 돌아오지 않습니다 — 개발 빌드나 설치 빌드로 확인합니다.
 - JavaScript 키: 장소 지도 표시용(`EXPO_PUBLIC_KAKAO_MAPS_JS_KEY`). 카카오맵 웹 도메인 등록 등 콘솔 설정은 **미확인**입니다.
 
 ### 4. 환경변수

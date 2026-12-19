@@ -35,7 +35,7 @@ assert.deepEqual(bad, [], `app.json scheme(${scheme})과 다른 스킴으로 앱
 assert.ok(authCallbackSeen > 0, `${scheme}://auth-callback 참조가 하나도 없다 — 검사가 아무것도 안 본 것`);
 
 // 중계 페이지가 있으면 둘 다 반드시 앱 스킴의 auth-callback으로 넘겨야 한다
-for (const page of ['web/auth/naver/index.html', 'web/auth/reset/index.html']) {
+for (const page of ['web/auth/naver/index.html', 'web/auth/kakao/index.html', 'web/auth/reset/index.html']) {
   const p = path.join(ROOT, page);
   if (fs.existsSync(p)) assert.ok(fs.readFileSync(p, 'utf8').includes(`${scheme}://auth-callback`), `${page}가 ${scheme}://auth-callback으로 넘기지 않는다`);
 }

@@ -17,7 +17,7 @@ React Native(Expo SDK 57) + Supabase 기반이고, 모든 데이터는 `team_id`
 |---|---|---|
 | 온보딩 | 첫 실행 소개 화면 | `src/features/onboarding` |
 | 카카오 로그인 | 카카오 OAuth + `kakao-login` Edge Function + 매직링크 | `src/features/auth`, `supabase/functions/kakao-login` |
-| 팀 생성/가입 | 팀 만들기, 초대 코드로 가입, `futsalclub://join?code=...` 딥링크 | `src/features/team`, `App.tsx`, `supabase/functions/invite-redirect` |
+| 팀 생성/가입 | 팀 만들기, 초대 코드로 가입, `kickday://join?code=...` 딥링크 | `src/features/team`, `App.tsx`, `supabase/functions/invite-redirect` |
 | 홈 탭 | 홈 화면 | `src/features/home` |
 | 일정 탭 | 달력, 경기 생성, 참석투표, 정원, 장소 검색(카카오 로컬), 장소 지도(카카오맵 WebView), 제휴구장(`venues`/`venue_slots`) 조회, 경기 날씨 | `src/features/attendance`, `supabase/functions/search-places`, `supabase/functions/fetch-weather` |
 | 경기운영 탭 (가운데) | 팀 분배, 경기 타이머(호루라기 소리), 스코어보드 | `src/features/assignment`, `src/features/timer` |
@@ -87,7 +87,7 @@ Supabase 대시보드의 Kakao provider는 **쓰지 않습니다**. 내장 provi
 
 - REST API 키와 Client Secret 발급 → 앱에는 REST API 키(`EXPO_PUBLIC_KAKAO_REST_API_KEY`), Edge Function 시크릿에는 `KAKAO_CLIENT_ID`(같은 REST API 키)와 `KAKAO_CLIENT_SECRET`
 - 카카오 로그인 동의항목: `profile_nickname`, `profile_image`
-- Redirect URI: 앱이 보내는 `Linking.createURL('auth-callback')` 값(빌드 앱은 `futsalclub://auth-callback`, Expo Go는 `exp://.../--/auth-callback` 형태)을 등록해야 합니다. 카카오 콘솔에 이 주소가 그대로 등록되는지는 **미확인**입니다.
+- Redirect URI: 앱이 보내는 `Linking.createURL('auth-callback')` 값(빌드 앱은 `kickday://auth-callback`, Expo Go는 `exp://.../--/auth-callback` 형태)을 등록해야 합니다. 카카오 콘솔에 이 주소가 그대로 등록되는지는 **미확인**입니다.
 - JavaScript 키: 장소 지도 표시용(`EXPO_PUBLIC_KAKAO_MAPS_JS_KEY`). 카카오맵 웹 도메인 등록 등 콘솔 설정은 **미확인**입니다.
 
 ### 4. 환경변수
@@ -124,7 +124,7 @@ npx tsc --noEmit
 ## 폴더 구조
 
 ```
-App.tsx              # 폰트 로드, 초대 딥링크(futsalclub://join) 처리
+App.tsx              # 폰트 로드, 초대 딥링크(kickday://join) 처리
 src/
   components/        # 공용 컴포넌트 (EmptyState, TabHeader, ScreenGradient 등)
   features/

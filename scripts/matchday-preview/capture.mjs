@@ -20,7 +20,7 @@ const port = server.address().port;
 
 fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ headless: true, executablePath: exe });
-for (const phase of ['pre', 'day', 'post']) {
+for (const phase of (process.env.PHASES ?? 'pre,day,post,autopost').split(',')) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   // 미리보기는 서버가 없다 — 바깥 요청(날씨·실시간 등)은 바로 끊는다
   await page.route((u) => !u.href.startsWith(`http://127.0.0.1:${port}`), (r) => r.abort());

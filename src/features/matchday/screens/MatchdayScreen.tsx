@@ -237,7 +237,12 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
         {rec.available === false && (
           <View style={styles.notice}>
             <Ionicons name="cloud-offline-outline" size={16} color={tones.amber.fg} />
-            <Text style={styles.noticeText}>기록 저장은 서버 업데이트 후 사용할 수 있어요 · 지금 기록은 이 기기에만 남아요</Text>
+            <Text style={styles.noticeText}>
+              서버에 아직 기록 저장 공간이 없어요 · 기록 {goals.length + quarters.length + checkins.length + mvpVotes.length}건은 이 기기에 보관돼요(앱을 다시 켜도 유지). 서버 업데이트 뒤 다시 시도하면 올라가요
+            </Text>
+            <Pressable onPress={rec.retry} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.noticeAction}>다시 시도</Text>
+            </Pressable>
           </View>
         )}
         {!!rec.error && <Text style={styles.errorText}>{rec.error}</Text>}
@@ -345,6 +350,12 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
           </>
         )}
 
+        {phase === 'post' && isAdmin && match.status !== 'completed' && (
+          // 시간이 지나 자동으로 '종료 후'가 됐어도 총무가 종료 처리를 마칠 수 있게 (MVP 투표는 종료 처리 없이도 열려 있음)
+          <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={({ pressed }) => [styles.secondary, pressed && styles.pressed]}>
+            <Text style={styles.secondaryText}>경기 종료 처리</Text>
+          </Pressable>
+        )}
         {phase === 'post' && (
           <PostMatch
             sides={sides}
@@ -559,6 +570,7 @@ const styles = StyleSheet.create({
     backgroundColor: tones.amber.bg, borderWidth: 1, borderColor: tones.amber.line,
   },
   noticeText: { flex: 1, color: colors.textStrong, fontSize: 12.5, fontWeight: '600' },
+  noticeAction: { color: tones.amber.fg, fontSize: 12.5, fontWeight: '800' },
 
   card: { ...glass, padding: 16, gap: 12 },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },

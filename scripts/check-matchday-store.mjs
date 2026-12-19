@@ -3,6 +3,7 @@
 // (a) 기록 테이블이 없는 서버(마이그레이션 전) → available=false, 득점·체크인·MVP·쿼터가 기기 안에서 그대로 동작
 // (b) 테이블 있는 서버 → 득점 저장 시 서버 id 로 교체, 다른 오류는 되돌리고 error
 // (c) 팀 전환 → 이전 팀 기록 비움, 늦게 온 이전 팀 응답 무시
+// (d) 기기 기록 보관: 재시작·경기 변경·팀 변경 뒤 팀·경기 키로 복원, 테이블 생긴 뒤 올리기(실패 시 유지 → 다시 시도)
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
@@ -26,8 +27,15 @@ globalThis.__fakeSupabase = {
     return b;
   },
 };
+const storage = new Map();
+globalThis.__fakeStorage = {
+  getItem: async (k) => storage.get(k) ?? null,
+  setItem: async (k, v) => void storage.set(k, v),
+  removeItem: async (k) => void storage.delete(k),
+};
 registerHooks({
   resolve(spec, ctx, next) {
+    if (spec === '@react-native-async-storage/async-storage') return { url: 'data:text/javascript,export default globalThis.__fakeStorage;', shortCircuit: true };
     if (/\/lib\/supabase$/.test(spec)) return { url: 'data:text/javascript,export const supabase = globalThis.__fakeSupabase;', shortCircuit: true };
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
       try { return next(spec + '.ts', ctx); } catch { return next(spec + '.tsx', ctx); }
@@ -92,5 +100,59 @@ assert.equal(md().matchId, null);
 releases.forEach((r) => r());
 await late;
 assert.deepEqual(md().goals, [], '늦게 온 A팀 응답이 B팀 화면에 쓰이면 안 됨');
+
+// ── (d) 기기 보관 → 복원 → 올리기 ──
+const KEY = 'matchday:local:A:g3';
+const count = () => [md().goals.length, md().checkins.length, md().mvpVotes.length];
+respond = () => missing;
+useTeamStore.setState({ activeTeam: membership('A') });
+await md().load('g3');
+await md().addGoal({ side: 'A', scorerId: 'kim', assistId: null, quarter: 1 });
+await md().toggleCheckin('m-A');
+await md().voteMvp('kim');
+await flush();
+assert.ok(storage.has(KEY), '팀·경기 키로 보관');
+// 앱 재시작 흉내: 메모리 기록이 사라진 상태에서 다시 load
+useMatchdayStore.setState({ matchId: null, goals: [], quarters: [], mvpVotes: [], checkins: [], available: null });
+await md().load('g3');
+assert.deepEqual(count(), [1, 1, 1], '재시작 뒤 복원');
+await md().load('g4');
+assert.deepEqual(count(), [0, 0, 0], '다른 경기에는 안 섞임');
+await md().load('g3');
+assert.deepEqual(count(), [1, 1, 1], '경기 변경 뒤 돌아오면 복원');
+useTeamStore.setState({ activeTeam: membership('B') });
+assert.deepEqual(count(), [0, 0, 0], '팀 변경 → 화면에서 비움');
+useTeamStore.setState({ activeTeam: membership('A') });
+await md().load('g3');
+assert.deepEqual(count(), [1, 1, 1], '팀 변경 뒤 돌아오면 복원');
+const goalId = md().goals[0].id;
+assert.match(goalId, /^[0-9a-f-]{36}$/, '골 id 는 uuid — 다시 올려도 중복 안 됨');
+
+// 테이블은 생겼지만 올리다 실패 → 지우지 않고 기기 기록 유지 + 안내
+const uploaded = [];
+respond = (q) => {
+  if (q.op === 'select') return { data: q.table === 'match_goals' ? [...new Map(uploaded.filter((u) => u.table === 'match_goals').map((u) => [u.row.id, u.row])).values()] : [], error: null };
+  if (q.table === 'match_checkins') return { data: null, error: { code: '503', message: '일시 오류' } };
+  uploaded.push(q);
+  return { data: null, error: null };
+};
+await md().retry();
+assert.equal(md().available, false);
+assert.match(md().error, /올리지 못했어요.*일시 오류/);
+assert.deepEqual(count(), [1, 1, 1], '실패해도 기록 유지');
+assert.ok(storage.has(KEY), '실패해도 보관 기록 유지');
+
+// 다시 시도 → 성공하면 서버에 올리고 보관 기록 삭제
+const prevRespond = respond;
+respond = (q) => (q.table === 'match_checkins' && q.op !== 'select' ? (uploaded.push(q), { data: null, error: null }) : prevRespond(q));
+await md().retry();
+assert.equal(md().available, true);
+assert.equal(md().error, null);
+assert.ok(!storage.has(KEY), '올린 뒤 보관 기록 삭제');
+assert.deepEqual(md().goals.map((g) => g.id), [goalId], '서버에서 다시 읽은 기록');
+const goalUploads = uploaded.filter((u) => u.table === 'match_goals');
+assert.ok(goalUploads.length === 2 && goalUploads.every((u) => u.op === 'upsert' && u.row.id === goalId), '재시도는 같은 id upsert');
+assert.ok(uploaded.some((u) => u.table === 'match_mvp_votes' && u.row.candidate_id === 'kim'));
+assert.ok(uploaded.some((u) => u.table === 'match_checkins' && u.row.team_member_id === 'm-A'));
 
 console.log('check-matchday-store OK');

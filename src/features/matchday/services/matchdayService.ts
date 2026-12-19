@@ -60,6 +60,12 @@ export async function insertGoal(input: T['match_goals']['Insert']): Promise<Goa
   return data!;
 }
 
+/** 기기에 보관했던 골 올리기 — 같은 id 가 이미 있으면 건너뛴다(재시도해도 두 번 안 들어감) */
+export async function uploadGoal(input: T['match_goals']['Insert']) {
+  const { error } = await supabase.from('match_goals').upsert(input, { onConflict: 'id', ignoreDuplicates: true });
+  check(error);
+}
+
 export async function deleteGoal(goalId: string) {
   const { error } = await supabase.from('match_goals').delete().eq('id', goalId);
   check(error);
@@ -72,7 +78,7 @@ export async function saveQuarter(input: T['match_quarters']['Insert']) {
 
 export async function setCheckin(input: T['match_checkins']['Insert'], on: boolean) {
   const { error } = on
-    ? await supabase.from('match_checkins').upsert(input, { onConflict: 'match_id,team_member_id' })
+    ? await supabase.from('match_checkins').upsert(input, { onConflict: 'match_id,team_member_id', ignoreDuplicates: true }) // 수정 정책 없음 → 이미 있으면 그대로
     : await supabase.from('match_checkins').delete().eq('match_id', input.match_id).eq('team_member_id', input.team_member_id);
   check(error);
 }

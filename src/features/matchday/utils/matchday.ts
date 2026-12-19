@@ -18,11 +18,19 @@ export const POST_KEEP_MS = 36 * HOUR;
 
 const kstDay = (t: number) => new Date(t + 9 * HOUR).toISOString().slice(0, 10);
 
+/**
+ * 경기가 끝났는가 = 총무가 종료를 눌렀거나 시작 후 AUTO_END_MS 가 지남.
+ * '종료 후' 단계·MVP 투표·종료 처리 버튼이 모두 이 하나를 본다.
+ * 서버 RLS 도 같은 기준: supabase/migrations/20261220000200_matchday_match_over.sql match_is_over (4시간)
+ */
+export function isMatchOver(match: MatchLike, now: number): boolean {
+  return match.status === 'completed' || now >= Date.parse(match.match_date) + AUTO_END_MS;
+}
+
 /** 경기 하나의 단계. 당일 = 한국시간으로 경기 날짜와 같은 날(또는 시작 시각이 지남). */
 export function matchdayPhase(match: MatchLike, now: number): MatchdayPhase {
-  if (match.status === 'completed') return 'post';
+  if (isMatchOver(match, now)) return 'post';
   const start = Date.parse(match.match_date);
-  if (now >= start + AUTO_END_MS) return 'post';
   if (now >= start || kstDay(now) === kstDay(start)) return 'day';
   return 'pre';
 }

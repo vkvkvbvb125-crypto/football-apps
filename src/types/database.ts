@@ -388,10 +388,13 @@ export interface Database {
           created_at: string;
         };
         Insert: {
+          /** 앱이 만든 id — 기기에 보관했다가 다시 올려도 같은 골이 두 번 들어가지 않게 */
+          id?: string;
           match_id: string;
           team_id: string;
           quarter: number;
           side: string;
+          created_at?: string;
           scorer_id?: string | null;
           assist_id?: string | null;
           created_by?: string | null;
@@ -401,7 +404,7 @@ export interface Database {
       };
       match_quarters: {
         Row: { match_id: string; team_id: string; quarter: number; scores: Record<string, number>; ended_at: string };
-        Insert: { match_id: string; team_id: string; quarter: number; scores: Record<string, number> };
+        Insert: { match_id: string; team_id: string; quarter: number; scores: Record<string, number>; ended_at?: string };
         Update: Partial<Database['public']['Tables']['match_quarters']['Insert']>;
         Relationships: [];
       };

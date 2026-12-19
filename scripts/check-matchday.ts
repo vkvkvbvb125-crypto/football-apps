@@ -4,6 +4,7 @@ import {
   applyTap,
   currentQuarter,
   goalSides,
+  isMatchOver,
   matchdayPhase,
   mvpWinners,
   nextAction,
@@ -79,5 +80,14 @@ assert.equal(nextAction({ ...base, phase: 'day', hasAssignments: true }), 'recor
 assert.equal(nextAction({ ...base, phase: 'post' }), 'mvp');
 assert.equal(nextAction({ ...base, phase: 'post', myMvpVoted: true, isAdmin: true }), 'settle');
 assert.equal(nextAction({ ...base, phase: 'post', myMvpVoted: true }), 'report');
+
+// 단계 'post' 와 "경기 끝남"(MVP 투표·종료 처리 허용) 은 같은 판정 — 시간 경과만으로도 끝남
+{
+  const open = m('o', kst(20, 20));
+  assert.equal(isMatchOver(open, kst(20, 23, 59)), false);
+  assert.equal(isMatchOver(open, kst(21, 0)), true, '시작 4시간 뒤엔 status 가 open 이어도 끝남');
+  for (const t of [kst(20, 19), kst(20, 23, 59), kst(21, 0), kst(22, 0)])
+    assert.equal(matchdayPhase(open, t) === 'post', isMatchOver(open, t));
+}
 
 console.log('matchday phase/score ok');

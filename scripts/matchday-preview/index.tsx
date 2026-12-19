@@ -16,7 +16,10 @@ import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
 import { useAppFonts } from '../../src/lib/fonts';
 
-const phase = new URLSearchParams(globalThis.location?.search ?? '').get('phase') ?? 'pre';
+const q = new URLSearchParams(globalThis.location?.search ?? '').get('phase') ?? 'pre';
+// autopost = 총무가 종료를 안 눌렀는데 시간이 지나 '종료 후'가 된 경기 + 서버 테이블 없음(기기 보관 모드)
+const autoPost = q === 'autopost';
+const phase = autoPost ? 'post' : q;
 const noop = async () => {};
 const H = 3600_000;
 const now = Date.now();
@@ -33,10 +36,10 @@ const members = NAMES.map((n, i) => ({
 }));
 const team = { id: 't1', name: 'FC 킥데이', invite_code: 'X', home_place_name: null, home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso(now) };
 
-const matchDate = phase === 'pre' ? kstToday20 + 2 * 24 * H : phase === 'day' ? kstToday20 : kstToday20 - 24 * H;
+const matchDate = autoPost ? now - 5 * H : phase === 'pre' ? kstToday20 + 2 * 24 * H : phase === 'day' ? kstToday20 : kstToday20 - 24 * H;
 const match = {
   id: 'g1', team_id: 't1', match_date: iso(matchDate), location: '잠실 풋살파크 A구장', address: null, latitude: null, longitude: null,
-  place_category: null, vote_deadline: phase === 'pre' ? iso(matchDate - 24 * H) : null, status: phase === 'post' ? ('completed' as const) : ('open' as const),
+  place_category: null, vote_deadline: phase === 'pre' ? iso(matchDate - 24 * H) : null, status: phase === 'post' && !autoPost ? ('completed' as const) : ('open' as const),
   quarter_minutes: 12, team_count: 2, capacity: 10, venue_id: null, location_pending: false, match_type: 'intra' as const, opponent_name: null,
   created_by: 'm1', created_at: iso(now),
   // 앞 11명 참석(정원 10 → 1명 대기), 1명 불참, 나머지 미응답. 총무(m1)는 경기 전 화면에서 아직 미응답
@@ -63,7 +66,7 @@ useNotificationsStore.setState({ load: noop });
 useBookingStore.setState({ load: noop });
 useMatchdayStore.setState({
   load: async (matchId: string) =>
-    useMatchdayStore.setState({ teamId: 't1', matchId, goals, quarters, checkins, mvpVotes: phase === 'post' ? mvpVotes : [], memberRecords, available: true, error: null }),
+    useMatchdayStore.setState({ teamId: 't1', matchId, goals, quarters, checkins, mvpVotes: phase === 'post' ? mvpVotes : [], memberRecords, available: !autoPost, error: null }),
 });
 
 const nav = createNavigationContainerRef<any>();

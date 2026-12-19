@@ -12,13 +12,15 @@ await db.exec(`
   create publication supabase_realtime;
   create table teams (id uuid primary key default gen_random_uuid(), name text);
   create table team_members (id uuid primary key default gen_random_uuid(), team_id uuid references teams(id), user_id uuid, role text);
-  create table matches (id uuid primary key default gen_random_uuid(), team_id uuid references teams(id), status text default 'open');
+  create table matches (id uuid primary key default gen_random_uuid(), team_id uuid references teams(id), status text default 'open', match_date timestamptz not null default now() + interval '1 day');
   create function is_team_member(p_team_id uuid) returns boolean language sql security definer stable as $$
     select exists (select 1 from team_members where team_id = p_team_id and user_id = auth.uid()) $$;
   create function is_team_admin(p_team_id uuid) returns boolean language sql security definer stable as $$
     select exists (select 1 from team_members where team_id = p_team_id and user_id = auth.uid() and role = 'admin') $$;
 `);
 await db.exec(fs.readFileSync(`${REPO}/supabase/migrations/20261220000100_matchday_records.sql`, 'utf8'));
+await db.exec(fs.readFileSync(`${REPO}/supabase/migrations/20261220000200_matchday_match_over.sql`, 'utf8'));
+const { isMatchOver } = await import(new URL(`file:///${REPO.replace(/\\/g, '/')}/src/features/matchday/utils/matchday.ts`).href);
 await db.exec(`
   grant usage on schema public, auth to authenticated;
   grant select on teams, team_members, matches to authenticated;
@@ -85,14 +87,28 @@ await as(ADMIN);
 await assert.rejects(() => mvp(am.id, am.id), /check/);
 await mvp(am.id, mm.id);
 
+// 5b. 시간이 지나 자동으로 '종료 후'가 된 경기(status 그대로 open)도 MVP 투표 가능 — 앱 단계 판정과 같은 기준
+await root();
+const ago = (h) => new Date(Date.now() - h * 3600_000).toISOString();
+const tm = await one(`insert into matches (team_id, match_date) values ($1, $2) returning id`, [t.id, ago(4.1)]);
+const tn = await one(`insert into matches (team_id, match_date) values ($1, $2) returning id`, [t.id, ago(3.9)]);
+const vote = (match) => db.query(`insert into match_mvp_votes (match_id, team_id, voter_id, candidate_id) values ($1, $2, $3, $4)`, [match, t.id, mm.id, am.id]);
+for (const [m, h] of [[tm, 4.1], [tn, 3.9]]) {
+  const sqlOver = (await one(`select match_is_over($1) v`, [m.id])).v;
+  assert.equal(sqlOver, isMatchOver({ id: m.id, status: 'open', match_date: ago(h) }, Date.now()), `서버·앱 판정 불일치 (${h}시간 전)`);
+}
+await as(MEMBER);
+await vote(tm.id); // 4시간 지남 → 종료 처리 없이도 투표
+await assert.rejects(() => vote(tn.id), rls); // 아직 4시간 전 → 거부
+
 // 6. 누적 기록 뷰
 await as(MEMBER);
 const rec = Object.fromEntries((await db.query(`select * from member_match_records`)).rows.map((r) => [r.team_member_id, r]));
 assert.equal(rec[mm.id].goals, 1);
 assert.equal(rec[am.id].assists, 1);
 assert.equal(rec[mm.id].checkins, 1);
-assert.equal(rec[am.id].mvps, 1); // 1:1 동표 → 둘 다 MVP
+assert.equal(rec[am.id].mvps, 2); // 1:1 동표 → 둘 다 MVP + 5b 경기 단독 MVP
 assert.equal(rec[mm.id].mvps, 1);
 assert.equal(rec[om.id], undefined); // 다른 팀 멤버는 안 보임
 
-console.log('matchday records SQL ok (6 groups)');
+console.log('matchday records SQL ok (7 groups)');

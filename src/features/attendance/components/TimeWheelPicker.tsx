@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '../../../components/nativeText';
+import { Pressable } from '../../../components/Pressable';
 import { Ionicons } from '@expo/vector-icons';
+import { colors, font } from '../../../theme';
 
 export const ITEM_HEIGHT = 44;
 const VISIBLE_COUNT = 3;
@@ -119,7 +122,7 @@ export const reelStyles = StyleSheet.create({
     marginBottom: 8,
   },
   label: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -143,25 +146,25 @@ export const reelStyles = StyleSheet.create({
     borderRadius: 12,
   },
   pillActive: {
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   itemText: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 18,
     fontWeight: '700',
   },
   itemTextActive: {
-    color: '#0F1512',
+    color: colors.bgScreen,
   },
   colon: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 20,
     fontWeight: '800',
     marginHorizontal: 8,
   },
   caption: {
     marginTop: 12,
-    color: '#4ADE80',
+    color: colors.green,
     fontSize: 13,
     fontWeight: '700',
     textAlign: 'center',
@@ -193,7 +196,7 @@ export function TimeWheelPicker({ value, onChange }: TimeWheelPickerProps) {
   return (
     <>
       <Pressable style={styles.field} onPress={handleOpen}>
-        <Ionicons name="time-outline" size={16} color="#4ADE80" />
+        <Ionicons name="time-outline" size={16} color={colors.green} />
         <Text style={styles.fieldText}>{value}</Text>
       </Pressable>
 
@@ -231,36 +234,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   fieldText: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
   card: {
     width: 280,
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     padding: 20,
     gap: 16,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
+    color: colors.text,
+    ...font.sheetTitle,
     textAlign: 'center',
   },
   buttonRow: {
@@ -272,10 +274,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#1B231F',
+    backgroundColor: colors.modalRaised,
   },
   cancelText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontWeight: '600',
   },
   confirmButton: {
@@ -283,10 +285,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   confirmText: {
-    color: '#0F1512',
+    color: colors.bgScreen,
     fontWeight: '700',
   },
 });

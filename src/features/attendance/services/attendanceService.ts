@@ -43,10 +43,13 @@ export interface CreateMatchInput {
   createdBy: string;
   locationPending?: boolean;
   capacity?: number;
+  /** 대외전이면 상대 팀명 필수 */
+  opponentName?: string | null;
 }
 
-export async function createMatch(input: CreateMatchInput) {
-  const { error } = await supabase.from('matches').insert({
+/** 만든 경기 id 를 돌려준다 (예약 기록을 바로 붙일 때 사용) */
+export async function createMatch(input: CreateMatchInput): Promise<string> {
+  const { data, error } = await supabase.from('matches').insert({
     team_id: input.teamId,
     match_date: input.matchDate,
     location: input.location || null,
@@ -59,8 +62,11 @@ export async function createMatch(input: CreateMatchInput) {
     created_by: input.createdBy,
     location_pending: input.locationPending ?? false,
     capacity: input.capacity,
-  });
+    // 자체전은 기본값(intra)에 맡긴다 — match_type 마이그레이션 전 서버에서도 자체전 생성은 그대로 되게
+    ...(input.opponentName ? { match_type: 'external' as const, opponent_name: input.opponentName } : {}),
+  }).select('id').single();
   if (error) throw error;
+  return data.id;
 }
 
 export async function castVote(matchId: string, teamMemberId: string, status: AttendanceStatus) {

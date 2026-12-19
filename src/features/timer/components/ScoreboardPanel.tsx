@@ -3,9 +3,10 @@
 // "스코어 기록 →" 요약과 같은 값을 공유하기 위함. 점수 자체는 DB에 저장하는 곳이 없어서
 // 이 화면을 벗어나면(경기운영 탭 이탈) 사라진다 — "경기 종료" 버튼만 실제로 matches.status를
 // completed로 바꾼다.
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { glass, colors, radius, alpha } from '../../../theme';
 
 interface Props {
   scoreA: number;
@@ -99,15 +100,13 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
 
   card: {
-    backgroundColor: colors.card,
+    ...glass,
     borderRadius: radius.hero,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: 20,
     gap: 18,
   },
   head: { alignItems: 'center' },
-  headText: { color: colors.textDim, fontSize: 11.5, fontWeight: '700' },
+  headText: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   col: { flex: 1, alignItems: 'center', gap: 8 },
@@ -121,21 +120,21 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   scoreDim: { color: colors.textMuted },
-  vs: { color: colors.neutralFill, fontSize: 13, fontWeight: '800' },
+  vs: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
 
   btnRow: { flexDirection: 'row', gap: 6 },
   btn: {
     width: 44,
-    height: 40,
+    height: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
-  btnA: { backgroundColor: '#1B2A22', borderColor: colors.greenDeep },
-  btnB: { backgroundColor: 'rgba(96,165,250,0.10)', borderColor: '#2F4560' },
+  btnA: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
+  btnB: { backgroundColor: alpha(colors.blue, 0.10), borderColor: colors.blueLine },
   btnText: { color: colors.textMuted, fontSize: 18, fontWeight: '700' },
 
   reset: {
@@ -143,9 +142,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   resetText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
 

@@ -7,9 +7,10 @@
 //
 // 실내구장 안내 배너는 [실외 구장 + D-3 이내 + 비/눈] 일 때만 뜬다.
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, alpha } from '../../../theme';
 import { weatherEmoji, weatherLabel, type MatchWeather as ServiceWeather } from '../services/weatherService';
 
 export type WeatherLevel = 'clear' | 'cloud' | 'rain' | 'snow';
@@ -72,7 +73,7 @@ export function toMatchWeatherBlockData(raw: ServiceWeather | null): MatchWeathe
 }
 
 export function weatherAccent(level: WeatherLevel) {
-  if (level === 'rain' || level === 'snow') return '#60A5FA';
+  if (level === 'rain' || level === 'snow') return colors.blue;
   if (level === 'clear') return '#FACC15';
   return colors.textMuted;
 }
@@ -139,7 +140,7 @@ export function MatchWeatherBlock({
           </Text>
         </View>
         <View style={[styles.note, highlight ? styles.noteAlert : styles.noteMuted]}>
-          <Text style={[styles.noteText, highlight && { color: '#60A5FA' }]}>
+          <Text style={[styles.noteText, highlight && { color: colors.blue }]}>
             {short ? (bad ? '우천 주의' : '정확도 높음') : '참고용'}
           </Text>
         </View>
@@ -187,7 +188,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  noneText: { color: '#5F6B66', fontSize: 11.5, fontWeight: '600' },
+  noneText: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
 
   box: {
     flexDirection: 'row',
@@ -199,16 +200,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  boxAlert: { backgroundColor: 'rgba(96,165,250,0.07)', borderColor: '#2A3F58' },
+  boxAlert: { backgroundColor: alpha(colors.blue, 0.07), borderColor: colors.blueLine },
   icon: {
     width: 36,
     height: 36,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
   },
-  iconAlert: { backgroundColor: 'rgba(96,165,250,0.12)' },
+  iconAlert: { backgroundColor: alpha(colors.blue, 0.12) },
   emoji: { fontSize: 19 },
   tempRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   temp: {
@@ -221,42 +222,42 @@ const styles = StyleSheet.create({
   state: { fontSize: 12, fontWeight: '700' },
   meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   note: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
-  noteAlert: { backgroundColor: 'rgba(96,165,250,0.14)' },
-  noteMuted: { backgroundColor: 'rgba(255,255,255,0.05)' },
-  noteText: { color: colors.textDim, fontSize: 10.5, fontWeight: '800' },
+  noteAlert: { backgroundColor: colors.blueSoft },
+  noteMuted: { backgroundColor: colors.fillSubtle },
+  noteText: { color: colors.textDim, fontSize: 11, fontWeight: '800' },
 
   advice: {
     gap: 10,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: 'rgba(96,165,250,0.06)',
+    backgroundColor: alpha(colors.blue, 0.06),
     borderWidth: 1,
-    borderColor: 'rgba(96,165,250,0.18)',
+    borderColor: alpha(colors.blue, 0.18),
   },
   adviceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  adviceText: { flex: 1, color: '#9FC2E8', fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  adviceText: { flex: 1, color: colors.blueText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
   adviceCta: { flexDirection: 'row', gap: 8 },
   keep: {
     flex: 1,
-    height: 40,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
-  keepText: { color: '#C9D3CF', fontSize: 12.5, fontWeight: '800' },
+  keepText: { color: colors.textBody, fontSize: 12.5, fontWeight: '800' },
   indoor: {
     flex: 1,
-    height: 40,
+    minHeight: 44,
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(96,165,250,0.14)',
+    backgroundColor: colors.blueSoft,
     borderWidth: 1,
-    borderColor: '#2F4560',
+    borderColor: colors.blueLine,
   },
-  indoorText: { color: '#60A5FA', fontSize: 12.5, fontWeight: '800' },
-  decided: { color: '#9FC2E8', fontSize: 11, fontWeight: '800' },
+  indoorText: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
+  decided: { color: colors.blueText, fontSize: 11, fontWeight: '800' },
 });

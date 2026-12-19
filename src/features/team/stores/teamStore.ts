@@ -13,6 +13,7 @@ import {
   type TeamMemberWithProfile,
 } from '../services/teamService';
 import type { SkillTag } from '../../../types/database';
+import type { Sport } from '../../../lib/sport';
 
 interface TeamState {
   memberships: TeamMembership[];
@@ -23,7 +24,7 @@ interface TeamState {
   error: string | null;
   loadMemberships: () => Promise<void>;
   loadMembers: () => Promise<void>;
-  createTeam: (name: string) => Promise<void>;
+  createTeam: (name: string, sport: Sport) => Promise<void>;
   joinTeam: (inviteCode: string) => Promise<void>;
   updateHomeLocation: (location: TeamHomeLocation) => Promise<void>;
   updateMemberSkillTag: (teamMemberId: string, skillTag: SkillTag | null) => Promise<void>;
@@ -61,10 +62,10 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       // 멤버 목록은 부가 정보라 실패해도 조용히 무시
     }
   },
-  createTeam: async (name) => {
+  createTeam: async (name, sport) => {
     set({ loading: true, error: null });
     try {
-      await createTeamRequest(name);
+      await createTeamRequest(name, sport);
       await get().loadMemberships();
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '팀 생성에 실패했습니다.', loading: false });

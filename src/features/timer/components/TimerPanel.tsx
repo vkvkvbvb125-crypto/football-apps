@@ -1,5 +1,5 @@
 // src/features/timer/components/TimerPanel.tsx — 타이머 가독성/터치 수정판
-// 기존 기능 100% 유지: 호루라기 사운드, 진동, ParticleSphere, 총무만 조작, 쿼터 길이 즉석 수정.
+// 기존 기능 100% 유지: 호루라기 사운드, 진동, 총무만 조작, 쿼터 길이 즉석 수정.
 //
 // ⚠ 수정 요약:
 // 1) 시간 표시가 30px + "00:09:32"(시:분:초)라 작고 읽기 어려웠다 → 44px, 쿼터는 분:초만
@@ -9,16 +9,15 @@
 // 3) "경기 전"에 링을 0.475로 고정하던 눈속임을 없애고 실제 잔여 비율(1.0)을 보여준다.
 // 4) 쿼터 길이 입력이 10px 회색 텍스트라 편집 가능한지 알 수 없었다 → 라벨 + 밑줄 강조.
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { AppState, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { ParticleSphere } from '../../assignment/components/ParticleSphere';
 import { colors } from '../../../theme';
 
 const STROKE_WIDTH = 6;
-const PARTICLE_OVERFLOW = 60;
 
 function formatTime(totalSeconds: number) {
   const clamped = Math.max(0, totalSeconds);
@@ -63,7 +62,11 @@ export function TimerPanel({
   const [quarterMinutes, setQuarterMinutes] = useState(initialQuarterMinutes);
   const [remainingSeconds, setRemainingSeconds] = useState(quarterMinutes * 60);
   const [isRunning, setIsRunning] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // 남은 시간은 "끝나는 시각"에서 계산한다. setInterval 로 1초씩 빼면 앱이 백그라운드에 있거나
+  // JS 가 바쁠 때 틱이 밀려 실제보다 느리게 간다.
+  const endAtRef = useRef<number | null>(null);
+  const onQuarterEndRef = useRef(onQuarterEnd);
+  onQuarterEndRef.current = onQuarterEnd;
 
   const player = useAudioPlayer(require('../../../../assets/sounds/whistle.mp3'));
 
@@ -82,35 +85,50 @@ export function TimerPanel({
 
   useEffect(() => {
     if (!isRunning) return;
-    intervalRef.current = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev <= 1) {
-          Vibration.vibrate(500);
-          playWhistle(3);
-          setIsRunning(false);
-          onQuarterEnd();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const tick = () => {
+      if (endAtRef.current == null) return;
+      const left = Math.max(0, Math.ceil((endAtRef.current - Date.now()) / 1000));
+      setRemainingSeconds(left);
+      if (left === 0) {
+        // 부수효과는 setState 갱신 함수 밖에서 — 갱신 함수는 두 번 불릴 수 있어(StrictMode) 쿼터가 두 칸 넘어가곤 했다
+        endAtRef.current = null;
+        setIsRunning(false);
+        Vibration.vibrate(500);
+        playWhistle(3);
+        onQuarterEndRef.current();
+      }
+    };
+    tick();
+    const id = setInterval(tick, 250);
+    // 백그라운드에서 돌아오면 바로 다시 계산
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && tick());
     return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
+      clearInterval(id);
+      sub.remove();
     };
   }, [isRunning]);
 
   // 쿼터가 바뀌면(다음 쿼터로 넘어가면) 새 쿼터 길이로 리셋
   useEffect(() => {
+    endAtRef.current = null;
     setIsRunning(false);
     setRemainingSeconds(quarterMinutes * 60);
   }, [quarter]);
 
   const handleStartPause = () => {
-    if (!isRunning) playWhistle(1);
-    setIsRunning((r) => !r);
+    if (isRunning) {
+      endAtRef.current = null;
+      setIsRunning(false);
+      return;
+    }
+    if (remainingSeconds <= 0) return; // 0분이면 시작하자마자 쿼터가 넘어가던 문제
+    endAtRef.current = Date.now() + remainingSeconds * 1000;
+    playWhistle(1);
+    setIsRunning(true);
   };
 
   const handleReset = () => {
+    endAtRef.current = null;
     setIsRunning(false);
     setRemainingSeconds(quarterMinutes * 60);
   };
@@ -122,6 +140,7 @@ export function TimerPanel({
   };
 
   const handleAddMinute = () => {
+    if (endAtRef.current != null) endAtRef.current += 60_000;
     setRemainingSeconds((prev) => prev + 60);
   };
 
@@ -144,18 +163,12 @@ export function TimerPanel({
       </View>
 
       <View style={[styles.ringSection, { width: ringSize, height: ringSize }]}>
-        <View style={[styles.particleLayer, { width: ringSize, height: ringSize }]} pointerEvents="none">
-          <View style={{ transform: [{ scaleX: (ringSize + PARTICLE_OVERFLOW) / ringSize }] }}>
-            <ParticleSphere size={ringSize} />
-          </View>
-        </View>
-
         <Svg width={ringSize} height={ringSize}>
           <Circle
             cx={ringSize / 2}
             cy={ringSize / 2}
             r={radius}
-            stroke="#173A28"
+            stroke={colors.greenTrack}
             strokeOpacity={0.9}
             strokeWidth={STROKE_WIDTH}
             fill="none"
@@ -164,7 +177,7 @@ export function TimerPanel({
             cx={ringSize / 2}
             cy={ringSize / 2}
             r={radius}
-            stroke="#50D978"
+            stroke={colors.greenTimer}
             strokeWidth={STROKE_WIDTH}
             strokeLinecap="round"
             strokeDasharray={`${circumference} ${circumference}`}
@@ -176,7 +189,7 @@ export function TimerPanel({
 
         <View style={styles.ringCenter} pointerEvents="box-none">
           <Text style={styles.stateLabel}>{stateLabel}</Text>
-          <Text style={styles.timeDisplay}>{formatTime(remainingSeconds)}</Text>
+          <Text style={[styles.timeDisplay, remainingSeconds >= 3600 && { fontSize: Math.min(38, ringSize * 0.17) }]} numberOfLines={1} adjustsFontSizeToFit>{formatTime(remainingSeconds)}</Text>
           {isAdmin ? (
             <View style={styles.quarterEditRow}>
               <TextInput
@@ -201,7 +214,7 @@ export function TimerPanel({
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             onPress={handleReset}
           >
-            <Ionicons name="refresh-outline" size={15} color={colors.textMuted} />
+            <Ionicons name="refresh-outline" size={14} color={colors.textMuted} />
             <Text style={styles.secondaryButtonText}>초기화</Text>
           </Pressable>
 
@@ -222,7 +235,7 @@ export function TimerPanel({
             style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
             onPress={handleAddMinute}
           >
-            <Ionicons name="add" size={15} color={colors.textMuted} />
+            <Ionicons name="add" size={14} color={colors.textMuted} />
             <Text style={styles.secondaryButtonText}>1분</Text>
           </Pressable>
         </View>
@@ -232,7 +245,7 @@ export function TimerPanel({
         <Text style={styles.scoreText}>
           A팀 {scoreA} : {scoreB} B팀
         </Text>
-        <Pressable onPress={onPressScore} hitSlop={8}>
+        <Pressable onPress={onPressScore}>
           <Text style={styles.scoreLink}>스코어 기록 →</Text>
         </Pressable>
       </View>
@@ -242,23 +255,18 @@ export function TimerPanel({
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
-  pressed: { opacity: 0.85 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  quarterChip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999, backgroundColor: '#1B2A22' },
-  quarterText: { color: colors.green, fontSize: 11, fontWeight: '800' },
-  headSub: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  quarterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenSurface },
+  quarterText: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 
   ringSection: {
     alignSelf: 'center',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'visible',
-  },
-  particleLayer: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   ringCenter: {
     position: 'absolute',
@@ -269,10 +277,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stateLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  stateLabel: { color: colors.green, fontSize: 15, fontWeight: '700' },
   timeDisplay: {
     marginTop: 4,
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 44,
     lineHeight: 50,
     fontWeight: '800',
@@ -281,9 +289,10 @@ const styles = StyleSheet.create({
   },
   quarterEditRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 2 },
   quarterInput: {
-    minWidth: 24,
+    minWidth: 44,
+    minHeight: 44,
     color: colors.green,
-    fontSize: 12.5,
+    fontSize: 15,
     fontWeight: '700',
     textAlign: 'center',
     padding: 0,
@@ -292,8 +301,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   quarterInputLocked: { color: colors.textDim, borderBottomColor: 'transparent' },
-  quarterUnit: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
-  quarterStatic: { marginTop: 3, color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  quarterUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  quarterStatic: { marginTop: 3, color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   controlRow: {
     flexDirection: 'row',
@@ -310,9 +319,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 5,
     borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.fillSubtle,
     borderWidth: 1,
-    borderColor: '#26332D',
+    borderColor: colors.borderControl,
   },
   secondaryButtonText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   primaryButton: {
@@ -324,14 +333,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenTimer,
   },
   primaryButtonPause: {
-    backgroundColor: 'rgba(210,163,76,0.16)',
+    backgroundColor: colors.goldSoft,
     borderWidth: 1,
-    borderColor: '#6B5426',
+    borderColor: colors.goldLine,
   },
   primaryButtonText: { color: colors.bgRoot, fontSize: 14.5, fontWeight: '800' },
   primaryButtonTextPause: { color: colors.gold },
 
   scoreRow: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -341,6 +351,6 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  scoreText: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
-  scoreLink: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
+  scoreText: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  scoreLink: { color: colors.green, fontSize: 12, fontWeight: '700' },
 });

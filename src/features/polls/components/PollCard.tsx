@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
+import { glass, colors, alpha } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -25,8 +27,8 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
       <View style={styles.header}>
         <Text style={styles.question}>{poll.question}</Text>
         {isAdmin && (
-          <Pressable onPress={onDelete} hitSlop={8}>
-            <Ionicons name="trash-outline" size={16} color="#8A9490" />
+          <Pressable onPress={onDelete} accessibilityRole="button" accessibilityLabel="삭제">
+            <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
           </Pressable>
         )}
       </View>
@@ -45,7 +47,7 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
               onPress={() => onVote(index)}
             >
               <View style={[styles.optionFill, { width: `${percent}%` }]} />
-              <Text style={[styles.optionText, isMine && styles.optionTextSelected]} numberOfLines={1}>
+              <Text style={[styles.optionText, isMine && styles.optionTextSelected]}>
                 {option}
               </Text>
               <Text style={[styles.optionCount, isMine && styles.optionTextSelected]}>
@@ -65,11 +67,9 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: '#141A17',
-    borderRadius: 14,
+    ...glass,
     padding: 16,
-    borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     gap: 10,
   },
   pressedOpacity: {
@@ -83,8 +83,8 @@ const styles = StyleSheet.create({
   },
   question: {
     flex: 1,
-    color: '#FFFFFF',
-    fontSize: 14,
+    color: colors.text,
+    fontSize: 17,
     fontWeight: '700',
   },
   options: {
@@ -94,39 +94,40 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#22302A',
-    backgroundColor: '#0F1512',
+    borderColor: colors.borderModal,
+    backgroundColor: colors.bgScreen,
     paddingHorizontal: 12,
     paddingVertical: 10,
     overflow: 'hidden',
   },
   optionSelected: {
-    borderColor: '#4ADE80',
+    borderColor: colors.green,
   },
   optionFill: {
     position: 'absolute',
     top: 0,
     left: 0,
     bottom: 0,
-    backgroundColor: 'rgba(74,222,128,0.2)',
+    backgroundColor: alpha(colors.green, 0.2),
   },
   optionText: {
+    marginRight: 8,
     flex: 1,
-    color: '#E7ECE9',
+    color: colors.textStrong,
     fontSize: 13,
     fontWeight: '600',
   },
   optionTextSelected: {
-    color: '#4ADE80',
+    color: colors.green,
   },
   optionCount: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
   },
   footer: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 11,
   },
 });

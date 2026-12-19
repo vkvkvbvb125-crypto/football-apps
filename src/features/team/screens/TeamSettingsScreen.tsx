@@ -6,10 +6,12 @@
 // 되돌릴 수 없게 실제로 처리하려면 별도 RPC/cascade 설계가 필요해서 여기선 뺐다.
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors, radius } from '../../../theme';
+import { EmptyState, LoadingState } from '../../../components/EmptyState';
+import { glass, colors, radius, font, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -26,6 +28,9 @@ export function TeamSettingsScreen({ navigation }: any) {
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [weekdays, setWeekdays] = useState<Record<number, boolean>>({});
   const [time, setTime] = useState<string | null>(null);
   const [capacity, setCapacity] = useState('12');
@@ -42,6 +47,8 @@ export function TeamSettingsScreen({ navigation }: any) {
   useEffect(() => {
     if (!teamId) return;
     (async () => {
+      setLoaded(false);
+      setLoadError(false);
       try {
         const [settings, profiles] = await Promise.all([fetchTeamSettings(teamId), fetchMemberProfiles(teamId)]);
         if (settings) {
@@ -59,12 +66,14 @@ export function TeamSettingsScreen({ navigation }: any) {
         }
         setMembers(profiles);
       } catch {
-        // 처음 설정하는 팀이면 team_settings 행이 아예 없을 수 있음 — 기본값 그대로 둔다
+        // 설정 행이 없는 팀은 fetchTeamSettings가 null을 돌려주므로 여기는 진짜 실패(네트워크 등)다.
+        // 기본값 폼을 그대로 보여주면 저장 시 실제 설정을 덮어쓰게 되므로 에러 화면으로 막는다.
+        setLoadError(true);
       } finally {
         setLoaded(true);
       }
     })();
-  }, [teamId]);
+  }, [teamId, reloadKey]);
 
   const setLevel = async (m: MemberProfile, level: SkillLevel) => {
     setMembers((prev) => prev.map((p) => (p.id === m.id ? { ...p, skillLevel: level } : p)));
@@ -78,6 +87,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   const handleSave = async () => {
     if (!teamId) return;
     setSaving(true);
+    setSaveError(false);
     try {
       await upsertTeamSettings(teamId, {
         defaultWeekdays: Object.keys(weekdays)
@@ -96,6 +106,8 @@ export function TeamSettingsScreen({ navigation }: any) {
       });
       setSaved(true);
       setTimeout(() => setSaved(false), 1800);
+    } catch {
+      setSaveError(true);
     } finally {
       setSaving(false);
     }
@@ -103,16 +115,25 @@ export function TeamSettingsScreen({ navigation }: any) {
 
   const selectedDays = Object.keys(weekdays).filter((k) => weekdays[Number(k)]);
 
-  if (!loaded) {
+  if (!loaded || loadError) {
     return (
       <ScreenGradient>
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="뒤로">
             <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
           </Pressable>
           <Text style={styles.headerTitle}>팀 설정</Text>
         </View>
-        <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+        {loadError ? (
+          <EmptyState
+            title="팀 설정을 불러오지 못했어요"
+            subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
+            actionLabel="다시 시도"
+            onAction={() => setReloadKey((k) => k + 1)}
+          />
+        ) : (
+          <LoadingState />
+        )}
       </ScreenGradient>
     );
   }
@@ -120,7 +141,7 @@ export function TeamSettingsScreen({ navigation }: any) {
   return (
     <ScreenGradient>
       <View style={styles.header}>
-        <Pressable onPress={() => navigation.goBack()} hitSlop={10}>
+        <Pressable onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="뒤로">
           <Ionicons name="chevron-back" size={22} color={colors.textStrong} />
         </Pressable>
         <Text style={styles.headerTitle}>팀 설정</Text>
@@ -145,8 +166,8 @@ export function TeamSettingsScreen({ navigation }: any) {
                   <Text
                     style={[
                       styles.chipText,
-                      i === 5 && !on && { color: '#7093C8' },
-                      i === 6 && !on && { color: '#C86D6D' },
+                      i === 5 && !on && { color: alpha(colors.blue, 0.75) },
+                      i === 6 && !on && { color: alpha(colors.danger, 0.75) },
                       on && styles.chipTextOn,
                     ]}
                   >
@@ -216,9 +237,9 @@ export function TeamSettingsScreen({ navigation }: any) {
             {members.map((m) => (
               <View key={m.id} style={styles.memberRow}>
                 <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{m.name.slice(1)}</Text>
+                  <Text style={styles.avatarText}>{Array.from(m.name.trim()).slice(-2).join('')}</Text>
                 </View>
-                <Text style={styles.memberName} numberOfLines={1}>
+                <Text style={styles.memberName}>
                   {m.name}
                 </Text>
                 <View style={{ flexDirection: 'row', gap: 5 }}>
@@ -272,6 +293,7 @@ export function TeamSettingsScreen({ navigation }: any) {
           </Text>
         </View>
 
+        {saveError && <Text style={styles.saveError}>저장하지 못했어요. 잠시 후 다시 시도해주세요.</Text>}
         <Pressable onPress={handleSave} disabled={saving} style={[styles.saveBtn, saving && { opacity: 0.6 }]}>
           <Text style={styles.saveBtnText}>{saving ? '저장 중…' : saved ? '저장됐어요' : '저장'}</Text>
         </Pressable>
@@ -282,26 +304,25 @@ export function TeamSettingsScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 20, paddingVertical: 12 },
-  headerTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.3 },
+  headerTitle: { color: colors.text, ...font.sheetTitle },
   scroll: { padding: 20, paddingBottom: 60, gap: 14 },
 
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     padding: 16,
     gap: 9,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  cardHead: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   cardTitle: { color: colors.text, fontSize: 14.5, fontWeight: '800' },
-  cardSub: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
+  cardSub: { color: colors.green, fontSize: 12, fontWeight: '700' },
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
-  hint: { color: '#5F6B66', fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
+  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
 
-  row: { flexDirection: 'row', gap: 5 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginHorizontal: -9 },
   chip: {
     flex: 1,
+    flexBasis: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 11,
     borderRadius: 11,
@@ -310,7 +331,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   chipOn: { backgroundColor: colors.green, borderColor: colors.green },
-  chipSoft: { backgroundColor: 'rgba(74,222,128,0.12)', borderColor: '#2F4A3A' },
+  chipSoft: { backgroundColor: alpha(colors.green, 0.12), borderColor: colors.greenDeep },
   chipText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800' },
   chipTextOn: { color: colors.bgRoot },
 
@@ -348,9 +369,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 10 },
-  segItemOn: { backgroundColor: 'rgba(74,222,128,0.10)', borderWidth: 1, borderColor: '#2F4A3A' },
-  segText: { color: '#7C8A85', fontSize: 12.5, fontWeight: '800' },
+  segItem: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 10, borderRadius: 10 },
+  segItemOn: { backgroundColor: colors.greenTint, borderWidth: 1, borderColor: colors.greenDeep },
+  segText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
   memberRow: {
     flexDirection: 'row',
@@ -358,21 +379,21 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 11,
     borderBottomWidth: 1,
-    borderBottomColor: '#161F1B',
+    borderBottomColor: colors.borderSoft,
   },
   avatar: {
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: '#1E2A25',
+    backgroundColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#8FA69C', fontSize: 10.5, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '800' },
   memberName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   lvBtn: {
-    width: 34,
-    height: 32,
+    minWidth: 44,
+    height: 44,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -381,14 +402,14 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   lvBtnOn: { backgroundColor: colors.green, borderColor: colors.green },
-  lvBtnText: { color: colors.textDim, fontSize: 11.5, fontWeight: '800' },
+  lvBtnText: { color: colors.textDim, fontSize: 12, fontWeight: '800' },
 
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   toggleTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   toggleSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: '#1E2A25', padding: 3, justifyContent: 'center' },
+  switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
   switchOn: { backgroundColor: colors.green },
-  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#4A544F' },
+  knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.textOff },
   knobOn: { backgroundColor: colors.bgRoot, marginLeft: 18 },
 
   saveBtn: {
@@ -399,5 +420,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
+  saveError: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
   saveBtnText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

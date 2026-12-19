@@ -25,7 +25,9 @@ export interface CapacityResult {
 
 /**
  * 참석 투표를 정원 기준으로 확정/대기로 나눈다.
- * - 선착순: updated_at 오름차순 (없으면 배열 순서)
+ * - 선착순: updated_at 오름차순. updated_at은 "상태가 바뀐 시각"이어야 한다
+ *   (20261219000100_vote_order_realtime.sql 트리거). 트리거가 없으면 불참→참석으로 바꾼 사람이
+ *   처음 투표 시각 그대로 남아 앞사람을 대기로 밀어낸다.
  * - attendCount는 항상 min(참석 투표 수, capacity)
  */
 export function resolveCapacity(
@@ -39,7 +41,8 @@ export function resolveCapacity(
     .sort((a, b) => {
       const ta = a.updated_at ? new Date(a.updated_at).getTime() : 0;
       const tb = b.updated_at ? new Date(b.updated_at).getTime() : 0;
-      return ta - tb;
+      // 같은 시각이면 id 순 — 기기마다 DB 응답 순서가 달라도 대기 순번이 같게
+      return ta - tb || (a.team_member_id < b.team_member_id ? -1 : a.team_member_id > b.team_member_id ? 1 : 0);
     });
 
   const confirmed = attendVotes.slice(0, capacity).map((v) => v.team_member_id);
@@ -69,4 +72,13 @@ export function attendButtonLabel(cap: CapacityResult, myVote?: AttendanceStatus
 /** 참석자가 취소했을 때 자동 승격 대상 (대기 1번) */
 export function nextPromotion(cap: CapacityResult) {
   return cap.waitlist[0] ?? null;
+}
+
+/**
+ * 정산 대상 = 정원 안 확정 참석자 (대기자 제외).
+ * 예약 시트 1인당 금액 미리보기와 정산 만들기(대상 목록·create_settlement p_targets)가 이 함수 하나를 같이 써서
+ * 미리보기 인원과 실제 정산 인원이 어긋나지 않게 한다.
+ */
+export function settlementTargetIds(votes: VoteLike[], capacity: number): string[] {
+  return resolveCapacity(votes, capacity, 0).confirmed;
 }

@@ -1,7 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, View, Modal } from 'react-native';
+import { ScrollView, StyleSheet, View, Modal } from 'react-native';
+import { ScreenBackground } from '../../../components/ScreenBackground';
+import { Pressable } from '../../../components/Pressable';
+import { EmptyState } from '../../../components/EmptyState';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { glass, colors, font } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -23,22 +27,23 @@ export function AnnouncementListModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
+        <ScreenBackground />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>공지사항</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기">
+            <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
         </View>
 
         {announcements.length === 0 ? (
-          <Text style={styles.emptyText}>등록된 공지가 없어요</Text>
+          <EmptyState title="등록된 공지가 없어요" actionLabel={isAdmin ? '공지 작성' : '닫기'} onAction={isAdmin ? onCreate : onClose} />
         ) : (
           <ScrollView contentContainerStyle={styles.list}>
             {announcements.map((a) => (
               <Pressable key={a.id} style={styles.item} onPress={() => onSelect(a)}>
                 <View style={styles.itemHeader}>
-                  {a.is_pinned && <Ionicons name="pin" size={12} color="#4ADE80" />}
-                  <Text style={styles.itemTitle} numberOfLines={1}>
+                  {a.is_pinned && <Ionicons name="pin-outline" size={14} color={colors.green} />}
+                  <Text style={styles.itemTitle}>
                     {a.title}
                   </Text>
                 </View>
@@ -50,9 +55,9 @@ export function AnnouncementListModal({
           </ScrollView>
         )}
 
-        {isAdmin && (
-          <Pressable style={styles.fab} onPress={onCreate}>
-            <Ionicons name="add" size={28} color="#0B0F0D" />
+        {isAdmin && announcements.length > 0 && (
+          <Pressable style={styles.fab} onPress={onCreate} accessibilityRole="button" accessibilityLabel="공지 작성">
+            <Ionicons name="add" size={26} color="#0B0F0D" />
           </Pressable>
         )}
       </View>
@@ -63,7 +68,7 @@ export function AnnouncementListModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   header: {
     flexDirection: 'row',
@@ -74,15 +79,8 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   headerTitle: {
-    color: '#FFFFFF',
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  emptyText: {
-    marginTop: 40,
-    textAlign: 'center',
-    color: '#5A625E',
-    fontSize: 13,
+    color: colors.text,
+    ...font.sheetTitle,
   },
   list: {
     paddingHorizontal: 20,
@@ -90,10 +88,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   item: {
-    backgroundColor: '#141A17',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#22302A',
+    ...glass,
+    borderColor: colors.borderModal,
     padding: 16,
   },
   itemHeader: {
@@ -103,13 +99,13 @@ const styles = StyleSheet.create({
   },
   itemTitle: {
     flex: 1,
-    color: '#FFFFFF',
+    color: colors.text,
     fontWeight: '700',
-    fontSize: 15,
+    fontSize: 17,
   },
   itemBody: {
     marginTop: 6,
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 13,
   },
   fab: {
@@ -119,7 +115,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: '0px 8px 16px rgba(74,222,128,0.4)',

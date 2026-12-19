@@ -2,6 +2,7 @@
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
+import { useTeamStore } from '../../team/stores/teamStore';
 
 export interface ShareRow {
   id: string;
@@ -29,6 +30,8 @@ export interface Settlement {
   accountHolder: string | null;
   status: 'open' | 'done' | 'skipped';
   createdAt: string;
+  /** 총액에 들어 있는 예약 대관비 (null = 예약 기록과 연결 안 됨) */
+  bookingFee: number | null;
   shares: ShareRow[];
 }
 
@@ -67,12 +70,8 @@ interface State {
   complete: (settlementId: string) => Promise<void>;
 }
 
-/** 10원 단위 올림 + 차액 */
-export function splitAmount(total: number, count: number) {
-  if (count <= 0) return { perPerson: 0, surplus: 0 };
-  const perPerson = Math.ceil(total / count / 10) * 10;
-  return { perPerson, surplus: perPerson * count - total };
-}
+/** 10원 단위 올림 + 차액 — utils/split.ts 에 있다 (순수 함수라 scripts/check-booking-split.ts 로 점검) */
+export { splitAmount } from '../utils/split';
 
 const mapShare = (r: any, myMemberId: string): ShareRow => ({
   id: r.id,
@@ -98,18 +97,30 @@ const mapSettlement = (s: any, myMemberId: string): Settlement => ({
   accountHolder: s.account_holder,
   status: s.status,
   createdAt: s.created_at,
+  bookingFee: s.booking_fee ?? null,
   shares: (s.settlement_shares ?? []).map((r: any) => mapShare(r, myMemberId)),
 });
 
+/** update 가 RLS 로 걸러져 0행이면 PostgREST 는 오류 없이 끝난다 — 성공처럼 화면만 바뀌지 않게 직접 확인 */
+function assertUpdated(rows: unknown[] | null, expected: number) {
+  if ((rows?.length ?? 0) < expected) throw new Error('권한이 없거나 이미 바뀐 정산이에요. 새로고침 후 다시 시도해주세요.');
+}
+
+// settlements 는 * — booking_fee 같은 새 컬럼이 마이그레이션 전 서버에 없어도 조회가 깨지지 않게
 const SELECT = `
-  id, match_id, total_amount, per_person, surplus, memo,
-  bank_name, account_no, account_holder, status, created_at,
+  *,
   settlement_shares (
     id, team_member_id, guest_name, amount, exempt,
     marked_paid_at, confirmed_at,
     team_members ( profiles ( display_name ) )
   )
 `;
+
+// 마지막 load 요청만 반영한다 — 팀을 바꾼 뒤 늦게 도착한 이전 팀 응답이 새 팀 정산(계좌 포함)을 덮어쓰지 않게 (H-01)
+let loadSeq = 0;
+let loadedTeamId: string | null = null;
+// 요청을 보낸 팀이 지금 활성 팀인지 — 이전 팀 화면 effect·create 후속 load 가 늦게 와도 새 팀 상태를 건드리지 않게 (H-01 보완)
+const isActiveTeam = (teamId: string) => useTeamStore.getState().activeTeam?.team.id === teamId;
 
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
@@ -120,6 +131,11 @@ export const useSettlementStore = create<State>((set, get) => ({
   error: null,
 
   async load(teamId, myMemberId) {
+    if (!isActiveTeam(teamId)) return;
+    const seq = ++loadSeq;
+    // 다른 팀으로 바뀌면 이전 팀 정산(계좌)을 즉시 비운다
+    if (loadedTeamId !== teamId) set({ current: null, past: [], pendingMatches: [], loaded: false });
+    loadedTeamId = teamId;
     set({ loading: true, error: null });
     try {
       const { data: settlements, error } = await supabase
@@ -159,11 +175,13 @@ export const useSettlementStore = create<State>((set, get) => ({
           };
         });
 
+      if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       set({ current, past, pendingMatches, loaded: true });
     } catch (e: any) {
+      if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
     } finally {
-      set({ loading: false });
+      if (seq === loadSeq) set({ loading: false });
     }
   },
 
@@ -184,6 +202,8 @@ export const useSettlementStore = create<State>((set, get) => ({
     });
     if (error) throw error;
 
+    // 응답 사이 팀이 바뀌었으면 새 팀 정산을 다시 읽지 않는다 (load 도 활성 팀만 반영)
+    if (!isActiveTeam(input.teamId)) return;
     await get().load(input.teamId, input.createdBy);
   },
 
@@ -205,11 +225,13 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async markPaid(shareId, on) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settlement_shares')
       .update({ marked_paid_at: on ? new Date().toISOString() : null })
-      .eq('id', shareId);
+      .eq('id', shareId)
+      .select('id');
     if (error) throw error;
+    assertUpdated(data, 1);
     set((s) =>
       s.current
         ? {
@@ -224,11 +246,13 @@ export const useSettlementStore = create<State>((set, get) => ({
 
   async confirmPaid(shareIds) {
     if (shareIds.length === 0) return;
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settlement_shares')
       .update({ confirmed_at: new Date().toISOString() })
-      .in('id', shareIds);
+      .in('id', shareIds)
+      .select('id');
     if (error) throw error;
+    assertUpdated(data, shareIds.length);
     set((s) =>
       s.current
         ? {
@@ -242,14 +266,18 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async complete(settlementId) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('settlements')
       .update({ status: 'done', completed_at: new Date().toISOString() })
-      .eq('id', settlementId);
+      .eq('id', settlementId)
+      .select('id');
     if (error) throw error;
-    set((s) => ({
-      current: null,
-      past: s.current ? [{ ...s.current, status: 'done' }, ...s.past] : s.past,
-    }));
+    assertUpdated(data, 1);
+    // 응답 사이 팀이 바뀌어 current 가 다른 정산이면 새 팀 상태를 건드리지 않는다 (H-01 보완)
+    set((s) =>
+      s.current?.id === settlementId
+        ? { current: null, past: [{ ...s.current, status: 'done' }, ...s.past] }
+        : {}
+    );
   },
 }));

@@ -4,14 +4,16 @@
 // 이름 입력 폼 + 실제 키보드 입력을 붙였다.
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { colors } from '../../../theme';
+import { glass, colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
+import { SPORTS, type Sport } from '../../../lib/sport';
 
 // 새 팀은 12자리, 2026-12 이전에 만든 팀은 8자리 초대코드
 const CODE_LENGTH = 12;
@@ -20,6 +22,7 @@ const MIN_CODE_LENGTH = 8;
 export function TeamStartScreen() {
   const [pick, setPick] = useState<'create' | 'join' | null>(null);
   const [teamName, setTeamName] = useState('');
+  const [sport, setSport] = useState<Sport>('futsal');
   const [code, setCode] = useState('');
   const codeInputRef = useRef<RNTextInput>(null);
 
@@ -45,7 +48,7 @@ export function TeamStartScreen() {
 
   const handleCreate = () => {
     if (!teamName.trim()) return;
-    createTeam(teamName.trim());
+    createTeam(teamName.trim(), sport);
   };
 
   const handleJoin = () => {
@@ -55,8 +58,8 @@ export function TeamStartScreen() {
 
   return (
     <ScreenGradient>
-      <View style={styles.root}>
-        <Pressable onPress={signOut} hitSlop={8} style={styles.signOutRow}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
+        <Pressable onPress={signOut} style={styles.signOutRow}>
           <Text style={styles.signOutText}>로그아웃</Text>
         </Pressable>
 
@@ -77,7 +80,7 @@ export function TeamStartScreen() {
 
         <Pressable onPress={() => setPick('create')} style={[styles.card, pick === 'create' && styles.cardOn]}>
           <View style={styles.cardRow}>
-            <View style={[styles.icon, { backgroundColor: 'rgba(74,222,128,0.14)' }]}>
+            <View style={[styles.icon, { backgroundColor: colors.greenSoft }]}>
               <Ionicons name="add" size={20} color={colors.green} />
             </View>
             <View style={{ flex: 1, gap: 3 }}>
@@ -95,13 +98,36 @@ export function TeamStartScreen() {
                 value={teamName}
                 onChangeText={setTeamName}
               />
+              {/* 종목은 팀 단위로 고정 — 정원·쿼터 시간·포지션 기본값이 여기서 정해진다 */}
+              <Text style={styles.sportLabel}>종목</Text>
+              <View style={styles.sportRow} accessibilityRole="radiogroup">
+                {(Object.keys(SPORTS) as Sport[]).map((key) => {
+                  const on = sport === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => setSport(key)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      style={[styles.sportCard, on && styles.sportCardOn]}
+                    >
+                      <View style={styles.sportHead}>
+                        <Text style={[styles.sportName, on && { color: colors.green }]}>{SPORTS[key].label}</Text>
+                        <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={on ? colors.green : colors.textFaint} />
+                      </View>
+                      <Text style={styles.sportDesc}>{SPORTS[key].desc}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.sportNote}>종목은 팀을 만든 뒤 바꿀 수 없어요</Text>
             </View>
           )}
         </Pressable>
 
         <Pressable onPress={() => setPick('join')} style={[styles.card, pick === 'join' && styles.cardOn]}>
           <View style={styles.cardRow}>
-            <View style={[styles.icon, { backgroundColor: 'rgba(255,255,255,0.06)' }]}>
+            <View style={[styles.icon, { backgroundColor: colors.fillMuted }]}>
               <Ionicons name="arrow-forward" size={20} color={colors.textStrong} />
             </View>
             <View style={{ flex: 1, gap: 3 }}>
@@ -156,33 +182,47 @@ export function TeamStartScreen() {
             <Text style={styles.ctaText}>{loading ? '만드는 중…' : '만들기'}</Text>
           </Pressable>
         ) : null}
-      </View>
+      </ScrollView>
     </ScreenGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 34, gap: 18 },
-  signOutRow: { position: 'absolute', top: 8, right: 24 },
+  root: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 34, gap: 18 },
+  signOutRow: { alignSelf: 'flex-end', justifyContent: 'center' },
   signOutText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  greet: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  greet: { flex: 1, color: colors.textDim, fontSize: 12, fontWeight: '700' },
   title: { color: colors.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.7, lineHeight: 34 },
 
   card: {
-    borderRadius: 18,
     padding: 16,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
   },
-  cardOn: { backgroundColor: 'rgba(74,222,128,0.09)', borderColor: '#2F4A3A' },
+  cardOn: { backgroundColor: alpha(colors.green, 0.09), borderColor: colors.greenDeep },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
   cardSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500' },
 
   inlineForm: { paddingTop: 14, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  sportLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginTop: 14, marginBottom: 8 },
+  sportRow: { flexDirection: 'row', gap: 8 },
+  sportCard: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.inputBg,
+  },
+  sportCardOn: { borderColor: colors.green, backgroundColor: alpha(colors.green, 0.09) },
+  sportHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
+  sportDesc: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
+  sportNote: { color: colors.textFaint, fontSize: 11.5, marginTop: 8 },
   nameInput: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -204,7 +244,7 @@ const styles = StyleSheet.create({
   },
   codeCell: {
     flex: 1,
-    height: 42,
+    height: 48,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -214,10 +254,10 @@ const styles = StyleSheet.create({
   },
   codeCellActive: { borderColor: colors.green },
   codeText: { color: colors.text, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  hiddenInput: { position: 'absolute', width: 0, height: 0, opacity: 0 },
+  hiddenInput: { position: 'absolute', minWidth: 0, minHeight: 0, width: 0, height: 0, opacity: 0 },
 
   errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
-  note: { color: '#5F6B66', fontSize: 11.5, textAlign: 'center', lineHeight: 18 },
+  note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

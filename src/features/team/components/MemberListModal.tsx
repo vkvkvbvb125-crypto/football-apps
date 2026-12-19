@@ -1,8 +1,11 @@
-import { Alert, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScreenBackground } from '../../../components/ScreenBackground';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { SkillTag } from '../../../types/database';
 import type { TeamMemberWithProfile } from '../services/teamService';
+import { colors, glass } from '../../../theme';
 
 const SKILL_CYCLE: (SkillTag | null)[] = ['상', '중', '하', null];
 
@@ -57,10 +60,11 @@ export function MemberListModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
+        <ScreenBackground />
         <View style={styles.header}>
           <Text style={styles.headerTitle}>멤버 ({members.length})</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
-            <Ionicons name="close" size={24} color="#FFFFFF" />
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기">
+            <Ionicons name="close" size={22} color={colors.text} />
           </Pressable>
         </View>
 
@@ -68,10 +72,10 @@ export function MemberListModal({
           {members.map((m) => {
             const isSelf = m.id === selfMemberId;
             return (
-              <View key={m.id} style={styles.item}>
+              <View key={m.id} style={[styles.item, isSelf && styles.selfCard]}>
                 <View style={styles.itemTop}>
                   <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{m.displayName.slice(0, 1)}</Text>
+                    <Text style={styles.avatarText}>{Array.from(m.displayName)[0]}</Text>
                   </View>
                   <View style={styles.itemInfo}>
                     <Text style={styles.itemName}>
@@ -87,6 +91,7 @@ export function MemberListModal({
                     style={({ pressed }) => [styles.skillChip, pressed && isAdmin && styles.pressedOpacity]}
                     onPress={() => onChangeSkillTag(m.id, nextSkillTag(m.skillTag))}
                   >
+                    <Text style={styles.skillLabel}>실력</Text>
                     <Text style={styles.skillChipText}>{skillLabel(m.skillTag)}</Text>
                   </Pressable>
                 </View>
@@ -121,7 +126,7 @@ export function MemberListModal({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   header: {
     flexDirection: 'row',
@@ -132,7 +137,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   headerTitle: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 20,
     fontWeight: '800',
   },
@@ -145,28 +150,26 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   item: {
-    backgroundColor: '#141A17',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#22302A',
+    ...glass,
     padding: 14,
     gap: 10,
   },
+  selfCard: { borderColor: colors.greenLine },
   itemTop: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#1B231F',
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: colors.modalRaised,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: '#4ADE80',
+    color: colors.green,
     fontWeight: '700',
     fontSize: 15,
   },
@@ -175,12 +178,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   itemName: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 17,
   },
   itemSelfTag: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontWeight: '400',
     fontSize: 12,
   },
@@ -189,23 +192,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 999,
-    backgroundColor: '#1B231F',
+    backgroundColor: colors.modalRaised,
   },
   roleBadgeText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 11,
     fontWeight: '600',
   },
+  skillLabel: { color: colors.textMuted, fontSize: 11 },
   skillChip: {
+    alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: '#1B231F',
+    borderRadius: 14,
+    backgroundColor: colors.modalRaised,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
   },
   skillChipText: {
-    color: '#E7ECE9',
+    color: colors.textStrong,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -213,22 +218,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     borderTopWidth: 1,
-    borderTopColor: '#22302A',
+    borderTopColor: colors.borderModal,
     paddingTop: 10,
   },
   actionButton: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: 8,
     borderRadius: 8,
     alignItems: 'center',
-    backgroundColor: '#1B231F',
+    justifyContent: 'center',
+    backgroundColor: colors.modalRaised,
   },
   actionButtonText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },
   actionButtonTextDanger: {
-    color: '#F87171',
+    color: colors.danger,
   },
 });

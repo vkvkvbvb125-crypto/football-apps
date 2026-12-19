@@ -3,10 +3,11 @@
 // 총액을 넣으면 1인당 금액이 자동 계산되고, 참석자만 대상으로 요청이 발송된다.
 // 1인당 금액은 settlementStore.splitAmount()와 반드시 같은 계산이어야 미리보기와 실제
 // 저장값이 어긋나지 않는다 (10원 단위 올림 + surplus는 실제로 그렇게 저장되는 값).
-import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font, alpha, size } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
 
 export interface Attendee {
@@ -39,6 +40,11 @@ export function CreateSettlementSheet({
   const [exempt, setExempt] = useState<Record<string, boolean>>({});
   const [memo, setMemo] = useState('');
 
+  // 시트를 열 때마다 예약 기록의 대관비로 다시 채운다 (시트는 닫혀도 마운트돼 있어 첫 값만 남던 문제)
+  useEffect(() => {
+    if (visible) setTotalText(suggestedTotal != null ? String(suggestedTotal) : '');
+  }, [visible, suggestedTotal]);
+
   const targets = useMemo(() => attendees.filter((a) => !exempt[a.id]), [attendees, exempt]);
   const total = Number(totalText.replace(/[^0-9]/g, '')) || 0;
   const { perPerson, surplus } = splitAmount(total, targets.length);
@@ -46,7 +52,7 @@ export function CreateSettlementSheet({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={styles.sheet}>
           <View style={styles.handle} />
@@ -56,17 +62,17 @@ export function CreateSettlementSheet({
               <Text style={styles.title}>정산 만들기</Text>
               <Text style={styles.subtitle}>{matchLabel}</Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={8}>
+            <Pressable onPress={onClose}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>총 비용</Text>
               <View style={styles.inputRow}>
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { flex: 1 }]}
                   value={totalText}
                   onChangeText={setTotalText}
                   keyboardType="number-pad"
@@ -75,6 +81,11 @@ export function CreateSettlementSheet({
                 />
                 <Text style={styles.inputUnit}>원</Text>
               </View>
+              {suggestedTotal != null && (
+                <Text style={styles.bookingNote}>
+                  예약 기록의 대관비 {suggestedTotal.toLocaleString()}원이 들어갔어요 · 기타 비용이 있으면 더해서 고치세요
+                </Text>
+              )}
               <View style={styles.quickRow}>
                 {QUICK.map((q) => (
                   <Pressable key={q} onPress={() => setTotalText(String(q))} style={styles.quick}>
@@ -123,7 +134,7 @@ export function CreateSettlementSheet({
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>메모 (선택)</Text>
               <TextInput
-                style={[styles.input, { height: 46, fontSize: 14, fontWeight: '600' }]}
+                style={[styles.input, { height: size.control, fontSize: 14, fontWeight: '600' }]}
                 value={memo}
                 onChangeText={setMemo}
                 placeholder="구장비 + 음료"
@@ -139,7 +150,7 @@ export function CreateSettlementSheet({
                 </Text>
                 <Text style={styles.accountHolder}>예금주 {account.holder}</Text>
               </View>
-              <Pressable onPress={onClose} hitSlop={8}>
+              <Pressable onPress={onClose}>
                 <Text style={styles.accountEdit}>변경</Text>
               </Pressable>
             </View>
@@ -157,15 +168,16 @@ export function CreateSettlementSheet({
               {valid ? `${targets.length}명에게 정산 요청 보내기` : '총 비용을 입력해주세요'}
             </Text>
           </Pressable>
-          <Text style={styles.note}>참석자에게 알림이 가고, 각자 송금 화면에서 바로 보낼 수 있어요</Text>
+          <Text style={styles.note}>참석자는 정산 탭과 홈에서 금액·계좌를 보고 바로 송금할 수 있어요</Text>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.62)' },
+  bookingNote: { color: colors.green, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '90%',
     backgroundColor: colors.card,
@@ -178,19 +190,18 @@ const styles = StyleSheet.create({
     paddingBottom: 26,
     gap: 14,
   },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: '#2C3833', marginBottom: 4 },
+  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  title: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
-  subtitle: { color: colors.textDim, fontSize: 11.5, fontWeight: '600' },
+  title: { color: colors.text, ...font.sheetTitle },
+  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  labelHint: { color: '#5F6B66', fontSize: 10.5, fontWeight: '600' },
+  labelHint: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
-    flex: 1,
     height: 54,
     paddingHorizontal: 14,
     borderRadius: 13,
@@ -212,14 +223,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  quickText: { color: colors.textMuted, fontSize: 11.5, fontWeight: '800' },
+  quickText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
 
   calcCard: {
     padding: 14,
     borderRadius: 16,
-    backgroundColor: 'rgba(74,222,128,0.06)',
+    backgroundColor: alpha(colors.green, 0.06),
     borderWidth: 1,
-    borderColor: '#2F4A3A',
+    borderColor: colors.greenDeep,
     gap: 10,
   },
   calcRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -232,21 +243,21 @@ const styles = StyleSheet.create({
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   },
-  calcDivider: { height: 1, backgroundColor: 'rgba(74,222,128,0.14)' },
-  calcNote: { color: colors.gold, fontSize: 10.5, fontWeight: '600', lineHeight: 15 },
+  calcDivider: { height: 1, backgroundColor: colors.greenSoft },
+  calcNote: { color: colors.gold, fontSize: 11, fontWeight: '600', lineHeight: 15 },
 
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
     paddingHorizontal: 11,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(74,222,128,0.09)',
+    backgroundColor: alpha(colors.green, 0.09),
     borderWidth: 1,
-    borderColor: '#2F4A3A',
+    borderColor: colors.greenDeep,
   },
-  chipOff: { backgroundColor: 'rgba(255,255,255,0.04)', borderColor: colors.border },
+  chipOff: { backgroundColor: alpha(colors.text, 0.04), borderColor: colors.border },
   chipText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  chipTextOff: { color: '#5F6B66', textDecorationLine: 'line-through' },
+  chipTextOff: { color: colors.textFaint, textDecorationLine: 'line-through' },
 
   accountBox: {
     flexDirection: 'row',
@@ -258,12 +269,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  accountLabel: { color: colors.textDim, fontSize: 10.5, fontWeight: '700' },
+  accountLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   accountNo: { color: colors.textStrong, fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
   accountHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  accountEdit: { color: colors.green, fontSize: 11.5, fontWeight: '800' },
+  accountEdit: { color: colors.green, fontSize: 12, fontWeight: '800' },
 
   cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
   ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
-  note: { color: '#5F6B66', fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

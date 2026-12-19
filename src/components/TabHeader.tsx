@@ -3,9 +3,10 @@
 // (전용 알림함 화면이 생기기 전까지는 여기서 조회/표시/전체 읽음 처리까지 담당).
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from './Pressable';
 import { Text } from './nativeText';
-import { colors } from '../theme';
+import { colors, shadow } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 
@@ -38,14 +39,14 @@ export function TabHeader({ title }: TabHeaderProps) {
       <View style={styles.titleRow}>
         <Text style={styles.title}>{title}</Text>
         {!!teamName && (
-          <Text style={styles.team} numberOfLines={1}>
+          <Text style={styles.team}>
             {teamName}
           </Text>
         )}
       </View>
 
-      <Pressable onPress={handleOpenBell} hitSlop={10} style={styles.bell}>
-        <Ionicons name="notifications-outline" size={21} color={colors.textStrong} />
+      <Pressable onPress={handleOpenBell} style={styles.bell} accessibilityRole="button" accessibilityLabel={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : "알림"}>
+        <Ionicons name="notifications-outline" size={20} color={colors.textStrong} />
         {unreadCount > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
@@ -95,26 +96,26 @@ const styles = StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 12,
   },
-  titleRow: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8, minWidth: 0 },
-  title: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
-  team: { color: '#5F6B66', fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  titleRow: { flex: 1, gap: 3, minWidth: 0 },
+  title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
-  bell: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
-    top: -1,
-    right: -2,
-    minWidth: 15,
-    height: 15,
+    top: 2,
+    right: 2,
+    minWidth: 20,
+    height: 20,
     paddingHorizontal: 3,
-    borderRadius: 8,
+    borderRadius: 10,
     backgroundColor: colors.danger,
     borderWidth: 2,
     borderColor: colors.bgRoot,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+  badgeText: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
 
   overlay: { flex: 1 },
   panel: {
@@ -128,13 +129,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
+    ...shadow.floating,
   },
-  panelTitle: { color: colors.text, fontSize: 15, fontWeight: '700', marginBottom: 10 },
+  panelTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 10 },
   panelList: { gap: 12 },
   emptyText: { color: colors.textMuted, fontSize: 13, paddingVertical: 12, textAlign: 'center' },
   loadingIndicator: { paddingVertical: 20 },

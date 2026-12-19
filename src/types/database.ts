@@ -1,3 +1,5 @@
+import type { Sport } from '../lib/sport';
+
 export type TeamRole = 'admin' | 'member';
 export type SkillTag = '상' | '중' | '하';
 export type MatchStatus = 'open' | 'locked' | 'completed';
@@ -40,6 +42,8 @@ export interface Database {
           home_address: string | null;
           home_latitude: number | null;
           home_longitude: number | null;
+          /** 종목 — 팀 단위 고정 (20261219_team_sport.sql 적용 전 서버엔 없음) */
+          sport?: Sport;
           created_by: string;
           created_at: string;
         };
@@ -50,6 +54,7 @@ export interface Database {
           home_address?: string | null;
           home_latitude?: number | null;
           home_longitude?: number | null;
+          sport?: Sport;
         };
         Update: Partial<Database['public']['Tables']['teams']['Insert']>;
         Relationships: [];
@@ -429,7 +434,7 @@ export interface Database {
         Returns: { sync: BookingSync; settlement_id: string | null };
       };
       create_team: {
-        Args: { p_name: string };
+        Args: { p_name: string; p_sport?: Sport };
         Returns: Database['public']['Tables']['teams']['Row'];
       };
       join_team_by_invite: {

@@ -18,6 +18,7 @@ import { groupLabelsFor } from '../services/assignmentService';
 import { resolveCapacity } from '../../attendance/utils/capacity';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ScoreboardPanel } from '../../timer/components/ScoreboardPanel';
+import { sportOf } from '../../../lib/sport';
 
 type View3 = 'timer' | 'assign' | 'score';
 const TABS: { key: View3; label: string }[] = [
@@ -174,7 +175,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
               {matchesWithAttendees.map((match) => {
                 const mine = assignments.filter((a) => a.match_id === match.id);
                 const labels = groupLabelsFor(match.team_count);
-                const attendees = resolveCapacity(match.votes, match.capacity ?? 12, members.length).attendCount;
+                const attendees = resolveCapacity(match.votes, match.capacity ?? sportOf(activeTeam?.team).capacity, members.length).attendCount;
                 const d = new Date(match.match_date);
 
                 return (

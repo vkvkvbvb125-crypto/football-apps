@@ -29,6 +29,7 @@ import type { MatchWithVotes } from '../../attendance/services/attendanceService
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
 import { BADGE_TONE, resolveBadge } from '../../attendance/components/ScheduleRow';
 import type { AttendanceStatus } from '../../../types/database';
+import { sportOf } from '../../../lib/sport';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
 const UPCOMING_LIMIT = 4;
@@ -134,7 +135,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const later = upcoming.slice(1, 1 + UPCOMING_LIMIT);
   const nextWeather = useMatchWeather(next);
 
-  const capacity = next?.capacity ?? 12;
+  const capacity = next?.capacity ?? sportOf(activeTeam?.team).capacity;
   const total = Math.max(1, capacity);
   // 일정 화면과 같은 규칙: 정원을 넘긴 참석자는 대기로 빠진다 (M3)
   const nextCap = next ? resolveCapacity(next.votes, capacity, members.length, activeTeam?.membershipId) : null;
@@ -539,7 +540,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
             {later.map((m) => {
               const d = new Date(m.match_date);
-              const cap = m.capacity ?? 12;
+              const cap = m.capacity ?? sportOf(activeTeam.team).capacity;
               const a = resolveCapacity(m.votes, cap, members.length, activeTeam.membershipId).attendCount;
               const badge = resolveBadge({ confirmed: a, capacity: cap, voteDeadline: m.vote_deadline, status: m.status });
               const chip = { text: badge, ...BADGE_TONE[badge] };

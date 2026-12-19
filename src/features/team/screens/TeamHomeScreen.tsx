@@ -24,14 +24,13 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
 import { LinearGradient } from 'expo-linear-gradient';
-import { glass, colors, radius, alpha, size, gradients, raised, type Tone } from '../../../theme';
+import { glass, colors, radius, alpha, size, gradients, raised } from '../../../theme';
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
+import { sportOf } from '../../../lib/sport';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
-// 포지션 칩 색 — DB position 값이 이 이름과 같을 때만 색을 입힌다
-const POSITION_TONE: Record<string, Tone> = { 피보: 'amber', 골레이로: 'blue', 픽소: 'green', 아라: 'purple' };
 const GRID_LIMIT = 6;
 
 export function TeamHomeScreen({ navigation }: any) {
@@ -94,6 +93,7 @@ export function TeamHomeScreen({ navigation }: any) {
   );
 
   const isAdmin = activeTeam.role === 'admin';
+  const sport = sportOf(activeTeam.team);
   const inviteUrl = `${SUPABASE_URL}/functions/v1/invite-redirect?code=${activeTeam.team.invite_code}`;
   const createdAt = new Date(activeTeam.team.created_at ?? Date.now());
 
@@ -146,7 +146,7 @@ export function TeamHomeScreen({ navigation }: any) {
                   <Text style={styles.roleBadgeText}>{isAdmin ? '총무' : '일반 멤버'}</Text>
                 </View>
                 <Text style={styles.bannerMeta}>
-                  멤버 {members.length}명 · {createdAt.getFullYear()}.
+                  {sport.label} · 멤버 {members.length}명 · {createdAt.getFullYear()}.
                   {String(createdAt.getMonth() + 1).padStart(2, '0')} 개설
                 </Text>
               </View>
@@ -267,7 +267,7 @@ export function TeamHomeScreen({ navigation }: any) {
                       </Text>
                       <View style={styles.chipRow}>
                         {m.role === 'admin' && <ToneChip tone="green" label="총무" />}
-                        {!!pos && <ToneChip tone={POSITION_TONE[pos] ?? 'neutral'} label={pos} />}
+                        {!!pos && <ToneChip tone={sport.positionTones[pos] ?? 'neutral'} label={pos} />}
                       </View>
                       <Text style={styles.memberMeta}>{m.skillTag ? `실력 ${m.skillTag}` : '실력 미지정'}</Text>
                     </View>

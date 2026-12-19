@@ -3,7 +3,7 @@
 // store API는 기존 그대로 사용합니다.
 // 경기 만들기는 홈 화면 버튼 → openCreate 파라미터로만 진입한다 (이 화면 자체엔 FAB 없음).
 //
-// 정원/대기명단은 utils/capacity.ts로 서버 데이터 없이 계산한다 (팀 전체 공통 DEFAULT_CAPACITY=12).
+// 정원/대기명단은 utils/capacity.ts로 서버 데이터 없이 계산한다 (정원 기본값은 팀 종목 — src/lib/sport.ts).
 // 실내/실외 태그는 place_category 텍스트에 "실내"가 포함되는지로 추정한다 — 정확한 실내/실외 컬럼이
 // 없어서 나온 최선의 근사치이며, 이전 로직(항상 실외로 간주)보다는 낫지만 완벽하지 않다.
 // 날씨 실내구장 변경 "결정"은 이 세션 로컬 상태로만 유지되고(새로고침하면 사라짐), 결정 시
@@ -41,6 +41,7 @@ import { fetchPartnerVenues, venueMeta } from '../services/venueService';
 import { DAY_MS, dayKey as ymd, kstDate, kstFormat } from '../../../lib/kst';
 import type { PlaceResult } from '../services/placeService';
 import type { MatchWithVotes } from '../services/attendanceService';
+import { sportOf } from '../../../lib/sport';
 
 interface SelectedPlace {
   name: string;
@@ -112,6 +113,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const [partnerVenues, setPartnerVenues] = useState<VenueOption[]>([]);
 
   const isAdmin = activeTeam?.role === 'admin';
+  const sport = sportOf(activeTeam?.team);
 
   useEffect(() => {
     if (activeTeam) loadMatches();
@@ -271,7 +273,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
       longitude: selectedPlace?.longitude ?? null,
       placeCategory: selectedPlace?.category ?? null,
       voteDeadline,
-      quarterMinutes: Number(quarterMinutesText) || 10,
+      quarterMinutes: Number(quarterMinutesText) || sport.periodMinutes,
     });
     setModalVisible(false);
   };
@@ -283,7 +285,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
       latitude: payload.locationPending ? null : payload.latitude,
       longitude: payload.locationPending ? null : payload.longitude,
       placeCategory: payload.locationPending ? null : payload.placeCategory,
-      quarterMinutes: payload.quarterMinutes,
+      // 종목 기본값: 쿼터(전후반) 시간·정원
+      quarterMinutes: sport.periodMinutes,
+      capacity: sport.capacity,
       locationPending: payload.locationPending,
     };
 
@@ -611,7 +615,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         visible={!!rosterMatch}
         onClose={() => setRosterMatch(null)}
         matchLabel={rosterMatchLabel}
-        capacity={rosterMatch?.capacity ?? 12}
+        capacity={rosterMatch?.capacity ?? sport.capacity}
         deadlineLabel={rosterMatch?.vote_deadline ? ddayLabel(rosterMatch.vote_deadline) : undefined}
         members={rosterMembers}
         isAdmin={isAdmin ?? false}

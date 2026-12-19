@@ -16,6 +16,7 @@ import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
 import { DAY_MS, dayKey, kstDate } from '../../../lib/kst';
 
+
 export interface VenueOption {
   id: string;
   name: string;
@@ -37,7 +38,6 @@ export interface CreateMatchPayload {
   placeCategory: string | null;
   locationPending: boolean;
   voteDeadline: string | null;
-  quarterMinutes: number;
   /** 3개월 반복 생성 여부 */
   repeatWeekly: boolean;
   repeatCount: number;
@@ -100,7 +100,6 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
       placeCategory: mode === 'search' ? (searchPlace?.category ?? null) : venue?.isIndoor ? '실내' : '실외',
       locationPending: pendingPlace,
       voteDeadline,
-      quarterMinutes: 10,
       repeatWeekly: repeat,
       repeatCount: repeat ? 12 : 1,
     });

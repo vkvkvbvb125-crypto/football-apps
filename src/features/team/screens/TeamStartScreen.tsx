@@ -13,6 +13,7 @@ import { glass, colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
+import { SPORTS, type Sport } from '../../../lib/sport';
 
 // 새 팀은 12자리, 2026-12 이전에 만든 팀은 8자리 초대코드
 const CODE_LENGTH = 12;
@@ -21,6 +22,7 @@ const MIN_CODE_LENGTH = 8;
 export function TeamStartScreen() {
   const [pick, setPick] = useState<'create' | 'join' | null>(null);
   const [teamName, setTeamName] = useState('');
+  const [sport, setSport] = useState<Sport>('futsal');
   const [code, setCode] = useState('');
   const codeInputRef = useRef<RNTextInput>(null);
 
@@ -46,7 +48,7 @@ export function TeamStartScreen() {
 
   const handleCreate = () => {
     if (!teamName.trim()) return;
-    createTeam(teamName.trim());
+    createTeam(teamName.trim(), sport);
   };
 
   const handleJoin = () => {
@@ -96,6 +98,29 @@ export function TeamStartScreen() {
                 value={teamName}
                 onChangeText={setTeamName}
               />
+              {/* 종목은 팀 단위로 고정 — 정원·쿼터 시간·포지션 기본값이 여기서 정해진다 */}
+              <Text style={styles.sportLabel}>종목</Text>
+              <View style={styles.sportRow} accessibilityRole="radiogroup">
+                {(Object.keys(SPORTS) as Sport[]).map((key) => {
+                  const on = sport === key;
+                  return (
+                    <Pressable
+                      key={key}
+                      onPress={() => setSport(key)}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on }}
+                      style={[styles.sportCard, on && styles.sportCardOn]}
+                    >
+                      <View style={styles.sportHead}>
+                        <Text style={[styles.sportName, on && { color: colors.green }]}>{SPORTS[key].label}</Text>
+                        <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={on ? colors.green : colors.textFaint} />
+                      </View>
+                      <Text style={styles.sportDesc}>{SPORTS[key].desc}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Text style={styles.sportNote}>종목은 팀을 만든 뒤 바꿀 수 없어요</Text>
             </View>
           )}
         </Pressable>
@@ -181,6 +206,23 @@ const styles = StyleSheet.create({
   cardSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500' },
 
   inlineForm: { paddingTop: 14, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  sportLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginTop: 14, marginBottom: 8 },
+  sportRow: { flexDirection: 'row', gap: 8 },
+  sportCard: {
+    flex: 1,
+    minWidth: 0,
+    gap: 4,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.inputBg,
+  },
+  sportCardOn: { borderColor: colors.green, backgroundColor: alpha(colors.green, 0.09) },
+  sportHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+  sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
+  sportDesc: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
+  sportNote: { color: colors.textFaint, fontSize: 11.5, marginTop: 8 },
   nameInput: {
     borderWidth: 1,
     borderColor: colors.border,

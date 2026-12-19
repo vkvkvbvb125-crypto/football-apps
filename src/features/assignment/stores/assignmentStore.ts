@@ -6,6 +6,7 @@ import { resolveCapacity } from '../../attendance/utils/capacity';
 import { SKILL_BUCKET_ORDER, shuffle, splitTeams } from '../utils/splitTeams';
 import { fetchAssignments, groupLabelsFor, saveAssignments, updateAssignment } from '../services/assignmentService';
 import type { Database } from '../../../types/database';
+import { sportOf } from '../../../lib/sport';
 
 type AssignmentRow = Database['public']['Tables']['team_assignments']['Row'];
 
@@ -43,7 +44,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
     const members = useTeamStore.getState().members;
     // 정원을 넘겨 대기 중인 사람은 팀에 넣지 않는다 (일정·홈과 같은 정원 규칙)
     const attendeeIds = match
-      ? resolveCapacity(match.votes, match.capacity ?? 12, members.length).confirmed
+      ? resolveCapacity(match.votes, match.capacity ?? sportOf(useTeamStore.getState().activeTeam?.team).capacity, members.length).confirmed
       : [];
 
     const buckets: Record<(typeof SKILL_BUCKET_ORDER)[number], string[]> = {

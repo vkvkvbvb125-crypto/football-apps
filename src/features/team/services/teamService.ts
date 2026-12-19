@@ -1,5 +1,6 @@
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
+import type { Sport } from '../../../lib/sport';
 
 type TeamMemberRow = Database['public']['Tables']['team_members']['Row'];
 type TeamRow = Database['public']['Tables']['teams']['Row'];
@@ -38,8 +39,8 @@ export async function fetchMyMemberships(): Promise<TeamMembership[]> {
     .filter((m): m is TeamMembership => m !== null);
 }
 
-export async function createTeam(name: string) {
-  const { data, error } = await supabase.rpc('create_team', { p_name: name });
+export async function createTeam(name: string, sport: Sport) {
+  const { data, error } = await supabase.rpc('create_team', { p_name: name, p_sport: sport });
   if (error) throw error;
   return data;
 }

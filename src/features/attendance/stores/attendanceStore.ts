@@ -17,6 +17,8 @@ import {
 import type { MatchStatus } from '../../../types/database';
 
 interface AttendanceState {
+  /** matches 가 어느 팀 것인지 — 활성 팀이 바뀌면 비운다 */
+  teamId: string | null;
   matches: MatchWithVotes[];
   loaded: boolean;
   loading: boolean;
@@ -33,6 +35,7 @@ interface AttendanceState {
 }
 
 export const useAttendanceStore = create<AttendanceState>((set, get) => ({
+  teamId: null,
   matches: [],
   loaded: false,
   loading: false,
@@ -45,7 +48,8 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const matches = await fetchMatches(teamId);
-      if (stillActive()) set({ matches, loaded: true });
+      // 활성 팀 경기만 쓴다
+      if (stillActive()) set({ teamId, matches: matches.filter((m) => m.team_id === teamId), loaded: true });
     } catch (err) {
       if (stillActive()) set({ error: err instanceof Error ? err.message : '일정을 불러오지 못했습니다.', loaded: true });
     } finally {
@@ -150,3 +154,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     }
   },
 }));
+
+// 활성 팀이 바뀌는 순간 이전 팀 일정을 비운다 — 새 팀 조회가 늦거나 실패해도 이전 팀 경기가 새 팀 화면(예약 시트 등)에 남지 않게
+useTeamStore.subscribe((s) => {
+  const id = s.activeTeam?.team.id ?? null;
+  if (useAttendanceStore.getState().teamId !== id) {
+    useAttendanceStore.setState({ teamId: id, matches: [], loaded: false, loading: false, error: null });
+  }
+});

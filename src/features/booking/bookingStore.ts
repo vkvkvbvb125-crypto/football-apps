@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { supabase } from '../../lib/supabase';
 import type { BookingSync, Database } from '../../types/database';
 import { useTeamStore } from '../team/stores/teamStore';
+import { useAttendanceStore } from '../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../settlement/stores/settlementStore';
 import { isHttpUrl } from '../settlement/utils/split';
 
@@ -23,7 +24,7 @@ export function pickedFavorite(picked: FavoriteVenue | null, favorites: Favorite
 
 /**
  * 일정 작성에서 고른 즐겨찾기 구장에 기본 대관비가 있으면 만든 경기마다 예약 기록(구장·대관비·링크)을 붙인다 → 정산 총 비용으로 이어짐.
- * teamId 는 경기 생성을 시작한 시점의 팀 — 생성 응답을 기다리는 사이 팀을 바꿔도 이 팀으로 저장하고, save 가 새 팀 캐시에는 쓰지 않는다.
+ * teamId 는 경기 생성을 시작한 시점의 팀 — 생성 응답을 기다리는 사이 다른 팀으로 바꿨으면 save 가 저장을 거부한다(다른 팀 경기·구장 혼입 방지).
  * 예약 기록 실패는 경기 생성과 별개 — 일정 화면의 "구장 예약 기록"에서 다시 남길 수 있다.
  */
 export function attachFavoriteBooking(teamId: string, matchIds: string[], fav: FavoriteVenue | null) {
@@ -31,7 +32,7 @@ export function attachFavoriteBooking(teamId: string, matchIds: string[], fav: F
   for (const matchId of matchIds) {
     useBookingStore
       .getState()
-      .save({ teamId, matchId, venueName: fav.name, fee: fav.default_fee, bookingUrl: fav.booking_url ?? undefined })
+      .save({ teamId, matchId, venueName: fav.name, fee: fav.default_fee, bookingUrl: fav.booking_url ?? undefined, venueTeamId: fav.team_id })
       .catch(() => {});
   }
 }
@@ -54,8 +55,11 @@ interface BookingState {
   loaded: boolean;
   error: string | null;
   load: (teamId: string) => Promise<void>;
-  /** teamId: 이 경기가 속한 팀(요청을 시작한 시점의 팀) — 응답 때 활성 팀이 다르면 화면 캐시에 쓰지 않는다 */
-  save: (input: { teamId: string; matchId: string; venueName: string; fee: number; bookingRef?: string; bookingUrl?: string }) => Promise<BookingSync>;
+  /**
+   * teamId: 이 경기가 속한 팀(matches.team_id) — 지금 활성 팀과 다르면 저장을 거부한다. 응답 때 활성 팀이 다르면 화면 캐시에 쓰지 않는다.
+   * venueTeamId: 즐겨찾기 구장에서 골랐으면 그 구장의 팀 — 경기 팀과 다르면 거부한다.
+   */
+  save: (input: { teamId: string; matchId: string; venueName: string; fee: number; bookingRef?: string; bookingUrl?: string; venueTeamId?: string }) => Promise<BookingSync>;
   addFavorite: (input: { teamId: string; name: string; defaultFee: number | null; bookingUrl: string | null }) => Promise<void>;
 }
 
@@ -94,7 +98,14 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ byMatch: Object.fromEntries((data ?? []).map((b) => [b.match_id, b])), loaded: true, error: null });
   },
 
-  async save({ teamId, matchId, venueName, fee, bookingRef, bookingUrl }) {
+  async save({ teamId, matchId, venueName, fee, bookingRef, bookingUrl, venueTeamId }) {
+    // 최종 방어선: 활성 팀 일정에 있는 경기이고 경기 팀 = 활성 팀 = (즐겨찾기 구장 팀) 이 아니면 서버에 보내지 않는다.
+    // 팀 전환 뒤 이전 팀 경기가 화면에 남아 있어도 새 팀 구장이 이전 팀 경기에 저장되지 않게.
+    const activeId = useTeamStore.getState().activeTeam?.team.id;
+    const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
+    if (teamId !== activeId || !match || match.team_id !== teamId || (venueTeamId !== undefined && venueTeamId !== teamId)) {
+      throw new Error('지금 팀의 경기가 아니라 저장하지 않았어요. 일정을 다시 불러온 뒤 시도해주세요');
+    }
     const url = bookingUrl?.trim() || null;
     if (url && !isHttpUrl(url)) throw new Error('예약 링크는 http:// 또는 https:// 로 시작하는 주소만 쓸 수 있어요');
     // teamId 는 호출자가 요청 시작 시점에 넘긴 값 — 저장 시점의 store 팀을 쓰면 그 사이 전환된 새 팀 캐시에 이전 팀 기록이 들어간다.

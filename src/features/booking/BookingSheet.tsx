@@ -7,6 +7,7 @@ import { Pressable } from '../../components/Pressable';
 import { Text, TextInput } from '../../components/nativeText';
 import { colors, font, radius, size } from '../../theme';
 import { SYNC_MESSAGE, useBookingStore, type Booking } from './bookingStore';
+import { useTeamStore } from '../team/stores/teamStore';
 import { isHttpUrl, splitAmount } from '../settlement/utils/split';
 
 /** 예약 페이지를 외부 브라우저로 연다 (http/https 만) */
@@ -30,13 +31,17 @@ interface Props {
 
 export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVenue, booking, teamId, attendCount }: Props) {
   const save = useBookingStore((s) => s.save);
-  const favorites = useBookingStore((s) => s.favorites);
+  // 경기 팀이 활성 팀이 아니면 열지 않고, 즐겨찾기는 그 팀 구장만 보여 준다
+  const sameTeam = useTeamStore((s) => s.activeTeam?.team.id) === teamId;
+  const allFavorites = useBookingStore((s) => s.favorites);
+  const favorites = sameTeam ? allFavorites.filter((f) => f.team_id === teamId) : [];
   const addFavorite = useBookingStore((s) => s.addFavorite);
   const [venue, setVenue] = useState('');
   const [feeText, setFeeText] = useState('');
   const [ref, setRef] = useState('');
   const [url, setUrl] = useState('');
   const [favState, setFavState] = useState<'idle' | 'saved' | 'failed'>('idle');
+  const [pickedTeamId, setPickedTeamId] = useState<string | undefined>(undefined);
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -48,6 +53,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
     setUrl(booking?.booking_url ?? '');
     setResult(null);
     setFavState('idle');
+    setPickedTeamId(undefined);
   }, [visible, booking?.updated_at]);
 
   const fee = Number(feeText.replace(/[^0-9]/g, '')) || 0;
@@ -61,6 +67,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
     if (f.default_fee != null) setFeeText(String(f.default_fee));
     setUrl(f.booking_url ?? '');
     setFavState('idle');
+    setPickedTeamId(f.team_id);
   };
 
   const saveFavorite = async () => {
@@ -77,7 +84,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
     setSaving(true);
     setResult(null);
     try {
-      const sync = await save({ teamId, matchId, venueName: venue, fee, bookingRef: ref, bookingUrl: url });
+      const sync = await save({ teamId, matchId, venueName: venue, fee, bookingRef: ref, bookingUrl: url, venueTeamId: pickedTeamId });
       setResult({ ok: true, text: SYNC_MESSAGE[sync] });
     } catch (e) {
       setResult({ ok: false, text: e instanceof Error && e.message ? e.message : '저장하지 못했어요. 다시 시도해주세요' });
@@ -87,7 +94,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible && sameTeam} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={{ flex: 1 }} onPress={onClose} />
         <View style={styles.sheet}>

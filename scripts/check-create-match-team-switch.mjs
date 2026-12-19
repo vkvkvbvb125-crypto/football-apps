@@ -1,7 +1,8 @@
 // 경기 생성·예약 저장·일정 조회 응답 대기 중 팀 전환 점검: node scripts/check-create-match-team-switch.mjs   (Node 22.15+/24, 타입 스트리핑)
 // 실제 bookingStore·attendanceStore·teamStore 를 불러오고, supabase·attendanceService·알림·인증만 응답 시점을 조절하는 가짜로 바꾼다 (네트워크·DB 미접속).
 // (a) A팀 경기 생성 응답 전 B팀 전환  (b) A팀 예약 저장 응답 전 B팀 전환  (c) A팀 일정 조회 응답 전 B팀 전환
-// → 어느 경우에도 A팀 정보가 B팀 화면 상태·캐시에 들어가지 않고, 서버 저장은 A팀 경기로만 간다.
+// (d) H-1: B팀 전환 뒤 B팀 일정 조회가 지연·실패해도 A팀 경기에 B팀 구장이 저장되지 않음
+// → 어느 경우에도 A팀 정보가 B팀 화면 상태·캐시에 들어가지 않고, 다른 팀 경기·구장 조합은 서버에 보내지 않는다.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
@@ -55,13 +56,18 @@ const favB = fav('fb', 'B', 'b-ground');
 const matchesB = [{ id: 'matchB1', team_id: 'B', attendance_votes: [] }];
 const booking = () => useBookingStore.getState();
 const attendance = () => useAttendanceStore.getState();
-const switchTo = async (id, favs) => {
+const switchTo = async (id, favs, matches = []) => {
   useTeamStore.setState({ activeTeam: membership(id) });
   booking().load(id);
   (await take('from:favorite_venues', id)).resolve({ data: favs, error: null });
   (await take('from:match_bookings', id)).resolve({ data: [], error: null });
+  const loading = attendance().loadMatches();
+  (await take('fetchMatches', id)).resolve(matches);
+  await loading;
   await flush();
 };
+const rpcCount = () => pending.filter((p) => p.kind.startsWith('rpc:')).length;
+const REJECT = /지금 팀의 경기가 아니라/;
 const noSettlementLoads = () => assert.equal(pending.filter((p) => p.kind.startsWith('from:settlement')).length, 0, '이전 팀 저장 응답으로 정산을 다시 불러오면 안 됨');
 
 // ── (a) A팀 경기 생성 응답을 기다리는 동안 B팀으로 전환 ──
@@ -75,10 +81,9 @@ await switchTo('A', [favA]);
   createReq.resolve('matchA1');
   (await take('fetchMatches', 'B')).resolve(matchesB); // 생성 뒤 다시 불러오기는 지금 활성 팀(B) 것
   attachFavoriteBooking(teamId, await created, favA);
-  const rpc = await take('rpc:save_match_booking', 'matchA1');
-  assert.equal(rpc.args.p_fee, 90000, '서버 저장은 A팀 경기(matchA1)에 A팀 구장 대관비로 — 팀은 RPC 가 matches.team_id 로 정한다');
-  rpc.resolve({ data: { sync: 'updated' }, error: null });
   await flush();
+  // 저장 직전 검증: A팀 경기는 지금 활성 팀(B) 경기가 아니므로 서버에 보내지 않는다 (예약 기록은 A팀으로 돌아가 다시 남김)
+  assert.equal(rpcCount(), 0, '활성 팀이 아닌 팀 경기에는 예약 기록을 저장하지 않음');
   assert.equal(booking().teamId, 'B');
   assert.deepEqual(booking().byMatch, {}, 'A팀 경기 예약 기록이 B팀 캐시에 들어가면 안 됨');
   assert.deepEqual(booking().favorites, [favB]);
@@ -87,11 +92,12 @@ await switchTo('A', [favA]);
   // 다른 팀 즐겨찾기를 넘기면 서버 저장도 하지 않는다
   attachFavoriteBooking('B', ['matchB1'], favA);
   await flush();
-  assert.equal(pending.filter((p) => p.kind.startsWith('rpc:')).length, 0);
+  assert.equal(rpcCount(), 0);
 }
 
 // ── (b) A팀 예약 시트 저장 응답이 B팀 전환 뒤 늦게 도착 ──
-await switchTo('A', [favA]);
+const matchA = (id) => ({ id, team_id: 'A', attendance_votes: [] });
+await switchTo('A', [favA], [matchA('matchA0'), matchA('matchA2')]);
 {
   // 대조: 전환이 없으면 응답이 A팀 캐시에 반영된다
   const ok = booking().save({ teamId: 'A', matchId: 'matchA0', venueName: 'a-ground', fee: 1000 });
@@ -101,7 +107,7 @@ await switchTo('A', [favA]);
 
   const saving = booking().save({ teamId: 'A', matchId: 'matchA2', venueName: 'a-ground', fee: 90000, bookingUrl: 'https://a.example.com' });
   const rpc = await take('rpc:save_match_booking', 'matchA2');
-  await switchTo('B', [favB]);
+  await switchTo('B', [favB], matchesB);
   rpc.resolve({ data: { sync: 'updated' }, error: null });
   assert.equal(await saving, 'updated', '저장 결과 문구는 그대로 돌려준다');
   await flush();
@@ -128,6 +134,55 @@ useTeamStore.setState({ activeTeam: membership('A') });
   assert.deepEqual(attendance().matches, matchesB, '늦은 A팀 일정이 B팀 화면을 덮으면 안 됨');
   assert.equal(attendance().error, null, '늦은 A팀 오류가 B팀 화면에 뜨면 안 됨');
   assert.equal(attendance().loading, false);
+}
+
+// ── (d) H-1: B팀 전환 뒤 B팀 일정 조회가 지연·실패 — 화면에 남은 A팀 경기로 예약 시트를 다시 열어 B팀 구장을 저장하려는 경로 ──
+await switchTo('A', [favA], [matchA('matchA3')]);
+{
+  assert.deepEqual(attendance().matches.map((m) => m.id), ['matchA3']);
+  // B팀으로 전환 — 즐겨찾기는 B팀 것이 왔지만 일정 조회는 아직 응답이 없다(지연)
+  useTeamStore.setState({ activeTeam: membership('B') });
+  booking().load('B');
+  (await take('from:favorite_venues', 'B')).resolve({ data: [favB], error: null });
+  (await take('from:match_bookings', 'B')).resolve({ data: [], error: null });
+  const loadB = attendance().loadMatches();
+  const reqB = await take('fetchMatches', 'B');
+  assert.deepEqual(attendance().matches, [], '전환 즉시 A팀 일정이 비워져야 함 (B팀 조회 지연 중)');
+  assert.equal(attendance().teamId, 'B');
+
+  const tryAll = async () => {
+    // 예약 시트가 넘기는 그대로: 경기 팀 = A, 고른 즐겨찾기 = B팀 구장
+    await assert.rejects(booking().save({ teamId: 'A', matchId: 'matchA3', venueName: favB.name, fee: 90000, bookingUrl: favB.booking_url, venueTeamId: 'B' }), REJECT);
+    // 경기 팀을 활성 팀으로 속여도 활성 팀 일정에 없는 경기라 거부
+    await assert.rejects(booking().save({ teamId: 'B', matchId: 'matchA3', venueName: favB.name, fee: 90000, venueTeamId: 'B' }), REJECT);
+    attachFavoriteBooking('A', ['matchA3'], favB);
+    attachFavoriteBooking('B', ['matchA3'], favB);
+    await flush();
+    assert.equal(rpcCount(), 0, 'A팀 경기에 B팀 구장 정보가 서버로 가면 안 됨');
+  };
+  await tryAll(); // 지연 중
+
+  reqB.reject(new Error('B팀 조회 실패'));
+  await loadB;
+  assert.deepEqual(attendance().matches, [], '조회 실패 뒤에도 A팀 일정이 다시 나타나면 안 됨');
+  assert.equal(attendance().error, 'B팀 조회 실패');
+  await tryAll(); // 실패 뒤
+
+  // 응답에 다른 팀 경기가 섞여 와도 활성 팀 경기만 쓴다
+  const reload = attendance().loadMatches();
+  (await take('fetchMatches', 'B')).resolve([matchA('matchA3'), ...matchesB]);
+  await reload;
+  assert.deepEqual(attendance().matches, matchesB);
+  await tryAll();
+
+  // 활성 팀 경기라도 다른 팀 즐겨찾기 구장이면 거부
+  await assert.rejects(booking().save({ teamId: 'B', matchId: 'matchB1', venueName: favA.name, fee: 90000, venueTeamId: 'A' }), REJECT);
+  assert.equal(rpcCount(), 0);
+  // 대조: 활성 팀 경기 + 활성 팀 구장은 저장된다
+  const ok = booking().save({ teamId: 'B', matchId: 'matchB1', venueName: favB.name, fee: 90000, venueTeamId: 'B' });
+  (await take('rpc:save_match_booking', 'matchB1')).resolve({ data: { sync: 'no_settlement' }, error: null });
+  await ok;
+  assert.equal(booking().byMatch.matchB1?.team_id, 'B');
 }
 
 assert.equal(pending.length, 0, `남은 요청: ${pending.map((p) => p.kind).join(', ')}`);

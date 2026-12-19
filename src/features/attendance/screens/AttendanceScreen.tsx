@@ -453,7 +453,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       settlementFee={settlementFor(selectedMatch.id)?.bookingFee ?? null}
                       hasSettlement={!!settlementFor(selectedMatch.id)}
                       isAdmin={!!isAdmin}
-                      onPress={() => setBookingMatch(selectedMatch)}
+                      onPress={() => selectedMatch.team_id === activeTeam.team.id && setBookingMatch(selectedMatch)}
                     />
                     <Pressable onPress={() => setRosterMatch(selectedMatch)} style={styles.rosterLinkRow}>
                       <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
@@ -611,7 +611,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         </Pressable>
       </Modal>
 
-      {!!bookingMatch && (
+      {!!bookingMatch && bookingMatch.team_id === activeTeam?.team.id && (
         <BookingSheet
           visible
           onClose={() => setBookingMatch(null)}

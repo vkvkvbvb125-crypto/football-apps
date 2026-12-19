@@ -367,6 +367,50 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['team_assignments']['Insert']>;
         Relationships: [];
       };
+      /** 매치데이 기록 — 20261220000100_matchday_records.sql 적용 전 서버엔 없음 (앱은 기기 안에서만 유지) */
+      match_checkins: {
+        Row: { match_id: string; team_id: string; team_member_id: string; checked_in_at: string };
+        Insert: { match_id: string; team_id: string; team_member_id: string };
+        Update: Partial<Database['public']['Tables']['match_checkins']['Insert']>;
+        Relationships: [];
+      };
+      match_goals: {
+        Row: {
+          id: string;
+          match_id: string;
+          team_id: string;
+          quarter: number;
+          /** 팀 분배 라벨 'A'~'E', 대외전 상대는 'OPP' */
+          side: string;
+          scorer_id: string | null;
+          assist_id: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          match_id: string;
+          team_id: string;
+          quarter: number;
+          side: string;
+          scorer_id?: string | null;
+          assist_id?: string | null;
+          created_by?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['match_goals']['Insert']>;
+        Relationships: [];
+      };
+      match_quarters: {
+        Row: { match_id: string; team_id: string; quarter: number; scores: Record<string, number>; ended_at: string };
+        Insert: { match_id: string; team_id: string; quarter: number; scores: Record<string, number> };
+        Update: Partial<Database['public']['Tables']['match_quarters']['Insert']>;
+        Relationships: [];
+      };
+      match_mvp_votes: {
+        Row: { match_id: string; team_id: string; voter_id: string; candidate_id: string; updated_at: string };
+        Insert: { match_id: string; team_id: string; voter_id: string; candidate_id: string; updated_at?: string };
+        Update: Partial<Database['public']['Tables']['match_mvp_votes']['Insert']>;
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -447,6 +491,10 @@ export interface Database {
       };
     };
     Views: {
+      member_match_records: {
+        Row: { team_member_id: string; team_id: string; goals: number; assists: number; checkins: number; mvps: number };
+        Relationships: [];
+      };
       team_member_stats: {
         Row: {
           team_member_id: string;

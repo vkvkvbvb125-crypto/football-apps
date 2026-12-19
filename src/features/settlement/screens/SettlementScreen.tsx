@@ -19,6 +19,7 @@ import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
+import { settlementTargetIds } from '../../attendance/utils/capacity';
 import { useSettlementStore } from '../stores/settlementStore';
 import { useBookingStore } from '../../booking/bookingStore';
 import { fetchTeamSettings } from '../../team/services/teamSettingsService';
@@ -522,7 +523,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
         suggestedTotal={createSheetMatch ? bookings[createSheetMatch.id]?.fee : undefined}
         attendees={
           createSheetMatch
-            ? createSheetMatch.votes.filter((v) => v.status === 'attend').map((v) => ({ id: v.team_member_id, name: nameFor(v.team_member_id) }))
+            ? settlementTargetIds(createSheetMatch.votes, createSheetMatch.capacity).map((id) => ({ id, name: nameFor(id) }))
             : []
         }
         account={{
@@ -537,7 +538,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
             setActionError('입금 계좌(은행·계좌번호·예금주)를 먼저 입력해주세요');
             return;
           }
-          const allAttendeeIds = createSheetMatch.votes.filter((v) => v.status === 'attend').map((v) => v.team_member_id);
+          // 정원 안 확정 참석자만 — 대기자에게는 정산 요청을 만들지 않는다 (예약 시트 미리보기와 같은 함수)
+          const allAttendeeIds = settlementTargetIds(createSheetMatch.votes, createSheetMatch.capacity);
           setActionError(null);
           try {
             await createSettlement({

@@ -14,7 +14,7 @@ import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
 import { PlaceSearchModal } from './PlaceSearchModal';
 import type { PlaceResult } from '../services/placeService';
-import type { FavoriteVenue } from '../../booking/bookingStore';
+import { pickedFavorite, type FavoriteVenue } from '../../booking/bookingStore';
 import { DAY_MS, dayKey, kstDate } from '../../../lib/kst';
 
 export interface VenueOption {
@@ -77,7 +77,9 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
   const [repeat, setRepeat] = useState(false);
   const [external, setExternal] = useState(false);
   const [opponent, setOpponent] = useState('');
-  const [favorite, setFavorite] = useState<FavoriteVenue | null>(null);
+  const [picked, setFavorite] = useState<FavoriteVenue | null>(null);
+  // 고른 즐겨찾기는 지금 목록(활성 팀 것)에 있을 때만 유효 — 팀을 바꾸면 이전 팀 구장이 남거나 저장되지 않는다
+  const favorite = pickedFavorite(picked, favorites);
   const placeFromSearch = (p: PlaceResult | null) => {
     setSearchPlace(p);
     if (p) setFavorite(null);

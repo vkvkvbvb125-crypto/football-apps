@@ -32,7 +32,7 @@ import { MatchDetailCard, type WaitlistEntry } from '../components/MatchDetailCa
 import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
 import { ScheduleRow, matchTypeChip, resolveBadge } from '../components/ScheduleRow';
 import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../components/CreateMatchSheet';
-import { resolveCapacity } from '../utils/capacity';
+import { resolveCapacity, settlementTargetIds } from '../utils/capacity';
 import { useBookingStore } from '../../booking/bookingStore';
 import { BookingSheet, BookingSummary } from '../../booking/BookingSheet';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
@@ -119,6 +119,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
   useEffect(() => {
     if (activeTeam) loadMatches();
+    // 팀이 바뀌면 이전 팀 경기로 열린 예약 시트·경기 만들기 시트를 닫는다 (이전 팀 구장·대관비·링크가 새 팀에 남지 않게)
+    setBookingMatch(null);
+    setCreateSheetVisible(false);
   }, [activeTeam?.team.id]);
 
   const visibleMonth = useMemo(() => {
@@ -281,6 +284,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   };
 
   const handleCreateSubmit = async (payload: CreateMatchPayload) => {
+    // 경기를 만들 팀(지금 활성 팀)의 즐겨찾기일 때만 예약 기록을 붙인다 — 다른 팀 구장·대관비·링크가 섞이지 않게
+    const favorite = payload.favorite?.team_id === useTeamStore.getState().activeTeam?.team.id ? payload.favorite : null;
     const base = {
       location: payload.locationPending ? '' : (payload.locationText ?? ''),
       address: payload.locationPending ? null : payload.address,
@@ -308,9 +313,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           voteDeadline: deadlineOffsetMs != null ? new Date(d.getTime() - deadlineOffsetMs).toISOString() : null,
         };
       });
-      attachFavoriteBooking(await createMatches(inputs), payload.favorite);
+      attachFavoriteBooking(await createMatches(inputs), favorite);
     } else {
-      attachFavoriteBooking(await createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline }), payload.favorite);
+      attachFavoriteBooking(await createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline }), favorite);
     }
   };
 
@@ -623,7 +628,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           defaultVenue={bookingMatch.location ?? ''}
           booking={bookings[bookingMatch.id]}
           teamId={bookingMatch.team_id}
-          attendCount={resolveCapacity(bookingMatch.votes, bookingMatch.capacity, members.length).attendCount}
+          attendCount={settlementTargetIds(bookingMatch.votes, bookingMatch.capacity).length}
         />
       )}
 

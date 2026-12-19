@@ -111,12 +111,21 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
+    // 팀이 바뀌면 이전 팀 계좌·선택·시트 상태를 먼저 비운다 — 이전 팀 계좌로 정산이 만들어지지 않게 (H-01)
+    setDefaultAccount(null);
+    setAccountDraft(EMPTY_ACCOUNT);
+    setAccountStepMatchId(null);
+    setCreateSheetMatchId(null);
+    setSelectedShareIds({});
     if (!activeTeam) return;
+    let stale = false;
     (async () => {
       await loadMatches();
       await load(activeTeam.team.id, activeTeam.membershipId);
       try {
         const settings = await fetchTeamSettings(activeTeam.team.id);
+        // 늦게 도착한 이전 팀 응답은 버린다
+        if (stale) return;
         if (settings?.bankName && settings.accountNo && settings.accountHolder) {
           setDefaultAccount({
             bankName: settings.bankName,
@@ -128,6 +137,9 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
         // 팀 설정을 아직 안 만들었으면 그냥 무시 (계좌 직접 입력으로 폴백)
       }
     })();
+    return () => {
+      stale = true;
+    };
   }, [activeTeam?.team.id]);
 
   // 팀 설정에 계좌가 없으면 가장 최근 정산(진행중이든 완료든)의 계좌를 대신 제안한다
@@ -159,8 +171,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
     }
   };
 
-  const confirmSelected = async () => {
-    const ids = Object.keys(selectedShareIds).filter((id) => selectedShareIds[id]);
+  // 화면에 보이는 selectedIds(현재 정산의 미확인 몫 ∩ 선택)를 그대로 받아 보낸다 — 표시 인원과 전달 ID가 같은 집합 (H-02)
+  const confirmSelected = async (ids: string[]) => {
     if (ids.length === 0) return;
     await run(async () => {
       await confirmPaid(ids);
@@ -389,7 +401,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                     </Pressable>
                   )}
                   {selectedIds.length > 0 && (
-                    <Pressable onPress={confirmSelected} style={({ pressed }) => [styles.bulkBtn, pressed && styles.pressed]}>
+                    <Pressable onPress={() => confirmSelected(selectedIds)} style={({ pressed }) => [styles.bulkBtn, pressed && styles.pressed]}>
                       <Text style={styles.bulkText}>{selectedIds.length}명 입금 확인</Text>
                     </Pressable>
                   )}

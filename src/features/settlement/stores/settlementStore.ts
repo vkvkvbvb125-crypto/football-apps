@@ -119,6 +119,10 @@ const SELECT = `
   )
 `;
 
+// 마지막 load 요청만 반영한다 — 팀을 바꾼 뒤 늦게 도착한 이전 팀 응답이 새 팀 정산(계좌 포함)을 덮어쓰지 않게 (H-01)
+let loadSeq = 0;
+let loadedTeamId: string | null = null;
+
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
   current: null,
@@ -128,6 +132,10 @@ export const useSettlementStore = create<State>((set, get) => ({
   error: null,
 
   async load(teamId, myMemberId) {
+    const seq = ++loadSeq;
+    // 다른 팀으로 바뀌면 이전 팀 정산(계좌)을 즉시 비운다
+    if (loadedTeamId !== teamId) set({ current: null, past: [], pendingMatches: [], loaded: false });
+    loadedTeamId = teamId;
     set({ loading: true, error: null });
     try {
       const { data: settlements, error } = await supabase
@@ -167,11 +175,13 @@ export const useSettlementStore = create<State>((set, get) => ({
           };
         });
 
+      if (seq !== loadSeq) return;
       set({ current, past, pendingMatches, loaded: true });
     } catch (e: any) {
+      if (seq !== loadSeq) return;
       set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
     } finally {
-      set({ loading: false });
+      if (seq === loadSeq) set({ loading: false });
     }
   },
 

@@ -37,7 +37,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/icon.png",
+          "icon": "./assets/notification-icon.png",
           "color": "#39D98A"
         }
       ],
@@ -52,7 +52,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#07100D"
+          "backgroundColor": "#07100D",
+          "image": "./assets/android-icon-foreground.png",
+          "imageWidth": 200
         }
       ]
     ],

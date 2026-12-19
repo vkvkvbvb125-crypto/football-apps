@@ -34,6 +34,10 @@ interface AttendanceState {
   vote: (matchId: string, status: AttendanceStatus) => Promise<void>;
 }
 
+// 요청을 보낸 팀이 아직 활성 팀인지 — 팀을 바꾼 뒤 늦게 온 이전 팀 응답(일정·오류·로딩 해제)이 새 팀 화면을 덮지 않게
+// (settlementStore.isActiveTeam 과 같은 방식)
+const isActiveTeam = (teamId: string | undefined) => !!teamId && useTeamStore.getState().activeTeam?.team.id === teamId;
+
 export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   teamId: null,
   matches: [],
@@ -44,7 +48,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     const teamId = useTeamStore.getState().activeTeam?.team.id;
     if (!teamId) return;
     // 응답 사이 활성 팀이 바뀌었으면 이전 팀 결과(일정·오류·로딩 해제)를 새 팀 화면에 쓰지 않는다
-    const stillActive = () => useTeamStore.getState().activeTeam?.team.id === teamId;
+    const stillActive = () => isActiveTeam(teamId);
     set({ loading: true, error: null });
     try {
       const matches = await fetchMatches(teamId);
@@ -82,7 +86,8 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       });
       return [id];
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
+      // 생성 대기 중 다른 팀으로 바꿨으면 이전 팀 실패를 새 팀 화면(오류·로딩)에 쓰지 않는다
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
       return [];
     }
   },
@@ -109,34 +114,37 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
       });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
     }
     return ids; // 중간에 실패해도 이미 만든 경기 id 는 돌려준다
   },
   updateMatch: async (matchId, input) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     set({ loading: true, error: null });
     try {
       await updateMatchRequest(matchId, input);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 수정에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 수정에 실패했습니다.', loading: false });
     }
   },
   updateMatchStatus: async (matchId, status) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     try {
       await updateMatchStatusRequest(matchId, status);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 상태 변경에 실패했습니다.' });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 상태 변경에 실패했습니다.' });
     }
   },
   deleteMatch: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     set({ loading: true, error: null });
     try {
       await deleteMatchRequest(matchId);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '경기 취소에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 취소에 실패했습니다.', loading: false });
     }
   },
   vote: async (matchId, status) => {
@@ -150,7 +158,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       await castVoteRequest(matchId, activeTeam.membershipId, status);
       await get().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });
     }
   },
 }));

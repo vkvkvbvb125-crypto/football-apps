@@ -2,6 +2,7 @@
 // 실제 bookingStore·attendanceStore·teamStore 를 불러오고, supabase·attendanceService·알림·인증만 응답 시점을 조절하는 가짜로 바꾼다 (네트워크·DB 미접속).
 // (a) A팀 경기 생성 응답 전 B팀 전환  (b) A팀 예약 저장 응답 전 B팀 전환  (c) A팀 일정 조회 응답 전 B팀 전환
 // (d) H-1: B팀 전환 뒤 B팀 일정 조회가 지연·실패해도 A팀 경기에 B팀 구장이 저장되지 않음
+// (e) M-1: A팀 경기 생성(단건·반복)·수정·상태 변경·취소·투표 실패가 B팀 전환 뒤 도착해도 B팀 화면에 오류를 띄우거나 B팀 로딩을 끝내지 않음
 // → 어느 경우에도 A팀 정보가 B팀 화면 상태·캐시에 들어가지 않고, 다른 팀 경기·구장 조합은 서버에 보내지 않는다.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -29,13 +30,17 @@ globalThis.__fake = {
   supabase: { from: query, rpc: (name, args) => wait(`rpc:${name}`, args.p_match_id, args) },
   fetchMatches: (teamId) => wait('fetchMatches', teamId),
   createMatch: (input) => wait('createMatch', input.teamId, input),
+  updateMatch: (matchId) => wait('updateMatch', matchId),
+  updateMatchStatus: (matchId) => wait('updateMatchStatus', matchId),
+  deleteMatch: (matchId) => wait('deleteMatch', matchId),
+  castVote: (matchId) => wait('castVote', matchId),
 };
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
-      return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); export const createMatch = (i) => globalThis.__fake.createMatch(i); const no = async () => {}; export const castVote = no, deleteMatch = no, updateMatch = no, updateMatchStatus = no;');
+      return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); export const createMatch = (i) => globalThis.__fake.createMatch(i); const f = globalThis.__fake; export const castVote = (m) => f.castVote(m), deleteMatch = (m) => f.deleteMatch(m), updateMatch = (m) => f.updateMatch(m), updateMatchStatus = (m) => f.updateMatchStatus(m);');
     if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {};');
     if (/\/auth\/stores\/authStore$/.test(spec)) return stub('export const useAuthStore = { getState: () => ({ session: { user: { id: "u1" } } }) };');
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
@@ -183,6 +188,50 @@ await switchTo('A', [favA], [matchA('matchA3')]);
   (await take('rpc:save_match_booking', 'matchB1')).resolve({ data: { sync: 'no_settlement' }, error: null });
   await ok;
   assert.equal(booking().byMatch.matchB1?.team_id, 'B');
+}
+
+// ── (e) M-1: A팀 요청 실패가 B팀 전환(B팀 일정 조회 대기 중) 뒤 도착 ──
+{
+  const FAIL = new Error('A팀 요청 실패');
+  // A팀에서 요청 시작 → 응답 전 B팀 전환, B팀 일정 조회는 아직 대기 → A팀 요청 실패 도착
+  const failAfterSwitch = async (label, start, kind, key) => {
+    await switchTo('A', [favA], [matchA('matchA5')]);
+    const req = start();
+    const r = await take(kind, key);
+    useTeamStore.setState({ activeTeam: membership('B') });
+    const loadB = attendance().loadMatches();
+    const reqB = await take('fetchMatches', 'B');
+    assert.equal(attendance().loading, true);
+    r.reject(FAIL);
+    await req;
+    assert.equal(attendance().error, null, `${label}: A팀 실패 오류가 B팀 화면에 뜨면 안 됨`);
+    assert.equal(attendance().loading, true, `${label}: A팀 실패가 B팀 로딩을 먼저 끝내면 안 됨`);
+    assert.equal(attendance().teamId, 'B');
+    reqB.resolve(matchesB);
+    await loadB;
+    assert.equal(attendance().loading, false);
+    assert.deepEqual(attendance().matches, matchesB);
+  };
+  const input = { matchDate: '2026-12-26T10:00:00Z', voteDeadline: null, location: '' };
+  await failAfterSwitch('createMatch', async () => assert.deepEqual(await attendance().createMatch(input), []), 'createMatch', 'A');
+  await failAfterSwitch('createMatches', async () => assert.deepEqual(await attendance().createMatches([input, input]), []), 'createMatch', 'A');
+  await failAfterSwitch('updateMatch', () => attendance().updateMatch('matchA5', {}), 'updateMatch', 'matchA5');
+  await failAfterSwitch('updateMatchStatus', () => attendance().updateMatchStatus('matchA5', 'closed'), 'updateMatchStatus', 'matchA5');
+  await failAfterSwitch('deleteMatch', () => attendance().deleteMatch('matchA5'), 'deleteMatch', 'matchA5');
+  await failAfterSwitch('vote', () => attendance().vote('matchAv', 'attend'), 'castVote', 'matchAv');
+
+  // 대조: 전환이 없으면 실패 오류가 그 팀 화면에 뜨고 로딩이 끝난다
+  await switchTo('A', [favA], [matchA('matchA5')]);
+  const req = attendance().createMatch(input);
+  (await take('createMatch', 'A')).reject(FAIL);
+  await req;
+  assert.equal(attendance().error, 'A팀 요청 실패');
+  assert.equal(attendance().loading, false);
+  const del = attendance().deleteMatch('matchA5');
+  (await take('deleteMatch', 'matchA5')).reject(new Error('취소 실패'));
+  await del;
+  assert.equal(attendance().error, '취소 실패');
+  assert.equal(attendance().loading, false);
 }
 
 assert.equal(pending.length, 0, `남은 요청: ${pending.map((p) => p.kind).join(', ')}`);

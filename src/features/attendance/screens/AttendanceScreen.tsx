@@ -122,6 +122,10 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     setBookingMatch(null);
     setRosterMatch(null);
     setCreateSheetVisible(false);
+    // 이전 팀 경기로 열린 수정 모달·수정/삭제 메뉴도 닫는다 (M-3)
+    setModalVisible(false);
+    setEditingMatchId(null);
+    setActionMatch(null);
   }, [activeTeam?.team.id]);
 
   const visibleMonth = useMemo(() => {
@@ -222,7 +226,15 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     }
   }, [route.params, isAdmin]);
 
+  // 지금 활성 팀 일정에 있는 경기인지 — 렌더 시점 값이 아니라 store 에서 바로 읽는다.
+  // 팀 전환 뒤 남은 수정 모달·메뉴·확인 창(이전 클로저)으로 이전 팀 경기를 수정·취소하지 않게 (M-3)
+  const isActiveTeamMatch = (matchId: string) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
+    return !!teamId && useAttendanceStore.getState().matches.some((m) => m.id === matchId && m.team_id === teamId);
+  };
+
   const handleOpenEdit = (match: MatchWithVotes) => {
+    if (!isActiveTeamMatch(match.id)) return;
     const d = new Date(match.match_date);
     setSelectedDate(d);
     setEditingMatchId(match.id);
@@ -246,19 +258,29 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   };
 
   const handleDelete = (matchId: string) => {
+    if (!isActiveTeamMatch(matchId)) return;
     const message = '이 경기를 취소하시겠어요? 투표/정산/분배 기록도 함께 삭제됩니다.';
+    // 확인 창이 떠 있는 사이 팀을 바꿀 수 있으니 확인 뒤에 다시 검사
+    const confirmDelete = () => {
+      if (isActiveTeamMatch(matchId)) deleteMatch(matchId);
+    };
     if (Platform.OS === 'web') {
-      if (window.confirm(message)) deleteMatch(matchId);
+      if (window.confirm(message)) confirmDelete();
       return;
     }
     Alert.alert('경기 취소', message, [
       { text: '아니오', style: 'cancel' },
-      { text: '취소하기', style: 'destructive', onPress: () => deleteMatch(matchId) },
+      { text: '취소하기', style: 'destructive', onPress: confirmDelete },
     ]);
   };
 
   const handleEditSubmit = () => {
     if (!editingMatchId || !timeText.trim()) return;
+    if (!isActiveTeamMatch(editingMatchId)) {
+      setModalVisible(false);
+      setEditingMatchId(null);
+      return;
+    }
     const [hours, minutes] = timeText.trim().split(':').map(Number);
     if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
     const matchDate = kstDate(ymd(selectedDate), timeText.trim());

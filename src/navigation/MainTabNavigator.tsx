@@ -1,10 +1,11 @@
-// src/navigation/MainTabNavigator.tsx — 리디자인 적용판
-// 떠 있는 알약 탭바 + 가운데 공 버튼(경기운영).
-// tabBarLabel은 문자열 대신 렌더 함수를 쓴다 — React Navigation 기본 라벨은 Text를
-// 직접 그려서 nativeText 래퍼(Pretendard 폰트 주입)를 타지 않기 때문.
+// src/navigation/MainTabNavigator.tsx — 글래스 버블 탭바 v3
+// 떠 있는 반투명 알약 바 + 선택 탭 위로 살짝 솟는 유리 버블(Animated로 이동).
+// 라벨 없이 아이콘 5개, 가운데는 행성 링(기능 미정 — 기존 Assignment 탭 유지).
 import { Ionicons } from '@expo/vector-icons';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { StyleSheet, View } from 'react-native';
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
 import { PlanetStill } from '../components/PlanetStill';
@@ -13,93 +14,146 @@ import { AttendanceScreen } from '../features/attendance/screens/AttendanceScree
 import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
-import { colors, alpha, radius } from '../theme';
+import { useSettlementStore } from '../features/settlement/stores/settlementStore';
+import { colors, alpha } from '../theme';
 import { useTeamRealtime } from '../lib/useTeamRealtime';
 
 const Tab = createBottomTabNavigator();
 
-const ACTIVE = colors.greenNav;
-const IDLE = colors.tabIdle;
+const BAR_H = 62;
+const BAR_INSET = 18; // 좌우·아래 여백
+const BAR_PAD = 6;
+const BUBBLE_W = 60;
+const BUBBLE_H = 65; // 바보다 3px 높게 — 위로만 살짝 솟는다
+const ICON = 24;
+const RING = 48;
 
-function tabLabel(title: string) {
-  return ({ color }: { color: string }) => <Text maxFontSizeMultiplier={1.15} style={[styles.label, { color }]}>{title}</Text>;
+type Glyph = 'home-outline' | 'calendar-outline' | 'card-outline' | 'people-outline';
+const TABS: Record<string, { label: string; glyph?: Glyph }> = {
+  Home: { label: '홈', glyph: 'home-outline' },
+  Attendance: { label: '일정', glyph: 'calendar-outline' },
+  Assignment: { label: '경기 운영' },
+  Settlement: { label: '정산', glyph: 'card-outline' },
+  Team: { label: '팀', glyph: 'people-outline' },
+};
+
+// 웹은 backdrop-filter로 실제 블러, 네이티브는 블러 패키지가 없어 반투명 배경만 (expo-blur 미설치)
+const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)' } as unknown as ViewStyle) : null;
+
+/** 미납 = 입금 확인도, 입금했어요 표시도 없는 몫 (홈·정산 화면의 '미납'과 같은 기준) */
+function useUnpaidCount() {
+  return useSettlementStore((s) => (s.current ? s.current.shares.filter((x) => !x.paid && !x.markedPaid).length : 0));
 }
 
-type TabGlyph = 'home-outline' | 'calendar-outline' | 'ball' | 'card-outline' | 'people-outline';
+function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const unpaid = useUnpaidCount();
+  const [width, setWidth] = useState(0);
+  const itemW = width > 0 ? (width - BAR_PAD * 2) / state.routes.length : 0;
+  const bubbleX = useRef(new Animated.Value(0)).current;
+  const scales = useRef(state.routes.map((_, i) => new Animated.Value(i === state.index ? 1.12 : 1))).current;
+  const placed = useRef(false);
 
-function tabIcon(name: TabGlyph) {
-  return ({ color, focused }: { color: string; focused: boolean }) => (
-    <View style={name === 'ball' ? [styles.ring, focused && styles.ringLit] : [styles.glyph, focused && styles.lit]}>
-      {name === 'ball' ? (
-        <PlanetStill size={34} />
-      ) : (
-        <Ionicons name={name} size={22} color={color} />
+  useEffect(() => {
+    if (!itemW) return;
+    const x = BAR_PAD + state.index * itemW + (itemW - BUBBLE_W) / 2;
+    // 처음 자리 잡을 때는 바로, 이후 탭 이동은 스프링으로
+    if (!placed.current) {
+      bubbleX.setValue(x);
+      placed.current = true;
+    } else {
+      Animated.spring(bubbleX, { toValue: x, useNativeDriver: true, damping: 18, stiffness: 190, mass: 0.9 }).start();
+    }
+    scales.forEach((v, i) =>
+      Animated.spring(v, { toValue: i === state.index ? 1.12 : 1, useNativeDriver: true, damping: 14, stiffness: 220 }).start()
+    );
+  }, [state.index, itemW]);
+
+  return (
+    <View
+      accessibilityRole="tablist"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.bar, { bottom: Math.max(BAR_INSET, insets.bottom) }]}
+    >
+      {/* 유리 바: 반투명 + (웹) 블러, 아주 옅은 무지갯빛, 얇은 하이라이트 테두리 */}
+      <View pointerEvents="none" style={[styles.barGlass, webBlur]}>
+        <LinearGradient
+          colors={['rgba(120,210,255,0.06)', 'rgba(255,255,255,0)', 'rgba(255,160,230,0.05)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={['rgba(255,255,255,0.09)', 'rgba(255,255,255,0)']}
+          end={{ x: 0, y: 0.5 }}
+          style={StyleSheet.absoluteFill}
+        />
+      </View>
+
+      {itemW > 0 && (
+        <Animated.View pointerEvents="none" style={[styles.bubble, webBlur, { transform: [{ translateX: bubbleX }] }]}>
+          <LinearGradient
+            colors={['rgba(255,255,255,0.20)', 'rgba(255,255,255,0.06)', 'rgba(140,255,200,0.08)']}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
       )}
+
+      {state.routes.map((route, i) => {
+        const focused = state.index === i;
+        const tab = TABS[route.name];
+        const showBadge = route.name === 'Settlement' && unpaid > 0;
+        const onPress = () => {
+          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+        };
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            aria-selected={focused}
+            accessibilityLabel={showBadge ? `${tab.label}, 미납 ${unpaid}명` : tab.label}
+            onPress={onPress}
+            onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
+            testID={descriptors[route.key].options.tabBarButtonTestID}
+            style={styles.item}
+          >
+            <Animated.View style={{ transform: [{ scale: scales[i] }] }}>
+              {tab.glyph ? (
+                <View style={styles.glyph}>
+                  <Ionicons name={tab.glyph} size={ICON} color={focused ? colors.greenNav : colors.tabIdle} />
+                  {showBadge && (
+                    <View style={styles.badge}>
+                      <Text maxFontSizeMultiplier={1} style={styles.badgeText}>{unpaid > 99 ? '99+' : unpaid}</Text>
+                    </View>
+                  )}
+                </View>
+              ) : (
+                <View style={[styles.ring, focused && styles.ringLit]}>
+                  <PlanetStill size={34} />
+                </View>
+              )}
+            </Animated.View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 export function MainTabNavigator() {
   useTeamRealtime();
-  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        animation: 'fade',
-        tabBarLabelPosition: 'below-icon',
-        tabBarIconStyle: styles.iconArea,
-        tabBarActiveTintColor: ACTIVE,
-        tabBarInactiveTintColor: IDLE,
-        tabBarStyle: [styles.bar, { bottom: Math.max(12, insets.bottom) }],
-        tabBarItemStyle: styles.item,
-        // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 size.tabBarClearance 적용
-        tabBarBackground: () => <View style={styles.barBg} />,
-      }}
+      tabBar={(props) => <GlassTabBar {...props} />}
+      // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 size.tabBarClearance 적용
+      screenOptions={{ headerShown: false, animation: 'fade' }}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarLabel: tabLabel('홈'),
-          tabBarIcon: tabIcon('home-outline'),
-        }}
-      />
-      <Tab.Screen
-        name="Attendance"
-        component={AttendanceScreen}
-        options={{
-          tabBarLabel: tabLabel('일정'),
-          tabBarIcon: tabIcon('calendar-outline'),
-        }}
-      />
-      <Tab.Screen
-        name="Assignment"
-        component={AssignmentScreen}
-        options={{
-          // 가운데 버튼은 기능 미정 — 라벨 없이 초록 링만, 탭바 정중앙에 둔다
-          tabBarLabel: () => null,
-          tabBarAccessibilityLabel: '경기 운영',
-          tabBarIconStyle: styles.centerArea,
-          tabBarIcon: tabIcon('ball'),
-        }}
-      />
-      <Tab.Screen
-        name="Settlement"
-        component={SettlementScreen}
-        options={{
-          tabBarLabel: tabLabel('정산'),
-          tabBarIcon: tabIcon('card-outline'),
-        }}
-      />
-      <Tab.Screen
-        name="Team"
-        component={TeamHomeScreen}
-        options={{
-          tabBarLabel: tabLabel('팀'),
-          tabBarIcon: tabIcon('people-outline'),
-        }}
-      />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Attendance" component={AttendanceScreen} />
+      <Tab.Screen name="Assignment" component={AssignmentScreen} />
+      <Tab.Screen name="Settlement" component={SettlementScreen} />
+      <Tab.Screen name="Team" component={TeamHomeScreen} />
     </Tab.Navigator>
   );
 }
@@ -107,42 +161,70 @@ export function MainTabNavigator() {
 const styles = StyleSheet.create({
   bar: {
     position: 'absolute',
-    start: 14,
-    end: 14,
-    height: 72,
-    paddingVertical: 0,
-    paddingBottom: 0,
-    paddingHorizontal: 6,
-    borderRadius: radius.tabBar,
-    borderWidth: 1,
-    borderTopWidth: 1,
-    borderColor: colors.borderControl,
-    backgroundColor: 'transparent',
-    elevation: 0,
+    start: BAR_INSET,
+    end: BAR_INSET,
+    height: BAR_H,
+    paddingHorizontal: BAR_PAD,
+    flexDirection: 'row',
+    alignItems: 'center',
     shadowColor: '#000',
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.38,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
   },
-  barBg: { ...StyleSheet.absoluteFill, borderRadius: radius.tabBar, backgroundColor: alpha(colors.cardAlt, 0.97) },
-  item: { flex: 1, minWidth: 44, minHeight: 44, justifyContent: 'center' },
-  // Caption is out of flow at a fixed bottom, so every label shares one baseline and
-  // every glyph (ring included) centers on the same line above it.
-  iconArea: { flex: 1, width: 44, marginBottom: 14 },
-  centerArea: { flex: 1, width: 52, marginBottom: 0 },
-  glyph: { width: 44, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  // Selected tab: a crisp tinted plate, no blur glow.
-  lit: { backgroundColor: colors.greenSoft },
+  barGlass: {
+    ...StyleSheet.absoluteFill,
+    borderRadius: BAR_H / 2,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.13)',
+    backgroundColor: alpha(colors.cardAlt, Platform.OS === 'web' ? 0.66 : 0.9),
+  },
+  bubble: {
+    position: 'absolute',
+    left: 0,
+    top: BAR_H - BUBBLE_H, // 위로 3px만 솟고 아래는 바와 맞닿는다
+    width: BUBBLE_W,
+    height: BUBBLE_H,
+    borderRadius: BUBBLE_W / 2,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.24)',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+  },
+  item: { flex: 1, minWidth: 44, height: BAR_H, alignItems: 'center', justifyContent: 'center' },
+  glyph: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: 4,
+    right: 2,
+    minWidth: 17,
+    height: 17,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.red,
+    borderWidth: 1.5,
+    borderColor: colors.cardAlt,
+  },
+  badgeText: { color: '#1A0505', fontSize: 10, lineHeight: 12, fontWeight: '800' },
   ring: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: RING,
+    height: RING,
+    borderRadius: RING / 2,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.green,
+    borderColor: alpha(colors.green, 0.85),
     backgroundColor: colors.bgRoot,
   },
-  ringLit: { backgroundColor: colors.greenSoft },
-  label: { position: 'absolute', bottom: 8, lineHeight: 14, fontSize: 11, fontWeight: '700' },
+  // 행성 선택: 링이 또렷해지고 은은한 초록 빛만 (비선택은 글로우 없음)
+  ringLit: {
+    borderColor: colors.green,
+    shadowColor: colors.green,
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
+  },
 });

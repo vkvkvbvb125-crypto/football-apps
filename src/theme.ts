@@ -149,7 +149,7 @@ export const size = {
   touch: 44,
   control: 48, // 입력칸·주요 버튼 높이
   controlLg: 52, // 화면 하단 주 CTA
-  tabBarClearance: 120, // 떠 있는 탭바에 가리지 않도록 스크롤 하단 여백
+  tabBarClearance: 128, // 떠 있는 탭바(아래 여백 18~안전영역 + 바 62 + 버블 3)에 가리지 않도록 스크롤 하단 여백
 } as const;
 
 export const font = {

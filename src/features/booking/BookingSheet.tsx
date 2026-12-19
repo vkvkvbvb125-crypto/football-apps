@@ -77,7 +77,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
     setSaving(true);
     setResult(null);
     try {
-      const sync = await save({ matchId, venueName: venue, fee, bookingRef: ref, bookingUrl: url });
+      const sync = await save({ teamId, matchId, venueName: venue, fee, bookingRef: ref, bookingUrl: url });
       setResult({ ok: true, text: SYNC_MESSAGE[sync] });
     } catch (e) {
       setResult({ ok: false, text: e instanceof Error && e.message ? e.message : '저장하지 못했어요. 다시 시도해주세요' });

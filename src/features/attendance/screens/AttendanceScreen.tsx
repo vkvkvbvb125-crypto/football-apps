@@ -33,7 +33,7 @@ import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
 import { ScheduleRow, matchTypeChip, resolveBadge } from '../components/ScheduleRow';
 import { CreateMatchSheet, type CreateMatchPayload, type VenueOption } from '../components/CreateMatchSheet';
 import { resolveCapacity, settlementTargetIds } from '../utils/capacity';
-import { useBookingStore } from '../../booking/bookingStore';
+import { attachFavoriteBooking, useBookingStore } from '../../booking/bookingStore';
 import { BookingSheet, BookingSummary } from '../../booking/BookingSheet';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { fetchMatchWeather, type MatchWeather as ServiceWeather } from '../services/weatherService';
@@ -104,7 +104,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const [bookingMatch, setBookingMatch] = useState<MatchWithVotes | null>(null);
   const bookings = useBookingStore((s) => s.byMatch);
   const favorites = useBookingStore((s) => s.favorites);
-  const saveBooking = useBookingStore((s) => s.save);
   const currentSettlement = useSettlementStore((s) => s.current);
   const pastSettlements = useSettlementStore((s) => s.past);
   const settlementFor = (matchId: string) =>
@@ -284,8 +283,11 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   };
 
   const handleCreateSubmit = async (payload: CreateMatchPayload) => {
-    // 경기를 만들 팀(지금 활성 팀)의 즐겨찾기일 때만 예약 기록을 붙인다 — 다른 팀 구장·대관비·링크가 섞이지 않게
-    const favorite = payload.favorite?.team_id === useTeamStore.getState().activeTeam?.team.id ? payload.favorite : null;
+    // 경기를 만들 팀은 요청 시작 시점의 활성 팀 — 생성 응답을 기다리는 사이 팀을 바꿔도 이 값으로 끝까지 간다
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
+    if (!teamId) return;
+    // 그 팀의 즐겨찾기일 때만 예약 기록을 붙인다 — 다른 팀 구장·대관비·링크가 섞이지 않게
+    const favorite = payload.favorite?.team_id === teamId ? payload.favorite : null;
     const base = {
       location: payload.locationPending ? '' : (payload.locationText ?? ''),
       address: payload.locationPending ? null : payload.address,
@@ -313,19 +315,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           voteDeadline: deadlineOffsetMs != null ? new Date(d.getTime() - deadlineOffsetMs).toISOString() : null,
         };
       });
-      attachFavoriteBooking(await createMatches(inputs), favorite);
+      attachFavoriteBooking(teamId, await createMatches(inputs), favorite);
     } else {
-      attachFavoriteBooking(await createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline }), favorite);
-    }
-  };
-
-  // 즐겨찾기 구장에 기본 대관비가 있으면 만든 경기마다 예약 기록(구장·대관비·링크)을 붙인다 → 정산 총 비용으로 이어짐
-  const attachFavoriteBooking = (matchIds: string[], fav: CreateMatchPayload['favorite']) => {
-    if (!fav || fav.default_fee == null) return;
-    for (const matchId of matchIds) {
-      saveBooking({ matchId, venueName: fav.name, fee: fav.default_fee, bookingUrl: fav.booking_url ?? undefined }).catch(() => {
-        // 예약 기록 실패는 경기 생성과 별개 — 일정 화면의 "구장 예약 기록"에서 다시 남길 수 있다
-      });
+      attachFavoriteBooking(teamId, await createMatch({ ...base, matchDate: payload.matchDate, voteDeadline: payload.voteDeadline }), favorite);
     }
   };
 

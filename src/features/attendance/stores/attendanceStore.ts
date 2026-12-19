@@ -38,16 +38,18 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   loading: false,
   error: null,
   loadMatches: async () => {
-    const activeTeam = useTeamStore.getState().activeTeam;
-    if (!activeTeam) return;
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
+    if (!teamId) return;
+    // 응답 사이 활성 팀이 바뀌었으면 이전 팀 결과(일정·오류·로딩 해제)를 새 팀 화면에 쓰지 않는다
+    const stillActive = () => useTeamStore.getState().activeTeam?.team.id === teamId;
     set({ loading: true, error: null });
     try {
-      const matches = await fetchMatches(activeTeam.team.id);
-      set({ matches, loaded: true });
+      const matches = await fetchMatches(teamId);
+      if (stillActive()) set({ matches, loaded: true });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '일정을 불러오지 못했습니다.', loaded: true });
+      if (stillActive()) set({ error: err instanceof Error ? err.message : '일정을 불러오지 못했습니다.', loaded: true });
     } finally {
-      set({ loading: false });
+      if (stillActive()) set({ loading: false });
     }
   },
   createMatch: async (input) => {

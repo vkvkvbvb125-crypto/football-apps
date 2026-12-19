@@ -1,12 +1,30 @@
-// 구장 찾기: 거리 계산·정렬·실내 판별·날씨 지역 묶기 (순수 함수 — scripts/check-venue-finder.ts 로 점검)
+// 구장 찾기: 거리 계산·정렬·실내 판별·날씨 지역 묶기 (순수 함수 — scripts/check-venue-finder.mjs 로 점검)
 
 export interface Coords {
   latitude: number;
   longitude: number;
 }
 
-/** 두 좌표 사이 직선거리(km) — 하버사인 */
-export function distanceKm(a: Coords, b: Coords): number {
+/** 좌표 후보 — 서버·DB 값이라 위도·경도가 비었거나 숫자가 아닐 수 있다 */
+export type MaybeCoords = { latitude?: number | null; longitude?: number | null } | null | undefined;
+
+/**
+ * 좌표 유효성 공용 판단 — 위도·경도가 유한수이고 정확히 (0,0)이 아닐 때만 Coords 를 돌려준다.
+ * (0,0)은 빈 좌표 문자열이 0 으로 바뀐 경우라 "좌표 없음"으로 본다. 거리·정렬·날씨 키가 모두 이것을 거친다.
+ */
+export function validCoords(c: MaybeCoords): Coords | null {
+  const lat = c?.latitude;
+  const lon = c?.longitude;
+  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  if (lat === 0 && lon === 0) return null;
+  return { latitude: lat, longitude: lon };
+}
+
+/** 두 좌표 사이 직선거리(km) — 하버사인. 어느 한쪽 좌표라도 무효면 계산하지 않고 null. */
+export function distanceKm(from: MaybeCoords, to: MaybeCoords): number | null {
+  const a = validCoords(from);
+  const b = validCoords(to);
+  if (!a || !b) return null;
   const rad = Math.PI / 180;
   const dLat = (b.latitude - a.latitude) * rad;
   const dLon = (b.longitude - a.longitude) * rad;
@@ -19,12 +37,21 @@ export function formatKm(km: number): string {
   return km < 10 ? `${km.toFixed(1)}km` : `${Math.round(km)}km`;
 }
 
-/** 위치가 있으면 가까운 순으로 정렬하고 distanceKm 를 붙인다. 위치가 없으면 원래 순서 그대로(거리 없음). */
-export function sortByDistance<T extends Coords>(places: T[], from: Coords | null): (T & { distanceKm: number | null })[] {
-  if (!from) return places.map((p) => ({ ...p, distanceKm: null }));
-  return places
-    .map((p) => ({ ...p, distanceKm: distanceKm(from, p) }))
-    .sort((a, b) => a.distanceKm - b.distanceKm);
+/** 카드에 보일 거리 문구 — 거리가 없으면(좌표 무효·내 위치 없음) null 이라 숨긴다 */
+export function distanceLabel(km: number | null | undefined): string | null {
+  return typeof km === 'number' && Number.isFinite(km) ? formatKm(km) : null;
+}
+
+/**
+ * 내 위치가 있으면 가까운 순으로 정렬하고 distanceKm 를 붙인다. 좌표가 무효인 구장은 distanceKm=null 로
+ * 유효 구장 전부 뒤에 원래 순서대로 둔다(안정 정렬). 내 위치가 없거나 무효면 원래 순서 그대로(거리 없음).
+ */
+export function sortByDistance<T extends MaybeCoords & object>(places: T[], from: MaybeCoords): (T & { distanceKm: number | null })[] {
+  const withKm = places.map((p) => ({ ...p, distanceKm: distanceKm(from, p) }));
+  return withKm.sort((a, b) => {
+    if (a.distanceKm == null || b.distanceKm == null) return (a.distanceKm == null ? 1 : 0) - (b.distanceKm == null ? 1 : 0);
+    return a.distanceKm - b.distanceKm;
+  });
 }
 
 // ponytail: 카카오 장소 검색은 실내 여부를 안 주므로 이름·분류의 키워드로 판별한다. 구장 DB(venues.is_indoor)와 연결되면 그 값을 쓴다.
@@ -48,12 +75,10 @@ export function isForecastRange(matchDateIso: string, now = Date.now()): boolean
  * 구장 카드 날씨 매칭 키 — 각 구장 좌표의 지역(0.05° 격자)+경기 시각. 좌표가 없으면 null(날씨를 붙이지 않는다).
  * 응답은 이 키로만 저장·조회하므로 늦게 온 이전 검색 응답이 다른 지역 구장에 붙지 않는다.
  */
-export function weatherKey(c: Partial<Coords> | null | undefined, matchDateIso: string): string | null {
-  const lat = c?.latitude;
-  const lon = c?.longitude;
-  if (typeof lat !== 'number' || typeof lon !== 'number' || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  if (lat === 0 && lon === 0) return null; // 빈 좌표 문자열이 0 으로 바뀐 경우
-  const r = weatherRegion({ latitude: lat, longitude: lon });
+export function weatherKey(c: MaybeCoords, matchDateIso: string): string | null {
+  const v = validCoords(c);
+  if (!v) return null;
+  const r = weatherRegion(v);
   return `${r.latitude}|${r.longitude}|${matchDateIso}`;
 }
 

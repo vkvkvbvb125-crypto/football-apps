@@ -1,5 +1,5 @@
 // 구장 찾기 점검: node scripts/check-venue-finder.mjs   (Node 22.15+/24, 타입 스트리핑)
-// 거리 계산·거리순 정렬·실내 판별, 그리고 날씨 요청 묶기(지역·경기 시각당 1회, 진행 중 중복 없음, 예보 범위 밖 요청 없음).
+// 거리 계산·거리순 정렬(좌표 없는 구장은 거리 숨김·뒤로)·실내 판별, 그리고 날씨 요청 묶기(지역·경기 시각당 1회, 진행 중 중복 없음, 예보 범위 밖 요청 없음).
 // supabase 는 호출 횟수만 세는 가짜로 바꾼다 (네트워크 미접속).
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -21,7 +21,7 @@ registerHooks({
   },
 });
 
-const { distanceKm, formatKm, sortByDistance, isIndoorPlace, weatherRegion, isForecastRange, weatherKey, resolveLocation } = await import('../src/features/attendance/utils/venueFinder.ts');
+const { validCoords, distanceKm, formatKm, distanceLabel, sortByDistance, isIndoorPlace, weatherRegion, isForecastRange, weatherKey, resolveLocation } = await import('../src/features/attendance/utils/venueFinder.ts');
 const { fetchRegionWeather } = await import('../src/features/attendance/services/weatherService.ts');
 
 // ── 거리 ──
@@ -47,6 +47,39 @@ const noLoc = sortByDistance(places, null);
 assert.deepEqual(noLoc.map((p) => p.id), ['far', 'near', 'mid'], '위치 없으면 원래 순서');
 assert.ok(noLoc.every((p) => p.distanceKm === null));
 assert.deepEqual(places.map((p) => p.id), ['far', 'near', 'mid'], '원본 배열은 건드리지 않음');
+
+// ── 좌표 없는 구장: 거리 계산·표시 안 함, 정렬은 유효 구장 전부 뒤(무효끼리는 원래 순서) ──
+const BAD = { zero: { latitude: 0, longitude: 0 }, missing: {}, nulls: { latitude: null, longitude: null }, nan: { latitude: NaN, longitude: 127 }, inf: { latitude: 37.5, longitude: Infinity }, str: { latitude: '37.5', longitude: '127' } };
+for (const [name, c] of Object.entries(BAD)) {
+  assert.equal(validCoords(c), null, `무효 좌표: ${name}`);
+  assert.equal(distanceKm(cityHall, c), null, `무효 좌표는 거리 계산 안 함: ${name}`);
+  assert.equal(distanceKm(c, cityHall), null, `내 위치가 무효여도 거리 없음: ${name}`);
+}
+assert.equal(validCoords(null), null);
+assert.equal(validCoords(undefined), null);
+assert.deepEqual(validCoords({ latitude: 0, longitude: 127 }), { latitude: 0, longitude: 127 }, '한쪽만 0 이면 유효');
+assert.deepEqual(validCoords(cityHall), cityHall);
+for (const km of [null, undefined, NaN, Infinity]) assert.equal(distanceLabel(km), null, `거리 숨김: ${km}`);
+assert.equal(distanceLabel(0.84), '0.8km');
+const mixed = [
+  { id: 'zero', ...BAD.zero },
+  { id: 'far', ...gangnam },
+  { id: 'missing' },
+  { id: 'near', latitude: 37.567, longitude: 126.978 },
+  { id: 'nan', ...BAD.nan },
+  { id: 'nulls', ...BAD.nulls },
+];
+const mixedSorted = sortByDistance(mixed, cityHall);
+assert.deepEqual(mixedSorted.map((p) => p.id), ['near', 'far', 'zero', 'missing', 'nan', 'nulls'], '무효 좌표 구장은 뒤로, 무효끼리는 원래 순서');
+const labels = Object.fromEntries(mixedSorted.map((p) => [p.id, distanceLabel(p.distanceKm)]));
+assert.deepEqual(labels, { near: '0.1km', far: '8.8km', zero: null, missing: null, nan: null, nulls: null }, '0m·NaN km·수천 km 대신 거리 숨김');
+assert.ok(mixedSorted.every((p) => p.distanceKm === null || (Number.isFinite(p.distanceKm) && p.distanceKm < 100)));
+// 내 위치가 (0,0)·NaN 이면 위치 없음과 같게: 원래 순서, 거리 없음
+for (const from of [BAD.zero, BAD.nan]) {
+  const r = sortByDistance(mixed, from);
+  assert.deepEqual(r.map((p) => p.id), mixed.map((p) => p.id));
+  assert.ok(r.every((p) => p.distanceKm === null));
+}
 
 // ── 실내 판별 ──
 assert.equal(isIndoorPlace({ name: '마포 실내풋살장', category: '풋살장' }), true);

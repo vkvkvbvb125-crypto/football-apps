@@ -8,13 +8,15 @@ import { searchPlaces, type PlaceResult } from '../services/placeService';
 import { fetchRegionWeather } from '../services/weatherService';
 import { toMatchWeatherBlockData, type MatchWeather } from './MatchWeatherBlock';
 import {
-  formatKm,
+  distanceLabel,
   isIndoorPlace,
   resolveLocation,
   sortByDistance,
+  validCoords,
   weatherKey,
   type Coords,
   type LocationOutcome,
+  type MaybeCoords,
 } from '../utils/venueFinder';
 import { colors, font } from '../../../theme';
 
@@ -126,17 +128,18 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
     if (!modalVisible || !matchDateIso) return;
     const seen = new Set<string>();
     for (const p of sorted) {
-      const key = weatherKey(p, matchDateIso);
-      if (!key || seen.has(key)) continue;
+      const c = validCoords(p);
+      const key = weatherKey(c, matchDateIso);
+      if (!c || !key || seen.has(key)) continue;
       seen.add(key);
-      fetchRegionWeather(p, matchDateIso)
+      fetchRegionWeather(c, matchDateIso)
         .then((w) => toMatchWeatherBlockData(w) ?? ('none' as const))
         .catch(() => 'none' as const)
         .then((v) => setWeatherByKey((prev) => (prev[key] === v ? prev : { ...prev, [key]: v })));
     }
   }, [modalVisible, matchDateIso, sorted]);
 
-  const weatherOf = (c: Coords | undefined) => {
+  const weatherOf = (c: MaybeCoords) => {
     const key = matchDateIso ? weatherKey(c, matchDateIso) : null;
     return key ? weatherByKey[key] : undefined;
   };
@@ -257,13 +260,14 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
               keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => {
                 const indoor = isIndoorPlace(item);
+                const distance = distanceLabel(item.distanceKm); // 좌표 없는 구장은 거리 숨김
                 return (
                   <Pressable style={styles.placeRow} onPress={() => handleSelect(item)}>
                     <View style={styles.placeRowTop}>
                       <Text style={styles.placeName} numberOfLines={2}>
                         {item.name}
                       </Text>
-                      {item.distanceKm != null && <Text style={styles.distance}>{formatKm(item.distanceKm)}</Text>}
+                      {distance != null && <Text style={styles.distance}>{distance}</Text>}
                     </View>
                     <Text style={styles.placeAddress} numberOfLines={2}>
                       {item.address}

@@ -10,59 +10,159 @@
     <style>
       :root {
         --bg: #07100d;
+        --bg2: #0b1a15;
         --card: #101a16;
         --border: #1d2a24;
         --text: #e8f0ec;
         --dim: #8fa69c;
         --green: #4ade80;
+        /* 목업 안쪽은 앱(v8) 토큰 */
+        --app-bg: #091411;
+        --app-card: #11211d;
+        --app-line: #1d322b;
+        --app-green: #57ee9a;
+        --app-muted: #95aca2;
+        --app-gold: #d2a34c;
+        --app-blue: #60a5fa;
       }
       * { box-sizing: border-box; }
+      html { background: var(--bg); }
       body {
         margin: 0;
         min-height: 100svh;
-        display: grid;
-        place-items: center;
-        padding: 24px;
-        background: var(--bg);
+        background: radial-gradient(120% 60% at 50% 0%, #123526 0%, var(--bg2) 45%, var(--bg) 100%) no-repeat;
         color: var(--text);
         font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+        word-break: keep-all;
       }
-      main { width: 100%; max-width: 380px; text-align: center; }
-      .brand { font-size: 34px; font-weight: 800; letter-spacing: -1px; margin: 0 0 6px; }
+      .wrap { max-width: 1080px; margin: 0 auto; padding: 20px 20px 32px; }
+      header { display: flex; align-items: center; height: 44px; }
+      .brand { display: inline-flex; align-items: center; min-height: 44px; font-size: 24px; font-weight: 800; letter-spacing: -0.8px; margin: 0; color: var(--text); text-decoration: none; }
       .brand span { color: var(--green); }
-      .tagline { color: var(--dim); font-size: 14px; margin: 0 0 32px; }
+
+      /* 링크로 들어온 사람용 안내 — 기존 카드 그대로 */
       .card {
         background: var(--card);
         border: 1px solid var(--border);
         border-radius: 20px;
         padding: 24px 20px;
-        text-align: left;
+        margin: 16px 0 8px;
+        max-width: 420px;
       }
-      .card h2 { font-size: 16px; margin: 0 0 8px; }
-      .card p { color: var(--dim); font-size: 13.5px; line-height: 1.6; margin: 0 0 18px; }
+      .card h2 { font-size: 18px; margin: 0 0 8px; }
+      .card p { color: var(--dim); font-size: 14px; line-height: 1.6; margin: 0 0 18px; }
       .btn {
-        display: block;
-        padding: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 52px;
+        padding: 0 20px;
         border-radius: 14px;
-        font-size: 15px;
+        font-size: 16px;
         font-weight: 700;
-        text-align: center;
         text-decoration: none;
         margin-bottom: 10px;
       }
       .btn-primary { background: var(--green); color: var(--bg); }
-      .btn-ghost { border: 1px solid var(--border); color: var(--text); }
-      .note { color: #5f6b66; font-size: 12px; line-height: 1.6; margin: 18px 0 0; }
-      footer { margin-top: 28px; font-size: 12px; }
-      footer a { color: var(--dim); text-decoration: none; margin: 0 8px; }
+      .btn-ghost { border: 1px solid #2c3d35; color: var(--text); }
+      .note { color: var(--dim); font-size: 12.5px; line-height: 1.6; margin: 8px 0 0 !important; }
+
+      .hero { display: grid; gap: 36px; padding: 28px 0 8px; }
+      .eyebrow { color: var(--green); font-size: 13px; font-weight: 700; margin: 0 0 12px; }
+      h1 { font-size: 34px; line-height: 1.25; letter-spacing: -1.2px; margin: 0 0 16px; }
+      .intro { color: #b9c9c1; font-size: 16px; line-height: 1.65; margin: 0 0 24px; max-width: 30em; }
+      .cta { max-width: 320px; }
+      .points { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 8px; color: var(--dim); font-size: 14px; }
+      .points li::before { content: '✓'; color: var(--green); font-weight: 800; margin-right: 8px; }
+
+      /* ── 폰 목업: 크기는 전부 em. 스테이지 font-size 하나로 확대·축소한다 ── */
+      .stage {
+        position: relative;
+        font-size: min(10px, calc((100vw - 40px) / 36));
+        width: 36em;
+        height: 37em;
+        margin: 0 auto;
+      }
+      .phone {
+        position: absolute;
+        width: 15em;
+        height: 33em;
+        padding: 0.7em;
+        border-radius: 2.6em;
+        background: #1a2622;
+        border: 1px solid #2f413a;
+        box-shadow: 0 2em 4em rgba(0, 0, 0, 0.55);
+      }
+      .phone.left { left: 1.8em; top: 3em; transform: rotate(-6deg); }
+      .phone.right { right: 1.8em; top: 3em; transform: rotate(6deg); }
+      .phone.mid { left: 10.5em; top: 0; z-index: 2; }
+      /* 옆 폰은 가운데 폰에 가리지 않는 쪽 9em만 보인다 — 내용을 그쪽에 모은다 */
+      .phone.left .screen { padding-right: 5em; }
+      .phone.right .screen { padding-left: 5em; }
+      .phone.left .big, .phone.right .big { font-size: 1.4em; white-space: nowrap; }
+      .pill, .k { white-space: nowrap; }
+      .phone.left .s-sub, .phone.right .s-sub { font-size: 0.85em; }
+      .screen {
+        height: 100%;
+        border-radius: 2em;
+        background: var(--app-bg);
+        overflow: hidden;
+        padding: 1em 1em;
+        font-size: 1em;
+        color: #fff;
+      }
+      .bar { display: flex; justify-content: space-between; font-size: 0.85em; font-weight: 700; color: #cfd8d4; margin-bottom: 1.2em; padding: 0 0.4em; }
+      .s-title { font-size: 1.5em; font-weight: 800; margin: 0 0 0.6em; letter-spacing: -0.03em; }
+      .s-sub { font-size: 0.95em; color: var(--app-muted); margin: 0 0 1em; }
+      .tile { background: var(--app-card); border: 1px solid var(--app-line); border-radius: 1.2em; padding: 1em; margin-bottom: 0.8em; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 0.6em; }
+      .big { font-size: 2.2em; font-weight: 800; letter-spacing: -0.04em; }
+      .k { font-size: 0.9em; color: var(--app-muted); }
+      .pill { display: inline-block; font-size: 0.85em; font-weight: 700; padding: 0.35em 0.8em; border-radius: 99em; }
+      .pill.on { background: var(--app-green); color: #062014; }
+      .pill.off { background: rgba(255, 255, 255, 0.06); color: var(--app-muted); }
+      .pill.gold { background: rgba(210, 163, 76, 0.16); color: #e3c489; }
+      .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5em; margin-top: 0.8em; }
+      .seg span { text-align: center; padding: 0.7em 0; border-radius: 0.8em; font-size: 0.95em; font-weight: 700; }
+      .who { display: flex; align-items: center; gap: 0.6em; font-size: 0.95em; padding: 0.45em 0; border-top: 1px solid var(--app-line); }
+      .who:first-child { border-top: 0; }
+      .av { width: 2em; height: 2em; border-radius: 50%; background: #1c332b; color: #8fa69c; display: grid; place-items: center; font-size: 0.8em; font-weight: 700; flex: none; }
+      .who b { font-weight: 600; flex: 1; }
+      .dot { width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--app-green); }
+      .dot.no { background: #48584f; }
+      .timer { text-align: center; font-size: 3.4em; font-weight: 800; letter-spacing: -0.03em; color: #50d978; font-variant-numeric: tabular-nums; }
+      .score { display: flex; justify-content: center; align-items: baseline; gap: 0.6em; font-size: 1.1em; color: var(--app-muted); margin-top: 0.2em; }
+      .score b { font-size: 1.8em; color: #fff; }
+      .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6em; }
+      .team h4 { margin: 0 0 0.4em; font-size: 0.95em; }
+      .team.a h4 { color: var(--app-green); }
+      .team.b h4 { color: var(--app-blue); }
+      .team p { margin: 0; font-size: 0.9em; line-height: 1.75; color: #c9d3cf; }
+      .track { height: 0.6em; border-radius: 99em; background: #173a28; margin-top: 0.8em; overflow: hidden; }
+      .track i { display: block; height: 100%; width: 75%; background: var(--app-green); }
+
+      footer { margin-top: 40px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; font-size: 13px; }
+      footer a { color: var(--dim); text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+      footer a:first-child { padding-left: 0; }
+      footer small { color: #5f6b66; width: 100%; font-size: 12px; margin-top: 4px; }
+
+      @media (min-width: 900px) {
+        .wrap { padding: 28px 40px 40px; }
+        .hero { grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding-top: 48px; }
+        h1 { font-size: 52px; letter-spacing: -2px; }
+        .intro { font-size: 18px; }
+        .stage { font-size: 14px; }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <h1 class="brand"><span>Kick</span>Day</h1>
-      <p class="tagline">우리 팀의 매주 그 시간</p>
+    <div class="wrap">
+      <header>
+        <a class="brand" href="/"><span>Kick</span>Day</a>
+      </header>
 
-      <div class="card">
+      <!-- 초대·정산 등 링크로 들어온 경우에만 보인다 (아래 스크립트) -->
+      <div class="card" id="linkCard" hidden>
         <h2 id="title">앱에서 열어주세요</h2>
         <p id="desc">
           이 링크는 KickDay 앱에서 열립니다. 앱이 설치되어 있으면 자동으로 열리고, 없으면 아래에서 설치할 수 있어요.
@@ -71,17 +171,95 @@
         <a class="btn btn-primary" id="open" href="#">앱에서 열기</a>
         <a class="btn btn-ghost" id="store" href="#">앱 설치하기</a>
 
-        <p class="note">
-          설치를 마치셨나요? 카카오톡으로 돌아가 링크를 한 번 더 눌러주세요.<br />
-          설치 직후에는 어떤 링크로 오셨는지 앱이 알 수 없어요.
-        </p>
+        <p class="note">설치를 마치셨나요? 카카오톡으로 돌아가 링크를 한 번 더 눌러주세요. 그러면 앱에서 바로 열려요.</p>
       </div>
+
+      <main class="hero">
+        <section>
+          <p class="eyebrow">풋살 · 조기축구 모임 앱</p>
+          <h1>아는 사람들끼리,<br />매주 풋살 한 판</h1>
+          <p class="intro">
+            우리 동호회 안에서 쓰는 앱이에요. 이번 주 누가 오는지 투표로 모으고, 팀을 나눠 경기하고, 끝나면 회비 정산까지 한 곳에서 끝내요.
+          </p>
+          <div class="cta" id="heroCta">
+            <a class="btn btn-primary" id="install" href="#">앱 설치하기</a>
+          </div>
+          <ul class="points">
+            <li>참석 투표로 이번 주 인원 확인</li>
+            <li>팀 나누기 · 경기 타이머 · 스코어</li>
+            <li>1인 금액 계산과 입금 확인</li>
+          </ul>
+        </section>
+
+        <div class="stage" role="img" aria-label="KickDay 앱 화면 예시: 참석 투표, 매치데이, 정산">
+          <div class="phone left" aria-hidden="true">
+            <div class="screen">
+              <div class="bar"><span>9:41</span><span>●●●</span></div>
+              <p class="s-title">참석</p>
+              <p class="s-sub">일 오전 7:00</p>
+              <div class="tile">
+                <span class="pill gold">마감 D-2</span>
+                <div class="big">12명</div>
+                <span class="pill on">참석</span>
+              </div>
+              <div class="tile">
+                <div class="who"><span class="av">민</span><b>민수</b><span class="dot"></span></div>
+                <div class="who"><span class="av">지</span><b>지훈</b><span class="dot"></span></div>
+                <div class="who"><span class="av">현</span><b>현우</b><span class="dot no"></span></div>
+                <div class="who"><span class="av">성</span><b>성진</b><span class="dot"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone right" aria-hidden="true">
+            <div class="screen">
+              <div class="bar"><span>9:41</span><span>●●●</span></div>
+              <p class="s-title">정산</p>
+              <p class="s-sub">대관비 18만원</p>
+              <div class="tile">
+                <span class="k">1인</span>
+                <div class="big">12,000원</div>
+                <div class="track"><i></i></div>
+                <div class="k" style="margin-top: 0.5em">입금 9 / 12</div>
+              </div>
+              <div class="tile">
+                <div class="who"><span class="av">민</span><b>민수</b><span class="dot"></span></div>
+                <div class="who"><span class="av">동</span><b>동현</b><span class="dot"></span></div>
+                <div class="who"><span class="av">재</span><b>재원</b><span class="dot no"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="phone mid" aria-hidden="true">
+            <div class="screen">
+              <div class="bar"><span>9:41</span><span>●●●</span></div>
+              <p class="s-title">매치데이</p>
+              <div class="tile">
+                <div class="timer">07:42</div>
+                <div class="score"><span>A팀</span><b>2</b><span>:</span><b>1</b><span>B팀</span></div>
+              </div>
+              <div class="tile teams">
+                <div class="team a">
+                  <h4>A팀</h4>
+                  <p>민수<br />지훈<br />성진<br />동현<br />태양<br />준호</p>
+                </div>
+                <div class="team b">
+                  <h4>B팀</h4>
+                  <p>재원<br />상우<br />현수<br />영민<br />도윤<br />은찬</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
 
       <footer>
         <a href="/terms">이용약관</a>
         <a href="/privacy">개인정보처리방침</a>
+        <a href="mailto:contact@kickday.app">contact@kickday.app</a>
+        <small>© KickDay</small>
       </footer>
-    </main>
+    </div>
 
     <script>
       // 앱 스킴으로 한 번 열어본다.
@@ -100,6 +278,19 @@
 
       document.getElementById('open').href = appUrl;
       document.getElementById('store').href = storeUrl;
+      document.getElementById('install').href = storeUrl;
+
+      // 이 파일은 없는 경로 전부의 fallback이기도 하다(wrangler.toml not_found_handling).
+      // /s/{id}, /invite/*, /match/*, /?code= 처럼 경로나 파라미터를 달고 왔으면 링크로 온 사람 —
+      // 랜딩 위에 앱 열기 안내를 띄운다. 광고 추적 파라미터만 붙은 첫 화면은 랜딩 그대로.
+      var params = location.search.replace(/^\?/, '').split('&').filter(function (kv) {
+        return kv && !/^(utm_[^=]*|fbclid|gclid)(=|$)/.test(kv);
+      });
+      var isLink = (path !== '' && path !== 'index.html') || params.length > 0;
+      if (isLink) {
+        document.getElementById('linkCard').hidden = false;
+        document.getElementById('heroCta').hidden = true;
+      }
 
       // 정산 링크로 들어온 경우엔 무엇을 하러 왔는지 알려준다
       if (/^s\//.test(path)) {

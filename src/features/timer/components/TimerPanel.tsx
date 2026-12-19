@@ -9,7 +9,8 @@
 // 3) "경기 전"에 링을 0.475로 고정하던 눈속임을 없애고 실제 잔여 비율(1.0)을 보여준다.
 // 4) 쿼터 길이 입력이 10px 회색 텍스트라 편집 가능한지 알 수 없었다 → 라벨 + 밑줄 강조.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { AppState, Platform, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
@@ -108,6 +109,23 @@ export function TimerPanel({
     };
   }, [isRunning]);
 
+  // 화면이 꺼지거나 앱이 백그라운드여도 쿼터 종료를 알 수 있게 종료 시각에 로컬 알림 예약.
+  // 앱이 앞에 있을 땐 알림 핸들러가 없어 표시되지 않고(호루라기가 대신 울림), 멈춤·종료·화면 이탈·+1분 시 취소 후 다시 예약.
+  const [endAtVersion, setEndAtVersion] = useState(0);
+  useEffect(() => {
+    const endAt = endAtRef.current;
+    if (!isRunning || endAt == null || Platform.OS === 'web') return;
+    const scheduled = Notifications.scheduleNotificationAsync({
+      content: { title: `${quarter}쿼터 종료`, body: '타이머가 끝났어요', sound: 'default' },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: endAt },
+    }).catch(() => null);
+    return () => {
+      scheduled.then((id) => {
+        if (id) Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+      });
+    };
+  }, [isRunning, endAtVersion]);
+
   // 쿼터가 바뀌면(다음 쿼터로 넘어가면) 새 쿼터 길이로 리셋
   useEffect(() => {
     endAtRef.current = null;
@@ -140,7 +158,10 @@ export function TimerPanel({
   };
 
   const handleAddMinute = () => {
-    if (endAtRef.current != null) endAtRef.current += 60_000;
+    if (endAtRef.current != null) {
+      endAtRef.current += 60_000;
+      setEndAtVersion((v) => v + 1); // 예약 알림도 1분 뒤로
+    }
     setRemainingSeconds((prev) => prev + 60);
   };
 

@@ -2,7 +2,9 @@ import { create } from 'zustand';
 import type { AttendanceStatus } from '../../../types/database';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
-import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyPromotion, notifyTeam } from '../../notifications/services/pushService';
+import { promotedByVoteChange } from '../utils/capacity';
+import { sportOf } from '../../../lib/sport';
 import {
   castVote as castVoteRequest,
   createMatch as createMatchRequest,
@@ -81,7 +83,9 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         activeTeam.team.id,
         `${activeTeam.team.name} 새 경기`,
         `${dateLabel}${input.location ? ` · ${input.location}` : ''}에 경기가 등록됐어요`,
-        myUserId
+        myUserId,
+        undefined,
+        'Attendance'
       ).catch(() => {
         // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
       });
@@ -110,7 +114,9 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         activeTeam.team.id,
         `${activeTeam.team.name} 새 경기 ${inputs.length}건`,
         `${dateLabel}부터 매주 경기가 등록됐어요`,
-        myUserId
+        myUserId,
+        undefined,
+        'Attendance'
       ).catch(() => {
         // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
       });
@@ -151,12 +157,18 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   vote: async (matchId, status) => {
     const activeTeam = useTeamStore.getState().activeTeam;
     if (!activeTeam) return;
-    const current = get()
-      .matches.find((m) => m.id === matchId)
-      ?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
+    const match = get().matches.find((m) => m.id === matchId);
+    const current = match?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
     if (current === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
+    // 내가 빠지면서 정원 안으로 들어오는 대기자 (투표 전 목록 기준으로 계산)
+    const promoted = match
+      ? promotedByVoteChange(match.votes, match.capacity ?? sportOf(activeTeam.team).capacity, activeTeam.membershipId, status)
+      : [];
     try {
       await castVoteRequest(matchId, activeTeam.membershipId, status);
+      notifyPromotion(matchId, promoted).catch(() => {
+        // 알림 실패는 조용히 무시 (투표 자체는 이미 성공)
+      });
       if (isActiveTeam(activeTeam.team.id)) await get().loadMatches();
     } catch (err) {
       if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });

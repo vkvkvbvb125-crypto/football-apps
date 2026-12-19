@@ -75,6 +75,24 @@ export function nextPromotion(cap: CapacityResult) {
 }
 
 /**
+ * 내 투표가 바뀌면서 정원 안으로 새로 들어온 사람 (대기자 승격 알림 대상).
+ * 참석 → 불참/미정으로 바꿀 때만 생긴다. 나 자신은 빼고 돌려준다.
+ */
+export function promotedByVoteChange(
+  votes: VoteLike[],
+  capacity: number,
+  myMemberId: string,
+  nextStatus: AttendanceStatus
+): string[] {
+  const before = new Set(settlementTargetIds(votes, capacity));
+  const after = settlementTargetIds(
+    votes.map((v) => (v.team_member_id === myMemberId ? { ...v, status: nextStatus } : v)),
+    capacity
+  );
+  return after.filter((id) => !before.has(id) && id !== myMemberId);
+}
+
+/**
  * 정산 대상 = 정원 안 확정 참석자 (대기자 제외).
  * 예약 시트 1인당 금액 미리보기와 정산 만들기(대상 목록·create_settlement p_targets)가 이 함수 하나를 같이 써서
  * 미리보기 인원과 실제 정산 인원이 어긋나지 않게 한다.

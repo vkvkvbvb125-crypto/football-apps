@@ -82,7 +82,7 @@ registerHooks({
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
-    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {};');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};');
     if (/\/auth\/stores\/authStore$/.test(spec))
       return stub('const s = { session: { user: { id: "u1" } } }; export const useAuthStore = Object.assign((sel) => sel(s), { getState: () => s, subscribe: () => () => {} });');
     // 앱 코드(src)가 부르는 외부 패키지만 가짜로 (react·zustand 는 진짜)

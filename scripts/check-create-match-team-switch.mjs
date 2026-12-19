@@ -42,7 +42,7 @@ registerHooks({
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); export const createMatch = (i) => globalThis.__fake.createMatch(i); const f = globalThis.__fake; export const castVote = (m) => f.castVote(m), deleteMatch = (m) => f.deleteMatch(m), updateMatch = (m) => f.updateMatch(m), updateMatchStatus = (m) => f.updateMatchStatus(m);');
-    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {};');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};');
     if (/\/auth\/stores\/authStore$/.test(spec)) return stub('export const useAuthStore = { getState: () => ({ session: { user: { id: "u1" } } }) };');
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
       try { return next(spec + '.ts', ctx); } catch { return next(spec + '.tsx', ctx); }

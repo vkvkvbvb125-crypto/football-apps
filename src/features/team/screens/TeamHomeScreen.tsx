@@ -8,6 +8,7 @@ import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useAuthStore } from '../../auth/stores/authStore';
+import { signOutWithCleanup } from '../../../lib/sessionCleanup';
 import { useTeamStore } from '../stores/teamStore';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { AnnouncementFormModal } from '../../announcements/components/AnnouncementFormModal';
@@ -35,7 +36,6 @@ const GRID_LIMIT = 6;
 
 export function TeamHomeScreen({ navigation }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
-  const signOut = useAuthStore((s) => s.signOut);
   const updateHomeLocation = useTeamStore((s) => s.updateHomeLocation);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -152,7 +152,7 @@ export function TeamHomeScreen({ navigation }: any) {
               </View>
             </View>
 
-            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOut, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
+            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOutWithCleanup, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
               <Ionicons name="log-out-outline" size={20} color={alpha(colors.text, 0.75)} />
             </Pressable>
           </View>

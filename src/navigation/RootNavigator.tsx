@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { DarkTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
@@ -11,10 +11,13 @@ import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScree
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
 import { registerForPushNotifications } from '../features/notifications/services/pushService';
+import { usePushNavigation } from '../features/notifications/usePushNavigation';
+import { clearSessionData } from '../lib/sessionCleanup';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { colors } from '../theme';
 
 const Stack = createNativeStackNavigator();
+const navRef = createNavigationContainerRef<any>();
 
 const navTheme = {
   ...DarkTheme,
@@ -49,21 +52,30 @@ export function RootNavigator() {
     checkOnboardingSeen();
   }, []);
 
+  // 로그인돼 있던 사용자가 있었는지 — 앱 시작 직후(세션 확인 전 null)에는 정리하지 않게
+  const signedInUserRef = useRef<string | null>(null);
   useEffect(() => {
     if (session) {
+      signedInUserRef.current = session.user.id;
       loadMemberships();
       registerForPushNotifications(session.user.id);
     } else {
       resetTeam();
+      if (signedInUserRef.current) clearSessionData(); // 로그아웃·계정 삭제 직후
+      signedInUserRef.current = null;
     }
   }, [session]);
+
+  const [navReady, setNavReady] = useState(false);
+  // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
+  usePushNavigation(navRef, navReady, teamLoaded && !teamLoading ? activeTeam?.team.id : null);
 
   if (!authInitialized || !onboardingLoaded) {
     return <LoadingScreen />;
   }
 
   return (
-    <NavigationContainer theme={navTheme}>
+    <NavigationContainer ref={navRef} theme={navTheme} onReady={() => setNavReady(true)}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {!onboardingSeen ? (
           <Stack.Screen name="Onboarding">

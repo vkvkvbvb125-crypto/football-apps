@@ -3,9 +3,9 @@
 // 라벨 없이 아이콘 5개, 가운데는 행성 링(기능 미정 — 기존 Assignment 탭 유지).
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useRef, useState } from 'react';
+import { createRef, useEffect, useRef, useState, type RefObject } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
@@ -38,9 +38,10 @@ const TABS: Record<string, { label: string; glyph?: Glyph }> = {
   Team: { label: '팀', glyph: 'people-outline' },
 };
 
-// 바 배경: iOS·웹은 expo-blur 실제 배경 블러 + 은은한 틴트.
-// ponytail: Android는 반투명 대체 — expo-blur Android 블러는 화면 전체를 BlurTargetView로 감싸야 하고 SDK 30 이하 성능 이슈. 실기기 검증 후 blurMethod='dimezisBlurViewSdk31Plus'로 승격.
-const realBlur = Platform.OS !== 'android';
+// 바 배경: expo-blur 실제 배경 블러 + 은은한 틴트. iOS·웹은 그대로, Android는 API 31(12)+만 —
+// 탭 화면을 BlurTargetView로 감싸고(MainTabNavigator screenLayout) 그 ref를 blurTarget으로 넘긴다.
+// API 30 이하는 expo-blur 성능 이슈로 기존 cardAlt 90% 반투명 대체.
+const realBlur = Platform.OS !== 'android' || (Platform.Version as number) >= 31;
 // 선택 버블(웹)은 기존처럼 backdrop-filter
 const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)' } as unknown as ViewStyle) : null;
 
@@ -49,7 +50,7 @@ function useUnpaidCount() {
   return useSettlementStore((s) => (s.current ? s.current.shares.filter((x) => !x.paid && !x.markedPaid).length : 0));
 }
 
-function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
+function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBarProps & { blurTarget: RefObject<View | null> }) {
   const insets = useSafeAreaInsets();
   const unpaid = useUnpaidCount();
   const [width, setWidth] = useState(0);
@@ -79,9 +80,17 @@ function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.bar, { bottom: Math.max(BAR_INSET, insets.bottom) }]}
     >
-      {/* 유리 바: 실제 배경 블러(iOS·웹)/반투명(Android), 아주 옅은 무지갯빛, 얇은 하이라이트 테두리 */}
+      {/* 유리 바: 실제 배경 블러(iOS·웹·Android 12+)/반투명(Android 11 이하), 아주 옅은 무지갯빛, 얇은 하이라이트 테두리 */}
       <View pointerEvents="none" style={styles.barGlass}>
-        {realBlur && <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />}
+        {realBlur && (
+          <BlurView
+            tint="dark"
+            intensity={40}
+            blurTarget={blurTarget}
+            blurMethod="dimezisBlurViewSdk31Plus"
+            style={StyleSheet.absoluteFill}
+          />
+        )}
         {realBlur && <View style={styles.barTint} />}
         <LinearGradient
           colors={['rgba(120,210,255,0.06)', 'rgba(255,255,255,0)', 'rgba(255,160,230,0.05)']}
@@ -149,9 +158,18 @@ function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
 export function MainTabNavigator() {
   useTeamRealtime();
+  // 탭 화면마다 BlurTargetView ref 하나 — 바는 지금 보이는 화면의 것을 블러한다 (바는 대상 밖 형제여야 함)
+  const targets = useRef<Record<string, RefObject<View | null>>>({}).current;
+  const targetFor = (key: string) => (targets[key] ??= createRef<View>());
   return (
     <Tab.Navigator
-      tabBar={(props) => <GlassTabBar {...props} />}
+      tabBar={(props) => <GlassTabBar {...props} blurTarget={targetFor(props.state.routes[props.state.index].key)} />}
+      // iOS·웹에서 BlurTargetView는 일반 View
+      screenLayout={({ route, children }) => (
+        <BlurTargetView ref={targetFor(route.key)} style={styles.blurTarget}>
+          {children}
+        </BlurTargetView>
+      )}
       // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 size.tabBarClearance 적용
       screenOptions={{ headerShown: false, animation: 'fade' }}
     >
@@ -165,6 +183,8 @@ export function MainTabNavigator() {
 }
 
 const styles = StyleSheet.create({
+  // 배경을 칠해야 Android 블러가 투명 대신 화면 바탕을 흐린다 (씬 배경과 같은 색이라 iOS·웹 변화 없음)
+  blurTarget: { flex: 1, backgroundColor: colors.bgRoot },
   bar: {
     position: 'absolute',
     start: BAR_INSET,

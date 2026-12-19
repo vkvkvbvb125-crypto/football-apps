@@ -117,10 +117,13 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
     setAccountStepMatchId(null);
     setCreateSheetMatchId(null);
     setSelectedShareIds({});
+    setSendOpen(false);
     if (!activeTeam) return;
     let stale = false;
     (async () => {
       await loadMatches();
+      // 일정 조회 중 팀이 바뀌었으면 이전 팀 정산 조회를 시작하지 않는다 (H-01 보완)
+      if (stale) return;
       await load(activeTeam.team.id, activeTeam.membershipId);
       try {
         const settings = await fetchTeamSettings(activeTeam.team.id);

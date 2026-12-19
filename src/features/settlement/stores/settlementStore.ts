@@ -2,6 +2,7 @@
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
+import { useTeamStore } from '../../team/stores/teamStore';
 
 export interface ShareRow {
   id: string;
@@ -122,6 +123,8 @@ const SELECT = `
 // 마지막 load 요청만 반영한다 — 팀을 바꾼 뒤 늦게 도착한 이전 팀 응답이 새 팀 정산(계좌 포함)을 덮어쓰지 않게 (H-01)
 let loadSeq = 0;
 let loadedTeamId: string | null = null;
+// 요청을 보낸 팀이 지금 활성 팀인지 — 이전 팀 화면 effect·create 후속 load 가 늦게 와도 새 팀 상태를 건드리지 않게 (H-01 보완)
+const isActiveTeam = (teamId: string) => useTeamStore.getState().activeTeam?.team.id === teamId;
 
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
@@ -132,6 +135,7 @@ export const useSettlementStore = create<State>((set, get) => ({
   error: null,
 
   async load(teamId, myMemberId) {
+    if (!isActiveTeam(teamId)) return;
     const seq = ++loadSeq;
     // 다른 팀으로 바뀌면 이전 팀 정산(계좌)을 즉시 비운다
     if (loadedTeamId !== teamId) set({ current: null, past: [], pendingMatches: [], loaded: false });
@@ -175,10 +179,10 @@ export const useSettlementStore = create<State>((set, get) => ({
           };
         });
 
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       set({ current, past, pendingMatches, loaded: true });
     } catch (e: any) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
     } finally {
       if (seq === loadSeq) set({ loading: false });
@@ -202,6 +206,8 @@ export const useSettlementStore = create<State>((set, get) => ({
     });
     if (error) throw error;
 
+    // 응답 사이 팀이 바뀌었으면 새 팀 정산을 다시 읽지 않는다 (load 도 활성 팀만 반영)
+    if (!isActiveTeam(input.teamId)) return;
     await get().load(input.teamId, input.createdBy);
   },
 
@@ -271,9 +277,11 @@ export const useSettlementStore = create<State>((set, get) => ({
       .select('id');
     if (error) throw error;
     assertUpdated(data, 1);
-    set((s) => ({
-      current: null,
-      past: s.current ? [{ ...s.current, status: 'done' }, ...s.past] : s.past,
-    }));
+    // 응답 사이 팀이 바뀌어 current 가 다른 정산이면 새 팀 상태를 건드리지 않는다 (H-01 보완)
+    set((s) =>
+      s.current?.id === settlementId
+        ? { current: null, past: [{ ...s.current, status: 'done' }, ...s.past] }
+        : {}
+    );
   },
 }));

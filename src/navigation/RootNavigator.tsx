@@ -4,6 +4,9 @@ import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
+import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
+import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
+import { ResetPasswordScreen } from '../features/auth/screens/ResetPasswordScreen';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { TeamStartScreen } from '../features/team/screens/TeamStartScreen';
 import { useOnboardingStore } from '../features/onboarding/stores/onboardingStore';
@@ -33,6 +36,8 @@ function LoadingScreen() {
 export function RootNavigator() {
   const session = useAuthStore((s) => s.session);
   const authInitialized = useAuthStore((s) => s.initialized);
+  // 비밀번호 재설정 링크로 세션이 선 상태 — 새 비밀번호를 정할 때까지 재설정 화면을 붙잡아 둔다
+  const recoveryMode = useAuthStore((s) => s.recoveryMode);
 
   const teamLoaded = useTeamStore((s) => s.loaded);
   const teamLoading = useTeamStore((s) => s.loading);
@@ -65,12 +70,18 @@ export function RootNavigator() {
   return (
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
-        {!onboardingSeen ? (
+        {recoveryMode ? (
+          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+        ) : !onboardingSeen ? (
           <Stack.Screen name="Onboarding">
             {() => <OnboardingScreen onDone={markOnboardingSeen} />}
           </Stack.Screen>
         ) : !session ? (
-          <Stack.Screen name="Login" component={LoginScreen} />
+          <>
+            <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="SignUp" component={SignUpScreen} />
+            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+          </>
         ) : !teamLoaded || teamLoading ? (
           <Stack.Screen name="TeamLoading" component={LoadingScreen} />
         ) : !activeTeam ? (

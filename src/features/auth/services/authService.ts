@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
+import * as Crypto from 'expo-crypto';
 import { supabase } from '../../../lib/supabase';
 
 import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT, signUpMetadata } from '../authRedirects';
@@ -12,6 +13,11 @@ WebBrowser.maybeCompleteAuthSession();
 const KAKAO_REST_API_KEY = process.env.EXPO_PUBLIC_KAKAO_REST_API_KEY;
 const NAVER_CLIENT_ID = process.env.EXPO_PUBLIC_NAVER_CLIENT_ID;
 const redirectTo = Linking.createURL('auth-callback');
+
+/** OAuth state — 맞히면 남의 code를 끼워 넣을 수 있으니 암호학적 난수로 만든다(128비트, hex) */
+function randomState() {
+  return Array.from(Crypto.getRandomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
 
 /*
   가입 확인 메일만 **웹 주소로** 받는다.
@@ -133,7 +139,7 @@ export async function signInWithKakao() {
   }
 
   // 콜백에서 돌아온 state가 이 값과 같아야 받는다(CSRF·남이 보낸 code 주입 방지)
-  const state = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  const state = randomState();
   const authUrl =
     `https://kauth.kakao.com/oauth/authorize?response_type=code` +
     `&client_id=${encodeURIComponent(KAKAO_REST_API_KEY)}` +
@@ -181,7 +187,7 @@ export async function signInWithNaver() {
     throw new Error('네이버 로그인이 아직 설정되지 않았어요');
   }
   // 네이버는 state를 필수로 요구하고, 콜백에서 돌려준 값을 그대로 검증에 쓴다(CSRF 방지)
-  const state = Math.random().toString(36).slice(2);
+  const state = randomState();
   const authUrl =
     `https://nid.naver.com/oauth2.0/authorize?response_type=code` +
     `&client_id=${encodeURIComponent(NAVER_CLIENT_ID)}` +

@@ -3,6 +3,7 @@
 // 라벨 없이 아이콘 5개, 가운데는 행성 링(기능 미정 — 기존 Assignment 탭 유지).
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
+import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
@@ -37,7 +38,10 @@ const TABS: Record<string, { label: string; glyph?: Glyph }> = {
   Team: { label: '팀', glyph: 'people-outline' },
 };
 
-// 웹은 backdrop-filter로 실제 블러, 네이티브는 블러 패키지가 없어 반투명 배경만 (expo-blur 미설치)
+// 바 배경: iOS·웹은 expo-blur 실제 배경 블러 + 은은한 틴트.
+// ponytail: Android는 반투명 대체 — expo-blur Android 블러는 화면 전체를 BlurTargetView로 감싸야 하고 SDK 30 이하 성능 이슈. 실기기 검증 후 blurMethod='dimezisBlurViewSdk31Plus'로 승격.
+const realBlur = Platform.OS !== 'android';
+// 선택 버블(웹)은 기존처럼 backdrop-filter
 const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)' } as unknown as ViewStyle) : null;
 
 /** 미납 = 입금 확인도, 입금했어요 표시도 없는 몫 (홈·정산 화면의 '미납'과 같은 기준) */
@@ -75,8 +79,10 @@ function GlassTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[styles.bar, { bottom: Math.max(BAR_INSET, insets.bottom) }]}
     >
-      {/* 유리 바: 반투명 + (웹) 블러, 아주 옅은 무지갯빛, 얇은 하이라이트 테두리 */}
-      <View pointerEvents="none" style={[styles.barGlass, webBlur]}>
+      {/* 유리 바: 실제 배경 블러(iOS·웹)/반투명(Android), 아주 옅은 무지갯빛, 얇은 하이라이트 테두리 */}
+      <View pointerEvents="none" style={styles.barGlass}>
+        {realBlur && <BlurView tint="dark" intensity={40} style={StyleSheet.absoluteFill} />}
+        {realBlur && <View style={styles.barTint} />}
         <LinearGradient
           colors={['rgba(120,210,255,0.06)', 'rgba(255,255,255,0)', 'rgba(255,160,230,0.05)']}
           start={{ x: 0, y: 0 }}
@@ -178,8 +184,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.13)',
-    backgroundColor: alpha(colors.cardAlt, Platform.OS === 'web' ? 0.66 : 0.9),
+    backgroundColor: realBlur ? 'transparent' : alpha(colors.cardAlt, 0.9),
   },
+  // 블러 위 틴트 — 아이콘 가독성 보정 (낮추면 더 비치고, 올리면 더 또렷)
+  barTint: { ...StyleSheet.absoluteFill, backgroundColor: alpha(colors.cardAlt, 0.22) },
   bubble: {
     position: 'absolute',
     left: 0,

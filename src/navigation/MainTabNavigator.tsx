@@ -1,6 +1,6 @@
 // src/navigation/MainTabNavigator.tsx — 글래스 버블 탭바 v3
 // 떠 있는 반투명 알약 바 + 선택 탭 위로 살짝 솟는 유리 버블(Animated로 이동).
-// 라벨 없이 아이콘 5개, 가운데는 행성 링(기능 미정 — 기존 Assignment 탭 유지).
+// 라벨 없이 아이콘 5개, 가운데는 행성 링 = 매치데이(경기 전·당일·종료 후가 자동으로 바뀌는 경기 하루).
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurTargetView, BlurView } from 'expo-blur';
@@ -12,7 +12,7 @@ import { Text } from '../components/nativeText';
 import { PlanetStill } from '../components/PlanetStill';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AttendanceScreen } from '../features/attendance/screens/AttendanceScreen';
-import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
+import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
@@ -33,7 +33,7 @@ type Glyph = 'home-outline' | 'calendar-outline' | 'card-outline' | 'people-outl
 const TABS: Record<string, { label: string; glyph?: Glyph }> = {
   Home: { label: '홈', glyph: 'home-outline' },
   Attendance: { label: '일정', glyph: 'calendar-outline' },
-  Assignment: { label: '경기 운영' },
+  Matchday: { label: '매치데이' },
   Settlement: { label: '정산', glyph: 'card-outline' },
   Team: { label: '팀', glyph: 'people-outline' },
 };
@@ -175,7 +175,7 @@ export function MainTabNavigator() {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Attendance" component={AttendanceScreen} />
-      <Tab.Screen name="Assignment" component={AssignmentScreen} />
+      <Tab.Screen name="Matchday" component={MatchdayScreen} />
       <Tab.Screen name="Settlement" component={SettlementScreen} />
       <Tab.Screen name="Team" component={TeamHomeScreen} />
     </Tab.Navigator>

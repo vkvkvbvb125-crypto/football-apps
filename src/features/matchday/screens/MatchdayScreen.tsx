@@ -3,7 +3,7 @@
 // 기존 기능을 그대로 재사용: 참석 투표(attendanceStore·VoteButtons·capacity), 날씨(HomeScreen useMatchWeather),
 // 팀 나누기(assignmentStore·TeamSplitCard), 타이머(TimerPanel), 정산(settlementStore → 정산 화면으로 이동).
 // 새로 더한 것: 체크인·득점/도움·쿼터 종료·MVP 기록(matchdayStore, 서버에 테이블 없으면 기기 안에서만).
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -84,6 +84,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadSettlements = useSettlementStore((s) => s.load);
 
   const rec = useMatchdayStore();
+  const scrollRef = useRef<ScrollView>(null);
 
   // 단계가 시간에 따라 저절로 넘어가도록 1분마다 다시 판정
   const [now, setNow] = useState(() => Date.now());
@@ -306,18 +307,17 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
 
             {!external && <TeamSplitCard match={match} />}
 
-            <View style={styles.card}>
-              <TimerPanel
-                key={match.id}
-                initialQuarterMinutes={match.quarter_minutes}
-                quarter={quarter}
-                onQuarterEnd={() => {}}
-                scoreA={score[sides[0]] ?? 0}
-                scoreB={score[sides[1]] ?? 0}
-                onPressScore={() => {}}
-                isAdmin={!!isAdmin}
-              />
-            </View>
+            {/* 예전 경기운영 화면처럼 카드 없이 — 카드 안에선 링 폭이 모자라 글자가 잘린다 */}
+            <TimerPanel
+              key={match.id}
+              initialQuarterMinutes={match.quarter_minutes}
+              quarter={quarter}
+              onQuarterEnd={() => {}}
+              scoreA={score[sides[0]] ?? 0}
+              scoreB={score[sides[1]] ?? 0}
+              onPressScore={() => scrollRef.current?.scrollToEnd()}
+              isAdmin={!!isAdmin}
+            />
 
             <GoalRecorder
               sides={sides}
@@ -377,7 +377,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   return (
     <ScreenGradient>
       <TabHeader title="매치데이" />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {body()}
       </ScrollView>
     </ScreenGradient>

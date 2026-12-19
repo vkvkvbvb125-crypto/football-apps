@@ -11,6 +11,7 @@ import { useAttendanceStore } from '../features/attendance/stores/attendanceStor
 import { useAssignmentStore } from '../features/assignment/stores/assignmentStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useBookingStore } from '../features/booking/bookingStore';
+import { useMatchdayStore } from '../features/matchday/stores/matchdayStore';
 
 export function useTeamRealtime() {
   const teamId = useTeamStore((s) => s.activeTeam?.team.id);
@@ -28,6 +29,12 @@ export function useTeamRealtime() {
     const reloadSettlements = () => later('settlements', () => useSettlementStore.getState().load(teamId, membershipId));
 
     const reloadBookings = () => later('bookings', () => useBookingStore.getState().load(teamId));
+    // 매치데이 기록 — 지금 띄운 경기만 (테이블이 없는 서버면 이벤트가 안 올 뿐)
+    const reloadMatchday = () =>
+      later('matchday', () => {
+        const { matchId, available, load } = useMatchdayStore.getState();
+        if (matchId && available) load(matchId);
+      });
     useBookingStore.getState().load(teamId);
 
     const byTeam = `team_id=eq.${teamId}`;
@@ -45,18 +52,26 @@ export function useTeamRealtime() {
         reloadSettlements();
       })
       .subscribe();
+    // 매치데이 기록 테이블은 따로 구독 — 마이그레이션 전 서버에서 없는 테이블 구독이 실패해도 위 채널(투표·정산)은 살아 있게
+    const matchdayChannel = supabase.channel(`matchday-${teamId}`);
+    ['match_goals', 'match_quarters', 'match_checkins', 'match_mvp_votes'].forEach((table) =>
+      matchdayChannel.on('postgres_changes', { event: '*', schema: 'public', table, filter: byTeam }, reloadMatchday)
+    );
+    matchdayChannel.subscribe();
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       reloadMatches();
       reloadSettlements();
       reloadBookings();
+      reloadMatchday();
     });
 
     return () => {
       Object.values(timers).forEach(clearTimeout);
       appState.remove();
       supabase.removeChannel(channel);
+      supabase.removeChannel(matchdayChannel);
     };
   }, [teamId, membershipId]);
 }

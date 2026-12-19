@@ -464,6 +464,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       settlementLinked={!!settlementFor(selectedMatch.id)}
                       onVote={(status) => vote(selectedMatch.id, status)}
                       onOpenMenu={() => {
+                        // 팀 전환 뒤 늦게 실행된 이전 팀 콜백이면 메뉴를 열지 않는다
+                        if (!isActiveTeamMatch(selectedMatch.id)) return;
                         setActionAnchorY(160);
                         setActionMatch(selectedMatch);
                       }}
@@ -478,7 +480,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       isAdmin={!!isAdmin}
                       onPress={() => selectedMatch.team_id === activeTeam.team.id && setBookingMatch(selectedMatch)}
                     />
-                    <Pressable onPress={() => setRosterMatch(selectedMatch)} style={styles.rosterLinkRow}>
+                    <Pressable onPress={() => isActiveTeamMatch(selectedMatch.id) && setRosterMatch(selectedMatch)} style={styles.rosterLinkRow}>
                       <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
                     </Pressable>
                   </View>
@@ -606,7 +608,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
       </Modal>
 
       {/* 수정/삭제 팝오버 */}
-      <Modal visible={!!actionMatch} transparent animationType="fade" onRequestClose={() => setActionMatch(null)}>
+      <Modal visible={!!actionMatch && actionMatch.team_id === activeTeam?.team.id} transparent animationType="fade" onRequestClose={() => setActionMatch(null)}>
         <Pressable style={{ flex: 1 }} onPress={() => setActionMatch(null)}>
           <View style={[styles.popover, { top: actionAnchorY + 12 }]}>
             <Pressable
@@ -648,7 +650,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
       )}
 
       <RosterSheet
-        visible={!!rosterMatch}
+        visible={!!rosterMatch && rosterMatch.team_id === activeTeam?.team.id}
         onClose={() => setRosterMatch(null)}
         matchLabel={rosterMatchLabel}
         capacity={rosterMatch?.capacity ?? sport.capacity}

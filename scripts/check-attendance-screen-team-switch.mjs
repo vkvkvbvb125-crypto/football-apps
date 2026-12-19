@@ -3,6 +3,7 @@
 // react-native·expo 등 네이티브 패키지만 이름 그대로의 호스트 요소로 바꾸고, supabase·attendanceService·알림·인증은 응답 시점을 조절하는 가짜 (네트워크·DB 미접속).
 // (M-2) A팀 경기 예약 시트·명단을 연 채 B팀 전환 → B팀 일정 조회가 지연·실패해도 A팀 경기 예약 버튼·시트·명단이 보이지 않고 예약 RPC 는 0회
 // (M-3) A팀 경기 수정 모달·수정/삭제 메뉴·취소 확인 창을 연 채 B팀 전환 → 모달·메뉴가 닫히고, 남은 버튼·확인 창으로 A팀 경기 수정·취소 요청이 가지 않음
+// (M-5·L-2) 전환 전에 만들어진 A팀 명단 열기·메뉴 열기 콜백이 전환 뒤 늦게 실행돼도 A팀 명단·메뉴가 보이지 않음
 // 대조: 전환이 없으면 수정·취소 요청이 가고, B팀 경기 예약 저장은 RPC 를 정확히 1회 부른다 (0회 단언이 헛돌지 않게)
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -309,6 +310,30 @@ const switchAndTry = async (r, label, stale) => {
   assert.equal(rpcCalls[0].name, 'save_match_booking');
   assert.equal(rpcCalls[0].args.p_match_id, 'matchB');
   assert.equal(rpcCalls[0].args.p_fee, 90000);
+  await act(async () => r.unmount());
+}
+
+// ── 5) 지연 콜백: 전환 전에 만들어진 A팀 명단 열기·메뉴 열기 콜백이 전환(초기화) 뒤에 늦게 실행돼도 다시 보이지 않는다 ──
+{
+  const r = await renderA();
+  const staleOpenRoster = r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('명단 보기 ›')).props.onPress;
+  const staleOpenMenu = r.root.find((n) => typeof n.props?.onOpenMenu === 'function').props.onOpenMenu;
+  const assertHidden = (label) => {
+    assert.equal(r.root.findByType(RosterSheet).props.visible, false, `${label}: A팀 명단이 B팀 화면에 다시 보이면 안 됨`);
+    assert.equal(menuModal(r).props.visible, false, `${label}: A팀 수정/삭제 메뉴가 B팀 화면에 다시 보이면 안 됨`);
+  };
+  await act(async () => useTeamStore.setState({ activeTeam: membership('B') }));
+  const reqB = await take('fetchMatches', 'B');
+  await act(async () => (staleOpenRoster(), staleOpenMenu()));
+  assertHidden('지연 콜백 (조회 지연 중)');
+  await act(async () => reqB.resolve([matchA, matchB]));
+  await act(async () => (staleOpenRoster(), staleOpenMenu()));
+  assertHidden('지연 콜백 (조회 뒤, A팀 경기 섞여 옴)');
+  // 대조: B팀 경기의 명단·메뉴는 열린다
+  await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('명단 보기 ›')).props.onPress());
+  assert.equal(r.root.findByType(RosterSheet).props.visible, true, '대조: B팀 명단은 열려야 함');
+  await act(async () => r.root.find((n) => typeof n.props?.onOpenMenu === 'function').props.onOpenMenu());
+  assert.equal(menuModal(r).props.visible, true, '대조: B팀 메뉴는 열려야 함');
   await act(async () => r.unmount());
 }
 

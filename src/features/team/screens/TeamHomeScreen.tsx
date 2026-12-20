@@ -28,6 +28,7 @@ import { glass, colors, radius, alpha, size, gradients, raised } from '../../../
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
 import { sportOf } from '../../../lib/sport';
+import { AccountLinks } from '../../account/AccountLinks';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
@@ -396,6 +397,8 @@ export function TeamHomeScreen({ navigation }: any) {
               ))
             )}
           </View>
+
+          <AccountLinks />
         </View>
       </ScrollView>
 

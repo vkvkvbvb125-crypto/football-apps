@@ -46,7 +46,7 @@ export interface Database {
           home_longitude: number | null;
           /** 종목 — 팀 단위 고정 (20261219000300_team_sport.sql 적용 전 서버엔 없음) */
           sport?: Sport;
-          created_by: string;
+          created_by: string | null; // 계정 삭제 시 null (20261220000100)
           created_at: string;
         };
         Insert: {
@@ -103,7 +103,7 @@ export interface Database {
           /** 20261219000400_match_type.sql 적용 전 서버엔 없음 → 없으면 자체전 */
           match_type?: MatchType;
           opponent_name?: string | null;
-          created_by: string;
+          created_by: string | null; // 계정 삭제 시 null (20261220000100)
           created_at: string;
         };
         Insert: {
@@ -391,7 +391,7 @@ export interface Database {
         Row: {
           id: string;
           team_id: string;
-          author_id: string;
+          author_id: string | null; // 계정 삭제 시 null
           title: string;
           body: string;
           is_pinned: boolean;
@@ -413,7 +413,7 @@ export interface Database {
         Row: {
           id: string;
           team_id: string;
-          author_id: string;
+          author_id: string | null; // 계정 삭제 시 null
           question: string;
           options: string[];
           deadline: string | null;
@@ -459,6 +459,11 @@ export interface Database {
       };
     };
     Functions: {
+      // 20261220000100_account_deletion.sql — 유일한 총무면 'LAST_ADMIN:<팀이름>' 예외
+      delete_my_account: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
       save_match_booking: {
         Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null; p_booking_url?: string | null };
         Returns: { sync: BookingSync; settlement_id: string | null };

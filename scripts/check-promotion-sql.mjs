@@ -50,7 +50,7 @@ const vote = async (n, status) => {
 // 발송 성공으로 확정까지 하는 기본 claim. 실패 경로는 아래에서 따로 확인
 const claimRows = async () => q(`select * from claim_waitlist_promotions($1)`, [team]);
 const ids = (rows) => rows.map((r) => r.id);
-const finish = (rows, sent) => q(`select finish_waitlist_promotions($1::uuid[], $2::uuid[])`, sent ? [ids(rows), []] : [[], ids(rows)]);
+const finish = (rows, sent) => q(`select finish_waitlist_promotions($1, $2::uuid[], $3::uuid[])`, [rows[0]?.claim_id ?? null, ...(sent ? [ids(rows), []] : [[], ids(rows)])]);
 const claim = async () => {
   const rows = await claimRows();
   await finish(rows, true);
@@ -122,7 +122,7 @@ for (let i = 1; i <= 5; i++) {
   const r = await claimRows();
   assert.equal(r.length, 1);
   assert.equal(r[0].push, true, `시도 ${i}`);
-  await q(`select start_waitlist_push($1::uuid[])`, [ids(r)]);
+  assert.deepEqual(ids(await q(`select * from start_waitlist_push($1, $2::uuid[])`, [r[0].claim_id, ids(r)])), ids(r));
   await finish(r, false);                            // 티켓 실패 → 되돌리면 start 표시도 지워져 다시 푸시 대상
 }
 const capped = await claimRows();
@@ -153,16 +153,16 @@ const [{ t, f }] = await q(`select has_table_privilege('authenticated', 'waitlis
 assert.equal(t, false);
 assert.equal(f, false);
 const [{ s, fin, fa }] = await q(`select has_function_privilege('service_role', 'claim_waitlist_promotions(uuid)', 'execute') s,
-                                        has_function_privilege('service_role', 'finish_waitlist_promotions(uuid[], uuid[])', 'execute') fin,
-                                        has_function_privilege('authenticated', 'finish_waitlist_promotions(uuid[], uuid[])', 'execute') fa`);
+                                        has_function_privilege('service_role', 'finish_waitlist_promotions(uuid, uuid[], uuid[])', 'execute') fin,
+                                        has_function_privilege('authenticated', 'finish_waitlist_promotions(uuid, uuid[], uuid[])', 'execute') fa`);
 assert.equal(s, true);
 assert.equal(fin, true);
 assert.equal(fa, false);
-const [{ st, sta }] = await q(`select has_function_privilege('service_role', 'start_waitlist_push(uuid[])', 'execute') st,
-                                     has_function_privilege('authenticated', 'start_waitlist_push(uuid[])', 'execute') sta`);
+const [{ st, sta }] = await q(`select has_function_privilege('service_role', 'start_waitlist_push(uuid, uuid[])', 'execute') st,
+                                     has_function_privilege('authenticated', 'start_waitlist_push(uuid, uuid[])', 'execute') sta`);
 assert.equal(st, true);
 assert.equal(sta, false);
 // 예전 시그니처가 남지 않는다
-const [{ n }] = await q(`select count(*)::int n from pg_proc where proname in ('claim_waitlist_promotions', 'finish_waitlist_promotions')`);
-assert.equal(n, 2);
+const [{ n }] = await q(`select count(*)::int n from pg_proc where proname in ('claim_waitlist_promotions', 'finish_waitlist_promotions', 'start_waitlist_push')`);
+assert.equal(n, 3);
 console.log(`check-promotion-sql OK (20261220000500 = ${VARIANT || '현재 파일'})`);

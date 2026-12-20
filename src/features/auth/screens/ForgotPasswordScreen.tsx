@@ -5,7 +5,8 @@
 // 본인인증 단계가 필요 없다. 메일함이 곧 본인 확인이다.
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../../components/nativeText';
 import { Field } from '../../../components/Field';
@@ -77,6 +78,7 @@ export function ForgotPasswordScreen({ navigation }: { navigation: any }) {
           autoCapitalize="none"
           keyboardType="email-address"
           autoComplete="email"
+          error={!!formatError || !!error}
           accessibilityLabel="이메일"
           onSubmitEditing={submit}
           returnKeyType="done"
@@ -125,7 +127,7 @@ export function ForgotPasswordScreen({ navigation }: { navigation: any }) {
           배율은 사용자가 접근성 설정으로 올리므로 우리가 안 건드려도 일어난다.
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PrimaryButton label={signingIn ? '보내는 중…' : sent ? '다시 보내기' : '재설정 메일 받기'} disabled={!canSubmit} onPress={submit} />
+        <PrimaryButton label={sent ? '다시 보내기' : '재설정 메일 받기'} loading={signingIn} loadingLabel="보내는 중…" disabled={!canSubmit} onPress={submit} />
       </View>
     </KeyboardAvoidingView>
   );

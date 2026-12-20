@@ -7,7 +7,8 @@
 // 뜨는 것보다 낫다.
 import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../../components/nativeText';
 import { Field } from '../../../components/Field';
@@ -101,6 +102,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
             keyboardType="email-address"
             autoComplete="email"
             accessibilityLabel="이메일"
+            error={error === '이미 가입된 이메일이에요'}
           />
           {emailTyped && !emailOk && (
             <Text style={styles.fieldHint}>{EMAIL_FORMAT_HINT}</Text>
@@ -125,6 +127,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
             secureTextEntry
             autoCapitalize="none"
             accessibilityLabel="비밀번호"
+            error={error === '비밀번호는 6자 이상이어야 해요'}
           />
           {/* 입력을 시작해야 뜬다 — 빈 화면부터 조건 네 줄이 깔려 있으면 그것부터 부담이다 */}
           {password.length > 0 && <PasswordChecklist value={password} />}
@@ -199,7 +202,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
           맞바꾸는 손잡이라 답이 아니었다. 기기에서 재고 버렸다.
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PrimaryButton label={signingIn ? '잠시만요…' : '가입하기'} disabled={!canSubmit} onPress={submit} />
+        <PrimaryButton label="가입하기" loading={signingIn} loadingLabel="가입 중…" disabled={!canSubmit} onPress={submit} />
       </View>
 
       {/* 약관 전문 — 읽고 바로 동의까지 할 수 있게 한다(닫고 다시 체크하러 가지 않도록).

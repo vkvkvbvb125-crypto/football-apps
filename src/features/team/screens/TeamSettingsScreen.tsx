@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Chip } from '../../../components/Chip';
+import { Segmented } from '../../../components/Segmented';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
@@ -195,11 +196,12 @@ export function TeamSettingsScreen({ navigation }: any) {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>회비</Text>
 
-          <View style={styles.segment} role="radiogroup" aria-label="회비 방식">
-            {(['per_match', 'monthly'] as const).map((m) => (
-              <Chip key={m} label={m === 'per_match' ? '경기별' : '월 회비'} role="radio" selected={feeMode === m} onPress={() => setFeeMode(m)} style={styles.segItem} />
-            ))}
-          </View>
+          <Segmented
+            options={[{ key: 'per_match', label: '경기별' }, { key: 'monthly', label: '월 회비' }] as const}
+            value={feeMode}
+            onChange={setFeeMode}
+            accessibilityLabel="회비 방식"
+          />
 
           <Text style={styles.label}>{feeMode === 'per_match' ? '기본 1인당' : '월 회비'}</Text>
           <View style={styles.inputRow}>
@@ -340,8 +342,6 @@ const styles = StyleSheet.create({
   },
   unit: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
 
-  segment: { flexDirection: 'row', gap: 8 },
-  segItem: { flex: 1 },
 
   memberRow: {
     flexDirection: 'row',

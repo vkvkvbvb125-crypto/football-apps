@@ -10,7 +10,8 @@
 //
 // onAgree가 있으면 「동의합니다」가 붙는다 — 가입 화면은 읽고 바로 동의까지 하고,
 // 설정 화면은 이미 동의한 것을 다시 읽을 뿐이라 닫기만 있다.
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { colors, radius } from '../../../theme';
 import type { TermDoc } from '../terms';
@@ -27,6 +28,7 @@ export function TermsDocModal({ doc, onClose, onAgree }: Props) {
     <Modal visible={!!doc} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.docOverlay}>
         <Pressable
+          scaleOnPress={false}
           style={styles.docBackdrop}
           onPress={onClose}
           accessibilityRole="button"

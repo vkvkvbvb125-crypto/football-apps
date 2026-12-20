@@ -171,8 +171,8 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
       </Pressable>
 
       <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={styles.overlay} onPress={close}>
-          <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable scaleOnPress={false} style={styles.overlay} onPress={close}>
+          <Pressable scaleOnPress={false} style={styles.card} onPress={() => {}}>
             <Text style={styles.title}>경기 장소 검색</Text>
 
             <View style={styles.searchRow}>

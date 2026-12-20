@@ -13,7 +13,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore, CREDENTIAL_MISMATCH, type SocialProvider } from '../stores/authStore';
 import { ScreenBackground } from '../../../components/ScreenBackground';
-import { GlassBubbles } from '../../../components/GlassBubbles';
 import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
 import { GradientText } from '../../../components/GradientText';
 import { alpha, chipTones, colors, font, radius, size } from '../../../theme';
@@ -59,6 +58,8 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   const clearError = useAuthStore((s) => s.clearError);
   const signingIn = useAuthStore((s) => s.signingIn);
   const error = useAuthStore((s) => s.error);
+  /** 세션이 서면 곧 다음 화면으로 넘어간다 — 그 사이 버튼에 완료 표시 */
+  const signedIn = useAuthStore((s) => !!s.session);
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [scene, setScene] = useState({ w: 0, h: 0 });
@@ -94,7 +95,6 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScreenBackground />
-      <GlassBubbles />
       <ScrollView
         contentContainerStyle={[styles.root, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
@@ -157,6 +157,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                 keyboardType="email-address"
                 autoComplete="email"
                 accessibilityLabel="이메일"
+                error={showSocialHint}
               />
               <Field
                 icon="lock-closed-outline"
@@ -168,6 +169,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                 onSubmitEditing={submit}
                 returnKeyType="done"
                 accessibilityLabel="비밀번호"
+                error={showSocialHint}
                 right={
                   <Pressable
                     onPress={() => setPasswordShown((v) => !v)}
@@ -180,7 +182,10 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               />
 
               <PrimaryButton
-                label={signingIn ? '잠시만요…' : '로그인'}
+                label="로그인"
+                loading={signingIn}
+                loadingLabel="로그인 중…"
+                done={signedIn}
                 disabled={!canSubmit}
                 onPress={submit}
                 style={styles.cta}

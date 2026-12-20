@@ -276,7 +276,7 @@ export function TimerPanel({
 
 const styles = StyleSheet.create({
   content: { alignItems: 'center' },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
 
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   quarterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenSurface },

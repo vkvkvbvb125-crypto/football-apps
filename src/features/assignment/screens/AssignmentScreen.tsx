@@ -10,6 +10,7 @@ import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
+import { Segmented } from '../../../components/Segmented';
 import { glass, colors, radius, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -97,20 +98,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
     <ScreenGradient>
       <TabHeader title="경기운영" />
 
-      <View style={styles.segment}>
-        {TABS.map((t) => {
-          const on = view === t.key;
-          return (
-            <Pressable
-              key={t.key}
-              onPress={() => setView(t.key)}
-              style={({ pressed }) => [styles.segmentItem, on && styles.segmentItemOn, pressed && styles.pressed]}
-            >
-              <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <Segmented options={TABS} value={view} onChange={setView} accessibilityLabel="경기 운영 보기" style={styles.segment} />
 
       {!activeTeam ? (
         <EmptyState
@@ -283,30 +271,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   pressed: { opacity: 0.8 },
 
-  segment: {
-    flexDirection: 'row',
-    gap: 6,
-    marginHorizontal: 20,
-    marginTop: 4,
-    marginBottom: 14,
-    padding: 4,
-    borderRadius: radius.button,
-    backgroundColor: colors.cardAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  segmentItem: {
-    justifyContent: 'center',
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 11,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  segmentItemOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
-  segmentText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
-  segmentTextOn: { color: colors.green },
+  segment: { marginHorizontal: 20, marginTop: 4, marginBottom: 14 },
 
   body: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },

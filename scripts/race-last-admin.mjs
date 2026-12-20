@@ -72,6 +72,23 @@ try {
       assert.equal(admins, 1);
     }
   }
+  // 4) 단독 총무가 빠지는 중에 초대 가입 → 가입자가 총무가 되어 "일반 멤버만 있는 팀"이 생기지 않아야 한다
+  if (!noLock) {
+    const A = (await one(`insert into auth.users default values returning id`)).id;
+    const J = (await one(`insert into auth.users default values returning id`)).id;
+    const t = await one(`insert into teams (name, created_by) values ('빈 팀', $1) returning id, invite_code`, [A]);
+    const a = (await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin') returning id`, [t.id, A])).id;
+    const c1 = await client(), c2 = await client();
+    await c1.query('begin');
+    await c1.query(`delete from team_members where id = $1`, [a]);
+    const p2 = c2.query(`set test.uid = '${J}'`).then(() => c2.query(`select role from join_team_by_invite($1)`, [t.invite_code]));
+    await new Promise((r) => setTimeout(r, 500));
+    await c1.query('commit');
+    const role = (await p2).rows[0].role;
+    await c1.end(); await c2.end();
+    console.log(`단독 총무 탈퇴 + 초대 가입: 가입자 역할 ${role}`);
+    assert.equal(role, 'admin');
+  }
   await setup.end();
   if (noLock) assert.ok(broken > 0, '잠금을 빼도 문제가 재현되지 않음');
   console.log(noLock ? `race-last-admin: 잠금 없을 때 총무 0명 팀 ${broken}건 재현됨` : 'race-last-admin OK');

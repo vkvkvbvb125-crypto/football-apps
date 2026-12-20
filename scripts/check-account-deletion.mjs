@@ -79,7 +79,15 @@ await db.query(`delete from teams where id = $1`, [t2]);                        
 assert.equal(await count(`select count(*) n from team_members where team_id = $1`, [t2]), 0);
 const t3 = (await one(`insert into teams (name, created_by) values ('ALONE', $1) returning id`, [M1])).id;
 const m3 = (await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin') returning id`, [t3, M1])).id;
+await assert.rejects(db.query(`update team_members set role = 'member' where id = $1`, [m3]), /LAST_ADMIN:ALONE/); // 혼자여도 스스로 강등은 막는다
 await db.query(`delete from team_members where id = $1`, [m3]);                 // 남는 멤버가 없으면 마지막 총무도 빠질 수 있다
+// 빈 팀에 초대로 들어온 첫 사람은 총무가 된다. 그 뒤 들어온 사람은 일반 멤버
+const [J1, J2] = [await user(), await user()];
+const code = (await one(`select invite_code from teams where id = $1`, [t3])).invite_code;
+await as(J1);
+assert.equal((await one(`select role from join_team_by_invite($1)`, [code])).role, 'admin');
+await as(J2);
+assert.equal((await one(`select role from join_team_by_invite($1)`, [code])).role, 'member');
 
 // 6) 로그인 안 한 호출은 거부
 await db.exec(`reset test.uid`);

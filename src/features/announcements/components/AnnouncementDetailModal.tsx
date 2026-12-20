@@ -36,8 +36,8 @@ export function AnnouncementDetailModal({
   return (
     <>
       <Modal visible={!!announcement} transparent animationType="slide" onRequestClose={onClose}>
-        <Pressable style={styles.overlay} onPress={onClose}>
-          <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable scaleOnPress={false} style={styles.overlay} onPress={onClose}>
+          <Pressable scaleOnPress={false} style={styles.card} onPress={() => {}}>
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
                 {announcement.is_pinned && <Ionicons name="pin-outline" size={14} color={colors.green} />}
@@ -63,7 +63,7 @@ export function AnnouncementDetailModal({
       </Modal>
 
       <Modal visible={menuVisible} transparent animationType="fade" onRequestClose={() => setMenuVisible(false)}>
-        <Pressable style={styles.menuOverlay} onPress={() => setMenuVisible(false)}>
+        <Pressable scaleOnPress={false} style={styles.menuOverlay} onPress={() => setMenuVisible(false)}>
           <View style={[styles.menuPopover, { top: menuAnchorY + 12 }]}>
             <Pressable
               style={styles.menuOption}

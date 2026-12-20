@@ -73,8 +73,8 @@ export function BankPicker({ value, onChange }: BankPickerProps) {
       </Pressable>
 
       <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={close}>
-        <Pressable style={styles.overlay} onPress={close}>
-          <Pressable style={styles.card} onPress={() => {}}>
+        <Pressable scaleOnPress={false} style={styles.overlay} onPress={close}>
+          <Pressable scaleOnPress={false} style={styles.card} onPress={() => {}}>
             {manualMode ? (
               <>
                 <View style={styles.titleRow}>

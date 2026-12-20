@@ -55,7 +55,7 @@ export function TabHeader({ title }: TabHeaderProps) {
       </Pressable>
 
       <Modal visible={panelVisible} transparent animationType="fade" onRequestClose={() => setPanelVisible(false)}>
-        <Pressable style={styles.overlay} onPress={() => setPanelVisible(false)}>
+        <Pressable scaleOnPress={false} style={styles.overlay} onPress={() => setPanelVisible(false)}>
           <View style={styles.panel}>
             <Text style={styles.panelTitle}>알림</Text>
             <ScrollView contentContainerStyle={styles.panelList}>

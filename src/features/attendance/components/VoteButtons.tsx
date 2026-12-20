@@ -70,6 +70,6 @@ const styles = StyleSheet.create({
   solid: { backgroundColor: colors.green, borderColor: colors.green },
   absentOn: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   disabled: { opacity: 0.6 },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
   text: { textAlign: 'center', color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
 });

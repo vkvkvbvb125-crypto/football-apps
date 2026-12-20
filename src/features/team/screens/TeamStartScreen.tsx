@@ -99,6 +99,7 @@ export function TeamStartScreen() {
                 placeholderTextColor={colors.placeholder}
                 value={teamName}
                 onChangeText={setTeamName}
+                error={!!error}
               />
               {/* 종목은 팀 단위로 고정 — 정원·쿼터 시간·포지션 기본값이 여기서 정해진다 */}
               <Text style={styles.sportLabel}>종목</Text>
@@ -168,9 +169,9 @@ export function TeamStartScreen() {
         </Text>
 
         {pick === 'join' ? (
-          <PrimaryButton label={loading ? '참여 중…' : '참여하기'} disabled={code.length < MIN_CODE_LENGTH || loading} onPress={handleJoin} />
+          <PrimaryButton label="참여하기" loading={loading} loadingLabel="참여 중…" disabled={code.length < MIN_CODE_LENGTH || loading} onPress={handleJoin} />
         ) : pick === 'create' ? (
-          <PrimaryButton label={loading ? '만드는 중…' : '만들기'} disabled={!teamName.trim() || loading} onPress={handleCreate} />
+          <PrimaryButton label="만들기" loading={loading} loadingLabel="만드는 중…" disabled={!teamName.trim() || loading} onPress={handleCreate} />
         ) : null}
 
         <AccountLinks />

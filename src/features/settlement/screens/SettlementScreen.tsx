@@ -630,7 +630,7 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   linkText: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
   list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
 
   card: {

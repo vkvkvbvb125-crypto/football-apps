@@ -4,7 +4,7 @@
 // 이 시점엔 이미 세션이 서 있다(링크의 토큰으로 로그인된 상태). 그래서 평소 규칙대로면
 // 곧장 홈으로 들어가 버리는데, authStore.recoveryMode가 그걸 붙잡아 이 화면을 먼저 보여준다.
 import { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../../components/nativeText';
 import { Field } from '../../../components/Field';
@@ -57,6 +57,7 @@ export function ResetPasswordScreen() {
             secureTextEntry
             autoCapitalize="none"
             accessibilityLabel="새 비밀번호 확인"
+            error={mismatch}
             returnKeyType="done"
             onSubmitEditing={() => canSubmit && updatePassword(password)}
           />
@@ -81,7 +82,7 @@ export function ResetPasswordScreen() {
           맞춰 두고, 착지 페이지가 생기면 그때 잰다(⑸ 기기 확인 목록).
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PrimaryButton label={signingIn ? '저장 중…' : '비밀번호 변경'} disabled={!canSubmit} onPress={() => updatePassword(password)} />
+        <PrimaryButton label="비밀번호 변경" loading={signingIn} loadingLabel="저장 중…" disabled={!canSubmit} onPress={() => updatePassword(password)} />
       </View>
     </KeyboardAvoidingView>
   );

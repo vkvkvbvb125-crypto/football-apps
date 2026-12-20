@@ -588,7 +588,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       {next && votingId === next.id && (
         <Modal visible transparent animationType="fade" onRequestClose={() => setVotingId(null)}>
           <View style={styles.voteOverlay}>
-            <Pressable style={StyleSheet.absoluteFill} onPress={() => setVotingId(null)} accessibilityLabel="닫기" />
+            <Pressable scaleOnPress={false} style={StyleSheet.absoluteFill} onPress={() => setVotingId(null)} accessibilityLabel="닫기" />
             <View style={styles.voteSheet}>
               <View style={styles.heroTopRow}>
                 <Text style={[styles.emptyTitle, styles.spacer]}>참석 체크</Text>
@@ -632,7 +632,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: size.tabBarClearance, gap: 16 },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
   spacer: { flex: 1 },
 
   newsCard: { ...glass, ...raised, paddingHorizontal: 16, paddingVertical: 4 },

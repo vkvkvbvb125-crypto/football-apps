@@ -675,7 +675,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },
   retryText: { color: colors.green, fontSize: 13, fontWeight: '700' },

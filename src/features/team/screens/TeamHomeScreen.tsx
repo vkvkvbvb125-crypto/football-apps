@@ -467,7 +467,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: size.tabBarClearance },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
 
   emptyBlock: { gap: 10, alignItems: 'flex-start' },
   emptyHint: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },

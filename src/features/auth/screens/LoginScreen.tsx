@@ -13,7 +13,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore, CREDENTIAL_MISMATCH, type SocialProvider } from '../stores/authStore';
 import { ScreenBackground } from '../../../components/ScreenBackground';
-import { GlassBubbles } from '../../../components/GlassBubbles';
 import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
 import { GradientText } from '../../../components/GradientText';
 import { alpha, chipTones, colors, font, radius, size } from '../../../theme';
@@ -94,7 +93,6 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScreenBackground />
-      <GlassBubbles />
       <ScrollView
         contentContainerStyle={[styles.root, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"

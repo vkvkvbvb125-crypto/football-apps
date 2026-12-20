@@ -2,7 +2,10 @@
 // 히어로(D-day·행성·참석 현황) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
 // 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { SkeletonCards } from '../../../components/Skeleton';
+import { useRefresh } from '../../../lib/useRefresh';
+import { voteWithToast } from '../../attendance/voteToast';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
@@ -95,7 +98,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
   const matchesLoaded = useAttendanceStore((s) => s.loaded);
   const matchesError = useAttendanceStore((s) => s.error);
-  const vote = useAttendanceStore((s) => s.vote);
 
   const current = useSettlementStore((s) => s.current);
   const loadSettlements = useSettlementStore((s) => s.load);
@@ -109,6 +111,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadPolls = usePollsStore((s) => s.loadPolls);
 
   const [rosterOpen, setRosterOpen] = useState(false);
+  const { refreshing, onRefresh } = useRefresh(() =>
+    activeTeam
+      ? Promise.all([loadMatches(), loadMembers(), loadSettlements(activeTeam.team.id, activeTeam.membershipId), loadAnnouncements(), loadPolls()])
+      : Promise.resolve(),
+  );
   const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
 
   useEffect(() => {
@@ -276,7 +283,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       attendLabel={nextCap ? attendButtonLabel(nextCap, myVote) : '참석'}
       waiting={myWait > 0}
       onVote={(status) => {
-        vote(next.id, status);
+        voteWithToast(next.id, status);
         setVotingId(null);
       }}
     />
@@ -285,12 +292,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   return (
     <ScreenGradient>
       <TabHeader title="홈" />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         {showLoading ? (
-          <View style={[styles.emptyHero, styles.stateHero]}>
-            <ActivityIndicator color={colors.green} />
-            <Text style={styles.emptySubtitle}>경기 일정을 불러오는 중…</Text>
-          </View>
+          <SkeletonCards count={2} tall />
         ) : showError ? (
           <View style={styles.emptyHero}>
             <Text style={styles.emptyTitle}>일정을 불러오지 못했어요</Text>
@@ -752,7 +756,6 @@ const styles = StyleSheet.create({
   // flex: 0 으로 되돌리던 방식은 웹에서 flex-basis 0 이 되어 버튼 높이가 0으로 접혔다
   emptyButton: { marginTop: 10 },
   fill: { flex: 1 },
-  stateHero: { alignItems: 'center', paddingVertical: 28, gap: 10 },
 
   tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
   tileUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },

@@ -11,6 +11,7 @@ import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Chip } from '../../../components/Chip';
+import { Segmented } from '../../../components/Segmented';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
@@ -180,18 +181,12 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>경기 유형</Text>
-              <View style={styles.chipRow} role="radiogroup" aria-label="경기 유형">
-                {([false, true] as const).map((ext) => (
-                  <Chip
-                    key={String(ext)}
-                    label={ext ? '대외전' : '자체전'}
-                    selected={external === ext}
-                    onPress={() => setExternal(ext)}
-                    role="radio"
-                    style={styles.chipFill}
-                  />
-                ))}
-              </View>
+              <Segmented
+                options={[{ key: 'self', label: '자체전' }, { key: 'ext', label: '대외전' }] as const}
+                value={external ? 'ext' : 'self'}
+                onChange={(k) => setExternal(k === 'ext')}
+                accessibilityLabel="경기 유형"
+              />
               {external ? (
                 <>
                   <TextInput
@@ -265,10 +260,12 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                     </View>
                   )}
                   {venues.length > 0 && (
-                    <View style={styles.chipRow} role="radiogroup" aria-label="장소 찾는 방법">
-                      <Chip label="제휴 구장" role="radio" selected={mode === 'partner'} onPress={() => setMode('partner')} style={styles.chipFill} />
-                      <Chip label="지도 검색" role="radio" selected={mode === 'search'} onPress={() => setMode('search')} style={styles.chipFill} />
-                    </View>
+                    <Segmented
+                      options={[{ key: 'partner', label: '제휴 구장' }, { key: 'search', label: '지도 검색' }] as const}
+                      value={mode}
+                      onChange={setMode}
+                      accessibilityLabel="장소 찾는 방법"
+                    />
                   )}
 
                   {mode === 'partner' ? (

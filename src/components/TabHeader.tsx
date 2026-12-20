@@ -3,7 +3,8 @@
 // (전용 알림함 화면이 생기기 전까지는 여기서 조회/표시/전체 읽음 처리까지 담당).
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { SkeletonCards } from './Skeleton';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { colors, shadow } from '../theme';
@@ -60,7 +61,7 @@ export function TabHeader({ title }: TabHeaderProps) {
             <Text style={styles.panelTitle}>알림</Text>
             <ScrollView contentContainerStyle={styles.panelList}>
               {loading && notifications.length === 0 ? (
-                <ActivityIndicator color={colors.green} style={styles.loadingIndicator} />
+                <SkeletonCards count={3} />
               ) : notifications.length === 0 ? (
                 <Text style={styles.emptyText}>알림이 없어요</Text>
               ) : (
@@ -134,7 +135,6 @@ const styles = StyleSheet.create({
   panelTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 10 },
   panelList: { gap: 12 },
   emptyText: { color: colors.textMuted, fontSize: 13, paddingVertical: 12, textAlign: 'center' },
-  loadingIndicator: { paddingVertical: 20 },
   item: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 12 },
   itemTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   itemBody: { marginTop: 2, color: colors.textMuted, fontSize: 12 },

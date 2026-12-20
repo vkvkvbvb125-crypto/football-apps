@@ -7,6 +7,7 @@ import { RootNavigator } from './src/navigation/RootNavigator';
 import { usePendingInviteStore } from './src/features/team/stores/pendingInviteStore';
 import { useAuthStore } from './src/features/auth/stores/authStore';
 import { useAppFonts } from './src/lib/fonts';
+import { ToastHost } from './src/components/Toast';
 
 /** 쿼리든 프래그먼트든 상관없이 값을 꺼낸다 — Supabase는 둘 다 쓴다 */
 function paramOf(url: string, key: string) {
@@ -52,6 +53,7 @@ export default function App() {
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: '#07100D' }}>
         <RootNavigator />
+        <ToastHost />
         <StatusBar style="light" />
       </View>
     </SafeAreaProvider>

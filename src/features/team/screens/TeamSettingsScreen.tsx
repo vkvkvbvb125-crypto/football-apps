@@ -8,10 +8,11 @@ import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { Chip } from '../../../components/Chip';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
-import { glass, colors, radius, font, alpha } from '../../../theme';
+import { glass, colors, radius, font, chipTones } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -158,32 +159,27 @@ export function TeamSettingsScreen({ navigation }: any) {
           </View>
 
           <Text style={styles.label}>요일</Text>
-          <View style={styles.row}>
+          <View style={styles.row} aria-label="정기모임 요일">
             {WEEKDAYS.map((w, i) => {
               const on = !!weekdays[i];
               return (
-                <Pressable key={w} onPress={() => setWeekdays((p) => ({ ...p, [i]: !p[i] }))} style={[styles.chip, on && styles.chipOn]}>
-                  <Text
-                    style={[
-                      styles.chipText,
-                      i === 5 && !on && { color: alpha(colors.blue, 0.75) },
-                      i === 6 && !on && { color: alpha(colors.danger, 0.75) },
-                      on && styles.chipTextOn,
-                    ]}
-                  >
-                    {w}
-                  </Text>
-                </Pressable>
+                <Chip
+                  key={w}
+                  label={w}
+                  selected={on}
+                  onPress={() => setWeekdays((p) => ({ ...p, [i]: !p[i] }))}
+                  offColor={i === 5 ? chipTones.offAccent.sat : i === 6 ? chipTones.offAccent.sun : undefined}
+                  role="checkbox"
+                  style={styles.chip}
+                />
               );
             })}
           </View>
 
           <Text style={styles.label}>시간</Text>
-          <View style={styles.row}>
+          <View style={styles.row} role="radiogroup" aria-label="정기모임 시간">
             {TIMES.map((t) => (
-              <Pressable key={t} onPress={() => setTime(t)} style={[styles.chip, time === t && styles.chipSoft]}>
-                <Text style={[styles.chipText, time === t && { color: colors.green }]}>{t}</Text>
-              </Pressable>
+              <Chip key={t} label={t} role="radio" selected={time === t} onPress={() => setTime(t)} style={styles.chip} />
             ))}
           </View>
 
@@ -199,11 +195,9 @@ export function TeamSettingsScreen({ navigation }: any) {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>회비</Text>
 
-          <View style={styles.segment}>
+          <View style={styles.segment} role="radiogroup" aria-label="회비 방식">
             {(['per_match', 'monthly'] as const).map((m) => (
-              <Pressable key={m} onPress={() => setFeeMode(m)} style={[styles.segItem, feeMode === m && styles.segItemOn]}>
-                <Text style={[styles.segText, feeMode === m && { color: colors.green }]}>{m === 'per_match' ? '경기별' : '월 회비'}</Text>
-              </Pressable>
+              <Chip key={m} label={m === 'per_match' ? '경기별' : '월 회비'} role="radio" selected={feeMode === m} onPress={() => setFeeMode(m)} style={styles.segItem} />
             ))}
           </View>
 
@@ -319,21 +313,7 @@ const styles = StyleSheet.create({
   hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
 
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginHorizontal: -9 },
-  chip: {
-    flex: 1,
-    flexBasis: 44,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 11,
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipOn: { backgroundColor: colors.green, borderColor: colors.green },
-  chipSoft: { backgroundColor: alpha(colors.green, 0.12), borderColor: colors.greenDeep },
-  chipText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800' },
-  chipTextOn: { color: colors.bgRoot },
+  chip: { flex: 1, flexBasis: 44, paddingHorizontal: 0 },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   input: {
@@ -360,18 +340,8 @@ const styles = StyleSheet.create({
   },
   unit: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
 
-  segment: {
-    flexDirection: 'row',
-    gap: 6,
-    padding: 4,
-    borderRadius: 13,
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  segItem: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 10, borderRadius: 10 },
-  segItemOn: { backgroundColor: colors.greenTint, borderWidth: 1, borderColor: colors.greenDeep },
-  segText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
+  segment: { flexDirection: 'row', gap: 8 },
+  segItem: { flex: 1 },
 
   memberRow: {
     flexDirection: 'row',

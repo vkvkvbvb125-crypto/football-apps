@@ -70,7 +70,11 @@ export function TeamHomeScreen({ navigation }: any) {
   const createPoll = usePollsStore((s) => s.createPoll);
   const deletePoll = usePollsStore((s) => s.deletePoll);
   /** 밀어서 지운 투표는 몇 초간 숨겨 두고 되돌리기를 받는다 — 버튼 삭제(확인 창)는 그대로 */
-  const pollSwipe = useDeferredDelete(deletePoll, '투표를 삭제했어요');
+  // deletePoll은 실패를 store 오류로만 남긴다 — 지운 뒤에도 남아 있으면 실패로 본다
+  const pollSwipe = useDeferredDelete(async (id) => {
+    await deletePoll(id);
+    if (usePollsStore.getState().polls.some((p) => p.id === id)) throw new Error('delete failed');
+  }, '투표');
   const { refreshing, onRefresh } = useRefresh(() => Promise.all([loadAnnouncements(), loadMembers(), loadPolls()]));
   const votePoll = usePollsStore((s) => s.vote);
   const [pollFormVisible, setPollFormVisible] = useState(false);

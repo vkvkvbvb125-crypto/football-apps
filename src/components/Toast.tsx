@@ -33,6 +33,7 @@ const useToastStore = create<ToastState>((set, get) => ({
 }));
 
 export const showToast = (t: ToastInput) => useToastStore.getState().show(t);
+export const hideToast = () => useToastStore.setState({ toast: null });
 
 export function ToastHost() {
   const toast = useToastStore((s) => s.toast);

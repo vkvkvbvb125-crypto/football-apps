@@ -202,7 +202,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
           맞바꾸는 손잡이라 답이 아니었다. 기기에서 재고 버렸다.
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PrimaryButton label="가입하기" loading={signingIn} loadingLabel="가입 중…" done={needsEmailConfirm} disabled={!canSubmit} onPress={submit} />
+        <PrimaryButton label="가입하기" loading={signingIn} loadingLabel="가입 중…" disabled={!canSubmit} onPress={submit} />
       </View>
 
       {/* 약관 전문 — 읽고 바로 동의까지 할 수 있게 한다(닫고 다시 체크하러 가지 않도록).

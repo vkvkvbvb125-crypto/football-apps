@@ -14,6 +14,8 @@ function myVote(matchId: string) {
 
 export async function voteWithToast(matchId: string, status: AttendanceStatus) {
   if (myVote(matchId) === status) return; // 같은 버튼 다시 누름 — vote도 아무것도 안 한다
+  const team = useTeamStore.getState().activeTeam?.team.id;
   await useAttendanceStore.getState().vote(matchId, status);
+  if (useTeamStore.getState().activeTeam?.team.id !== team) return; // 그 사이 팀을 바꿨다 — 이전 팀 결과는 알리지 않는다
   showToast({ message: myVote(matchId) === status ? `${LABEL[status]}으로 바꿨어요` : '투표를 저장하지 못했어요. 다시 눌러 주세요' });
 }

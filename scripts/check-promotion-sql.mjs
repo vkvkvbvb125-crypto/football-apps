@@ -37,7 +37,8 @@ const vote = async (n, status) => {
 };
 // 발송 성공으로 확정까지 하는 기본 claim. 실패 경로는 아래에서 따로 확인
 const claimRows = async () => q(`select * from claim_waitlist_promotions($1)`, [team]);
-const finish = (rows, sent) => q(`select finish_waitlist_promotions($1::uuid[], $2)`, [rows.map((r) => r.id), sent]);
+const ids = (rows) => rows.map((r) => r.id);
+const finish = (rows, sent) => q(`select finish_waitlist_promotions($1::uuid[], $2::uuid[])`, sent ? [ids(rows), []] : [[], ids(rows)]);
 const claim = async () => {
   const rows = await claimRows();
   await finish(rows, true);
@@ -73,6 +74,7 @@ await vote('d', 'attend');
 const before = (await q(`select team_member_id from attendance_votes where match_id = $1 and status = 'attend' order by updated_at, team_member_id`, [match])).map((r) => r.team_member_id);
 const first = before[0];
 await q(`update attendance_votes set status = 'absent' where match_id = $1 and team_member_id = $2`, [match, first]); // 확정자 취소 → 대기 1번 승격
+await q(`delete from notifications`);                 // 앞 단계 알림함 기록 비우기
 const pending = await claimRows();
 assert.equal(pending.length, 1);
 assert.deepEqual(await claimRows(), []);             // 처리 중인 건 동시 호출이 못 가져감
@@ -81,8 +83,33 @@ const retry = await claimRows();
 assert.deepEqual(retry.map((r) => r.id), pending.map((r) => r.id)); // 다시 보낼 수 있다
 await finish(retry, true);
 assert.deepEqual(await claimRows(), []);             // 성공 뒤에는 다시 안 보냄
+const inbox = async (id) => (await q(`select n.title, n.body from notifications n join waitlist_promotions p on true
+  join team_members tm on tm.id = p.team_member_id where p.id = $1 and n.user_id = tm.user_id order by n.created_at`, [id]));
+assert.equal(retry[0].push, true);                    // 재시도로 되돌린 건은 다시 푸시
+assert.equal((await inbox(retry[0].id)).length, 1);  // 확정과 함께 알림함 1건 (토큰 없는 사용자도)
+assert.match((await inbox(retry[0].id))[0].body, /^\d+월 \d+일 경기 대기에서 참석으로 확정됐어요$/);
+assert.equal((await inbox(retry[0].id))[0].title, 'T 참석 확정');
+// Edge 가 확정 전에 죽음·finish 실패 → 5분 뒤 다시 가져가되 push=false (푸시가 나갔을 수 있으니 중복 푸시 금지), 알림함만 확정
 await q(`update waitlist_promotions set notified_at = null, claimed_at = now() - interval '6 minutes' where id = $1`, [retry[0].id]);
-assert.equal((await claimRows()).length, 1);          // Edge 가 확정 전에 죽어도 5분 뒤 다시 가져간다
+await q(`delete from notifications`);
+const stale = await claimRows();
+assert.equal(stale.length, 1);
+assert.equal(stale[0].push, false);
+await finish(stale, true);
+assert.equal((await inbox(retry[0].id)).length, 1);  // 알림함 복구
+await finish(stale, true);                            // 같은 확정을 두 번 불러도 알림함 중복 없음
+assert.equal((await inbox(retry[0].id)).length, 1);
+// 티켓 일부 실패: 실패한 대상만 다시 가져간다 / 푸시 시도는 5회까지, 그 뒤 push=false
+await q(`update waitlist_promotions set notified_at = null, claimed_at = null, attempts = 0 where id = $1`, [retry[0].id]);
+for (let i = 1; i <= 5; i++) {
+  const r = await claimRows();
+  assert.equal(r.length, 1);
+  assert.equal(r[0].push, true, `시도 ${i}`);
+  await finish(r, false);
+}
+const capped = await claimRows();
+assert.equal(capped[0].push, false);                  // 6번째: 푸시 없이 알림함만
+await finish(capped, true);
 await q(`update waitlist_promotions set notified_at = now()`);
 
 // cascade 승격(계정 삭제·내보내기로 투표 행 삭제)도 같은 팀의 다른 경기 호출 때 함께 수거된다
@@ -91,7 +118,12 @@ await q(`insert into attendance_votes (match_id, team_member_id, status) values 
 await new Promise((r) => setTimeout(r, 5));
 await q(`insert into attendance_votes (match_id, team_member_id, status) values ($1, $2, 'attend')`, [match2, members.b]);
 await q(`delete from team_members where id = $1`, [members.e]); // e 내보내기 → match2 에서 b 승격 (Edge 호출 없음)
-assert.deepEqual(await claim(), ['b']);
+// 예약 실행(전체 팀, p_team_id null)이 앱 호출 없이 수거한다
+const swept = await q(`select * from claim_waitlist_promotions(null)`);
+assert.deepEqual(swept.map((r) => name[r.user_id]), ['b']);
+assert.equal(swept[0].team_id, team);
+await finish(swept, true);
+assert.deepEqual(await claim(), []);
 
 // 투표 행을 다른 경기·멤버로 옮기지 못한다 (대기열 끼어들기·승격 트리거 우회 방지)
 await assert.rejects(q(`update attendance_votes set match_id = $1 where match_id = $2 and team_member_id = $3`, [match2, match, members.d]), /VOTE_MOVE_FORBIDDEN/);
@@ -103,8 +135,8 @@ const [{ t, f }] = await q(`select has_table_privilege('authenticated', 'waitlis
 assert.equal(t, false);
 assert.equal(f, false);
 const [{ s, fin, fa }] = await q(`select has_function_privilege('service_role', 'claim_waitlist_promotions(uuid)', 'execute') s,
-                                        has_function_privilege('service_role', 'finish_waitlist_promotions(uuid[], boolean)', 'execute') fin,
-                                        has_function_privilege('authenticated', 'finish_waitlist_promotions(uuid[], boolean)', 'execute') fa`);
+                                        has_function_privilege('service_role', 'finish_waitlist_promotions(uuid[], uuid[])', 'execute') fin,
+                                        has_function_privilege('authenticated', 'finish_waitlist_promotions(uuid[], uuid[])', 'execute') fa`);
 assert.equal(s, true);
 assert.equal(fin, true);
 assert.equal(fa, false);

@@ -13,9 +13,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore, CREDENTIAL_MISMATCH, type SocialProvider } from '../stores/authStore';
 import { ScreenBackground } from '../../../components/ScreenBackground';
+import { GlassBubbles } from '../../../components/GlassBubbles';
 import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
 import { GradientText } from '../../../components/GradientText';
-import { chipTones, colors, font, radius, size } from '../../../theme';
+import { alpha, chipTones, colors, font, radius, size } from '../../../theme';
 
 /*
   애플 로그인은 꺼 둔다 — Supabase에서 apple provider가 꺼져 있고 Apple 개발자 계정이 없다.
@@ -41,6 +42,17 @@ const SOCIALS: {
     : []),
 ];
 
+type Social = (typeof SOCIALS)[number];
+
+function SocialMark({ s }: { s: Social }) {
+  if (s.image) return <Image source={s.image} style={styles.socialImage} resizeMode="cover" />;
+  if (s.icon) return <Ionicons name={s.icon} size={15} color={s.fg} />;
+  return <Text style={[styles.socialMark, { color: s.fg }]}>{s.text}</Text>;
+}
+
+/** 첫 화면은 두 갈래만 보인다 — 고르면 그 자리에 이메일 폼 또는 간편 로그인 버튼이 펼쳐진다 */
+type Mode = 'choose' | 'email' | 'social';
+
 export function LoginScreen({ navigation }: { navigation: any }) {
   const signInWithSocial = useAuthStore((s) => s.signInWithSocial);
   const signInWithEmail = useAuthStore((s) => s.signInWithEmail);
@@ -54,6 +66,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordShown, setPasswordShown] = useState(false);
+  const [mode, setMode] = useState<Mode>('choose');
 
   /** 비밀번호가 틀렸다 = 소셜로 가입했을 가능성 — 구분선 문구로 알려준다 */
   const showSocialHint = error === CREDENTIAL_MISMATCH;
@@ -72,13 +85,14 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScreenBackground />
+      <GlassBubbles />
       <ScrollView
         contentContainerStyle={[styles.root, { paddingTop: insets.top }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View
-          style={[styles.hero, { height: Math.max(220, Math.min(height * 0.32, 300)) }]}
+          style={[styles.hero, { height: mode === 'choose' ? Math.max(260, Math.min(height * 0.42, 380)) : Math.max(220, Math.min(height * 0.32, 300)) }]}
           onLayout={(e) => setScene({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         >
           {scene.w > 0 && scene.h > 80 && (
@@ -100,90 +114,116 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             <GradientText id="login-title" text="매주 그 시간" fontSize={font.hero.fontSize} lineHeight={34} />
           </View>
 
-          <View style={styles.form}>
-            <Field
-              icon="mail-outline"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="이메일"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
-              accessibilityLabel="이메일"
-            />
-            <Field
-              icon="lock-closed-outline"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="비밀번호"
-              secureTextEntry={!passwordShown}
-              autoCapitalize="none"
-              onSubmitEditing={submit}
-              returnKeyType="done"
-              accessibilityLabel="비밀번호"
-              right={
-                <Pressable
-                  onPress={() => setPasswordShown((v) => !v)}
-                  accessibilityRole="button"
-                  accessibilityLabel={passwordShown ? '비밀번호 가리기' : '비밀번호 보기'}
-                >
-                  <Ionicons name={passwordShown ? 'eye-outline' : 'eye-off-outline'} size={18} color={colors.textMuted} />
-                </Pressable>
-              }
-            />
-
-            {!!error && <Text style={styles.errorText}>{error}</Text>}
-
-            <PrimaryButton
-              label={signingIn ? '잠시만요…' : '로그인'}
-              disabled={!canSubmit}
-              onPress={submit}
-              style={styles.cta}
-            />
-
-            <View style={styles.linkRow}>
-              <Pressable accessibilityRole="button" onPress={() => go('ForgotPassword')}>
-                <Text style={styles.linkText}>비밀번호 찾기</Text>
-              </Pressable>
-              <View style={styles.linkDivider} />
-              <Pressable accessibilityRole="button" onPress={() => go('SignUp')}>
-                <Text style={styles.linkText}>이메일로 회원가입</Text>
+          {mode === 'choose' && (
+            <View style={styles.form}>
+              <PrimaryButton label="이메일로 로그인" onPress={() => setMode('email')} />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="카카오·네이버·구글로 로그인"
+                onPress={() => setMode('social')}
+                style={({ pressed }) => [styles.glassBtn, pressed && styles.pressed]}
+              >
+                <View style={styles.markStack}>
+                  {SOCIALS.map((s, i) => (
+                    <View key={s.key} style={[styles.miniMark, { backgroundColor: s.bg }, i > 0 && styles.miniMarkOverlap]}>
+                      <SocialMark s={s} />
+                    </View>
+                  ))}
+                </View>
+                <Text style={styles.glassText}>간편 로그인</Text>
               </Pressable>
             </View>
-          </View>
+          )}
 
-          <View style={styles.orRow}>
-            <View style={styles.orLine} />
-            <Text style={[styles.orText, showSocialHint && styles.orTextHint]}>
-              {showSocialHint ? '간편 로그인으로 가입하셨나요?' : '간편 로그인'}
-            </Text>
-            <View style={styles.orLine} />
-          </View>
+          {mode === 'email' && (
+            <View style={styles.form}>
+              <Field
+                icon="mail-outline"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="이메일"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                accessibilityLabel="이메일"
+              />
+              <Field
+                icon="lock-closed-outline"
+                value={password}
+                onChangeText={setPassword}
+                placeholder="비밀번호"
+                secureTextEntry={!passwordShown}
+                autoCapitalize="none"
+                onSubmitEditing={submit}
+                returnKeyType="done"
+                accessibilityLabel="비밀번호"
+                right={
+                  <Pressable
+                    onPress={() => setPasswordShown((v) => !v)}
+                    accessibilityRole="button"
+                    accessibilityLabel={passwordShown ? '비밀번호 가리기' : '비밀번호 보기'}
+                  >
+                    <Ionicons name={passwordShown ? 'eye-outline' : 'eye-off-outline'} size={18} color={colors.textMuted} />
+                  </Pressable>
+                }
+              />
 
-          <View style={styles.socialRow}>
-            {SOCIALS.map((s) => (
-              <Pressable
-                key={s.key}
-                disabled={signingIn}
-                onPress={() => signInWithSocial(s.key)}
-                accessibilityRole="button"
-                accessibilityLabel={`${s.label}로 로그인`}
-                style={({ pressed }) => [styles.social, pressed && styles.pressed]}
-              >
-                <LinearGradient colors={chipTones.off.fill} style={StyleSheet.absoluteFill} />
-                <View style={[styles.socialCircle, { backgroundColor: s.bg }]}>
-                  {s.image ? (
-                    <Image source={s.image} style={styles.socialImage} resizeMode="cover" />
-                  ) : s.icon ? (
-                    <Ionicons name={s.icon} size={15} color={s.fg} />
-                  ) : (
-                    <Text style={[styles.socialMark, { color: s.fg }]}>{s.text}</Text>
-                  )}
-                </View>
-                <Text style={styles.socialLabel}>{s.label}</Text>
-              </Pressable>
-            ))}
-          </View>
+              <PrimaryButton
+                label={signingIn ? '잠시만요…' : '로그인'}
+                disabled={!canSubmit}
+                onPress={submit}
+                style={styles.cta}
+              />
+
+              <View style={styles.linkRow}>
+                <Pressable accessibilityRole="button" onPress={() => go('ForgotPassword')}>
+                  <Text style={styles.linkText}>비밀번호 찾기</Text>
+                </Pressable>
+                <View style={styles.linkDivider} />
+                <Pressable accessibilityRole="button" onPress={() => go('SignUp')}>
+                  <Text style={styles.linkText}>이메일로 회원가입</Text>
+                </Pressable>
+              </View>
+            </View>
+          )}
+
+          {mode === 'social' && (
+            <View style={styles.form}>
+              <View style={styles.socialRow}>
+                {SOCIALS.map((s) => (
+                  <Pressable
+                    key={s.key}
+                    disabled={signingIn}
+                    onPress={() => signInWithSocial(s.key)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${s.label}로 로그인`}
+                    style={({ pressed }) => [styles.social, pressed && styles.pressed]}
+                  >
+                    <LinearGradient colors={chipTones.off.fill} style={StyleSheet.absoluteFill} />
+                    <View style={[styles.socialCircle, { backgroundColor: s.bg }]}>
+                      <SocialMark s={s} />
+                    </View>
+                    <Text style={styles.socialLabel}>{s.label}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
+
+          {!!error && <Text style={styles.errorText}>{error}</Text>}
+
+          {/* 비밀번호가 틀렸다 = 소셜로 가입했을 가능성 — 간편 로그인으로 바로 넘겨준다 */}
+          {mode === 'email' && showSocialHint && (
+            <Pressable accessibilityRole="button" onPress={() => setMode('social')} style={styles.backLink}>
+              <Text style={[styles.linkText, styles.hintText]}>간편 로그인으로 가입하셨나요? 간편 로그인 보기</Text>
+            </Pressable>
+          )}
+
+          {mode !== 'choose' && (
+            <Pressable accessibilityRole="button" onPress={() => setMode(mode === 'email' ? 'social' : 'email')} style={styles.backLink}>
+              <Text style={styles.linkText}>{mode === 'email' ? '카카오·네이버·구글로 로그인' : '이메일로 로그인'}</Text>
+            </Pressable>
+          )}
 
           <Text style={[styles.terms, { paddingBottom: insets.bottom + 16 }]}>
             로그인 시 이용약관 및 개인정보처리방침에{'\n'}동의하게 됩니다
@@ -222,10 +262,6 @@ const styles = StyleSheet.create({
   linkText: { color: colors.textMuted, ...font.meta, fontWeight: '700', paddingHorizontal: 8 },
   linkDivider: { width: 1, height: 11, backgroundColor: colors.border },
 
-  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  orLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  orText: { color: colors.textDim, ...font.label },
-  orTextHint: { color: colors.green },
 
   // 소셜 버튼도 입력칸·주 버튼과 같은 알약 한 벌 — 면은 비선택 칩(chipTones.off), 브랜드 색은 마크 원에만
   socialRow: { flexDirection: 'row', gap: 8 },
@@ -247,6 +283,27 @@ const styles = StyleSheet.create({
   socialMark: { ...font.control, fontWeight: '800' },
   // 글자를 키우면 잘리지 않고 줄바꿈
   socialLabel: { flexShrink: 1, color: chipTones.off.text, ...font.control, textAlign: 'center' },
+
+  // 두 번째 알약 — 유리 면(옅은 흰 막 + 윗변 하이라이트), 주 버튼보다 한 단계 물러난다
+  glassBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    minHeight: size.controlLg,
+    paddingHorizontal: 20,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: alpha(colors.text, 0.16),
+    borderTopColor: alpha(colors.text, 0.3),
+    backgroundColor: alpha(colors.text, 0.07),
+  },
+  glassText: { color: colors.text, ...font.button },
+  markStack: { flexDirection: 'row' },
+  miniMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1.5, borderColor: colors.bgScreen },
+  miniMarkOverlap: { marginLeft: -6 },
+  backLink: { alignSelf: 'center', paddingHorizontal: 8 },
+  hintText: { color: colors.green },
 
   terms: { color: colors.textDim, ...font.meta, fontWeight: '500', textAlign: 'center', lineHeight: 18 },
 });

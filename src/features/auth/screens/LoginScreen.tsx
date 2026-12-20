@@ -72,7 +72,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
     clearError();
     setModeRaw(m);
   };
-  /** 첫 화면에서 오류(메일 링크 만료 등)가 오면 이메일 갈래를 연다 — 안내하는 '비밀번호 찾기'가 거기 있다 */
+  /** 첫 화면에서 오류(메일 링크 만료 등)가 오면 이메일 갈래를 연다 — 오류 문구가 이메일 로그인 맥락에서 읽히게 */
   useEffect(() => {
     if (error && mode === 'choose') setModeRaw('email');
   }, [error, mode]);
@@ -185,16 +185,6 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                 onPress={submit}
                 style={styles.cta}
               />
-
-              <View style={styles.linkRow}>
-                <Pressable accessibilityRole="button" onPress={() => go('ForgotPassword')}>
-                  <Text style={styles.linkText}>비밀번호 찾기</Text>
-                </Pressable>
-                <View style={styles.linkDivider} />
-                <Pressable accessibilityRole="button" onPress={() => go('SignUp')}>
-                  <Text style={styles.linkText}>이메일로 회원가입</Text>
-                </Pressable>
-              </View>
             </View>
           )}
 
@@ -220,6 +210,17 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               </View>
             </View>
           )}
+
+          {/* 비밀번호 찾기·회원가입은 어느 갈래에서나 한 줄로 보인다 (이메일 폼 안에 따로 두지 않는다) */}
+          <View style={styles.linkRow}>
+            <Pressable accessibilityRole="button" onPress={() => go('ForgotPassword')}>
+              <Text style={styles.linkText}>비밀번호 찾기</Text>
+            </Pressable>
+            <View style={styles.linkDivider} />
+            <Pressable accessibilityRole="button" onPress={() => go('SignUp')}>
+              <Text style={styles.linkText}>이메일로 회원가입</Text>
+            </Pressable>
+          </View>
 
           {!!error && <Text style={styles.errorText}>{error}</Text>}
 

@@ -12,6 +12,7 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { glass, colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
+import { signOutWithCleanup } from '../../../lib/sessionCleanup';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
 import { SPORTS, type Sport } from '../../../lib/sport';
 import { AccountLinks } from '../../account/AccountLinks';
@@ -28,7 +29,6 @@ export function TeamStartScreen() {
   const codeInputRef = useRef<RNTextInput>(null);
 
   const session = useAuthStore((s) => s.session);
-  const signOut = useAuthStore((s) => s.signOut);
   const loading = useTeamStore((s) => s.loading);
   const error = useTeamStore((s) => s.error);
   const createTeam = useTeamStore((s) => s.createTeam);
@@ -60,7 +60,7 @@ export function TeamStartScreen() {
   return (
     <ScreenGradient>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
-        <Pressable onPress={signOut} style={styles.signOutRow}>
+        <Pressable onPress={signOutWithCleanup} style={styles.signOutRow}>
           <Text style={styles.signOutText}>로그아웃</Text>
         </Pressable>
 

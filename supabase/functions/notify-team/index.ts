@@ -8,7 +8,9 @@ export default {
       return Response.json({ error: '로그인이 필요합니다.' }, { status: 401 });
     }
 
-    const { teamId, title, body, excludeUserId, userIds: targetUserIds } = await req.json();
+    const { teamId, title, body, excludeUserId, userIds: targetUserIds, screen } = await req.json();
+    // 알림을 눌렀을 때 열 탭 (앱 pushTarget.ts 의 PUSH_SCREENS 와 같은 목록)
+    const pushScreen = ['Home', 'Attendance', 'Assignment', 'Settlement', 'Team'].includes(screen) ? screen : undefined;
     if (typeof teamId !== 'string' || typeof title !== 'string' || typeof body !== 'string' || !title || !body) {
       return Response.json({ error: 'teamId, title, body가 필요합니다.' }, { status: 400 });
     }
@@ -81,7 +83,7 @@ export default {
       return Response.json({ sent: 0 });
     }
 
-    const messages = tokens.map((to) => ({ to, title, body, sound: 'default' }));
+    const messages = tokens.map((to) => ({ to, title, body, sound: 'default', data: { teamId, screen: pushScreen } }));
 
     const pushRes = await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST',

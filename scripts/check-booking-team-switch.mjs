@@ -34,7 +34,7 @@ registerHooks({
   resolve(spec, ctx, next) {
     if (/\/lib\/supabase$/.test(spec)) return { url: 'data:text/javascript,export const supabase = globalThis.__fakeSupabase;', shortCircuit: true };
     // bookingStore 가 불러오는 attendanceStore 의 알림·인증 의존성 (이 점검에서는 쓰지 않음)
-    if (/\/notifications\/services\/pushService$/.test(spec)) return { url: 'data:text/javascript,export const notifyTeam = async () => {};', shortCircuit: true };
+    if (/\/notifications\/services\/pushService$/.test(spec)) return { url: 'data:text/javascript,export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};', shortCircuit: true };
     if (/\/auth\/stores\/authStore$/.test(spec)) return { url: 'data:text/javascript,export const useAuthStore = { getState: () => ({}) };', shortCircuit: true };
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
       try { return next(spec + '.ts', ctx); } catch { return next(spec + '.tsx', ctx); }

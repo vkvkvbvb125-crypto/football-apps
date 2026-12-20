@@ -201,7 +201,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       .filter((id): id is string => !!id);
     if (unpaidUserIds.length === 0) return;
     try {
-      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds);
+      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds, 'Settlement');
       setRemindState('sent');
     } catch {
       setRemindState('failed');

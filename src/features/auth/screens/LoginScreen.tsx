@@ -2,7 +2,7 @@
 // 상단: 온보딩 1장과 같은 코드 장면(구 + 파문) + 워드마크(v8 그대로, 높이만 줄였다)
 // 하단: 이메일·비밀번호, 비밀번호 찾기·회원가입 링크, 간편 로그인(카카오·네이버·구글)
 // 기능은 feature/nav-and-announcements의 로그인 화면에서 가져왔다.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
@@ -66,7 +66,16 @@ export function LoginScreen({ navigation }: { navigation: any }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [passwordShown, setPasswordShown] = useState(false);
-  const [mode, setMode] = useState<Mode>('choose');
+  const [mode, setModeRaw] = useState<Mode>('choose');
+  /** 갈래를 바꾸면 이전 갈래의 오류는 지운다 — 다른 방식의 오류가 지금 것처럼 읽히지 않게 */
+  const setMode = (m: Mode) => {
+    clearError();
+    setModeRaw(m);
+  };
+  /** 첫 화면에서 오류(메일 링크 만료 등)가 오면 이메일 갈래를 연다 — 안내하는 '비밀번호 찾기'가 거기 있다 */
+  useEffect(() => {
+    if (error && mode === 'choose') setModeRaw('email');
+  }, [error, mode]);
 
   /** 비밀번호가 틀렸다 = 소셜로 가입했을 가능성 — 구분선 문구로 알려준다 */
   const showSocialHint = error === CREDENTIAL_MISMATCH;
@@ -119,7 +128,8 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               <PrimaryButton label="이메일로 로그인" onPress={() => setMode('email')} />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="카카오·네이버·구글로 로그인"
+                accessibilityLabel="간편 로그인"
+                accessibilityHint="카카오·네이버·구글 버튼을 펼칩니다"
                 onPress={() => setMode('social')}
                 style={({ pressed }) => [styles.glassBtn, pressed && styles.pressed]}
               >
@@ -139,6 +149,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             <View style={styles.form}>
               <Field
                 icon="mail-outline"
+              autoFocus
                 value={email}
                 onChangeText={setEmail}
                 placeholder="이메일"
@@ -298,7 +309,7 @@ const styles = StyleSheet.create({
     borderTopColor: alpha(colors.text, 0.3),
     backgroundColor: alpha(colors.text, 0.07),
   },
-  glassText: { color: colors.text, ...font.button },
+  glassText: { flexShrink: 1, color: colors.text, ...font.button },
   markStack: { flexDirection: 'row' },
   miniMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', borderWidth: 1.5, borderColor: colors.bgScreen },
   miniMarkOverlap: { marginLeft: -6 },

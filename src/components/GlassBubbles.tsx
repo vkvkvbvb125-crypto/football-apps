@@ -1,6 +1,6 @@
 // 배경에 떠 있는 유리 버블 몇 개 — 로그인·온보딩 첫 화면의 깊이감용.
 // 적은 수·낮은 불투명도, 네이티브 드라이버 이동만 쓴다. 움직임 줄이기 설정이면 멈춘 채 둔다.
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
 import { alpha, colors } from '../theme';
 
@@ -26,7 +26,8 @@ function useReduceMotion() {
   return reduced;
 }
 
-export function GlassBubbles() {
+// memo: 로그인 입력마다 부모가 다시 그려도 버블은 다시 그리지 않는다
+export const GlassBubbles = memo(function GlassBubbles() {
   const reduced = useReduceMotion();
   const values = useMemo(() => BUBBLES.map(() => new Animated.Value(0)), []);
 
@@ -67,7 +68,7 @@ export function GlassBubbles() {
       ))}
     </View>
   );
-}
+})
 
 const styles = StyleSheet.create({
   bubble: {

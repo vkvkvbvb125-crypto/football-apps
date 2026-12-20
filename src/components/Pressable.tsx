@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable as NativePressable, StyleSheet, type PressableProps } from 'react-native';
 import { reduceMotion } from '../lib/motion';
 import { size } from '../theme';
@@ -19,6 +19,10 @@ export function Pressable({ style, scaleOnPress = true, onPressIn, onPressOut, .
   const scale = useRef(new Animated.Value(1)).current;
   const [pressed, setPressed] = useState(false);
   const scales = scaleOnPress && !!props.onPress && !props.disabled;
+  // 누른 채 비활성화되면(예: 로그인 → 진행 중) onPressOut이 안 올 수 있다 — 줄어든 채 남지 않게 되돌린다
+  useEffect(() => {
+    if (!scales) scale.setValue(1);
+  }, [scales]);
   const to = (toValue: number) =>
     Animated.timing(scale, {
       toValue,
@@ -45,7 +49,7 @@ export function Pressable({ style, scaleOnPress = true, onPressIn, onPressOut, .
         !style && styles.center,
         own,
         pressed && props.onPress && typeof style !== 'function' && styles.pressed,
-        scales && { transform: [{ scale }] },
+        scaleOnPress && !!props.onPress && { transform: [{ scale }] },
       ]}
     />
   );

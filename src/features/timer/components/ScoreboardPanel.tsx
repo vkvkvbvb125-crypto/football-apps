@@ -170,7 +170,8 @@ const styles = StyleSheet.create({
   },
   scoreDim: { color: colors.textMuted },
   scoreBox: { alignItems: 'center' },
-  goal: { position: 'absolute', top: -18 },
+  // 숫자 오른쪽 위 — 팀 이름과 겹치지 않게
+  goal: { position: 'absolute', top: 2, left: '100%', marginLeft: 2 },
   goalText: { fontSize: 14, fontWeight: '900' },
   vs: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
 

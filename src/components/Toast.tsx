@@ -100,6 +100,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   message: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
-  action: { paddingHorizontal: 12 },
+  action: { paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
   actionText: { color: colors.green, fontSize: 14, fontWeight: '800' },
 });

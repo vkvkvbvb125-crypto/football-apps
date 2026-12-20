@@ -30,7 +30,8 @@ export function Chip({ label, onPress, selected = false, tone = 'green', sub, of
       style={[styles.chip, { borderColor: t.line }, style]}
     >
       <LinearGradient colors={t.fill} style={StyleSheet.absoluteFill} />
-      <Text style={[styles.label, { color: !selected && offColor ? offColor : t.text }]} numberOfLines={1}>
+      {/* 기본 크기에선 한 줄, 글자를 키우면 잘리지 않고 두 줄로 */}
+      <Text style={[styles.label, { color: !selected && offColor ? offColor : t.text }]} numberOfLines={2}>
         {label}
       </Text>
       {!!sub && (
@@ -53,6 +54,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: 'hidden',
   },
-  label: font.control,
+  label: { ...font.control, textAlign: 'center' },
   sub: { ...font.meta, marginTop: 2 },
 });

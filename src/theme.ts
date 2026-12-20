@@ -140,6 +140,7 @@ export const radius = {
   pill: 999,
   chip: 8,
   tabBar: 12,
+  control: 12, // 칩·세그먼트·프리셋 (선택형 컨트롤 한 벌)
 } as const;
 
 export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
@@ -162,8 +163,23 @@ export const font = {
   body: { fontSize: 13, fontWeight: '500' as const },
   meta: { fontSize: 12, fontWeight: '600' as const },
   label: { fontSize: 11, fontWeight: '700' as const },
+  // 칩·세그먼트·토글 글자 — 선택돼도 크기·굵기는 그대로, 색만 바뀐다
+  control: { fontSize: 13, fontWeight: '700' as const, letterSpacing: -0.1 },
   num: { fontVariant: ['tabular-nums'] as const },
 } as const;
+
+/**
+ * 선택형 칩 한 벌 (Chip 컴포넌트가 쓴다).
+ * 비선택: 시트·모달 면(#10201B~#11211D)보다 한 단계 밝은 초록 회색 그라데이션 — 묻히지 않되 은은하게.
+ * 선택: 톤 색을 위가 밝은 그라데이션으로 채우고 글자는 어두운 색 — 한눈에 켜진 게 보인다.
+ * 대비(WCAG AA 4.5:1 이상)는 scripts/check-chip-contrast.ts 로 확인한다.
+ */
+export const chipTones = {
+  off: { fill: ['#26413A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
+  green: { fill: ['#86F8BB', '#4FE592'], line: '#9AFBC7', text: colors.bgRoot, sub: '#173A28' },
+  gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
+} as const;
+export type ChipTone = Exclude<keyof typeof chipTones, 'off'>;
 
 // 그림자: 웹 box-shadow 대신 (iOS/Android 공통으로 쓰려면 이 객체를 spread)
 export const shadow = {

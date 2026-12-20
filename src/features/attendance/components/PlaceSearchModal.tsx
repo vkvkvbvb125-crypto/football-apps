@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, FlatList, Linking, Modal, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { Chip } from '../../../components/Chip';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -187,13 +188,7 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
 
             <View style={styles.chipRow}>
               {CATEGORIES.map((cat) => (
-                <Pressable
-                  key={cat}
-                  style={[styles.chip, query === cat && styles.chipActive]}
-                  onPress={() => setQuery(cat)}
-                >
-                  <Text style={[styles.chipText, query === cat && styles.chipTextActive]}>{cat}</Text>
-                </Pressable>
+                <Chip key={cat} label={cat} selected={query === cat} onPress={() => setQuery(cat)} style={styles.chip} />
               ))}
             </View>
 
@@ -206,22 +201,21 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
                       ? '휴대폰 위치 서비스(GPS)가 꺼져 있어요. 켜고 다시 시도하거나 구장 이름·지역으로 검색해 주세요'
                       : '현재 위치를 잠시 가져오지 못했어요. 다시 시도하거나 구장 이름·지역으로 검색해 주세요'}
                 </Text>
-                <Pressable
-                  style={[styles.chip, styles.hintAction]}
+                <Chip
+                  style={styles.hintAction}
+                  label={
+                    locationIssue.kind === 'unavailable'
+                      ? '다시 시도'
+                      : locationIssue.canAskAgain
+                        ? '위치 권한 허용'
+                        : '설정 열기'
+                  }
                   onPress={() =>
                     locationIssue.kind === 'denied' && !locationIssue.canAskAgain
                       ? Linking.openSettings().catch(() => {})
                       : locate(true)
                   }
-                >
-                  <Text style={styles.chipText}>
-                    {locationIssue.kind === 'unavailable'
-                      ? '다시 시도'
-                      : locationIssue.canAskAgain
-                        ? '위치 권한 허용'
-                        : '설정 열기'}
-                  </Text>
-                </Pressable>
+                />
               </>
             )}
 
@@ -345,7 +339,7 @@ const styles = StyleSheet.create({
     color: colors.text,
     ...font.sheetTitle,
     textAlign: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   searchRow: {
     flexDirection: 'row',
@@ -355,7 +349,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 12,
-    paddingVertical: 10,
+    minHeight: 48,
     backgroundColor: colors.bgScreen,
   },
   searchInput: {
@@ -366,29 +360,14 @@ const styles = StyleSheet.create({
   },
   chipRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 8,
     marginTop: 12,
   },
+  // 4개가 한 줄에 같은 너비로 — 한 세트로 읽히게
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 999,
-    backgroundColor: colors.modalRaised,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-  },
-  chipActive: {
-    backgroundColor: colors.green,
-    borderColor: colors.green,
-  },
-  chipText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  chipTextActive: {
-    color: colors.bgScreen,
+    flexGrow: 1,
+    flexBasis: 0,
+    paddingHorizontal: 8,
   },
   hintText: {
     marginTop: 10,

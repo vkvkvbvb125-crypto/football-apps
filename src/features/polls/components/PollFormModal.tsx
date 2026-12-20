@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
+import { colors, font } from '../../../theme';
 
 interface PollFormModalProps {
   visible: boolean;
@@ -46,14 +48,14 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
+      <KeyboardAvoidingView style={styles.overlay} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView style={styles.card} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>투표 만들기</Text>
 
           <TextInput
             style={styles.input}
             placeholder="질문"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={question}
             onChangeText={setQuestion}
           />
@@ -63,15 +65,15 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
               <TextInput
                 style={[styles.input, styles.optionInput]}
                 placeholder={`선택지 ${i + 1}`}
-                placeholderTextColor="#5A625E"
+                placeholderTextColor={colors.placeholder}
                 value={option}
                 onChangeText={(text) =>
                   setOptions((prev) => prev.map((o, idx) => (idx === i ? text : o)))
                 }
               />
               {options.length > 2 && (
-                <Pressable onPress={() => handleRemoveOption(i)} hitSlop={8}>
-                  <Ionicons name="close-circle-outline" size={20} color="#8A9490" />
+                <Pressable onPress={() => handleRemoveOption(i)} accessibilityRole="button" accessibilityLabel="삭제">
+                  <Ionicons name="close-circle-outline" size={20} color={colors.textMuted} />
                 </Pressable>
               )}
             </View>
@@ -79,7 +81,7 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
 
           {options.length < 6 && (
             <Pressable style={styles.addOptionButton} onPress={handleAddOption}>
-              <Ionicons name="add" size={16} color="#4ADE80" />
+              <Ionicons name="add" size={16} color={colors.green} />
               <Text style={styles.addOptionText}>선택지 추가</Text>
             </Pressable>
           )}
@@ -87,7 +89,7 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
           <TextInput
             style={styles.input}
             placeholder="마감시간 (선택, YYYY-MM-DD HH:mm)"
-            placeholderTextColor="#5A625E"
+            placeholderTextColor={colors.placeholder}
             value={deadlineText}
             onChangeText={setDeadlineText}
           />
@@ -100,8 +102,8 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
               <Text style={styles.confirmText}>만들기</Text>
             </Pressable>
           </View>
-        </View>
-      </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -109,31 +111,37 @@ export function PollFormModal({ visible, onClose, onSubmit }: PollFormModalProps
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   card: {
-    maxHeight: '85%',
-    backgroundColor: '#141A17',
+    maxHeight: '90%',
+    flexGrow: 0,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+    backgroundColor: colors.modal,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    padding: 24,
+  },
+  form: {
+    padding: 22,
+    paddingBottom: 36,
     gap: 12,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
+    color: colors.text,
+    ...font.sheetTitle,
     marginBottom: 4,
   },
   input: {
+    minHeight: 48,
     borderWidth: 1,
-    borderColor: '#22302A',
-    borderRadius: 10,
+    borderColor: colors.borderModal,
+    borderRadius: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    color: '#FFFFFF',
-    backgroundColor: '#0F1512',
+    color: colors.text,
+    backgroundColor: colors.bgScreen,
   },
   optionRow: {
     flexDirection: 'row',
@@ -150,7 +158,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   addOptionText: {
-    color: '#4ADE80',
+    color: colors.green,
     fontWeight: '600',
     fontSize: 13,
   },
@@ -162,23 +170,23 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
-    backgroundColor: '#1B231F',
+    backgroundColor: colors.modalRaised,
   },
   cancelText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontWeight: '600',
   },
   confirmButton: {
     flex: 1,
     paddingVertical: 14,
-    borderRadius: 10,
+    borderRadius: 16,
     alignItems: 'center',
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   confirmText: {
-    color: '#0F1512',
+    color: colors.bgScreen,
     fontWeight: '700',
   },
 });

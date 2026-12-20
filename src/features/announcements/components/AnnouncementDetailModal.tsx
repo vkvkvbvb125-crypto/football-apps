@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
+import { colors } from '../../../theme';
 
 interface AnnouncementDetailModalProps {
   announcement: AnnouncementRow | null;
@@ -38,7 +40,7 @@ export function AnnouncementDetailModal({
           <Pressable style={styles.card} onPress={() => {}}>
             <View style={styles.headerRow}>
               <View style={styles.headerLeft}>
-                {announcement.is_pinned && <Ionicons name="pin" size={13} color="#4ADE80" />}
+                {announcement.is_pinned && <Ionicons name="pin-outline" size={14} color={colors.green} />}
                 <Text style={styles.dateText}>{dateLabel}</Text>
               </View>
               {isAdmin && (
@@ -47,9 +49,8 @@ export function AnnouncementDetailModal({
                     setMenuAnchorY(e.nativeEvent.pageY);
                     setMenuVisible(true);
                   }}
-                  hitSlop={8}
-                >
-                  <Ionicons name="ellipsis-vertical" size={18} color="#8A9490" />
+                  accessibilityRole="button" accessibilityLabel="더보기">
+                  <Ionicons name="ellipsis-vertical" size={16} color={colors.textMuted} />
                 </Pressable>
               )}
             </View>
@@ -71,7 +72,7 @@ export function AnnouncementDetailModal({
                 onEdit(announcement);
               }}
             >
-              <Ionicons name="pencil-outline" size={16} color="#E7ECE9" />
+              <Ionicons name="pencil-outline" size={16} color={colors.textStrong} />
               <Text style={styles.menuOptionText}>수정</Text>
             </Pressable>
             <View style={styles.menuDivider} />
@@ -82,7 +83,7 @@ export function AnnouncementDetailModal({
                 onDelete(announcement);
               }}
             >
-              <Ionicons name="trash-outline" size={16} color="#F87171" />
+              <Ionicons name="trash-outline" size={16} color={colors.danger} />
               <Text style={[styles.menuOptionText, styles.menuOptionTextDanger]}>삭제</Text>
             </Pressable>
           </View>
@@ -95,12 +96,14 @@ export function AnnouncementDetailModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
+    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   card: {
+    borderColor: colors.border,
+    borderWidth: 1,
     maxHeight: '80%',
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
@@ -116,20 +119,20 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   dateText: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontSize: 12,
   },
   bodyScroll: {
     marginTop: 16,
   },
   title: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 18,
     fontWeight: '700',
   },
   body: {
     marginTop: 12,
-    color: '#E7ECE9',
+    color: colors.textStrong,
     fontSize: 14,
     lineHeight: 21,
   },
@@ -140,10 +143,10 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 20,
     width: 160,
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     overflow: 'hidden',
     boxShadow: '0px 8px 20px rgba(0,0,0,0.4)',
   },
@@ -155,15 +158,15 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   menuOptionText: {
-    color: '#E7ECE9',
+    color: colors.textStrong,
     fontSize: 14,
     fontWeight: '600',
   },
   menuOptionTextDanger: {
-    color: '#F87171',
+    color: colors.danger,
   },
   menuDivider: {
     height: 1,
-    backgroundColor: '#22302A',
+    backgroundColor: colors.borderModal,
   },
 });

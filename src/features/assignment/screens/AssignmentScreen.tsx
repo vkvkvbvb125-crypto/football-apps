@@ -4,18 +4,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState } from '../../../components/EmptyState';
+import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius } from '../../../theme';
+import { glass, colors, radius, alpha, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../stores/assignmentStore';
 import { groupLabelsFor } from '../services/assignmentService';
+import { resolveCapacity } from '../../attendance/utils/capacity';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ScoreboardPanel } from '../../timer/components/ScoreboardPanel';
+import { sportOf } from '../../../lib/sport';
 
 type View3 = 'timer' | 'assign' | 'score';
 const TABS: { key: View3; label: string }[] = [
@@ -24,10 +27,10 @@ const TABS: { key: View3; label: string }[] = [
   { key: 'score', label: '스코어' },
 ];
 
-const GROUP_COLOR = [colors.green, colors.blue, colors.gold, '#C084FC', '#F87171'];
+const GROUP_COLOR = [colors.green, colors.blue, colors.gold, colors.purple, colors.danger];
 
 function initialOf(name: string) {
-  return name.length > 2 ? name.slice(1) : name;
+  return Array.from(name.trim()).slice(-2).join('');
 }
 
 export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
@@ -49,6 +52,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
   const loaded = useAssignmentStore((s) => s.loaded);
   const loading = useAssignmentStore((s) => s.loading);
   const error = useAssignmentStore((s) => s.error);
+  const matchesError = useAttendanceStore((s) => s.error);
   const loadAssignments = useAssignmentStore((s) => s.loadAssignments);
   const randomize = useAssignmentStore((s) => s.randomize);
   const moveMember = useAssignmentStore((s) => s.moveMember);
@@ -110,7 +114,6 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
 
       {!activeTeam ? (
         <EmptyState
-          emoji="👥"
           title="팀에 가입하면 경기운영을 쓸 수 있어요"
           subtitle={'먼저 팀을 만들거나 가입해보세요'}
           actionLabel="팀 만들기 / 가입"
@@ -118,9 +121,11 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-          {view === 'timer' ? (
-            nearestMatch ? (
+          {/* 타이머는 탭을 바꿔도 계속 돌아야 하므로 언마운트하지 않고 숨기기만 한다 (전에는 스코어 탭으로 가면 초기화됨) */}
+          {!!nearestMatch && (
+            <View style={view === 'timer' ? undefined : styles.hidden}>
               <TimerPanel
+                key={nearestMatch.id}
                 initialQuarterMinutes={nearestMatch.quarter_minutes}
                 quarter={quarter}
                 onQuarterEnd={() => setQuarter((q) => Math.min(4, q + 1))}
@@ -129,8 +134,11 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                 onPressScore={() => setView('score')}
                 isAdmin={!!isAdmin}
               />
-            ) : (
-              <EmptyState emoji="⏱️" title="운영할 경기가 없어요" subtitle="일정 탭에서 경기가 등록되면 여기서 타이머를 쓸 수 있어요" />
+            </View>
+          )}
+          {view === 'timer' ? (
+            nearestMatch ? null : (
+              <EmptyState title="운영할 경기가 없어요" subtitle="일정에 경기가 등록되면 여기서 타이머를 쓸 수 있어요" actionLabel="일정 보기" onAction={() => navigation.navigate('Attendance')} />
             )
           ) : view === 'score' ? (
             <ScoreboardPanel
@@ -142,11 +150,22 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
               onFinish={handleFinishMatch}
             />
           ) : loading && !loaded ? (
-            <ActivityIndicator style={{ marginTop: 40 }} color={colors.green} />
+            <LoadingState />
+          ) : (!!error || !!matchesError) && matchesWithAttendees.length === 0 ? (
+            <EmptyState
+              title="경기 정보를 불러오지 못했어요"
+              subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
+              actionLabel="다시 시도"
+              onAction={async () => {
+                await loadMatches();
+                await loadAssignments();
+              }}
+            />
           ) : matchesWithAttendees.length === 0 ? (
             <EmptyState
-              emoji="👥"
               title="아직 분배할 경기가 없어요"
+              actionLabel="일정 보기"
+              onAction={() => navigation.navigate('Attendance')}
               subtitle={'참석투표가 있는 경기가 생기면\n여기서 팀을 나눌 수 있어요'}
             />
           ) : (
@@ -156,7 +175,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
               {matchesWithAttendees.map((match) => {
                 const mine = assignments.filter((a) => a.match_id === match.id);
                 const labels = groupLabelsFor(match.team_count);
-                const attendees = match.votes.filter((v) => v.status === 'attend').length;
+                const attendees = resolveCapacity(match.votes, match.capacity ?? sportOf(activeTeam?.team).capacity, members.length).attendCount;
                 const d = new Date(match.match_date);
 
                 return (
@@ -175,12 +194,13 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                           onPress={() => randomize(match.id)}
                           style={({ pressed }) => [styles.shuffleChip, pressed && styles.pressed]}
                         >
-                          <Ionicons name="shuffle" size={13} color={colors.green} />
+                          <Ionicons name="shuffle" size={14} color={colors.green} />
                           <Text style={styles.shuffleText}>{mine.length > 0 ? '다시 분배' : '랜덤 분배'}</Text>
                         </Pressable>
                       )}
                     </View>
 
+                    {mine.length > 0 && <Text style={styles.cardSub}>팀별 명단 · 위치는 포지션과 무관해요</Text>}
                     <View style={styles.groups}>
                       {labels.map((group, gi) => {
                         const tint = GROUP_COLOR[gi % GROUP_COLOR.length];
@@ -188,17 +208,23 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                         const isLast = gi === labels.length - 1;
                         return (
                           <View key={group} style={styles.groupCol}>
-                            <View style={[styles.groupHead, { backgroundColor: `${tint}17` }]}>
+                            <View style={[styles.groupHead, { backgroundColor: alpha(tint, 0.09) }]}>
                               <Text style={[styles.groupTitle, { color: tint }]}>{group}팀</Text>
                               <Text style={[styles.groupCount, { color: tint }]}>{list.length}명</Text>
                               {isAdmin && isLast && labels.length > 2 && (
-                                <Pressable onPress={() => removeLastGroup(match.id)} hitSlop={8}>
-                                  <Ionicons name="trash-outline" size={13} color={colors.textMuted} />
+                                <Pressable onPress={() => removeLastGroup(match.id)} accessibilityRole="button" accessibilityLabel="마지막 팀 삭제">
+                                  <Ionicons name="trash-outline" size={16} color={colors.textMuted} />
                                 </Pressable>
                               )}
                             </View>
 
-                            <View style={styles.groupBody}>
+                            <View style={[styles.groupBody, list.length > 0 && styles.pitch]}>
+                              {list.length > 0 && (
+                                <View pointerEvents="none" style={styles.pitchLines}>
+                                  <View style={styles.halfway} />
+                                  <View style={styles.centerCircle} />
+                                </View>
+                              )}
                               {list.length === 0 ? (
                                 <Text style={styles.groupEmpty}>비어 있음</Text>
                               ) : (
@@ -208,14 +234,13 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                                     <Pressable
                                       key={a.team_member_id}
                                       disabled={!isAdmin}
-                                      hitSlop={4}
                                       onPress={() => moveMember(match.id, a.team_member_id)}
                                       style={({ pressed }) => [styles.playerRow, pressed && isAdmin && styles.pressed]}
                                     >
                                       <View style={styles.avatar}>
                                         <Text style={styles.avatarText}>{initialOf(nameFor(a.team_member_id))}</Text>
                                       </View>
-                                      <Text style={styles.playerName} numberOfLines={1}>
+                                      <Text style={styles.playerName}>
                                         {nameFor(a.team_member_id)}
                                       </Text>
                                       {!!m?.skillTag && <Text style={styles.playerTag}>{m.skillTag}</Text>}
@@ -237,7 +262,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
                             onPress={() => addGroup(match.id)}
                             style={({ pressed }) => [styles.addGroup, pressed && styles.pressed]}
                           >
-                            <Ionicons name="add" size={15} color={colors.green} />
+                            <Ionicons name="add" size={14} color={colors.green} />
                             <Text style={styles.addGroupText}>팀 추가</Text>
                           </Pressable>
                         )}
@@ -255,6 +280,7 @@ export function AssignmentScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
+  hidden: { display: 'none' },
   pressed: { opacity: 0.8 },
 
   segment: {
@@ -265,11 +291,12 @@ const styles = StyleSheet.create({
     marginBottom: 14,
     padding: 4,
     borderRadius: radius.button,
-    backgroundColor: '#0E1512',
+    backgroundColor: colors.cardAlt,
     borderWidth: 1,
     borderColor: colors.border,
   },
   segmentItem: {
+    justifyContent: 'center',
     flex: 1,
     paddingVertical: 10,
     borderRadius: 11,
@@ -277,18 +304,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'transparent',
   },
-  segmentItemOn: { backgroundColor: '#1B2A22', borderColor: colors.greenDeep },
-  segmentText: { color: '#7C8A85', fontSize: 12.5, fontWeight: '800' },
+  segmentItemOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
+  segmentText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
   segmentTextOn: { color: colors.green },
 
-  body: { paddingHorizontal: 20, paddingBottom: 110 },
+  body: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
 
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     padding: 16,
     gap: 14,
   },
@@ -302,15 +326,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: '#1B2A22',
+    backgroundColor: colors.greenSurface,
     borderWidth: 1,
-    borderColor: '#2A3A32',
+    borderColor: colors.greenLine,
   },
   shuffleText: { color: colors.green, fontSize: 12, fontWeight: '800' },
 
   groups: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   groupCol: {
     flexBasis: '47%',
+    minWidth: 148,
     flexGrow: 1,
     borderRadius: radius.card,
     borderWidth: 1,
@@ -319,6 +344,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   groupHead: {
+    flexWrap: 'wrap',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
@@ -327,22 +353,34 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  groupTitle: { fontSize: 13, fontWeight: '800', flex: 1 },
-  groupCount: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  groupTitle: { minWidth: 30, fontSize: 13, fontWeight: '800', flex: 1 },
+  groupCount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
   groupBody: { paddingVertical: 4 },
-  groupEmpty: { color: colors.textFaint, fontSize: 11.5, fontWeight: '600', padding: 11 },
-  playerRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 8 },
+  pitch: { backgroundColor: alpha(colors.green, 0.06), minHeight: 90, justifyContent: 'center' },
+  pitchLines: {
+    position: 'absolute', top: 4, bottom: 4, left: 4, right: 4,
+    borderWidth: 1, borderColor: colors.green, opacity: 0.16,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  halfway: { position: 'absolute', width: '100%', height: 1, backgroundColor: colors.green },
+  centerCircle: { width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: colors.green },
+  groupEmpty: { color: colors.textFaint, fontSize: 12, fontWeight: '600', padding: 11 },
+  playerRow: {
+    marginHorizontal: 7, marginVertical: 3, padding: 8, borderRadius: 12,
+    backgroundColor: alpha(colors.bgRoot, 0.72),
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+  },
   avatar: {
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: colors.border,
+    backgroundColor: colors.greenSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: '#8FA69C', fontSize: 10, fontWeight: '800' },
-  playerName: { flex: 1, color: colors.textStrong, fontSize: 12.5, fontWeight: '600' },
-  playerTag: { color: colors.textFaint, fontSize: 10, fontWeight: '800' },
+  avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '800' },
+  playerName: { flex: 1, minWidth: 0, color: colors.textStrong, fontSize: 12.5, fontWeight: '600' },
+  playerTag: { color: colors.textFaint, fontSize: 11, fontWeight: '800' },
 
   cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   footHint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', flex: 1 },

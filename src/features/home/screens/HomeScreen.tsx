@@ -1,37 +1,38 @@
 // src/features/home/screens/HomeScreen.tsx — 리디자인 v3
-// 히어로(D-day·참석 링) / 총무 모집 현황+독촉+명단 / 멤버 투표·내 회비 / 이후 일정.
+// 히어로(D-day·행성·참석 현황) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
+// 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
+import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle } from 'react-native-svg';
+import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { colors, radius } from '../../../theme';
+import { glass, colors, radius, alpha, size, gradients, raised, statusTone, tones } from '../../../theme';
+import { AvatarStack } from '../../../components/Avatar';
+import { IconTile, ToneChip } from '../../../components/ToneChip';
+import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
+import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
+import { usePollsStore } from '../../polls/stores/pollsStore';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
+import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
+import { BADGE_TONE, matchTypeChip, resolveBadge } from '../../attendance/components/ScheduleRow';
 import type { AttendanceStatus } from '../../../types/database';
+import { sportOf } from '../../../lib/sport';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
 const UPCOMING_LIMIT = 4;
-const RING_SIZE = 82;
-const RING_STROKE = 6;
-const RING_R = (RING_SIZE - RING_STROKE) / 2;
-const RING_C = 2 * Math.PI * RING_R;
-
-const VOTE_OPTIONS: { status: AttendanceStatus; label: string }[] = [
-  { status: 'attend', label: '참석' },
-  { status: 'absent', label: '불참' },
-  { status: 'undecided', label: '미정' },
-];
 
 function dayDiff(iso: string) {
   const a = new Date(iso);
@@ -84,6 +85,7 @@ function MatchWeatherText({ match }: { match: MatchWithVotes }) {
 }
 
 export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
+  const [votingId, setVotingId] = useState<string | null>(null);
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -91,24 +93,34 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const matches = useAttendanceStore((s) => s.matches);
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
+  const matchesLoaded = useAttendanceStore((s) => s.loaded);
+  const matchesError = useAttendanceStore((s) => s.error);
   const vote = useAttendanceStore((s) => s.vote);
 
   const current = useSettlementStore((s) => s.current);
   const loadSettlements = useSettlementStore((s) => s.load);
+  const markPaid = useSettlementStore((s) => s.markPaid);
+  const confirmPaid = useSettlementStore((s) => s.confirmPaid);
+  const [duesState, setDuesState] = useState<'idle' | 'copied' | 'failed'>('idle');
+
+  const announcements = useAnnouncementsStore((s) => s.announcements);
+  const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
+  const polls = usePollsStore((s) => s.polls);
+  const loadPolls = usePollsStore((s) => s.loadPolls);
 
   const [rosterOpen, setRosterOpen] = useState(false);
-  const [reminded, setReminded] = useState(false);
+  const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
 
   useEffect(() => {
     if (!activeTeam) return;
     loadMatches();
     loadMembers();
     loadSettlements(activeTeam.team.id, activeTeam.membershipId);
+    loadAnnouncements();
+    loadPolls();
   }, [activeTeam?.team.id]);
 
-  if (!activeTeam) return null;
-
-  const isAdmin = activeTeam.role === 'admin';
+  const isAdmin = activeTeam?.role === 'admin';
   const now = Date.now();
 
   const upcoming = useMemo(
@@ -123,13 +135,14 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const later = upcoming.slice(1, 1 + UPCOMING_LIMIT);
   const nextWeather = useMatchWeather(next);
 
-  const capacity = next?.capacity ?? 12;
+  const capacity = next?.capacity ?? sportOf(activeTeam?.team).capacity;
   const total = Math.max(1, capacity);
-  const attend = next ? next.votes.filter((v) => v.status === 'attend').length : 0;
-  const absent = next ? next.votes.filter((v) => v.status === 'absent').length : 0;
-  const pending = Math.max(0, members.length - attend - absent);
+  // 일정 화면과 같은 규칙: 정원을 넘긴 참석자는 대기로 빠진다 (M3)
+  const nextCap = next ? resolveCapacity(next.votes, capacity, members.length, activeTeam?.membershipId) : null;
+  const attend = nextCap?.attendCount ?? 0;
+  const pending = nextCap?.pendingCount ?? 0;
   const pct = Math.min(1, attend / total);
-  const myVote = next?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status ?? null;
+  const myVote = next?.votes.find((v) => v.team_member_id === activeTeam?.membershipId)?.status ?? null;
 
   // 이번 달 참석률 (내 기준 / 총무는 팀 평균)
   const monthRate = useMemo(() => {
@@ -147,30 +160,65 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       return Math.round((sum / thisMonth.length) * 100);
     }
     const mine = thisMonth.filter((m) =>
-      m.votes.some((v) => v.team_member_id === activeTeam.membershipId && v.status === 'attend')
+      m.votes.some((v) => v.team_member_id === activeTeam?.membershipId && v.status === 'attend')
     ).length;
     return Math.round((mine / thisMonth.length) * 100);
-  }, [matches, isAdmin, members.length]);
+  }, [matches, isAdmin, members.length, activeTeam?.membershipId]);
 
-  // 회비: 총무는 미입금 인원, 멤버는 내 미납액 — 지금 진행 중인 정산(current) 기준
-  const dues = useMemo(() => {
-    if (isAdmin) {
-      const unpaid = current ? current.shares.filter((s) => !s.paid).length : 0;
-      return { value: String(unpaid), unit: '명', label: '미입금' };
-    }
-    const mine = current?.shares.find((s) => s.isMe);
-    const amount = mine && !mine.paid ? mine.amount : 0;
-    return { value: amount.toLocaleString(), unit: '원', label: '내 미납 회비' };
-  }, [current, isAdmin]);
+  // 정산 요약: 진행 중인 정산(current)의 입금·확인 대기·미납 인원
+  const duesSummary = useMemo(() => {
+    if (!current) return null;
+    const paid = current.shares.filter((x) => x.paid).length;
+    const marked = current.shares.filter((x) => !x.paid && x.markedPaid).length;
+    return { paid, marked, unpaid: current.shares.length - paid - marked };
+  }, [current]);
 
+  // 이번 경기 참석 확정자 (대기 제외) — 아바타 묶음
+  const attendees = useMemo(
+    () => (nextCap?.confirmed ?? []).map((id) => ({ id, name: members.find((m) => m.id === id)?.displayName ?? '멤버' })),
+    [nextCap, members]
+  );
+
+  const myWait = nextCap?.myWaitPosition ?? 0;
   const voteHint =
-    myVote === 'attend'
+    myWait > 0
+      ? `대기 ${myWait}번 · 참석자가 빠지면 자동으로 참석돼요`
+      : myVote === 'attend'
       ? '참석으로 투표했어요 · 언제든 변경 가능'
       : myVote === 'absent'
         ? '불참으로 투표했어요'
         : myVote === 'undecided'
           ? '미정으로 표시했어요'
           : '아직 투표하지 않았어요';
+  const voteHintColor =
+    myWait > 0 ? tones[statusTone.waiting].fg : myVote ? (myVote === 'absent' ? colors.textBody : tones[statusTone[myVote]].fg) : colors.textBody;
+
+  // 내 회비: 진행 중인 정산에서 아직 확인 안 된 내 몫 (총무 본인 몫 포함)
+  const myShare = current?.shares.find((s) => s.isMe && !s.paid) ?? null;
+
+  const flashDues = (state: 'copied' | 'failed') => {
+    setDuesState(state);
+    setTimeout(() => setDuesState('idle'), 1800);
+  };
+  const copyDuesAccount = async () => {
+    if (!current?.accountNo) return;
+    try {
+      await Clipboard.setStringAsync(current.accountNo);
+      flashDues('copied');
+    } catch {
+      flashDues('failed');
+    }
+  };
+  const handleDuesAction = async () => {
+    if (!myShare) return;
+    try {
+      // 총무는 자기 몫을 바로 확인 처리, 멤버는 "입금했어요" 표시(다시 누르면 취소)
+      if (isAdmin) await confirmPaid([myShare.id]);
+      else await markPaid(myShare.id, !myShare.markedPaid);
+    } catch {
+      flashDues('failed');
+    }
+  };
 
   const rosterMembers: RosterMember[] = useMemo(() => {
     if (!next) return [];
@@ -187,38 +235,79 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     });
   }, [next, members, activeTeam?.membershipId]);
 
-  const remindNotVoted = () => {
+  // 팀 소식: 고정(또는 최신) 공지 1개 + 마감 전 투표 1개
+  const topNotice = announcements[0] ?? null;
+  const openPoll = polls.find((p) => !p.deadline || new Date(p.deadline).getTime() > now) ?? null;
+  const myPollAnswered = !!openPoll?.responses.some((r) => r.team_member_id === activeTeam?.membershipId);
+
+  // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
+  if (!activeTeam) return null;
+
+  // 첫 로드 전/로드 실패 시 "예정된 경기가 없어요"로 오인되지 않도록 별도 상태를 보여준다
+  const showLoading = !matchesLoaded && matches.length === 0;
+  const showError = !!matchesError && matches.length === 0;
+
+  const remindNotVoted = async () => {
     if (!next) return;
     const notVotedUserIds = members
       .filter((m) => !next.votes.some((v) => v.team_member_id === m.id))
       .map((m) => m.userId);
     if (notVotedUserIds.length === 0) return;
     const dateLabel = new Date(next.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
-    notifyTeam(
-      activeTeam.team.id,
-      `${activeTeam.team.name} 참석 투표 독촉`,
-      `${dateLabel} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`,
-      myUserId,
-      notVotedUserIds
-    ).catch(() => {
-      // 알림 전송 실패는 조용히 무시
-    });
-    setReminded(true);
-    setTimeout(() => setReminded(false), 2000);
+    try {
+      await notifyTeam(
+        activeTeam.team.id,
+        `${activeTeam.team.name} 참석 투표 독촉`,
+        `${dateLabel} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`,
+        myUserId,
+        notVotedUserIds
+      );
+      setRemindState('sent');
+    } catch {
+      setRemindState('failed');
+    }
+    setTimeout(() => setRemindState('idle'), 2000);
   };
+
+  const voteRow = next ? (
+    <VoteButtons
+      myVote={myVote}
+      attendLabel={nextCap ? attendButtonLabel(nextCap, myVote) : '참석'}
+      waiting={myWait > 0}
+      onVote={(status) => {
+        vote(next.id, status);
+        setVotingId(null);
+      }}
+    />
+  ) : null;
 
   return (
     <ScreenGradient>
       <TabHeader title="홈" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {next ? (
+        {showLoading ? (
+          <View style={[styles.emptyHero, styles.stateHero]}>
+            <ActivityIndicator color={colors.green} />
+            <Text style={styles.emptySubtitle}>경기 일정을 불러오는 중…</Text>
+          </View>
+        ) : showError ? (
+          <View style={styles.emptyHero}>
+            <Text style={styles.emptyTitle}>일정을 불러오지 못했어요</Text>
+            <Text style={styles.emptySubtitle}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
+            <Pressable
+              style={({ pressed }) => [styles.primaryButton, styles.emptyButton, pressed && styles.pressed]}
+              onPress={() => loadMatches()}
+            >
+              <Text style={styles.primaryButtonText}>다시 시도</Text>
+            </Pressable>
+          </View>
+        ) : next ? (
           <LinearGradient
-            colors={['#16281D', '#0F1B15', '#0D1512']}
+            colors={gradients.hero}
             start={{ x: 0.1, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.hero}
           >
-            <Image source={require('../../../../assets/soccer-ball.png')} style={styles.heroBall} resizeMode="contain" />
 
             <View style={styles.heroTopRow}>
               <View style={styles.ddayBadge}>
@@ -233,7 +322,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               )}
             </View>
 
-            <View style={styles.heroMain}>
+            <Pressable
+              style={({ pressed }) => [styles.heroMain, pressed && styles.pressed]}
+              onPress={() => navigation.navigate('Attendance')}
+              accessibilityRole="button"
+              accessibilityLabel="다음 경기 일정 자세히 보기"
+            >
               <View style={styles.heroMainLeft}>
                 <Text style={styles.heroTime}>
                   {new Date(next.match_date).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}
@@ -246,98 +340,61 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   })}
                 </Text>
                 <View style={styles.heroPlaceRow}>
-                  <Ionicons name="location-outline" size={12} color={colors.textMuted} />
-                  <Text style={styles.heroPlace} numberOfLines={1}>
+                  <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+                  <Text style={styles.heroPlace}>
                     {next.location ?? '장소 미정'}
                   </Text>
                 </View>
+                <ToneChip {...matchTypeChip(next)} />
               </View>
 
-              <View style={styles.ring}>
-                <Svg width={RING_SIZE} height={RING_SIZE}>
-                  <Circle cx={RING_SIZE / 2} cy={RING_SIZE / 2} r={RING_R} stroke="#1E3427" strokeWidth={RING_STROKE} fill="none" />
-                  <Circle
-                    cx={RING_SIZE / 2}
-                    cy={RING_SIZE / 2}
-                    r={RING_R}
-                    stroke={colors.green}
-                    strokeWidth={RING_STROKE}
-                    strokeLinecap="round"
-                    strokeDasharray={`${RING_C} ${RING_C}`}
-                    strokeDashoffset={RING_C * (1 - pct)}
-                    fill="none"
-                    transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-                  />
-                </Svg>
-                <View style={styles.ringCenter}>
-                  <Text style={styles.ringNum}>{attend}</Text>
-                  <Text style={styles.ringDen}>/ {capacity}명</Text>
+              <PlanetStill size={94} glow />
+            </Pressable>
+
+            <View style={styles.heroFooter}>
+              <View style={styles.attendHead}>
+                <View style={styles.attendanceLine}>
+                  <Text style={styles.attendanceValue}>{attend}</Text>
+                  <Text style={styles.capacityLabel}>/ {capacity}명 참석</Text>
                 </View>
+                {attendees.length > 0 && <AvatarStack people={attendees} max={4} size={30} />}
               </View>
+              <View style={styles.attendanceTrack}>
+                <View style={[styles.attendanceFill, { width: `${pct * 100}%` }]} />
+              </View>
+              <View style={styles.heroFooterRow}>
+                <Text style={styles.heroFooterMeta}>
+                  {isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} {matchesLoaded && !showError ? `${monthRate}%` : '–'}
+                </Text>
+                <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
+              </View>
+              <Text style={[styles.voteStatus, { color: voteHintColor }]}>{voteHint}</Text>
+              {voteRow}
             </View>
-
-            {isAdmin ? (
+            {isAdmin && (
               <View style={styles.heroFooter}>
-                <View style={styles.heroFooterRow}>
-                  <Text style={styles.heroFooterMeta}>
-                    미투표 {pending}명
-                    {next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
-                  </Text>
-                  <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
-                </View>
+                <Text style={styles.heroFooterMeta}>
+                  미투표 {pending}명
+                  {next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
+                </Text>
                 <View style={styles.heroActionRow}>
                   <Pressable
                     disabled={pending === 0}
-                    style={({ pressed }) => [styles.primaryButton, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
+                    style={({ pressed }) => [styles.primaryButton, styles.fill, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
                     onPress={remindNotVoted}
                   >
-                    <Text style={styles.primaryButtonText}>{reminded ? '알림을 보냈어요' : '독촉 알림 보내기'}</Text>
+                    <Text style={styles.primaryButtonText}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
                   </Pressable>
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    onPress={() => setRosterOpen(true)}
-                  >
-                    <Ionicons name="people-outline" size={19} color={colors.textStrong} />
+                    onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
+                    <Ionicons name="people-outline" size={20} color={colors.textStrong} />
                   </Pressable>
                   <Pressable
                     style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    onPress={() => navigation.navigate('Attendance', { openCreate: true })}
-                  >
+                    onPress={() => navigation.navigate('Attendance', { openCreate: true })} accessibilityRole="button" accessibilityLabel="경기 만들기">
                     <Ionicons name="add" size={20} color={colors.textStrong} />
                   </Pressable>
-                </View>
-              </View>
-            ) : (
-              <View style={styles.heroFooter}>
-                <Text style={styles.heroFooterMeta}>{voteHint}</Text>
-                <View style={styles.voteRow}>
-                  {VOTE_OPTIONS.map((opt) => {
-                    const on = myVote === opt.status;
-                    return (
-                      <Pressable
-                        key={opt.status}
-                        onPress={() => vote(next.id, opt.status)}
-                        style={({ pressed }) => [
-                          styles.votePill,
-                          on && opt.status === 'attend' && styles.votePillAttend,
-                          on && opt.status === 'absent' && styles.votePillAbsent,
-                          on && opt.status === 'undecided' && styles.votePillUndecided,
-                          pressed && styles.pressed,
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            styles.votePillText,
-                            on && opt.status === 'attend' && styles.votePillTextDark,
-                            on && opt.status === 'absent' && styles.votePillTextLight,
-                            on && opt.status === 'undecided' && styles.votePillTextGold,
-                          ]}
-                        >
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
                 </View>
               </View>
             )}
@@ -359,49 +416,135 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         )}
 
-        <View style={styles.tileRow}>
-          <View style={styles.tile}>
-            <Text style={styles.tileLabel}>이번 달 참석률</Text>
-            <View style={styles.tileValueRow}>
-              <Text style={styles.tileValue}>{monthRate}</Text>
-              <Text style={styles.tileUnit}>%</Text>
+        {!!myShare && (
+          <View style={styles.duesCard}>
+            <View style={styles.duesHead}>
+              <View style={{ gap: 2 }}>
+                <Text style={styles.duesLabel}>
+                  {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
+                  {current?.memo ? ` · ${current.memo}` : ''}
+                </Text>
+                <View style={styles.tileValueRow}>
+                  <Text style={styles.duesAmount}>{myShare.amount.toLocaleString()}</Text>
+                  <Text style={styles.tileUnit}>원</Text>
+                </View>
+              </View>
+              {!!current?.accountNo && (
+                <Text style={styles.duesAccount}>
+                  {current.bankName}
+                  {'\n'}
+                  {current.accountNo}
+                </Text>
+              )}
             </View>
-            <View style={styles.tileTrack}>
-              <View style={[styles.tileFill, { width: `${monthRate}%` }]} />
+            <View style={styles.heroActionRow}>
+              {!!current?.accountNo && (
+                <Pressable
+                  onPress={copyDuesAccount}
+                  style={({ pressed }) => [styles.secondaryButton, styles.fill, pressed && styles.pressed]}
+                >
+                  <Ionicons name={duesState === 'copied' ? 'checkmark' : 'copy-outline'} size={14} color={colors.textStrong} />
+                  <Text style={styles.secondaryButtonText}>{duesState === 'copied' ? '복사됐어요' : '계좌 복사'}</Text>
+                </Pressable>
+              )}
+              <Pressable
+                onPress={handleDuesAction}
+                style={({ pressed }) => [
+                  myShare.markedPaid && !isAdmin ? styles.secondaryButton : styles.primaryButton,
+                  styles.fill,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={myShare.markedPaid && !isAdmin ? styles.secondaryButtonText : styles.primaryButtonText}>
+                  {duesState === 'failed'
+                    ? '실패 · 다시 시도'
+                    : isAdmin
+                      ? '내 몫 입금 확인'
+                      : myShare.markedPaid
+                        ? '입금 표시 취소'
+                        : '입금했어요'}
+                </Text>
+              </Pressable>
             </View>
           </View>
+        )}
 
-          <View style={styles.tile}>
-            <Text style={styles.tileLabel}>{dues.label}</Text>
-            <View style={styles.tileValueRow}>
-              <Text style={styles.tileValue}>{dues.value}</Text>
-              <Text style={styles.tileUnit}>{dues.unit}</Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>팀 소식</Text>
+        </View>
+        <View style={styles.newsCard}>
+          <Pressable
+            style={({ pressed }) => [styles.newsRow, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Team')}
+            accessibilityRole="button"
+            accessibilityLabel="공지 보기"
+          >
+            <IconTile tone="blue" icon="megaphone-outline" />
+            <View style={styles.rowBody}>
+              <Text style={styles.newsLabel}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
+              <Text style={styles.newsTitle} numberOfLines={1}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
             </View>
-            <Pressable onPress={() => navigation.navigate('Settlement')} hitSlop={6}>
-              <Text style={styles.tileLink}>{isAdmin ? '정산 관리' : '입금 계좌 보기'} →</Text>
-            </Pressable>
-          </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.newsRow, styles.newsDivider, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Team')}
+            accessibilityRole="button"
+            accessibilityLabel="투표 보기"
+          >
+            <IconTile tone="amber" icon="stats-chart-outline" />
+            <View style={styles.rowBody}>
+              <Text style={styles.newsLabel}>
+                {openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}
+              </Text>
+              <Text style={styles.newsTitle} numberOfLines={1}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
+            </View>
+            {openPoll && !myPollAnswered ? (
+              <View style={styles.newsChip}><Text style={styles.newsChipText}>참여하기</Text></View>
+            ) : (
+              <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+            )}
+          </Pressable>
+          <Pressable
+            style={({ pressed }) => [styles.newsRow, styles.newsDivider, pressed && styles.pressed]}
+            onPress={() => navigation.navigate('Settlement')}
+            accessibilityRole="button"
+            accessibilityLabel="정산 보기"
+          >
+            <IconTile tone="green" icon="wallet-outline" />
+            <View style={styles.rowBody}>
+              <Text style={styles.newsLabel} numberOfLines={1}>
+                {current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}
+              </Text>
+              {duesSummary ? (
+                <View style={styles.duesCounts}>
+                  <Text style={[styles.duesCount, { color: tones[statusTone.paid].fg }]}>입금 {duesSummary.paid}</Text>
+                  <Text style={[styles.duesCount, { color: tones[statusTone.unpaid].fg }]}>미납 {duesSummary.unpaid}</Text>
+                  <Text style={[styles.duesCount, { color: tones[statusTone.marked].fg }]}>확인 대기 {duesSummary.marked}</Text>
+                </View>
+              ) : (
+                <Text style={styles.newsTitle} numberOfLines={1}>진행 중인 정산이 없어요</Text>
+              )}
+            </View>
+            <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+          </Pressable>
         </View>
 
         {later.length > 0 && (
           <>
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} hitSlop={8}>
+              <Pressable onPress={() => navigation.navigate('Attendance')}>
                 <Text style={styles.sectionLink}>전체보기 ›</Text>
               </Pressable>
             </View>
 
             {later.map((m) => {
               const d = new Date(m.match_date);
-              const a = m.votes.filter((v) => v.status === 'attend').length;
-              const cap = m.capacity ?? 12;
-              const chip =
-                a >= cap
-                  ? { text: '정원 마감', bg: 'rgba(74,222,128,0.14)', fg: colors.green }
-                  : cap - a <= 2
-                    ? { text: '마감 임박', bg: 'rgba(210,163,76,0.16)', fg: colors.gold }
-                    : { text: '모집중', bg: 'rgba(255,255,255,0.06)', fg: colors.textMuted };
+              const cap = m.capacity ?? sportOf(activeTeam.team).capacity;
+              const a = resolveCapacity(m.votes, cap, members.length, activeTeam.membershipId).attendCount;
+              const badge = resolveBadge({ confirmed: a, capacity: cap, voteDeadline: m.vote_deadline, status: m.status });
+              const chip = { text: badge, ...BADGE_TONE[badge] };
 
               return (
                 <Pressable
@@ -420,11 +563,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                       {d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}
                     </Text>
                     <View style={styles.rowMetaRow}>
-                      <Text style={styles.rowMeta} numberOfLines={1}>
+                      <Text style={styles.rowMeta}>
                         {m.location ?? '장소 미정'}
                       </Text>
                       <MatchWeatherText match={m} />
                     </View>
+                    <ToneChip {...matchTypeChip(m)} />
                   </View>
                   <View style={styles.rowRight}>
                     <Text style={styles.rowCount}>
@@ -440,6 +584,27 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </>
         )}
       </ScrollView>
+      {next && votingId === next.id && (
+        <Modal visible transparent animationType="fade" onRequestClose={() => setVotingId(null)}>
+          <View style={styles.voteOverlay}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={() => setVotingId(null)} accessibilityLabel="닫기" />
+            <View style={styles.voteSheet}>
+              <View style={styles.heroTopRow}>
+                <Text style={[styles.emptyTitle, styles.spacer]}>참석 체크</Text>
+                <Pressable onPress={() => setVotingId(null)} accessibilityRole="button" accessibilityLabel="닫기">
+                  <Ionicons name="close" size={22} color={colors.text} />
+                </Pressable>
+              </View>
+              <Text style={styles.heroDate}>{new Date(next.match_date).toLocaleString('ko-KR', {
+                month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit',
+              })}</Text>
+              <Text style={styles.heroPlace}>{next.location ?? '장소 미정'}</Text>
+              <Text style={styles.voteStatus}>{voteHint}</Text>
+              {voteRow}
+            </View>
+          </View>
+        </Modal>
+      )}
 
       {!!next && (
         <RosterSheet
@@ -465,147 +630,131 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 110, gap: 14 },
-  pressed: { opacity: 0.85 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: size.tabBarClearance, gap: 16 },
+  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
   spacer: { flex: 1 },
 
+  newsCard: { ...glass, ...raised, paddingHorizontal: 16, paddingVertical: 4 },
+  newsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
+  newsDivider: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
+  newsLabel: { color: colors.textDim, fontSize: 11.5, fontWeight: '700' },
+  newsTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  newsChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.greenSoft },
+  newsChipText: { color: colors.green, fontSize: 12, fontWeight: '800' },
+  duesCounts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2 },
+  duesCount: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  voteOverlay: { flex: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.overlay },
+  voteSheet: { ...glass, backgroundColor: colors.modal, padding: 20, gap: 12 },
+  voteStatus: { color: colors.green, fontSize: 14, fontWeight: '700', lineHeight: 20 },
   hero: {
+    ...glass,
     borderRadius: radius.hero,
     borderWidth: 1,
-    borderColor: '#24352B',
+    borderColor: colors.heroBorder,
     padding: 18,
     overflow: 'hidden',
     gap: 14,
   },
-  heroBall: {
-    position: 'absolute',
-    width: 300,
-    height: 300,
-    right: -118,
-    top: -60,
-    opacity: 0.13,
-  },
-  heroTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  heroTopRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   ddayBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.green },
-  ddayText: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
-  heroLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  ddayText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
+  heroLabel: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   weatherChip: {
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: colors.fillMuted,
   },
-  weatherText: { color: colors.textBody, fontSize: 11, fontWeight: '600' },
+  weatherText: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
 
-  heroMain: { flexDirection: 'row', alignItems: 'flex-end', gap: 14 },
+  heroMain: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   heroMainLeft: { flex: 1, gap: 5 },
   heroTime: {
     color: colors.text,
-    fontSize: 26,
+    fontSize: 32,
     fontWeight: '800',
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   },
-  heroDate: { color: colors.textStrong, fontSize: 14, fontWeight: '600' },
+  heroDate: { color: colors.textStrong, fontSize: 17, fontWeight: '600' },
   heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  heroPlace: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
-  ring: { width: RING_SIZE, height: RING_SIZE, alignItems: 'center', justifyContent: 'center' },
-  ringCenter: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
-  ringNum: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
-  },
-  ringDen: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
+  attendHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  attendanceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  attendanceValue: { color: colors.green, fontSize: 44, lineHeight: 48, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  capacityLabel: { color: colors.textBody, fontSize: 14, fontWeight: '700' },
+  attendanceTrack: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
+  attendanceFill: { height: '100%', backgroundColor: colors.green, borderRadius: 3 },
 
   heroFooter: {
     gap: 9,
     paddingTop: 13,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.07)',
+    borderTopColor: alpha(colors.text, 0.07),
   },
-  heroFooterRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroFooterMeta: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
-  heroFooterPct: { color: colors.green, fontSize: 11.5, fontWeight: '700' },
+  heroFooterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' },
+  heroFooterMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
+  heroFooterPct: { color: colors.green, fontSize: 12, fontWeight: '700' },
   heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
   primaryButton: {
-    flex: 1,
-    height: 44,
-    borderRadius: 13,
+    minHeight: 44,
+    borderRadius: radius.button,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryButtonText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
+  secondaryButton: {
+    height: 44,
+    borderRadius: radius.button,
+    backgroundColor: colors.fillMuted,
+    borderWidth: 1,
+    borderColor: colors.borderControl,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
+  duesCard: {
+    ...glass,
+    borderColor: colors.goldLine,
+    padding: 16,
+    gap: 12,
+  },
+  duesHead: { gap: 8 },
+  duesLabel: { color: colors.gold, fontSize: 12, fontWeight: '700' },
+  duesAmount: { flexShrink: 1, color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  duesAccount: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'left', lineHeight: 17 },
   iconButton: {
     width: 44,
     height: 44,
-    borderRadius: 13,
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    borderRadius: radius.button,
+    backgroundColor: alpha(colors.text, 0.07),
     borderWidth: 1,
-    borderColor: '#2A3A32',
+    borderColor: colors.greenLine,
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  voteRow: { flexDirection: 'row', gap: 8 },
-  votePill: {
-    flex: 1,
-    height: 46,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: '#26332D',
-  },
-  votePillAttend: { backgroundColor: colors.green, borderColor: colors.green },
-  votePillAbsent: { backgroundColor: colors.neutralFill, borderColor: '#48584F' },
-  votePillUndecided: { backgroundColor: 'rgba(210,163,76,0.16)', borderColor: '#6B5426' },
-  votePillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
-  votePillTextDark: { color: colors.bgRoot },
-  votePillTextLight: { color: colors.textStrong },
-  votePillTextGold: { color: colors.gold },
 
   emptyHero: {
+    ...glass,
     borderRadius: radius.hero,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
     padding: 20,
     gap: 6,
   },
-  emptyTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  emptyTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
   emptySubtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19 },
-  emptyButton: { marginTop: 10, flex: 0 },
+  // flex: 0 으로 되돌리던 방식은 웹에서 flex-basis 0 이 되어 버튼 높이가 0으로 접혔다
+  emptyButton: { marginTop: 10 },
+  fill: { flex: 1 },
+  stateHero: { alignItems: 'center', paddingVertical: 28, gap: 10 },
 
-  tileRow: { flexDirection: 'row', gap: 10 },
-  tile: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.tile,
-    padding: 14,
-    gap: 6,
-  },
-  tileLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
   tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
-  tileValue: {
-    color: colors.text,
-    fontSize: 22,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
-  },
   tileUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  tileTrack: { height: 4, borderRadius: 2, backgroundColor: colors.border, overflow: 'hidden' },
-  tileFill: { height: '100%', borderRadius: 2, backgroundColor: colors.green },
-  tileLink: { color: colors.gold, fontSize: 11, fontWeight: '700' },
 
   sectionHeader: {
     flexDirection: 'row',
@@ -613,22 +762,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
-  sectionTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
     borderRadius: radius.tile,
     paddingHorizontal: 15,
     paddingVertical: 14,
   },
   rowDate: { width: 44, alignItems: 'center', gap: 1 },
-  rowMon: { color: colors.green, fontSize: 10, fontWeight: '800' },
+  rowMon: { color: colors.green, fontSize: 12, fontWeight: '800' },
   rowDay: {
     color: colors.text,
     fontSize: 19,
@@ -636,9 +783,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
-  rowDow: { color: colors.textDim, fontSize: 10, fontWeight: '700' },
+  rowDow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   rowDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  rowBody: { flex: 1, gap: 3 },
+  rowBody: { flex: 1, minWidth: 0, gap: 3 },
   rowTime: {
     color: colors.textStrong,
     fontSize: 14,
@@ -646,7 +793,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   rowMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowMeta: { color: colors.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  rowMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600', flexShrink: 1 },
   rowRight: { alignItems: 'flex-end', gap: 4 },
   rowCount: {
     color: colors.text,
@@ -655,5 +802,5 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   rowChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  rowChipText: { fontSize: 10, fontWeight: '800' },
+  rowChipText: { fontSize: 12, fontWeight: '800' },
 });

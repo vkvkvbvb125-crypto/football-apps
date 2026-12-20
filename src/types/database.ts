@@ -1,6 +1,12 @@
+import type { Sport } from '../lib/sport';
+
 export type TeamRole = 'admin' | 'member';
 export type SkillTag = '상' | '중' | '하';
 export type MatchStatus = 'open' | 'locked' | 'completed';
+/** 자체전 / 대외전 */
+export type MatchType = 'intra' | 'external';
+/** 예약 대관비 → 정산 반영 결과 */
+export type BookingSync = 'no_settlement' | 'updated' | 'unchanged' | 'locked' | 'unlinked';
 export type AttendanceStatus = 'attend' | 'absent' | 'undecided';
 /** 총무 설정. 팀 분배 균형 계산에 사용 (3 상 / 2 중 / 1 하) */
 export type SkillLevel = 1 | 2 | 3;
@@ -38,6 +44,8 @@ export interface Database {
           home_address: string | null;
           home_latitude: number | null;
           home_longitude: number | null;
+          /** 종목 — 팀 단위 고정 (20261219000300_team_sport.sql 적용 전 서버엔 없음) */
+          sport?: Sport;
           created_by: string;
           created_at: string;
         };
@@ -48,6 +56,7 @@ export interface Database {
           home_address?: string | null;
           home_latitude?: number | null;
           home_longitude?: number | null;
+          sport?: Sport;
         };
         Update: Partial<Database['public']['Tables']['teams']['Insert']>;
         Relationships: [];
@@ -91,6 +100,9 @@ export interface Database {
           capacity: number;
           venue_id: string | null;
           location_pending: boolean;
+          /** 20261219000400_match_type.sql 적용 전 서버엔 없음 → 없으면 자체전 */
+          match_type?: MatchType;
+          opponent_name?: string | null;
           created_by: string;
           created_at: string;
         };
@@ -109,6 +121,8 @@ export interface Database {
           capacity?: number;
           venue_id?: string | null;
           location_pending?: boolean;
+          match_type?: MatchType;
+          opponent_name?: string | null;
           created_by: string;
         };
         Update: Partial<Database['public']['Tables']['matches']['Insert']>;
@@ -146,6 +160,8 @@ export interface Database {
           created_by: string | null;
           created_at: string;
           completed_at: string | null;
+          /** 이 정산 총액에 들어 있는 예약 대관비. null = 예약 기록과 연결 안 됨 (20261219000200_match_booking_settlement.sql) */
+          booking_fee: number | null;
         };
         Insert: {
           match_id: string;
@@ -162,6 +178,45 @@ export interface Database {
           completed_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['settlements']['Insert']>;
+        Relationships: [];
+      };
+      match_bookings: {
+        Row: {
+          match_id: string;
+          team_id: string;
+          venue_name: string;
+          fee: number;
+          booking_ref: string | null;
+          memo: string | null;
+          /** 외부 예약 페이지(http/https). 20261219000500_booking_link.sql 적용 전 서버엔 없음 */
+          booking_url?: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** 팀 즐겨찾기 구장 (20261219000500_booking_link.sql). 읽기 팀 멤버, 쓰기 총무 */
+      favorite_venues: {
+        Row: {
+          id: string;
+          team_id: string;
+          name: string;
+          default_fee: number | null;
+          booking_url: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          team_id: string;
+          name: string;
+          default_fee?: number | null;
+          booking_url?: string | null;
+          created_by?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['favorite_venues']['Insert']>;
         Relationships: [];
       };
       settlement_shares: {
@@ -404,8 +459,12 @@ export interface Database {
       };
     };
     Functions: {
+      save_match_booking: {
+        Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null; p_booking_url?: string | null };
+        Returns: { sync: BookingSync; settlement_id: string | null };
+      };
       create_team: {
-        Args: { p_name: string };
+        Args: { p_name: string; p_sport?: Sport };
         Returns: Database['public']['Tables']['teams']['Row'];
       };
       join_team_by_invite: {

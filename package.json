@@ -12,10 +12,12 @@
     "expo": "~57.0.6",
     "expo-audio": "~57.0.2",
     "expo-auth-session": "~57.0.3",
+    "expo-blur": "~57.0.3",
     "expo-clipboard": "~57.0.1",
     "expo-constants": "~57.0.6",
     "expo-dev-client": "~57.0.22",
     "expo-font": "~57.0.1",
+    "expo-gl": "~57.0.5",
     "expo-linear-gradient": "~57.0.1",
     "expo-linking": "~57.0.3",
     "expo-location": "~57.0.5",
@@ -32,10 +34,13 @@
     "react-native-url-polyfill": "^4.0.0",
     "react-native-web": "^0.21.2",
     "react-native-webview": "13.16.1",
+    "three": "0.162.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "@types/three": "0.162.0",
+    "react-test-renderer": "19.2.3",
     "typescript": "~6.0.3"
   },
   "scripts": {

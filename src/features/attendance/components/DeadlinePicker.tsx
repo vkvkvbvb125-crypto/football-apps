@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import { HOURS, MINUTES, Wheel, pad, reelStyles } from './TimeWheelPicker';
+import { colors, font } from '../../../theme';
 
 function parseTime(value: string, fallback: { hour: number; minute: number }) {
   const timePart = value.trim().split(' ')[1];
@@ -64,7 +66,7 @@ export function DeadlinePicker({ value, onChange, matchDate, matchTime }: Deadli
   return (
     <>
       <Pressable style={styles.field} onPress={handleOpen}>
-        <Ionicons name="flag-outline" size={16} color={isSet ? '#4ADE80' : '#5A625E'} />
+        <Ionicons name="flag-outline" size={16} color={isSet ? colors.green : colors.placeholder} />
         <Text style={[styles.fieldText, !isSet && styles.fieldTextPlaceholder]}>{formatDisplay(value)}</Text>
       </Pressable>
 
@@ -72,7 +74,7 @@ export function DeadlinePicker({ value, onChange, matchDate, matchTime }: Deadli
         <View style={styles.overlay}>
           <View style={styles.card}>
             <View style={styles.titleRow}>
-              <Ionicons name="flag-outline" size={16} color="#4ADE80" />
+              <Ionicons name="flag-outline" size={16} color={colors.green} />
               <Text style={styles.title}>마감 설정</Text>
             </View>
             <Text style={styles.hint}>경기 시작({matchTime}) 전까지만 마감을 설정할 수 있어요</Text>
@@ -91,7 +93,7 @@ export function DeadlinePicker({ value, onChange, matchDate, matchTime }: Deadli
             </Text>
 
             <Pressable style={styles.clearRow} onPress={handleClear}>
-              <Ionicons name="close-circle-outline" size={14} color="#8A9490" />
+              <Ionicons name="close-circle-outline" size={14} color={colors.textMuted} />
               <Text style={styles.clearText}>마감 없음으로 설정</Text>
             </Pressable>
 
@@ -116,33 +118,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     borderRadius: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    backgroundColor: '#0F1512',
+    backgroundColor: colors.bgScreen,
   },
   fieldText: {
-    color: '#FFFFFF',
+    color: colors.text,
     fontSize: 15,
     fontWeight: '600',
   },
   fieldTextPlaceholder: {
-    color: '#5A625E',
+    color: colors.placeholder,
     fontWeight: '400',
   },
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.65)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
   },
   card: {
     width: 280,
-    backgroundColor: '#141A17',
+    backgroundColor: colors.modal,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#22302A',
+    borderColor: colors.borderModal,
     padding: 20,
     gap: 12,
   },
@@ -153,12 +155,11 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   title: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
+    color: colors.text,
+    ...font.sheetTitle,
   },
   hint: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 12,
     textAlign: 'center',
     marginTop: -6,
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   clearText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontSize: 13,
     fontWeight: '600',
   },
@@ -183,10 +184,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#1B231F',
+    backgroundColor: colors.modalRaised,
   },
   cancelText: {
-    color: '#8A9490',
+    color: colors.textMuted,
     fontWeight: '600',
   },
   confirmButton: {
@@ -194,10 +195,10 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#4ADE80',
+    backgroundColor: colors.green,
   },
   confirmText: {
-    color: '#0F1512',
+    color: colors.bgScreen,
     fontWeight: '700',
   },
 });

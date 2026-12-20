@@ -1,5 +1,6 @@
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
+import type { Sport } from '../../../lib/sport';
 
 type TeamMemberRow = Database['public']['Tables']['team_members']['Row'];
 type TeamRow = Database['public']['Tables']['teams']['Row'];
@@ -11,9 +12,15 @@ export interface TeamMembership {
 }
 
 export async function fetchMyMemberships(): Promise<TeamMembership[]> {
+  // RLS(team_members_select)는 "내 팀의 모든 멤버"를 보여주므로 반드시 내 user_id로 거른다.
+  // 거르지 않으면 가장 먼저 가입한 사람(보통 총무)의 행이 내 멤버십으로 잡혀 일반 멤버가 총무로 보인다.
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) return [];
   const { data: memberships, error } = await supabase
     .from('team_members')
     .select('*')
+    .eq('user_id', userId)
     .order('joined_at', { ascending: true });
   if (error) throw error;
   if (!memberships || memberships.length === 0) return [];
@@ -32,8 +39,8 @@ export async function fetchMyMemberships(): Promise<TeamMembership[]> {
     .filter((m): m is TeamMembership => m !== null);
 }
 
-export async function createTeam(name: string) {
-  const { data, error } = await supabase.rpc('create_team', { p_name: name });
+export async function createTeam(name: string, sport: Sport) {
+  const { data, error } = await supabase.rpc('create_team', { p_name: name, p_sport: sport });
   if (error) throw error;
   return data;
 }
@@ -50,6 +57,8 @@ export interface TeamMemberWithProfile {
   userId: string;
   role: TeamMemberRow['role'];
   skillTag: TeamMemberRow['skill_tag'];
+  /** team_members.position (자유 텍스트, 비어 있을 수 있음) */
+  position: string | null;
   displayName: string;
   avatarUrl: string | null;
 }
@@ -94,6 +103,7 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithPr
       userId: m.user_id,
       role: m.role,
       skillTag: m.skill_tag,
+      position: m.position ?? null,
       displayName: profile?.display_name ?? '멤버',
       avatarUrl: profile?.avatar_url ?? null,
     };

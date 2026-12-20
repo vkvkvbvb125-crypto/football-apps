@@ -4,33 +4,33 @@
 
 export const colors = {
   // 배경
-  bgRoot: '#07100D',
-  bgScreen: '#0F1512',
-  card: '#111A16',
-  cardAlt: '#0D1512',
-  inputBg: '#0C1310',
+  bgRoot: '#050D0B',
+  bgScreen: '#091411',
+  card: '#11211D',
+  cardAlt: '#0B1916',
+  inputBg: '#081410',
 
   // 테두리
-  border: '#1E2A25',
-  borderSoft: '#161F1B',
-  divider: '#1B2521',
+  border: '#31473F',
+  borderSoft: '#1D322B',
+  divider: '#243B33',
 
   // 강조
-  green: '#4ADE80',
-  greenNav: '#35F58A',
+  green: '#57EE9A',
+  greenNav: '#61FFAB',
   greenTimer: '#50D978',
-  greenDeep: '#2F4A3A',
-  greenTint: 'rgba(74,222,128,0.10)',
+  greenDeep: '#20543E',
+  greenTint: 'rgba(87,238,154,0.10)',
   greenTrack: '#173A28',
 
   // 텍스트
   text: '#FFFFFF',
   textStrong: '#E7ECE9',
   textBody: '#C9D3CF',
-  textMuted: '#8A9490',
-  textDim: '#6F7B76',
-  textFaint: '#5F6B66',
-  placeholder: '#5A625E',
+  textMuted: '#A6BDB4',
+  textDim: '#95ACA2',
+  textFaint: '#8FA69D',
+  placeholder: '#899F95',
 
   // 상태
   danger: '#F87171',
@@ -38,26 +38,126 @@ export const colors = {
   blue: '#60A5FA',
   neutralFill: '#3A4842',
 
+  // 모달·시트 (공지/투표/장소/시간 선택 등 팝업 계열)
+  modal: '#10201B',
+  modalRaised: '#1C332B',
+  borderModal: '#314A40',
+  borderControl: '#395549',
+  borderControlStrong: '#456456',
+  overlay: 'rgba(0,0,0,0.62)',
+
+  // 반투명 면/틴트
+  fillSubtle: 'rgba(255,255,255,0.05)',
+  fillMuted: 'rgba(255,255,255,0.06)',
+  greenSoft: 'rgba(87,238,154,0.14)',
+  goldSoft: 'rgba(210,163,76,0.16)',
+  blueSoft: 'rgba(96,165,250,0.14)',
+
+  // 탭바
+  tabIdle: '#9AB2A8',
+
+  // 초록 계열 면/선 (선택된 칩·세그먼트·히어로)
+  greenSurface: '#173D2C',
+  greenLine: '#345B48',
+  heroTop: '#174530',
+  heroMid: '#10291F',
+  heroBorder: '#417C5B',
+
+  // 보조 글자/선
+  textSage: '#8FA69C', // 아바타 이니셜
+  textOff: '#8DA69A', // 꺼진 토글·마감 슬롯
+  neutralLine: '#48584F',
+  goldLine: '#6B5426',
+  goldText: '#E3C489',
+  blueLine: '#2F4560',
+  blueText: '#9FC2E8',
+  purple: '#C084FC',
+
+  // v8 보조 색 — 아이콘 타일·포지션 칩·상태 배지에만 쓴다 (면·배경에 쓰지 않음)
+  amber: '#F5B544',
+  red: '#FF7A7A',
+
   // 예외
   kakao: '#FEE500',
   kakaoText: '#3C1E1E',
+  kakaoPressed: '#E6CF00',
+} as const;
+
+/** '#RRGGBB' 토큰에 투명도를 입힌다 — 틴트는 rgba 리터럴 대신 alpha(colors.green, 0.1) 로 쓴다 */
+export function alpha(hex: string, a: number) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/** 보조 색 한 벌: 글자/아이콘(fg) + 옅은 바탕(bg) + 테두리(line) */
+function tone(fg: string) {
+  return { fg, bg: alpha(fg, 0.14), line: alpha(fg, 0.32) } as const;
+}
+
+export const tones = {
+  green: tone(colors.green),
+  blue: tone(colors.blue),
+  amber: tone(colors.amber),
+  purple: tone(colors.purple),
+  red: tone(colors.red),
+  neutral: { fg: colors.textMuted, bg: colors.fillMuted, line: colors.borderControl },
+} as const;
+export type Tone = keyof typeof tones;
+
+/** 참석·입금 상태는 어느 화면에서나 같은 색 */
+export const statusTone = {
+  attend: 'green',
+  absent: 'neutral',
+  undecided: 'amber',
+  waiting: 'amber',
+  pending: 'neutral',
+  paid: 'green',
+  marked: 'amber',
+  unpaid: 'red',
+} as const satisfies Record<string, Tone>;
+
+/** 팀원 아바타 색 — 같은 사람은 어느 화면에서나 같은 색 */
+export const avatarPalette = ['#57EE9A', '#60A5FA', '#F5B544', '#C084FC', '#F472B6', '#2DD4BF', '#FB923C', '#A3E635'] as const;
+export function avatarColor(key: string) {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return avatarPalette[h % avatarPalette.length];
+}
+
+/** 그라데이션 — 배경은 은은하게, 히어로·배너만 딥그린 */
+export const gradients = {
+  screen: ['#0B2119', '#050D0B', '#000000'],
+  hero: ['#1E5A3F', '#123425', '#0B1916'],
+  banner: ['#1B4E37', '#0F2A1F', '#0B1916'],
+  title: ['#E3FFB0', '#57EE9A', '#22C7B8'],
 } as const;
 
 export const radius = {
-  tile: 16,
-  card: 18,
-  hero: 20,
-  button: 14,
+  tile: 20,
+  card: 22,
+  hero: 28,
+  button: 16,
   pill: 999,
   chip: 8,
+  tabBar: 12,
 } as const;
 
 export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
 
+/** 크기: 터치 영역은 최소 44 (iOS HIG / WCAG 2.5.5) */
+export const size = {
+  touch: 44,
+  control: 48, // 입력칸·주요 버튼 높이
+  controlLg: 52, // 화면 하단 주 CTA
+  tabBarClearance: 128, // 떠 있는 탭바(아래 여백 18~안전영역 + 바 62 + 버블 3)에 가리지 않도록 스크롤 하단 여백
+} as const;
+
 export const font = {
   hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
   screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },
-  section: { fontSize: 15, fontWeight: '800' as const, letterSpacing: -0.2 },
+  // 모달·바텀시트·스택 화면 헤더 제목 (16~20 혼재하던 것을 하나로)
+  sheetTitle: { fontSize: 20, fontWeight: '800' as const, letterSpacing: -0.3 },
+  section: { fontSize: 17, fontWeight: '800' as const, letterSpacing: -0.2 },
   cardTitle: { fontSize: 14, fontWeight: '700' as const },
   body: { fontSize: 13, fontWeight: '500' as const },
   meta: { fontSize: 12, fontWeight: '600' as const },
@@ -69,9 +169,35 @@ export const font = {
 export const shadow = {
   card: {
     shadowColor: '#000',
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
+    elevation: 3,
   },
+  // 떠 있는 패널(알림 패널, 더보기 팝오버)
+  floating: {
+    shadowColor: '#000',
+    shadowOpacity: 0.4,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+} as const;
+
+/** 떠 있는 카드: 그림자 + 윗변 하이라이트 */
+export const raised = {
+  ...shadow.card,
+  borderWidth: 1,
+  borderColor: colors.borderSoft,
+  borderTopColor: alpha(colors.text, 0.12),
+} as const;
+
+/** Scrollable surfaces let the screen glow through. Modal backplates stay opaque. */
+export const glass = {
+  ...shadow.card,
+  backgroundColor: alpha(colors.card, 0.78),
+  borderWidth: 1,
+  borderColor: colors.border,
+  borderTopColor: colors.greenLine,
+  borderRadius: radius.card,
 } as const;

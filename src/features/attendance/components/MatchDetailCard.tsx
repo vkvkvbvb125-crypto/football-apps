@@ -5,9 +5,12 @@
 // - 참석 현황 바 + 투표 버튼 (정원 차면 "대기 신청" / "대기 N번")
 // - 대기 명단
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { glass, colors, alpha, raised } from '../../../theme';
+import { ToneChip } from '../../../components/ToneChip';
+import { VoteButtons } from './VoteButtons';
 import { MatchWeatherBlock, type MatchWeather } from './MatchWeatherBlock';
 import type { CapacityResult } from '../utils/capacity';
 import type { AttendanceStatus } from '../../../types/database';
@@ -35,6 +38,8 @@ interface Props {
   isAdmin: boolean;
   waitlist: WaitlistEntry[];
   weatherDecision?: 'keep' | 'indoor' | null;
+  /** 이 경기에 실제로 만들어진 정산이 있을 때만 true */
+  settlementLinked?: boolean;
   onVote: (status: AttendanceStatus) => void;
   onOpenMenu?: () => void;
   onPickVenue?: () => void;
@@ -43,9 +48,9 @@ interface Props {
 }
 
 const VENUE_TAG = {
-  indoor: { label: '실내', bg: 'rgba(96,165,250,0.14)', fg: '#60A5FA' },
-  outdoor: { label: '실외', bg: 'rgba(255,255,255,0.06)', fg: colors.textMuted },
-  pending: { label: '미정', bg: 'rgba(210,163,76,0.14)', fg: colors.gold },
+  indoor: { label: '실내', tone: 'blue' },
+  outdoor: { label: '실외', tone: 'neutral' },
+  pending: { label: '장소 미정', tone: 'amber' },
 } as const;
 
 export function MatchDetailCard(p: Props) {
@@ -56,37 +61,9 @@ export function MatchDetailCard(p: Props) {
   const attendLabel =
     myWaitPosition > 0 ? `대기 ${myWaitPosition}번` : isFull && p.myVote !== 'attend' ? '대기 신청' : '참석';
 
-  const pill = (status: AttendanceStatus, label: string) => {
-    const on = p.myVote === status;
-    return (
-      <Pressable
-        key={status}
-        disabled={p.isLocked}
-        onPress={() => p.onVote(status)}
-        style={[
-          styles.pill,
-          on && status === 'attend' && styles.pillAttend,
-          on && status === 'absent' && styles.pillAbsent,
-          on && status === 'undecided' && styles.pillUndecided,
-          p.isLocked && { opacity: 0.4 },
-        ]}
-      >
-        <Text
-          style={[
-            styles.pillText,
-            on && status === 'attend' && { color: colors.bgRoot },
-            on && status === 'absent' && { color: colors.textStrong },
-            on && status === 'undecided' && { color: colors.gold },
-          ]}
-        >
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
-
   return (
     <View style={styles.card}>
+      <View style={styles.accent} />
       <View style={styles.head}>
         <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
           <View style={styles.titleRow}>
@@ -96,18 +73,17 @@ export function MatchDetailCard(p: Props) {
             </View>
           </View>
           <View style={styles.placeRow}>
-            <Ionicons name="location-outline" size={12} color={colors.textMuted} />
-            <Text style={styles.place} numberOfLines={1}>
+            <Ionicons name="location-outline" size={14} color={colors.textMuted} />
+            <Text style={styles.place}>
               {p.placeLabel}
             </Text>
-            <View style={[styles.venueTag, { backgroundColor: tag.bg }]}>
-              <Text style={[styles.venueTagText, { color: tag.fg }]}>{tag.label}</Text>
-            </View>
+            <ToneChip tone={tag.tone} label={tag.label} />
           </View>
+          {p.settlementLinked && <ToneChip tone="green" icon="link" label="정산 연결됨" />}
         </View>
         {p.isAdmin && (
-          <Pressable onPress={p.onOpenMenu} hitSlop={8}>
-            <Ionicons name="ellipsis-vertical" size={18} color={colors.textDim} />
+          <Pressable onPress={p.onOpenMenu} accessibilityRole="button" accessibilityLabel="더보기">
+            <Ionicons name="ellipsis-vertical" size={16} color={colors.textDim} />
           </Pressable>
         )}
       </View>
@@ -118,7 +94,7 @@ export function MatchDetailCard(p: Props) {
             장소 미정으로 투표 중이에요. 마감 후 예상 인원 기준으로 구장을 추천해드려요.
           </Text>
           {p.isAdmin && (
-            <Pressable onPress={p.onPickVenue} hitSlop={6}>
+            <Pressable onPress={p.onPickVenue}>
               <Text style={styles.pendingCta}>구장 정하기 ›</Text>
             </Pressable>
           )}
@@ -138,8 +114,9 @@ export function MatchDetailCard(p: Props) {
 
       <View style={{ gap: 7 }}>
         <View style={styles.countRow}>
+          <Text style={styles.confirmed}>참석 {attendCount}명</Text>
           <Text style={styles.countText}>
-            참석 {attendCount} · 불참 {absentCount} · 미투표 {pendingCount}
+            불참 {absentCount}명 · 미정 및 미응답 {pendingCount}명
           </Text>
           <Text style={styles.countMeta}>
             정원 {p.capacity}명{p.deadlineLabel ? ` · 마감 ${p.deadlineLabel}` : ''}
@@ -151,11 +128,13 @@ export function MatchDetailCard(p: Props) {
         </View>
       </View>
 
-      <View style={styles.pillRow}>
-        {pill('attend', attendLabel)}
-        {pill('absent', '불참')}
-        {pill('undecided', '미정')}
-      </View>
+      <VoteButtons
+        myVote={p.myVote}
+        attendLabel={attendLabel}
+        waiting={myWaitPosition > 0}
+        disabled={p.isLocked}
+        onVote={p.onVote}
+      />
 
       {p.waitlist.length > 0 && (
         <View style={styles.waitBox}>
@@ -180,28 +159,28 @@ export function MatchDetailCard(p: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    ...glass,
+    ...raised,
     padding: 16,
+    paddingLeft: 20,
     gap: 12,
+    overflow: 'hidden',
   },
+  // 왼쪽 초록 액센트 바
+  accent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: colors.green },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
   title: {
     color: colors.text,
-    fontSize: 15,
+    fontSize: 17,
     fontWeight: '800',
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
   },
-  dday: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: 'rgba(74,222,128,0.14)' },
-  ddayText: { color: colors.green, fontSize: 10, fontWeight: '800' },
+  dday: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
+  ddayText: { color: colors.green, fontSize: 12, fontWeight: '800' },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
   place: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
-  venueTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
-  venueTagText: { fontSize: 9.5, fontWeight: '800' },
 
   pending: {
     flexDirection: 'row',
@@ -209,39 +188,24 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(210,163,76,0.07)',
+    backgroundColor: alpha(colors.gold, 0.07),
     borderWidth: 1,
-    borderColor: 'rgba(210,163,76,0.22)',
+    borderColor: alpha(colors.gold, 0.22),
   },
-  pendingText: { flex: 1, color: colors.gold, fontSize: 11.5, fontWeight: '600', lineHeight: 17 },
+  pendingText: { flex: 1, color: colors.gold, fontSize: 12, fontWeight: '600', lineHeight: 17 },
   pendingCta: { color: colors.gold, fontSize: 11, fontWeight: '800' },
 
-  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  countText: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  countRow: { flexWrap: 'wrap', gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  confirmed: { color: colors.green, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  countText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   countMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   track: { flexDirection: 'row', height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
   fillAttend: { backgroundColor: colors.green },
   fillAbsent: { backgroundColor: colors.neutralFill },
 
-  pillRow: { flexDirection: 'row', gap: 8 },
-  pill: {
-    flex: 1,
-    height: 46,
-    borderRadius: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    borderWidth: 1,
-    borderColor: '#26332D',
-  },
-  pillAttend: { backgroundColor: colors.green, borderColor: colors.green },
-  pillAbsent: { backgroundColor: colors.neutralFill, borderColor: '#48584F' },
-  pillUndecided: { backgroundColor: 'rgba(210,163,76,0.16)', borderColor: '#6B5426' },
-  pillText: { color: colors.textMuted, fontSize: 13.5, fontWeight: '800' },
-
   waitBox: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
   waitHead: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
-  waitTitle: { color: colors.gold, fontSize: 11.5, fontWeight: '800' },
+  waitTitle: { color: colors.gold, fontSize: 12, fontWeight: '800' },
   waitSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   waitRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 9 },
   waitPos: {
@@ -250,9 +214,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(210,163,76,0.16)',
+    backgroundColor: colors.goldSoft,
   },
-  waitPosText: { color: colors.gold, fontSize: 10, fontWeight: '800' },
-  waitName: { flex: 1, color: '#C9D3CF', fontSize: 12.5, fontWeight: '600' },
-  waitNote: { color: '#5F6B66', fontSize: 11, fontWeight: '600' },
+  waitPosText: { color: colors.gold, fontSize: 12, fontWeight: '800' },
+  waitName: { flex: 1, color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
+  waitNote: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 });

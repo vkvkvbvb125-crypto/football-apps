@@ -37,5 +37,15 @@ for (const surface of [colors.card, colors.modal]) {
 // 선택 칩은 비선택 칩과 밝기 차가 커야 1초 안에 구분된다 (3:1 이상)
 const sel = ratio(chipTones.green.fill[1], chipTones.off.fill[0]);
 assert.ok(sel >= 3, `선택/비선택 면 대비 ${sel.toFixed(2)} < 3`);
+// 알약형 입력칸(Field): 입력 글자·placeholder 4.5:1, 포커스 테두리는 면과 3:1 이상 (WCAG 1.4.11)
+for (const bg of [colors.fieldBg, colors.fieldBgFocus]) {
+  for (const [name, fg] of [['text', colors.text], ['placeholder', colors.placeholder]] as const) {
+    const r = ratio(fg, bg);
+    rows.push(`field ${bg}: ${name} ${r.toFixed(2)}`);
+    assert.ok(r >= 4.5, `입력칸 ${name} 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
+  }
+}
+const focus = ratio(colors.green, colors.fieldBgFocus);
+assert.ok(focus >= 3, `입력칸 포커스 테두리 대비 ${focus.toFixed(2)} < 3`);
 console.log(rows.join('\n'));
 console.log(`선택/비선택 면 대비 ${sel.toFixed(2)} · chip contrast ok`);

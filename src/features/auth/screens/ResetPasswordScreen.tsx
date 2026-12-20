@@ -6,7 +6,9 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, TextInput } from '../../../components/nativeText';
+import { Text } from '../../../components/nativeText';
+import { Field } from '../../../components/Field';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { useAuthStore } from '../stores/authStore';
 import { isValidPassword, MIN_PASSWORD } from '../password';
 import { PasswordChecklist } from '../components/PasswordChecklist';
@@ -36,8 +38,7 @@ export function ResetPasswordScreen() {
         <Text style={styles.desc}>앞으로 이 비밀번호로 로그인하게 됩니다.</Text>
 
         <View style={styles.form}>
-          <TextInput
-            style={styles.input}
+          <Field
             value={password}
             onChangeText={setPassword}
             placeholder={`새 비밀번호 (${MIN_PASSWORD}자 이상)`}
@@ -48,8 +49,7 @@ export function ResetPasswordScreen() {
           />
           {password.length > 0 && <PasswordChecklist value={password} />}
 
-          <TextInput
-            style={styles.input}
+          <Field
             value={confirm}
             onChangeText={setConfirm}
             placeholder="새 비밀번호 확인"
@@ -81,14 +81,7 @@ export function ResetPasswordScreen() {
           맞춰 두고, 착지 페이지가 생기면 그때 잰다(⑸ 기기 확인 목록).
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={!canSubmit}
-          onPress={() => updatePassword(password)}
-          style={({ pressed }) => [styles.cta, !canSubmit && styles.ctaOff, pressed && canSubmit && styles.pressed]}
-        >
-          <Text style={styles.ctaText}>{signingIn ? '저장 중…' : '비밀번호 변경'}</Text>
-        </Pressable>
+        <PrimaryButton label={signingIn ? '저장 중…' : '비밀번호 변경'} disabled={!canSubmit} onPress={() => updatePassword(password)} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -96,35 +89,15 @@ export function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
-  pressed: { opacity: 0.85 },
 
   body: { paddingHorizontal: 24, gap: 8 },
   title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
   desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 12 },
 
   form: { gap: 10 },
-  input: {
-    height: 52,
-    paddingHorizontal: 16,
-    borderRadius: radius.button,
-    backgroundColor: colors.inputBg,
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
   fieldHint: { color: colors.gold, fontSize: 11, fontWeight: '600' },
   errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
 
-  cta: {
-    height: 52,
-    marginTop: 6,
-    borderRadius: radius.button,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaOff: { opacity: 0.4 },
   /* 버튼이 ScrollView 밖으로 나가면서 생긴 바. 스크롤 내용과 붙지 않게 위를 띄운다 */
   footer: { paddingHorizontal: 24, paddingTop: 12 },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   });

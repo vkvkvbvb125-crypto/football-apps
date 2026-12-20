@@ -2,7 +2,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, tones } from '../../../theme';
+import { colors, font, radius, tones } from '../../../theme';
 
 const FEATURES = [
   { icon: 'checkmark-circle-outline', label: '참석 투표', tone: tones.green },
@@ -31,11 +31,11 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.borderSoft,
     borderTopColor: colors.greenLine,
     backgroundColor: colors.fillSubtle,
   },
-  text: { color: colors.textStrong, fontSize: 12.5, fontWeight: '700' },
+  text: { color: colors.textStrong, ...font.meta, fontWeight: '700' },
 });

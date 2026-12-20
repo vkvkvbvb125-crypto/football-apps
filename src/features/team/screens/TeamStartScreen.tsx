@@ -8,6 +8,8 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
+import { Field } from '../../../components/Field';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { glass, colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
@@ -92,8 +94,7 @@ export function TeamStartScreen() {
 
           {pick === 'create' && (
             <View style={styles.inlineForm}>
-              <TextInput
-                style={styles.nameInput}
+              <Field
                 placeholder="팀 이름 (예: 강남 풋살 모임)"
                 placeholderTextColor={colors.placeholder}
                 value={teamName}
@@ -167,21 +168,9 @@ export function TeamStartScreen() {
         </Text>
 
         {pick === 'join' ? (
-          <Pressable
-            disabled={code.length < MIN_CODE_LENGTH || loading}
-            onPress={handleJoin}
-            style={[styles.cta, (code.length < MIN_CODE_LENGTH || loading) && { opacity: 0.4 }]}
-          >
-            <Text style={styles.ctaText}>{loading ? '참여 중…' : '참여하기'}</Text>
-          </Pressable>
+          <PrimaryButton label={loading ? '참여 중…' : '참여하기'} disabled={code.length < MIN_CODE_LENGTH || loading} onPress={handleJoin} />
         ) : pick === 'create' ? (
-          <Pressable
-            disabled={!teamName.trim() || loading}
-            onPress={handleCreate}
-            style={[styles.cta, (!teamName.trim() || loading) && { opacity: 0.4 }]}
-          >
-            <Text style={styles.ctaText}>{loading ? '만드는 중…' : '만들기'}</Text>
-          </Pressable>
+          <PrimaryButton label={loading ? '만드는 중…' : '만들기'} disabled={!teamName.trim() || loading} onPress={handleCreate} />
         ) : null}
 
         <AccountLinks />
@@ -226,16 +215,6 @@ const styles = StyleSheet.create({
   sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
   sportDesc: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
   sportNote: { color: colors.textFaint, fontSize: 11.5, marginTop: 8 },
-  nameInput: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.text,
-    fontSize: 14,
-    backgroundColor: colors.inputBg,
-  },
 
   codeRow: {
     flexDirection: 'row',
@@ -261,6 +240,4 @@ const styles = StyleSheet.create({
 
   errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
   note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

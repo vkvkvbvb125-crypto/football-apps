@@ -7,7 +7,9 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, TextInput } from '../../../components/nativeText';
+import { Text } from '../../../components/nativeText';
+import { Field } from '../../../components/Field';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { useAuthStore } from '../stores/authStore';
 import { isValidEmail, suggestEmailFix, EMAIL_FORMAT_HINT } from '../email';
 import { colors, radius } from '../../../theme';
@@ -63,8 +65,7 @@ export function ForgotPasswordScreen({ navigation }: { navigation: any }) {
           가입한 이메일 주소를 입력해 주세요.{'\n'}비밀번호를 새로 정할 수 있는 링크를 보내드려요.
         </Text>
 
-        <TextInput
-          style={styles.input}
+        <Field
           value={email}
           onChangeText={(t) => {
             setEmail(t);
@@ -124,14 +125,7 @@ export function ForgotPasswordScreen({ navigation }: { navigation: any }) {
           배율은 사용자가 접근성 설정으로 올리므로 우리가 안 건드려도 일어난다.
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={!canSubmit}
-          onPress={submit}
-          style={({ pressed }) => [styles.cta, !canSubmit && styles.ctaOff, pressed && canSubmit && styles.pressed]}
-        >
-          <Text style={styles.ctaText}>{signingIn ? '보내는 중…' : sent ? '다시 보내기' : '재설정 메일 받기'}</Text>
-        </Pressable>
+        <PrimaryButton label={signingIn ? '보내는 중…' : sent ? '다시 보내기' : '재설정 메일 받기'} disabled={!canSubmit} onPress={submit} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -139,7 +133,6 @@ export function ForgotPasswordScreen({ navigation }: { navigation: any }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
-  pressed: { opacity: 0.85 },
 
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -148,15 +141,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 24, paddingTop: 16, gap: 14 },
   desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', lineHeight: 20 },
 
-  input: {
-    height: 52,
-    paddingHorizontal: 16,
-    borderRadius: radius.button,
-    backgroundColor: colors.inputBg,
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
   errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
   noticeText: { color: colors.green, fontSize: 12, fontWeight: '600', lineHeight: 19 },
   suggestRow: {
@@ -174,13 +158,4 @@ const styles = StyleSheet.create({
   linkText: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 
   footer: { paddingHorizontal: 24, paddingTop: 8 },
-  cta: {
-    height: 52,
-    borderRadius: radius.button,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaOff: { opacity: 0.4 },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   });

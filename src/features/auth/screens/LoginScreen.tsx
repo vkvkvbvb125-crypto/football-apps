@@ -6,13 +6,16 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
-import { Text, TextInput } from '../../../components/nativeText';
+import { Text } from '../../../components/nativeText';
+import { Field } from '../../../components/Field';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuthStore, CREDENTIAL_MISMATCH, type SocialProvider } from '../stores/authStore';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
 import { GradientText } from '../../../components/GradientText';
-import { colors, radius, size } from '../../../theme';
+import { chipTones, colors, font, radius, size } from '../../../theme';
 
 /*
   애플 로그인은 꺼 둔다 — Supabase에서 apple provider가 꺼져 있고 Apple 개발자 계정이 없다.
@@ -37,23 +40,6 @@ const SOCIALS: {
     ? [{ key: 'apple' as const, label: '애플', icon: 'logo-apple' as const, bg: '#2B2B2B', fg: '#FFFFFF' }]
     : []),
 ];
-
-function AuthField({
-  icon,
-  right,
-  ...input
-}: React.ComponentProps<typeof TextInput> & {
-  icon: keyof typeof Ionicons.glyphMap;
-  right?: React.ReactNode;
-}) {
-  return (
-    <View style={styles.field}>
-      <Ionicons name={icon} size={18} color={colors.textMuted} />
-      <TextInput style={styles.fieldInput} placeholderTextColor={colors.placeholder} {...input} />
-      {right}
-    </View>
-  );
-}
 
 export function LoginScreen({ navigation }: { navigation: any }) {
   const signInWithSocial = useAuthStore((s) => s.signInWithSocial);
@@ -111,11 +97,11 @@ export function LoginScreen({ navigation }: { navigation: any }) {
         <View style={styles.bottom}>
           <View style={styles.taglineBlock}>
             <Text style={styles.tagline}>우리 팀의</Text>
-            <GradientText id="login-title" text="매주 그 시간" fontSize={24} lineHeight={32} />
+            <GradientText id="login-title" text="매주 그 시간" fontSize={font.hero.fontSize} lineHeight={34} />
           </View>
 
           <View style={styles.form}>
-            <AuthField
+            <Field
               icon="mail-outline"
               value={email}
               onChangeText={setEmail}
@@ -125,7 +111,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               autoComplete="email"
               accessibilityLabel="이메일"
             />
-            <AuthField
+            <Field
               icon="lock-closed-outline"
               value={password}
               onChangeText={setPassword}
@@ -148,14 +134,12 @@ export function LoginScreen({ navigation }: { navigation: any }) {
 
             {!!error && <Text style={styles.errorText}>{error}</Text>}
 
-            <Pressable
-              accessibilityRole="button"
+            <PrimaryButton
+              label={signingIn ? '잠시만요…' : '로그인'}
               disabled={!canSubmit}
               onPress={submit}
-              style={({ pressed }) => [styles.cta, !canSubmit && styles.ctaOff, pressed && canSubmit && styles.pressed]}
-            >
-              <Text style={styles.ctaText}>{signingIn ? '잠시만요…' : '로그인'}</Text>
-            </Pressable>
+              style={styles.cta}
+            />
 
             <View style={styles.linkRow}>
               <Pressable accessibilityRole="button" onPress={() => go('ForgotPassword')}>
@@ -186,11 +170,12 @@ export function LoginScreen({ navigation }: { navigation: any }) {
                 accessibilityLabel={`${s.label}로 로그인`}
                 style={({ pressed }) => [styles.social, pressed && styles.pressed]}
               >
+                <LinearGradient colors={chipTones.off.fill} style={StyleSheet.absoluteFill} />
                 <View style={[styles.socialCircle, { backgroundColor: s.bg }]}>
                   {s.image ? (
                     <Image source={s.image} style={styles.socialImage} resizeMode="cover" />
                   ) : s.icon ? (
-                    <Ionicons name={s.icon} size={24} color={s.fg} />
+                    <Ionicons name={s.icon} size={15} color={s.fg} />
                   ) : (
                     <Text style={[styles.socialMark, { color: s.fg }]}>{s.text}</Text>
                   )}
@@ -218,61 +203,49 @@ const styles = StyleSheet.create({
   wordmark: { position: 'absolute', left: 0, right: 0, bottom: 4, alignItems: 'center', gap: 6, paddingHorizontal: 28 },
   brand: {
     color: colors.text,
-    fontSize: 40,
-    fontWeight: '800',
-    letterSpacing: -1,
+    ...font.brand,
     textShadowColor: colors.overlay,
     textShadowRadius: 24,
   },
-  brandEn: { color: colors.green, fontSize: 12, fontWeight: '800', letterSpacing: 4.8 },
+  brandEn: { color: colors.green, ...font.label, letterSpacing: 4.8 },
 
-  bottom: { gap: 20, paddingHorizontal: 24, paddingTop: 12 },
+  bottom: { gap: 24, paddingHorizontal: 24, paddingTop: 16 },
   taglineBlock: { alignItems: 'center' },
-  tagline: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.8, lineHeight: 32, textAlign: 'center' },
+  tagline: { color: colors.text, ...font.hero, lineHeight: 34, textAlign: 'center' },
 
-  form: { gap: 10 },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: size.controlLg,
-    paddingLeft: 16,
-    paddingRight: 4,
-    borderRadius: radius.button,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-    backgroundColor: colors.inputBg,
-  },
-  fieldInput: { flex: 1, alignSelf: 'stretch', paddingVertical: 0, color: colors.text, fontSize: 14, fontWeight: '600' },
+  form: { gap: 12 },
+  cta: { marginTop: 6 },
 
-  errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
-
-  cta: {
-    height: size.controlLg,
-    borderRadius: radius.button,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 4,
-  },
-  ctaOff: { opacity: 0.4 },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
+  errorText: { color: colors.danger, ...font.meta, paddingHorizontal: 20 },
 
   linkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  linkText: { color: colors.textMuted, fontSize: 12, fontWeight: '700', paddingHorizontal: 8 },
+  linkText: { color: colors.textMuted, ...font.meta, fontWeight: '700', paddingHorizontal: 8 },
   linkDivider: { width: 1, height: 11, backgroundColor: colors.border },
 
   orRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   orLine: { flex: 1, height: 1, backgroundColor: colors.border },
-  orText: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  orText: { color: colors.textDim, ...font.label },
   orTextHint: { color: colors.green },
 
-  socialRow: { flexDirection: 'row', justifyContent: 'center', gap: 22 },
-  social: { alignItems: 'center', gap: 7 },
-  socialCircle: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  // 소셜 버튼도 입력칸·주 버튼과 같은 알약 한 벌 — 면은 비선택 칩(chipTones.off), 브랜드 색은 마크 원에만
+  socialRow: { flexDirection: 'row', gap: 8 },
+  social: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    minHeight: size.control,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: chipTones.off.line,
+    overflow: 'hidden',
+  },
+  socialCircle: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   socialImage: { width: '100%', height: '100%' },
-  socialMark: { fontSize: 22, fontWeight: '800' },
-  socialLabel: { color: colors.textBody, fontSize: 11, fontWeight: '700' },
+  socialMark: { ...font.control, fontWeight: '800' },
+  socialLabel: { color: chipTones.off.text, ...font.control },
 
-  terms: { color: colors.textDim, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  terms: { color: colors.textDim, ...font.meta, fontWeight: '500', textAlign: 'center', lineHeight: 18 },
 });

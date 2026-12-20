@@ -35,7 +35,14 @@ const vote = async (n, status) => {
            on conflict (match_id, team_member_id) do update set status = excluded.status`, [match, members[n], status]);
   await new Promise((r) => setTimeout(r, 5)); // 투표 시각이 서로 다르게
 };
-const claim = async () => (await q(`select user_id from claim_waitlist_promotions($1)`, [match])).map((r) => name[r.user_id]).sort();
+// 발송 성공으로 확정까지 하는 기본 claim. 실패 경로는 아래에서 따로 확인
+const claimRows = async () => q(`select * from claim_waitlist_promotions($1)`, [team]);
+const finish = (rows, sent) => q(`select finish_waitlist_promotions($1::uuid[], $2)`, [rows.map((r) => r.id), sent]);
+const claim = async () => {
+  const rows = await claimRows();
+  await finish(rows, true);
+  return rows.map((r) => name[r.user_id]).sort();
+};
 
 // 정원 2: a,b 확정 / c,d 대기
 for (const n of ['a', 'b', 'c', 'd']) await vote(n, 'attend');
@@ -60,11 +67,45 @@ await vote('a', 'absent');                           // c 승격 기록
 await vote('c', 'absent');                           // 알림 전에 c 취소
 await vote('c', 'attend');                           // 빈자리로 c 가 새로 참석 → 승격이 아니므로 안 보냄
 assert.deepEqual(await claim(), []);
+// 푸시 실패 → 되돌리면 다음 호출이 다시 가져간다. 처리 중(되돌리기 전)에는 다른 호출이 못 가져간다
+await vote('a', 'attend');                           // b,c 확정 / a,d 대기
+await vote('d', 'attend');
+const before = (await q(`select team_member_id from attendance_votes where match_id = $1 and status = 'attend' order by updated_at, team_member_id`, [match])).map((r) => r.team_member_id);
+const first = before[0];
+await q(`update attendance_votes set status = 'absent' where match_id = $1 and team_member_id = $2`, [match, first]); // 확정자 취소 → 대기 1번 승격
+const pending = await claimRows();
+assert.equal(pending.length, 1);
+assert.deepEqual(await claimRows(), []);             // 처리 중인 건 동시 호출이 못 가져감
+await finish(pending, false);                         // 푸시 실패 → 되돌림
+const retry = await claimRows();
+assert.deepEqual(retry.map((r) => r.id), pending.map((r) => r.id)); // 다시 보낼 수 있다
+await finish(retry, true);
+assert.deepEqual(await claimRows(), []);             // 성공 뒤에는 다시 안 보냄
+await q(`update waitlist_promotions set notified_at = null, claimed_at = now() - interval '6 minutes' where id = $1`, [retry[0].id]);
+assert.equal((await claimRows()).length, 1);          // Edge 가 확정 전에 죽어도 5분 뒤 다시 가져간다
+await q(`update waitlist_promotions set notified_at = now()`);
+
+// cascade 승격(계정 삭제·내보내기로 투표 행 삭제)도 같은 팀의 다른 경기 호출 때 함께 수거된다
+const [{ id: match2 }] = await q(`insert into matches (team_id, match_date, capacity, created_by) values ($1, now(), 1, $2) returning id`, [team, members.a]);
+await q(`insert into attendance_votes (match_id, team_member_id, status) values ($1, $2, 'attend')`, [match2, members.e]);
+await new Promise((r) => setTimeout(r, 5));
+await q(`insert into attendance_votes (match_id, team_member_id, status) values ($1, $2, 'attend')`, [match2, members.b]);
+await q(`delete from team_members where id = $1`, [members.e]); // e 내보내기 → match2 에서 b 승격 (Edge 호출 없음)
+assert.deepEqual(await claim(), ['b']);
+
+// 투표 행을 다른 경기·멤버로 옮기지 못한다 (대기열 끼어들기·승격 트리거 우회 방지)
+await assert.rejects(q(`update attendance_votes set match_id = $1 where match_id = $2 and team_member_id = $3`, [match2, match, members.d]), /VOTE_MOVE_FORBIDDEN/);
+await assert.rejects(q(`update attendance_votes set team_member_id = $1 where match_id = $2 and team_member_id = $3`, [members.c, match2, members.b]), /VOTE_MOVE_FORBIDDEN/);
+
 // 앱 역할은 기록 테이블·claim 함수에 손대지 못한다
 const [{ t, f }] = await q(`select has_table_privilege('authenticated', 'waitlist_promotions', 'select') t,
                                   has_function_privilege('authenticated', 'claim_waitlist_promotions(uuid)', 'execute') f`);
 assert.equal(t, false);
 assert.equal(f, false);
-const [{ s }] = await q(`select has_function_privilege('service_role', 'claim_waitlist_promotions(uuid)', 'execute') s`);
+const [{ s, fin, fa }] = await q(`select has_function_privilege('service_role', 'claim_waitlist_promotions(uuid)', 'execute') s,
+                                        has_function_privilege('service_role', 'finish_waitlist_promotions(uuid[], boolean)', 'execute') fin,
+                                        has_function_privilege('authenticated', 'finish_waitlist_promotions(uuid[], boolean)', 'execute') fa`);
 assert.equal(s, true);
+assert.equal(fin, true);
+assert.equal(fa, false);
 console.log('check-promotion-sql OK');

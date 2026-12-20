@@ -62,8 +62,8 @@ try {
   await p2;
   await c2.query('commit');
 
-  // 같은 경기 알림을 두 번 동시에 요청해도 같은 승격은 한쪽만 받는다
-  const claim = (c) => c.query(`select user_id from claim_waitlist_promotions($1)`, [match]).then((r) => r.rows.length);
+  // 같은 팀 알림을 두 번 동시에 요청해도 같은 승격은 한쪽만 받는다
+  const claim = (c) => c.query(`select user_id from claim_waitlist_promotions($1)`, [team]).then((r) => r.rows.length);
   await c1.query('begin'); await c2.query('begin');
   const got1 = await claim(c1);
   const pClaim2 = claim(c2);

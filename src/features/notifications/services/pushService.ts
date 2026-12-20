@@ -39,9 +39,9 @@ export async function notifyTeam(
   if (error) throw error;
 }
 
-/** 참석 취소 뒤 호출. 승격 대상은 서버 기록(waitlist_promotions)으로만 정해지고, 같은 승격은 한 번만 보낸다. */
-export async function notifyPromotion(matchId: string) {
-  const { error } = await supabase.functions.invoke('notify-promotion', { body: { matchId } });
+/** 참석 취소·멤버 내보내기 뒤 호출. 그 팀의 미발송 승격을 서버 기록(waitlist_promotions)으로만 골라 한 번만 보낸다. */
+export async function notifyPromotion(target: { matchId: string } | { teamId: string }) {
+  const { error } = await supabase.functions.invoke('notify-promotion', { body: target });
   if (error) throw error;
 }
 

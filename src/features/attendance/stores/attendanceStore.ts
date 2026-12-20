@@ -162,7 +162,7 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       await castVoteRequest(matchId, activeTeam.membershipId, status);
       // 참석을 취소했으면 서버에 승격 알림을 부탁한다. 누구에게 보낼지는 서버 기록(waitlist_promotions)이 정한다.
       if (current === 'attend') {
-        notifyPromotion(matchId).catch(() => {
+        notifyPromotion({ matchId }).catch(() => {
           // 알림 실패는 조용히 무시 (투표 자체는 이미 성공)
         });
       }

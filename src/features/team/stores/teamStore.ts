@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { notifyPromotion } from '../../notifications/services/pushService';
 import {
   createTeam as createTeamRequest,
   fetchMyMemberships,
@@ -119,6 +120,9 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     }
     try {
       await removeMemberRequest(teamMemberId);
+      // 내보낸 멤버의 참석 투표가 cascade 로 지워지며 생긴 대기자 승격 알림을 서버에 부탁한다 (실패는 다음 호출이 수거)
+      const teamId = get().activeTeam?.team.id;
+      if (teamId) notifyPromotion({ teamId }).catch(() => {});
       await get().loadMembers();
     } catch (err) {
       set({ error: err instanceof Error ? err.message : '멤버 내보내기에 실패했습니다.' });

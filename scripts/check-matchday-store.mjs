@@ -4,6 +4,7 @@
 // (b) 테이블 있는 서버 → 득점 저장 시 서버 id 로 교체, 다른 오류는 되돌리고 error
 // (c) 팀 전환 → 이전 팀 기록 비움, 늦게 온 이전 팀 응답 무시
 // (d) 기기 기록 보관: 재시작·경기 변경·팀 변경 뒤 팀·경기 키로 복원, 테이블 생긴 뒤 올리기(실패 시 유지 → 다시 시도)
+// (e) 지난 경기 보관 기록: 다른 경기를 보고 있어도 flushStoredRecords()(앱 시작·매치데이 진입)로 올리고 삭제, 겹쳐 불러도 한 번만
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
@@ -32,6 +33,7 @@ globalThis.__fakeStorage = {
   getItem: async (k) => storage.get(k) ?? null,
   setItem: async (k, v) => void storage.set(k, v),
   removeItem: async (k) => void storage.delete(k),
+  getAllKeys: async () => [...storage.keys()],
 };
 registerHooks({
   resolve(spec, ctx, next) {
@@ -44,7 +46,7 @@ registerHooks({
   },
 });
 
-const { useMatchdayStore } = await import('../src/features/matchday/stores/matchdayStore.ts');
+const { useMatchdayStore, flushStoredRecords } = await import('../src/features/matchday/stores/matchdayStore.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const md = () => useMatchdayStore.getState();
 const membership = (id) => ({ team: { id, name: id }, membershipId: `m-${id}`, role: 'admin' });
@@ -99,6 +101,9 @@ assert.deepEqual(md().goals, []);
 assert.equal(md().matchId, null);
 releases.forEach((r) => r());
 await late;
+// 팀 전환 때 시작된 보관 기록 올리기(A:g1)도 풀어 준다
+respond = () => missing;
+for (let i = 0; i < 5; i++) { await flush(); releases.splice(0).forEach((r) => r()); }
 assert.deepEqual(md().goals, [], '늦게 온 A팀 응답이 B팀 화면에 쓰이면 안 됨');
 
 // ── (d) 기기 보관 → 복원 → 올리기 ──
@@ -154,5 +159,28 @@ const goalUploads = uploaded.filter((u) => u.table === 'match_goals');
 assert.ok(goalUploads.length === 2 && goalUploads.every((u) => u.op === 'upsert' && u.row.id === goalId), '재시도는 같은 id upsert');
 assert.ok(uploaded.some((u) => u.table === 'match_mvp_votes' && u.row.candidate_id === 'kim'));
 assert.ok(uploaded.some((u) => u.table === 'match_checkins' && u.row.team_member_id === 'm-A'));
+
+// ── (e) 지난 경기 보관 기록 — 그 경기를 다시 열지 않아도 올라간다 ──
+respond = () => missing;
+await md().load('old');
+await md().addGoal({ side: 'A', scorerId: 'park', assistId: null, quarter: 1 });
+await flush();
+await md().load('now'); // 다른 경기(오늘 경기)가 먼저 뜸 — 'old' 는 다시 안 연다
+await md().addGoal({ side: 'B', scorerId: 'choi', assistId: null, quarter: 1 });
+await flush();
+assert.ok(storage.has('matchday:local:A:old') && storage.has('matchday:local:A:now'));
+await flushStoredRecords(); // 테이블 아직 없음 → 그대로 유지
+assert.ok(storage.has('matchday:local:A:old'), '테이블 없으면 유지');
+storage.set('matchday:local:B:x', 'not json'); // 깨진 기록은 건너뛰고 남긴다
+const up2 = [];
+respond = (q) => (q.op === 'select' ? { data: [], error: null } : (up2.push(q), { data: null, error: null }));
+await Promise.all([flushStoredRecords(), flushStoredRecords()]); // 진입·팀 확정이 겹쳐도 한 번만
+assert.ok(!storage.has('matchday:local:A:old'), '지난 경기 보관 기록 업로드 뒤 삭제');
+assert.ok(storage.has('matchday:local:A:now'), '화면에 뜬 경기는 load/retry 가 맡는다 (편집 중 삭제 금지)');
+assert.ok(storage.has('matchday:local:B:x'));
+const oldGoals = up2.filter((u) => u.table === 'match_goals' && u.row.match_id === 'old');
+assert.deepEqual(oldGoals.map((u) => [u.op, u.row.scorer_id]), [['upsert', 'park']], '한 번만, upsert 로');
+await md().retry();
+assert.ok(!storage.has('matchday:local:A:now'), '화면 경기는 다시 시도로 올림');
 
 console.log('check-matchday-store OK');

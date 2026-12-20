@@ -27,7 +27,7 @@ import { TeamSplitCard } from '../../assignment/components/TeamSplitCard';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ddayLabel, useMatchWeather } from '../../home/screens/HomeScreen';
 import { sportOf } from '../../../lib/sport';
-import { useMatchdayStore } from '../stores/matchdayStore';
+import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
 import { GoalRecorder, sideLabel, type SidePlayer } from '../components/GoalRecorder';
 import {
   OPP,
@@ -101,6 +101,8 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
     })();
     loadMembers();
     loadSettlements(activeTeam.team.id, activeTeam.membershipId);
+    // 지난 경기·다른 경기의 기기 보관 기록도 진입 때마다 올려 본다
+    void flushStoredRecords();
   }, [activeTeam?.team.id]);
 
   const match = useMemo(() => pickMatchdayMatch(matches, now), [matches, now]);

@@ -2,7 +2,7 @@
 // 매치데이에 띄운 경기 하나의 기록(체크인·득점·쿼터·MVP) + 팀 누적 기록.
 // 서버에 기록 테이블이 없으면(마이그레이션 전) available=false 로 두고 기기 안에서만 기록한다 — 화면은 그대로 동작.
 // 기기 안 기록은 팀·경기 단위 키(AsyncStorage)에 보관 → 앱 재시작·경기/팀 전환 뒤에도 복원되고,
-// 테이블이 생긴 뒤 load()/retry() 때 서버로 올린 다음 지운다. 올리다 실패하면 지우지 않고 기기 기록을 유지한다.
+// 테이블이 생긴 뒤 load()/retry() 때, 그리고 앱 시작·매치데이 진입 때 flushStoredRecords() 로 전체를 서버로 올린 다음 지운다. 올리다 실패하면 지우지 않고 기기 기록을 유지한다.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -52,7 +52,8 @@ const EMPTY = { matchId: null, goals: [], quarters: [], mvpVotes: [], checkins: 
 
 const team = () => useTeamStore.getState().activeTeam;
 const now = () => new Date().toISOString();
-const localKey = (teamId: string, matchId: string) => `matchday:local:${teamId}:${matchId}`;
+const LOCAL_PREFIX = 'matchday:local:';
+const localKey = (teamId: string, matchId: string) => `${LOCAL_PREFIX}${teamId}:${matchId}`;
 /** 지금 보관(저장) 중인 키 — 복원을 마친 뒤에만 쓴다(복원 전에 빈 기록으로 덮어쓰지 않게) */
 let restoredKey: string | null = null;
 // 골 id 는 앱에서 만든다: 기기 보관 → 나중에 올릴 때 같은 id 로 넣어 재시도해도 중복이 안 생긴다
@@ -261,8 +262,47 @@ useMatchdayStore.subscribe((s, prev) => {
   AsyncStorage.setItem(key, JSON.stringify(l)).catch(() => {});
 });
 
+let flushing: Promise<void> | null = null;
+/** 화면에 뜬 경기의 보관 키 — 그 경기는 load()/retry() 가 맡는다 (편집 중 키를 지우지 않게) */
+const shownKey = () => {
+  const s = useMatchdayStore.getState();
+  return s.teamId && s.matchId ? localKey(s.teamId, s.matchId) : null;
+};
+/**
+ * 기기에 보관한 모든 팀·경기 기록을 서버로 올린다 (앱 시작·팀 확정·매치데이 진입 때).
+ * 지난 경기·다른 경기를 보고 있어도 보관 기록이 영구히 남지 않게. 모두 같은 키 upsert 라 겹쳐 올려도 중복 없음.
+ * 테이블이 아직 없으면 멈추고, 그 밖의 실패는 그 기록만 남겨 다음 기회에 다시 올린다.
+ */
+export const flushStoredRecords = (): Promise<void> =>
+  (flushing ??= (async () => {
+    try {
+      const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith(LOCAL_PREFIX));
+      for (const key of keys) {
+        if (key === shownKey()) continue;
+        const raw = await AsyncStorage.getItem(key);
+        if (!raw) continue;
+        try {
+          await uploadLocal(JSON.parse(raw) as Local);
+        } catch (err) {
+          if (err instanceof RecordsUnavailableError) return;
+          continue;
+        }
+        // 올리는 사이 그 경기를 열어 기록이 바뀌었으면 지우지 않는다
+        if (key !== shownKey() && (await AsyncStorage.getItem(key)) === raw) await AsyncStorage.removeItem(key);
+      }
+    } catch {
+      // 저장소 읽기 실패 — 다음 진입 때 다시
+    } finally {
+      flushing = null;
+    }
+  })());
+
 // 활성 팀이 바뀌면 이전 팀 경기 기록을 화면에서 비운다 (attendanceStore 와 같은 방식). 보관한 기록은 키에 남아 돌아오면 복원된다
+// 팀이 정해지면(앱 시작·로그인·팀 전환) 보관 기록 전체를 올려 본다
 useTeamStore.subscribe((s) => {
   const id = s.activeTeam?.team.id ?? null;
-  if (useMatchdayStore.getState().teamId !== id) useMatchdayStore.setState({ teamId: id, ...EMPTY });
+  if (useMatchdayStore.getState().teamId !== id) {
+    useMatchdayStore.setState({ teamId: id, ...EMPTY });
+    if (id) void flushStoredRecords();
+  }
 });

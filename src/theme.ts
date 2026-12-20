@@ -9,6 +9,9 @@ export const colors = {
   card: '#11211D',
   cardAlt: '#0B1916',
   inputBg: '#081410',
+  fieldBg: '#12241D', // 알약형 입력칸 면 — 배경보다 한 단계 밝게
+  fieldBgFocus: '#163026',
+  fieldLine: '#557A6A', // 입력칸 테두리 — 입력 면·화면 배경 모두와 3:1 이상 (check-chip-contrast)
 
   // 테두리
   border: '#31473F',
@@ -154,6 +157,8 @@ export const size = {
 } as const;
 
 export const font = {
+  // 앱 이름 워드마크 (로그인)
+  brand: { fontSize: 40, fontWeight: '800' as const, letterSpacing: -1 },
   hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
   screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },
   // 모달·바텀시트·스택 화면 헤더 제목 (16~20 혼재하던 것을 하나로)
@@ -163,6 +168,10 @@ export const font = {
   body: { fontSize: 13, fontWeight: '500' as const },
   meta: { fontSize: 12, fontWeight: '600' as const },
   label: { fontSize: 11, fontWeight: '700' as const },
+  // 입력칸 글자
+  input: { fontSize: 15, fontWeight: '600' as const },
+  // 주 버튼(PrimaryButton) 글자
+  button: { fontSize: 16, fontWeight: '800' as const, letterSpacing: -0.2 },
   // 칩·세그먼트·토글 글자 — 선택돼도 크기·굵기는 그대로, 색만 바뀐다
   control: { fontSize: 13, fontWeight: '700' as const, letterSpacing: -0.1 },
   num: { fontVariant: ['tabular-nums'] as const },

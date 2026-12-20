@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Chip } from '../../../components/Chip';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors, font, alpha } from '../../../theme';
@@ -389,9 +390,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
             </Pressable>
           </ScrollView>
 
-          <Pressable disabled={!canSubmit} onPress={submit} style={[styles.cta, !canSubmit && { opacity: 0.4 }]}>
-            <Text style={styles.ctaText}>{repeat ? '12경기 만들고 알림 보내기' : '경기 만들고 알림 보내기'}</Text>
-          </Pressable>
+          <PrimaryButton label={repeat ? '12경기 만들고 알림 보내기' : '경기 만들고 알림 보내기'} disabled={!canSubmit} onPress={submit} />
           <Text style={styles.note}>만들면 팀원 전체에게 알림이 발송돼요</Text>
         </View>
       </View>
@@ -517,7 +516,5 @@ const styles = StyleSheet.create({
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
   checkMark: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
 
-  cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

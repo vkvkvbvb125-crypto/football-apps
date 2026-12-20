@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors, font, alpha, size } from '../../../theme';
 import { splitAmount } from '../stores/settlementStore';
@@ -156,18 +157,14 @@ export function CreateSettlementSheet({
             </View>
           </ScrollView>
 
-          <Pressable
+          <PrimaryButton
+            label={valid ? `${targets.length}명에게 정산 요청 보내기` : '총 비용을 입력해주세요'}
             disabled={!valid}
             onPress={() => {
               onSubmit({ total, targetIds: targets.map((t) => t.id), memo: memo.trim() });
               onClose();
             }}
-            style={[styles.cta, !valid && { opacity: 0.4 }]}
-          >
-            <Text style={styles.ctaText}>
-              {valid ? `${targets.length}명에게 정산 요청 보내기` : '총 비용을 입력해주세요'}
-            </Text>
-          </Pressable>
+          />
           <Text style={styles.note}>참석자는 정산 탭과 홈에서 금액·계좌를 보고 바로 송금할 수 있어요</Text>
         </View>
       </KeyboardAvoidingView>
@@ -274,7 +271,5 @@ const styles = StyleSheet.create({
   accountHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   accountEdit: { color: colors.green, fontSize: 12, fontWeight: '800' },
 
-  cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

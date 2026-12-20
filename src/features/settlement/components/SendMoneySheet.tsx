@@ -7,6 +7,7 @@ import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Linking, Modal, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text } from '../../../components/nativeText';
 import { colors, font } from '../../../theme';
 
@@ -210,9 +211,7 @@ export function SendMoneySheet({
             <Text style={styles.rememberText}>다음부터 이 앱으로 바로 열기</Text>
           </Pressable>
 
-          <Pressable onPress={confirm} style={styles.cta}>
-            <Text style={styles.ctaText}>{pickedInstalled ? `${picked.name} 열기` : '계좌 복사하기'}</Text>
-          </Pressable>
+          <PrimaryButton label={pickedInstalled ? `${picked.name} 열기` : '계좌 복사하기'} onPress={confirm} />
           <Text style={styles.note}>
             송금은 앱에서 본인 확인 후 완료돼요.{'\n'}보낸 뒤 “입금했어요”를 눌러주세요.
           </Text>
@@ -291,13 +290,5 @@ const styles = StyleSheet.create({
   rememberBox: { width: 19, height: 19, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   rememberText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
-  cta: {
-    height: 52,
-    borderRadius: 16,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
 });

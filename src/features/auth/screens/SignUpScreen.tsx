@@ -9,7 +9,9 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, TextInput } from '../../../components/nativeText';
+import { Text } from '../../../components/nativeText';
+import { Field } from '../../../components/Field';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { useAuthStore } from '../stores/authStore';
 import { TERMS, type TermDoc } from '../terms';
 import { TermsDocModal } from '../components/TermsDocModal';
@@ -79,8 +81,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
       <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View style={styles.field}>
           <Text style={styles.label}>이름</Text>
-          <TextInput
-            style={styles.input}
+          <Field
             value={name}
             onChangeText={setName}
             placeholder="팀에 보일 이름"
@@ -91,8 +92,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
 
         <View style={styles.field}>
           <Text style={styles.label}>이메일</Text>
-          <TextInput
-            style={styles.input}
+          <Field
             value={email}
             onChangeText={setEmail}
             placeholder="kickday@example.com"
@@ -117,8 +117,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
 
         <View style={styles.field}>
           <Text style={styles.label}>비밀번호</Text>
-          <TextInput
-            style={styles.input}
+          <Field
             value={password}
             onChangeText={setPassword}
             placeholder={`${MIN_PASSWORD}자 이상`}
@@ -200,14 +199,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
           맞바꾸는 손잡이라 답이 아니었다. 기기에서 재고 버렸다.
       */}
       <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={!canSubmit}
-          onPress={submit}
-          style={({ pressed }) => [styles.cta, !canSubmit && styles.ctaOff, pressed && canSubmit && styles.pressed]}
-        >
-          <Text style={styles.ctaText}>{signingIn ? '잠시만요…' : '가입하기'}</Text>
-        </Pressable>
+        <PrimaryButton label={signingIn ? '잠시만요…' : '가입하기'} disabled={!canSubmit} onPress={submit} />
       </View>
 
       {/* 약관 전문 — 읽고 바로 동의까지 할 수 있게 한다(닫고 다시 체크하러 가지 않도록).
@@ -241,7 +233,6 @@ function CheckBox({ on, big }: { on: boolean; big?: boolean }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
-  pressed: { opacity: 0.85 },
 
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
@@ -250,15 +241,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 20, gap: 16 },
   field: { gap: 7 },
   label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
-  input: {
-    height: 52,
-    paddingHorizontal: 16,
-    borderRadius: radius.button,
-    backgroundColor: colors.inputBg,
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
-  },
   fieldHint: { color: colors.gold, fontSize: 11, fontWeight: '600' },
 
   // ── 약관 ──────────────────────────────────────────────
@@ -290,13 +272,4 @@ const styles = StyleSheet.create({
   // ── 약관 전문 모달 ────────────────────────────────────
 
   footer: { paddingHorizontal: 24, paddingTop: 8 },
-  cta: {
-    height: 52,
-    borderRadius: radius.button,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ctaOff: { opacity: 0.4 },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   });

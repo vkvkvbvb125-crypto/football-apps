@@ -17,5 +17,5 @@ export async function searchPlaces(
     body: { query, latitude: location?.latitude, longitude: location?.longitude },
   });
   if (error) throw error;
-  return data.results as PlaceResult[];
+  return (data?.results ?? []) as PlaceResult[];
 }

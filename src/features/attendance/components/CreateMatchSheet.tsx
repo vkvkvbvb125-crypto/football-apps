@@ -356,8 +356,9 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                       <PlaceSearchModal
                         value={searchPlace ? { name: searchPlace.name } : null}
                         onSelect={placeFromSearch}
+                        matchDateIso={kstDate(dayKey(selectedDate), time).toISOString()}
                       />
-                      <Text style={styles.hint}>카카오맵 기준으로 현재 위치 주변 풋살장을 찾아요</Text>
+                      <Text style={styles.hint}>카카오맵 기준으로 현재 위치 주변 풋살장을 가까운 순으로 보여 줘요</Text>
                     </View>
                   )}
                 </View>

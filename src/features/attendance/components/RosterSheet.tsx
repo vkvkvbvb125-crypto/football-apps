@@ -116,7 +116,7 @@ export function RosterSheet({
             </Pressable>
           </View>
 
-          <View style={styles.tabs} accessibilityRole="radiogroup">
+          <View style={styles.tabs} role="radiogroup" aria-label="참석 상태로 거르기">
             {tabs.map((t) => (
               <Chip key={t.key} label={t.label} role="radio" selected={tab === t.key} onPress={() => setTab(t.key)} style={styles.tab} />
             ))}

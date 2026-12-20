@@ -186,9 +186,9 @@ export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchM
               />
             </View>
 
-            <View style={styles.chipRow}>
+            <View style={styles.chipRow} role="radiogroup" aria-label="구장 종류">
               {CATEGORIES.map((cat) => (
-                <Chip key={cat} label={cat} selected={query === cat} onPress={() => setQuery(cat)} style={styles.chip} />
+                <Chip key={cat} label={cat} role="radio" selected={query === cat} onPress={() => setQuery(cat)} style={styles.chip} />
               ))}
             </View>
 
@@ -360,13 +360,13 @@ const styles = StyleSheet.create({
   },
   chipRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 12,
   },
-  // 4개가 한 줄에 같은 너비로 — 한 세트로 읽히게
+  // 4개가 한 줄에 같은 너비로 — 한 세트로 읽히게. 글자를 키우면 잘리지 않고 다음 줄로 넘어간다
   chip: {
     flexGrow: 1,
-    flexBasis: 0,
     paddingHorizontal: 8,
   },
   hintText: {

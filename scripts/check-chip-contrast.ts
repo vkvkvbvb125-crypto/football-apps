@@ -13,7 +13,15 @@ const ratio = (a: string, b: string) => {
 };
 
 const rows: string[] = [];
-for (const [name, t] of Object.entries(chipTones)) {
+const { offAccent, ...fills } = chipTones;
+for (const [name, fg] of Object.entries(offAccent)) {
+  for (const bg of chipTones.off.fill) {
+    const r = ratio(fg, bg);
+    rows.push(`offAccent.${name} ${bg}: 글자 ${r.toFixed(2)}`);
+    assert.ok(r >= 4.5, `offAccent.${name} 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
+  }
+}
+for (const [name, t] of Object.entries(fills)) {
   for (const bg of t.fill) {
     const r = ratio(t.text, bg);
     const s = ratio(t.sub, bg);

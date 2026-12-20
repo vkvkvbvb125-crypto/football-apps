@@ -12,7 +12,7 @@ import { Chip } from '../../../components/Chip';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
-import { glass, colors, radius, font } from '../../../theme';
+import { glass, colors, radius, font, chipTones } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { fetchMemberProfiles, updateSkillLevel, SKILL_LABEL, type MemberProfile } from '../services/memberProfileService';
 import { fetchTeamSettings, upsertTeamSettings } from '../services/teamSettingsService';
@@ -159,7 +159,7 @@ export function TeamSettingsScreen({ navigation }: any) {
           </View>
 
           <Text style={styles.label}>요일</Text>
-          <View style={styles.row}>
+          <View style={styles.row} aria-label="정기모임 요일">
             {WEEKDAYS.map((w, i) => {
               const on = !!weekdays[i];
               return (
@@ -168,7 +168,8 @@ export function TeamSettingsScreen({ navigation }: any) {
                   label={w}
                   selected={on}
                   onPress={() => setWeekdays((p) => ({ ...p, [i]: !p[i] }))}
-                  offColor={i === 5 ? colors.blueText : i === 6 ? colors.red : undefined}
+                  offColor={i === 5 ? chipTones.offAccent.sat : i === 6 ? chipTones.offAccent.sun : undefined}
+                  role="checkbox"
                   style={styles.chip}
                 />
               );
@@ -176,7 +177,7 @@ export function TeamSettingsScreen({ navigation }: any) {
           </View>
 
           <Text style={styles.label}>시간</Text>
-          <View style={styles.row}>
+          <View style={styles.row} role="radiogroup" aria-label="정기모임 시간">
             {TIMES.map((t) => (
               <Chip key={t} label={t} role="radio" selected={time === t} onPress={() => setTime(t)} style={styles.chip} />
             ))}
@@ -194,7 +195,7 @@ export function TeamSettingsScreen({ navigation }: any) {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>회비</Text>
 
-          <View style={styles.segment} accessibilityRole="radiogroup">
+          <View style={styles.segment} role="radiogroup" aria-label="회비 방식">
             {(['per_match', 'monthly'] as const).map((m) => (
               <Chip key={m} label={m === 'per_match' ? '경기별' : '월 회비'} role="radio" selected={feeMode === m} onPress={() => setFeeMode(m)} style={styles.segItem} />
             ))}

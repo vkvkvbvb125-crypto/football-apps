@@ -178,8 +178,10 @@ export const chipTones = {
   off: { fill: ['#26413A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
   green: { fill: ['#86F8BB', '#4FE592'], line: '#9AFBC7', text: colors.bgRoot, sub: '#173A28' },
   gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
+  // 비선택 칩에서 쓰는 강조 글자 색 (토·일 요일) — 비선택 면에서도 4.5:1 이상
+  offAccent: { sat: colors.blueText, sun: '#FFA3A3' },
 } as const;
-export type ChipTone = Exclude<keyof typeof chipTones, 'off'>;
+export type ChipTone = Exclude<keyof typeof chipTones, 'off' | 'offAccent'>;
 
 // 그림자: 웹 box-shadow 대신 (iOS/Android 공통으로 쓰려면 이 객체를 spread)
 export const shadow = {

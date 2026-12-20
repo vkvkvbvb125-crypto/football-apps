@@ -13,9 +13,10 @@ interface ChipProps {
   tone?: ChipTone;
   /** 두 번째 줄 보조 글자 (예: 즐겨찾기 구장 대관비) */
   sub?: string;
-  /** 비선택일 때만 쓰는 글자 색 (예: 토·일 요일 칩) */
+  /** 비선택일 때만 쓰는 글자 색 (예: 토·일 요일 칩) — chipTones.offAccent 에서 고른다 */
   offColor?: string;
-  role?: 'button' | 'radio';
+  /** radio: 여럿 중 하나 · checkbox: 켜고 끄기 · button: 상태 없는 동작. 상태는 aria-checked 로 native·web 둘 다 읽힌다 */
+  role?: 'button' | 'radio' | 'checkbox';
   style?: StyleProp<ViewStyle>;
 }
 
@@ -24,8 +25,8 @@ export function Chip({ label, onPress, selected = false, tone = 'green', sub, of
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole={role}
-      accessibilityState={role === 'radio' ? { checked: selected } : { selected }}
+      role={role}
+      aria-checked={role === 'button' ? undefined : selected}
       style={[styles.chip, { borderColor: t.line }, style]}
     >
       <LinearGradient colors={t.fill} style={StyleSheet.absoluteFill} />

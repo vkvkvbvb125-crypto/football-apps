@@ -179,7 +179,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>경기 유형</Text>
-              <View style={styles.chipRow} accessibilityRole="radiogroup">
+              <View style={styles.chipRow} role="radiogroup" aria-label="경기 유형">
                 {([false, true] as const).map((ext) => (
                   <Chip
                     key={String(ext)}
@@ -217,6 +217,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                 <Chip
                   label="장소 미정으로 투표 시작"
                   tone="gold"
+                  role="checkbox"
                   selected={pendingPlace}
                   onPress={() => setPendingPlace((v) => !v)}
                 />
@@ -243,6 +244,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                               label={f.name}
                               sub={f.default_fee != null ? `대관비 ${f.default_fee.toLocaleString()}원` : undefined}
                               selected={on}
+                              role="checkbox"
                               onPress={() => {
                                 setFavorite(on ? null : f);
                                 if (!on) setSearchPlace(null);
@@ -262,7 +264,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                     </View>
                   )}
                   {venues.length > 0 && (
-                    <View style={styles.chipRow} accessibilityRole="radiogroup">
+                    <View style={styles.chipRow} role="radiogroup" aria-label="장소 찾는 방법">
                       <Chip label="제휴 구장" role="radio" selected={mode === 'partner'} onPress={() => setMode('partner')} style={styles.chipFill} />
                       <Chip label="지도 검색" role="radio" selected={mode === 'search'} onPress={() => setMode('search')} style={styles.chipFill} />
                     </View>
@@ -359,7 +361,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>투표 마감</Text>
-              <View style={styles.chipRow} accessibilityRole="radiogroup">
+              <View style={styles.chipRow} role="radiogroup" aria-label="투표 마감">
                 {DEADLINE_PRESETS.map((d, i) => (
                   <Chip
                     key={d.label}

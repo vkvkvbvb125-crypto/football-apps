@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { TextInput } from './nativeText';
-import { chipTones, colors, font, radius, size } from '../theme';
+import { colors, font, radius, size } from '../theme';
 
 type Props = React.ComponentProps<typeof TextInput> & {
   icon?: keyof typeof Ionicons.glyphMap;
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     paddingRight: 6,
     borderRadius: radius.pill,
     borderWidth: 1.5,
-    borderColor: chipTones.off.line,
+    borderColor: colors.fieldLine,
     backgroundColor: colors.fieldBg,
   },
   noIcon: { paddingRight: 20 },

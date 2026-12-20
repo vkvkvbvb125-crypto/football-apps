@@ -11,6 +11,7 @@ export const colors = {
   inputBg: '#081410',
   fieldBg: '#12241D', // 알약형 입력칸 면 — 배경보다 한 단계 밝게
   fieldBgFocus: '#163026',
+  fieldLine: '#557A6A', // 입력칸 테두리 — 입력 면·화면 배경 모두와 3:1 이상 (check-chip-contrast)
 
   // 테두리
   border: '#31473F',

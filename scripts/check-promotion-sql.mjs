@@ -2,11 +2,23 @@
 // 실행: node scripts/check-promotion-sql.mjs [저장소 경로]   (pglite 필요)
 // schema.sql → 마이그레이션 전부 적용 뒤 20261220000500 트리거·claim_waitlist_promotions 동작 확인.
 // pglite 는 연결이 하나라 동시 취소(advisory lock) 자체는 여기서 재현하지 않는다.
+// 마이그레이션 호환: 20261220000500 을 예전 커밋 내용(b02a9f5·512c0a0·9b59c2d)으로 이미 적용한 DB 에
+// 이후 파일(0600·0700)을 적용해도 같은 점검을 통과하는지, 변형마다 새 DB 로 전부 다시 돌린다(git 필요).
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 const REPO = process.argv[2] ?? process.cwd();
 const dir = `${REPO}/supabase/migrations`;
+const P0500 = '20261220000500_waitlist_promotions.sql';
+const VARIANT = process.env.PROMO_0500; // 비어 있으면 현재 파일
+if (VARIANT === undefined) {
+  for (const v of ['', 'b02a9f5', '512c0a0', '9b59c2d']) {
+    execFileSync(process.execPath, [process.argv[1], REPO], { env: { ...process.env, PROMO_0500: v }, stdio: 'inherit' });
+  }
+  process.exit(0);
+}
+const read0500 = () => (VARIANT ? execFileSync('git', ['-C', REPO, 'show', `${VARIANT}:supabase/migrations/${P0500}`], { encoding: 'utf8' }) : fs.readFileSync(`${dir}/${P0500}`, 'utf8'));
 const db = new PGlite();
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
@@ -18,7 +30,7 @@ await db.exec(`
   alter default privileges in schema public grant all on tables to anon, authenticated; -- Supabase 기본 권한 흉내
 `);
 await db.exec(fs.readFileSync(`${REPO}/supabase/schema.sql`, 'utf8'));
-for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(fs.readFileSync(`${dir}/${f}`, 'utf8'));
+for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(f === P0500 ? read0500() : fs.readFileSync(`${dir}/${f}`, 'utf8'));
 
 const q = async (sql, p) => (await db.query(sql, p)).rows;
 const users = {};
@@ -89,9 +101,14 @@ assert.equal(retry[0].push, true);                    // 재시도로 되돌린 
 assert.equal((await inbox(retry[0].id)).length, 1);  // 확정과 함께 알림함 1건 (토큰 없는 사용자도)
 assert.match((await inbox(retry[0].id))[0].body, /^\d+월 \d+일 경기 대기에서 참석으로 확정됐어요$/);
 assert.equal((await inbox(retry[0].id))[0].title, 'T 참석 확정');
-// Edge 가 확정 전에 죽음·finish 실패 → 5분 뒤 다시 가져가되 push=false (푸시가 나갔을 수 있으니 중복 푸시 금지), 알림함만 확정
-await q(`update waitlist_promotions set notified_at = null, claimed_at = now() - interval '6 minutes' where id = $1`, [retry[0].id]);
+// Edge 가 Expo 요청 전에 죽음(start 표시 없음) → 5분 뒤 다시 가져가 푸시 (시도 안 한 건의 푸시가 생략되지 않음)
+await q(`update waitlist_promotions set notified_at = null, claimed_at = now() - interval '6 minutes', push_started_at = null where id = $1`, [retry[0].id]);
 await q(`delete from notifications`);
+const unsent = await claimRows();
+assert.equal(unsent.length, 1);
+assert.equal(unsent[0].push, true);
+// Expo 요청 뒤 결과 기록 전에 죽음(start 표시 있음) → 5분 뒤 push=false (푸시가 나갔을 수 있으니 중복 푸시 금지), 알림함만 확정
+await q(`update waitlist_promotions set claimed_at = now() - interval '6 minutes', push_started_at = now() where id = $1`, [retry[0].id]);
 const stale = await claimRows();
 assert.equal(stale.length, 1);
 assert.equal(stale[0].push, false);
@@ -100,12 +117,13 @@ assert.equal((await inbox(retry[0].id)).length, 1);  // 알림함 복구
 await finish(stale, true);                            // 같은 확정을 두 번 불러도 알림함 중복 없음
 assert.equal((await inbox(retry[0].id)).length, 1);
 // 티켓 일부 실패: 실패한 대상만 다시 가져간다 / 푸시 시도는 5회까지, 그 뒤 push=false
-await q(`update waitlist_promotions set notified_at = null, claimed_at = null, attempts = 0 where id = $1`, [retry[0].id]);
+await q(`update waitlist_promotions set notified_at = null, claimed_at = null, push_started_at = null, attempts = 0 where id = $1`, [retry[0].id]);
 for (let i = 1; i <= 5; i++) {
   const r = await claimRows();
   assert.equal(r.length, 1);
   assert.equal(r[0].push, true, `시도 ${i}`);
-  await finish(r, false);
+  await q(`select start_waitlist_push($1::uuid[])`, [ids(r)]);
+  await finish(r, false);                            // 티켓 실패 → 되돌리면 start 표시도 지워져 다시 푸시 대상
 }
 const capped = await claimRows();
 assert.equal(capped[0].push, false);                  // 6번째: 푸시 없이 알림함만
@@ -140,4 +158,11 @@ const [{ s, fin, fa }] = await q(`select has_function_privilege('service_role', 
 assert.equal(s, true);
 assert.equal(fin, true);
 assert.equal(fa, false);
-console.log('check-promotion-sql OK');
+const [{ st, sta }] = await q(`select has_function_privilege('service_role', 'start_waitlist_push(uuid[])', 'execute') st,
+                                     has_function_privilege('authenticated', 'start_waitlist_push(uuid[])', 'execute') sta`);
+assert.equal(st, true);
+assert.equal(sta, false);
+// 예전 시그니처가 남지 않는다
+const [{ n }] = await q(`select count(*)::int n from pg_proc where proname in ('claim_waitlist_promotions', 'finish_waitlist_promotions')`);
+assert.equal(n, 2);
+console.log(`check-promotion-sql OK (20261220000500 = ${VARIANT || '현재 파일'})`);

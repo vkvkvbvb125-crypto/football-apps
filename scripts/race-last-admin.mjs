@@ -3,7 +3,7 @@
 //   총무 A·B + 멤버 M 인 팀에서 연결 두 개가 동시에
 //     1) A·B 계정 삭제(delete_my_account)  2) A·B 멤버 행 삭제(내보내기/탈퇴)  3) 한쪽 계정 삭제 + 다른 쪽 내보내기
 //   → 각 경우 하나만 성공하고 둘째는 LAST_ADMIN, 팀에 총무 1명이 남아야 한다.
-//   --no-lock: 20261220000600 의 FOR UPDATE 잠금을 빼고 적용 → 둘 다 통과해 총무 0명 팀이 생기는 원래 문제 재현.
+//   --no-lock: 20261220000900 의 FOR UPDATE 잠금을 빼고 적용 → 둘 다 통과해 총무 0명 팀이 생기는 원래 문제 재현.
 import EmbeddedPostgres from 'embedded-postgres';
 import fs from 'node:fs';
 import os from 'node:os';

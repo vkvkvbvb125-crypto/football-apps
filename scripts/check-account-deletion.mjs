@@ -65,7 +65,7 @@ await db.query(`select delete_my_account()`);
 assert.equal(await count(`select count(*) n from teams where id = $1`, [soloTeam]), 0);
 assert.equal(await count(`select count(*) n from matches where team_id = $1`, [soloTeam]), 0);
 
-// 5) 내보내기·총무 해제 경로도 DB 가 막는다 (20261220000600 트리거)
+// 5) 내보내기·총무 해제 경로도 DB 가 막는다 (20261220000900 트리거)
 const [A1, A2, M1] = [await user(), await user(), await user()];
 const t2 = (await one(`insert into teams (name, created_by) values ('FC2', $1) returning id`, [A1])).id;
 const a1 = (await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin') returning id`, [t2, A1])).id;

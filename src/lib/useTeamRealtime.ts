@@ -54,8 +54,12 @@ export function useTeamRealtime() {
       .subscribe();
     // 매치데이 기록 테이블은 따로 구독 — 마이그레이션 전 서버에서 없는 테이블 구독이 실패해도 위 채널(투표·정산)은 살아 있게
     const matchdayChannel = supabase.channel(`matchday-${teamId}`);
-    ['match_goals', 'match_quarters', 'match_checkins', 'match_mvp_votes'].forEach((table) =>
+    ['match_checkins', 'match_mvp_votes'].forEach((table) =>
       matchdayChannel.on('postgres_changes', { event: '*', schema: 'public', table, filter: byTeam }, reloadMatchday)
+    );
+    // 판·점수·골에는 team_id 가 없다 — RLS 가 내 팀 행만 보내 준다
+    ['match_games', 'match_game_scores', 'match_goals'].forEach((table) =>
+      matchdayChannel.on('postgres_changes', { event: '*', schema: 'public', table }, reloadMatchday)
     );
     matchdayChannel.subscribe();
 

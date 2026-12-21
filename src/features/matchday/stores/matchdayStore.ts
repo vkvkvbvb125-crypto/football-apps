@@ -15,10 +15,9 @@ import {
   deleteGoal,
   fetchMatchRecords,
   fetchMemberRecords,
-  insertGoal,
+  recordGoal,
   saveQuarter,
   setCheckin,
-  uploadGoal,
   type CheckinRow,
   type GoalRow,
   type MemberRecord,
@@ -34,6 +33,8 @@ interface State {
   quarters: QuarterRow[];
   mvpVotes: MvpVoteRow[];
   checkins: CheckinRow[];
+  /** 편별로 골 기록 없이 점수만 있는 만큼 (서버 점수 - 골 수) */
+  unlisted: Record<string, number>;
   /** 지운 골 id·취소한 체크인 멤버 — 이미 서버에 올라간 뒤 기기에서 지운 것도 다음 업로드 때 서버에서 지운다 */
   removedGoals: string[];
   removedCheckins: string[];
@@ -44,7 +45,7 @@ interface State {
   load: (matchId: string) => Promise<void>;
   addGoal: (goal: NewGoal & { quarter: number }) => Promise<void>;
   removeGoal: (goalId: string) => Promise<void>;
-  endQuarter: (quarter: number, scores: Record<string, number>) => Promise<void>;
+  endQuarter: (quarter: number) => Promise<void>;
   toggleCheckin: (teamMemberId: string) => Promise<void>;
   voteMvp: (candidateId: string) => Promise<void>;
   /** 기기에 보관한 기록을 서버에 다시 올리기 (테이블 생성 뒤) */
@@ -54,7 +55,7 @@ interface State {
 /** 기기에 보관하는 한 경기의 기록 */
 type Local = Pick<State, 'goals' | 'quarters' | 'mvpVotes' | 'checkins' | 'removedGoals' | 'removedCheckins'>;
 
-const EMPTY = { matchId: null, goals: [], quarters: [], mvpVotes: [], checkins: [], removedGoals: [], removedCheckins: [], memberRecords: [], available: null, error: null };
+const EMPTY = { matchId: null, goals: [], quarters: [], mvpVotes: [], checkins: [], unlisted: {}, removedGoals: [], removedCheckins: [], memberRecords: [], available: null, error: null };
 
 const team = () => useTeamStore.getState().activeTeam;
 const currentUser = () => useAuthStore.getState().session?.user.id ?? null;
@@ -112,7 +113,7 @@ const readLocal = async (key: string): Promise<Local | null> => {
 /** 순서대로 올린다. 모두 같은 키로 upsert 라 중간에 실패해도 다시 올리면 된다 */
 const uploadLocal = async (userId: string, key: string, l: Local) => {
   const [team_id, match_id] = key.split(':').slice(-2);
-  for (const g of l.goals) await uploadGoal(userId, g);
+  for (const g of l.goals) await recordGoal(userId, g);
   for (const id of l.removedGoals ?? []) if (!l.goals.some((g) => g.id === id)) await deleteGoal(userId, id);
   for (const q of l.quarters) await saveQuarter(userId, q);
   for (const c of l.checkins) await setCheckin(userId, { match_id: c.match_id, team_id: c.team_id, team_member_id: c.team_member_id }, true);
@@ -225,12 +226,10 @@ export const useMatchdayStore = create<State>((set, get) => {
       const row: GoalRow = {
         id: uuid(),
         match_id: matchId,
-        team_id: t.team.id,
         quarter: g.quarter,
         side: g.side,
         scorer_id: g.scorerId,
         assist_id: g.assistId,
-        created_by: t.membershipId,
         created_at: now(),
       };
       const replace = (from: string, to: GoalRow | null) =>
@@ -241,12 +240,9 @@ export const useMatchdayStore = create<State>((set, get) => {
         () => set((s) => ({ goals: [...s.goals, row], error: null })),
         () => replace(row.id, null),
         async (userId) => {
-          const saved = await insertGoal(userId, {
-            id: row.id, match_id: matchId, team_id: t.team.id, quarter: g.quarter, side: g.side,
-            scorer_id: g.scorerId, assist_id: g.assistId, created_by: t.membershipId,
-          });
+          const saved = await recordGoal(userId, row);
           // 저장 중에 되돌리기를 눌렀으면 뒤에 선 삭제 요청(같은 id)이 서버 행을 지운다
-          if (still(userId, t.team.id, matchId)) replace(row.id, saved);
+          if (still(userId, t.team.id, matchId)) replace(row.id, { ...row, id: saved.id, created_at: saved.created_at });
         }
       );
     },
@@ -265,19 +261,19 @@ export const useMatchdayStore = create<State>((set, get) => {
       );
     },
 
-    endQuarter: async (quarter, scores) => {
+    endQuarter: async (quarter) => {
       const t = team();
       const matchId = get().matchId;
       if (!t || !matchId) return;
       const prev = get().quarters.find((q) => q.quarter === quarter);
-      const row: QuarterRow = { match_id: matchId, team_id: t.team.id, quarter, scores, ended_at: now() };
+      const row: QuarterRow = { match_id: matchId, quarter, ended_at: now() };
       await write(
         t.team.id,
         matchId,
         () => set((s) => ({ quarters: [...s.quarters.filter((q) => q.quarter !== quarter), row] })),
         // 그 사이 더 새 값으로 바뀌었으면 되돌리지 않는다
         () => set((s) => (s.quarters.includes(row) ? { quarters: s.quarters.flatMap((q) => (q === row ? (prev ? [prev] : []) : [q])) } : s)),
-        (userId) => saveQuarter(userId, { match_id: matchId, team_id: t.team.id, quarter, scores })
+        (userId) => saveQuarter(userId, row)
       );
     },
 

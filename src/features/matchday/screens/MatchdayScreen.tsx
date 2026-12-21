@@ -20,6 +20,7 @@ import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../../assignment/stores/assignmentStore';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
+import { voteWithToast } from '../../attendance/voteToast';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { matchTypeChip } from '../../attendance/components/ScheduleRow';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
@@ -31,6 +32,7 @@ import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
 import { GoalRecorder, sideLabel, type SidePlayer } from '../components/GoalRecorder';
 import {
   OPP,
+  US,
   currentQuarter,
   goalSides,
   matchdayPhase,
@@ -72,7 +74,6 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   const matchesLoaded = useAttendanceStore((s) => s.loaded);
   const matchesError = useAttendanceStore((s) => s.error);
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
-  const vote = useAttendanceStore((s) => s.vote);
   const updateMatchStatus = useAttendanceStore((s) => s.updateMatchStatus);
 
   const assignments = useAssignmentStore((s) => s.assignments);
@@ -128,11 +129,11 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   const checkedIn = new Set(checkins.map((c) => c.team_member_id));
   const matchAssignments = assignments.filter((a) => a.match_id === match?.id);
   const sides = match ? goalSides(match) : [];
-  const score = scoreBySide(goals, sides);
+  const score = scoreBySide(goals, sides, recMine ? rec.unlisted : {});
   const quarter = currentQuarter(quarters);
   const external = sides.includes(OPP);
   const players: SidePlayer[] = external
-    ? (cap?.confirmed ?? []).map((id) => ({ id, name: nameOf(id), side: 'A' }))
+    ? (cap?.confirmed ?? []).map((id) => ({ id, name: nameOf(id), side: US }))
     : matchAssignments.map((a) => ({ id: a.team_member_id, name: nameOf(a.team_member_id), side: a.group_label }));
   const myMvp = mvpVotes.find((v) => v.voter_id === me)?.candidate_id ?? null;
   const settlement = [settlementCurrent, ...settlementPast].find((s) => s?.matchId === match?.id) ?? null;
@@ -227,7 +228,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             <PlanetStill size={72} glow />
           </View>
           {action === 'vote' && (
-            <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => vote(match.id, st)} />
+            <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => voteWithToast(match.id, st)} />
           )}
           {!!btn && (
             <Pressable onPress={btn.onPress} style={({ pressed }) => [styles.primary, pressed && styles.pressed]}>
@@ -275,7 +276,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
                 <Text style={styles.cardSub}>대기: {cap.waitlist.map((id, i) => `${i + 1}. ${nameOf(id)}`).join('  ')}</Text>
               )}
               {action !== 'vote' && !voteClosed && (
-                <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => vote(match.id, st)} />
+                <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => voteWithToast(match.id, st)} />
               )}
             </View>
             {isAdmin && !external && <TeamSplitCard match={match} />}
@@ -329,6 +330,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             <GoalRecorder
               sides={sides}
               score={score}
+              scoreKey={`${match.id}:${recMine ? rec.available : null}`}
               players={players}
               goals={goals}
               quarter={quarter}
@@ -341,7 +343,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
 
             {isAdmin && (
               <View style={styles.row}>
-                <Pressable onPress={() => rec.endQuarter(quarter, score)} style={({ pressed }) => [styles.secondary, styles.flex, pressed && styles.pressed]}>
+                <Pressable onPress={() => rec.endQuarter(quarter)} style={({ pressed }) => [styles.secondary, styles.flex, pressed && styles.pressed]}>
                   <Text style={styles.secondaryText}>{quarter}쿼터 종료 저장</Text>
                 </Pressable>
                 <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={({ pressed }) => [styles.primary, styles.flex, pressed && styles.pressed]}>
@@ -411,7 +413,7 @@ interface PostProps {
   score: Record<string, number>;
   external: boolean;
   opponentName?: string | null;
-  goals: { id: string; side: string; quarter: number; scorer_id: string | null; assist_id: string | null }[];
+  goals: { scorer_id: string | null; assist_id: string | null; own_goal?: boolean }[];
   quarters: number;
   checkinCount: number;
   candidates: string[];
@@ -429,11 +431,12 @@ function PostMatch(p: PostProps) {
   const count = (id: string) => p.mvpVotes.filter((v) => v.candidate_id === id).length;
   const top = Math.max(...p.sides.map((s) => p.score[s] ?? 0));
   const leaders = p.sides.filter((s) => (p.score[s] ?? 0) === top);
+  const total = p.sides.reduce((n, s) => n + (p.score[s] ?? 0), 0); // 득점자 없이 점수만 적은 골도 포함
   const result = leaders.length > 1 ? '무승부' : `${sideLabel(leaders[0], p.external, p.opponentName)} 승리`;
   // 이번 경기 득점·도움 순위
   const tally = new Map<string, { g: number; a: number }>();
   p.goals.forEach((g) => {
-    if (g.scorer_id) tally.set(g.scorer_id, { g: (tally.get(g.scorer_id)?.g ?? 0) + 1, a: tally.get(g.scorer_id)?.a ?? 0 });
+    if (g.scorer_id && !g.own_goal) tally.set(g.scorer_id, { g: (tally.get(g.scorer_id)?.g ?? 0) + 1, a: tally.get(g.scorer_id)?.a ?? 0 });
     if (g.assist_id) tally.set(g.assist_id, { g: tally.get(g.assist_id)?.g ?? 0, a: (tally.get(g.assist_id)?.a ?? 0) + 1 });
   });
   const ranked = [...tally].sort((a, b) => b[1].g - a[1].g || b[1].a - a[1].a).slice(0, 5);
@@ -452,9 +455,9 @@ function PostMatch(p: PostProps) {
             </Text>
           ))}
         </View>
-        <Text style={styles.reportResult}>{p.goals.length === 0 ? '기록된 골이 없어요' : result}</Text>
+        <Text style={styles.reportResult}>{total === 0 ? '기록된 골이 없어요' : result}</Text>
         <View style={styles.statRow}>
-          <Stat label="골" value={`${p.goals.length}`} />
+          <Stat label="골" value={`${total}`} />
           <Stat label="저장된 쿼터" value={`${p.quarters}`} />
           <Stat label="체크인" value={`${p.checkinCount}명`} />
         </View>

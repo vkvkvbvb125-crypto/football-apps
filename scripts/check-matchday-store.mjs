@@ -11,21 +11,49 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { create } from 'zustand';
 
+// 시계는 부를 때마다 최소 1ms 씩 간다 — 연달아 저장한 쿼터 종료 시각(ended_at)으로 어느 쪽이 최신인지 가릴 수 있게
+const RealDate = Date;
+let tick = 0;
+globalThis.Date = class extends RealDate {
+  constructor(...a) { super(...(a.length ? a : [(tick = Math.max(tick + 1, RealDate.now()))])); }
+};
+
 let respond = () => ({ data: [], error: null });
 const calls = [];
 // 로그인 세션 가짜: 앱 스토어(authStore)와 supabase 클라이언트가 같은 세션을 본다
 const sessionOf = (id) => (id ? { user: { id }, access_token: `tok-${id}` } : null);
 const auth = create(() => ({ session: sessionOf('uA') }));
 globalThis.__fakeAuthStore = auth;
+// 서버 함수 호출을 표 쓰기로 옮겨 기록한다 — 골·쿼터도 아래 가짜 서버에서 다른 표와 똑같이 다룬다
+// (함수가 실제 DB 에서 하는 일은 check-matchday-sql.mjs 가 확인)
+const RPC = {
+  record_match_goal: (a) => ({
+    table: 'match_goals', op: 'upsert',
+    row: { id: a.p_id, match_id: a.p_match_id, quarter: a.p_game_no, group_label: a.p_group_label, scorer_member_id: a.p_scorer_member_id, assist_member_id: a.p_assist_member_id, created_at: a.p_created_at },
+  }),
+  remove_match_goal: (a) => ({ table: 'match_goals', op: 'delete', eq: { id: a.p_id } }),
+  end_match_game: (a) => ({ table: 'match_games', op: 'upsert', row: { match_id: a.p_match_id, quarter: a.p_game_no, ended_at: a.p_ended_at } }),
+};
+/** match_games 조회 결과(판 → 점수·골). 점수는 서버처럼 골 수로 만든다 */
+const gamesOf = (goals, ended = []) =>
+  [...new Set([...goals, ...ended].map((r) => r.quarter))].sort((a, b) => a - b).map((no) => {
+    const mine = goals.filter((g) => g.quarter === no);
+    return {
+      game_no: no,
+      ended_at: ended.find((e) => e.quarter === no)?.ended_at ?? null,
+      match_goals: mine,
+      match_game_scores: [...new Set(mine.map((g) => g.group_label))].map((group_label) => ({ group_label, score: mine.filter((g) => g.group_label === group_label).length })),
+    };
+  });
 globalThis.__fakeSupabase = {
+  rpc: (name, args) => globalThis.__fakeSupabase.from(null, RPC[name](args)),
   auth: { getSession: async () => ({ data: { session: auth.getState().session }, error: null }) },
-  from: (table) => {
-    const q = { table, op: 'select' };
+  from: (table, call) => {
+    const q = call ?? { table, op: 'select' };
     const b = {
       select: () => b, eq: (k, v) => (((q.eq ??= {})[k] = v), b), order: () => b, single: () => b,
       setHeader: (k, v) => ((q.token = k === 'Authorization' ? v.replace('Bearer ', '') : q.token), b),
       abortSignal: (sig) => ((q.signal = sig), b),
-      insert: (row) => ((q.op = 'insert'), (q.row = row), b),
       upsert: (row) => ((q.op = 'upsert'), (q.row = row), b),
       delete: () => ((q.op = 'delete'), b),
       then: (ok, fail) => {
@@ -49,6 +77,7 @@ registerHooks({
   resolve(spec, ctx, next) {
     if (spec === '@react-native-async-storage/async-storage') return { url: 'data:text/javascript,export default globalThis.__fakeStorage;', shortCircuit: true };
     if (/\/lib\/supabase$/.test(spec)) return { url: 'data:text/javascript,export const supabase = globalThis.__fakeSupabase;', shortCircuit: true };
+    if (/\/notifications\/services\/pushService$/.test(spec)) return { url: 'data:text/javascript,export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};', shortCircuit: true };
     if (/\/auth\/stores\/authStore$/.test(spec)) return { url: 'data:text/javascript,export const useAuthStore = globalThis.__fakeAuthStore;', shortCircuit: true };
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
       try { return next(spec + '.ts', ctx); } catch { return next(spec + '.tsx', ctx); }
@@ -81,7 +110,7 @@ await md().toggleCheckin('m-A');
 assert.equal(md().checkins.length, 1);
 await md().toggleCheckin('m-A');
 assert.equal(md().checkins.length, 0);
-await md().endQuarter(1, { A: 1, B: 0 });
+await md().endQuarter(1);
 assert.equal(md().quarters[0].quarter, 1);
 await md().voteMvp('kim');
 await md().voteMvp('lee'); // 바꾸기 — 한 표만
@@ -90,7 +119,7 @@ await md().voteMvp('m-A'); // 자기 자신은 무시
 assert.deepEqual(md().mvpVotes.map((v) => v.candidate_id), ['lee']);
 
 // ── (b) 테이블 있음 ──
-respond = (q) => (q.op === 'insert' ? { data: { ...q.row, id: 'srv-1', created_at: 'x' }, error: null } : { data: [], error: null });
+respond = (q) => (q.table === 'match_goals' && q.op === 'upsert' ? { data: { ...q.row, id: 'srv-1', created_at: 'x' }, error: null } : { data: [], error: null });
 await md().load('g2');
 assert.equal(md().available, true);
 assert.deepEqual(md().goals, [], '경기가 바뀌면 이전 경기 기록을 비운다');
@@ -103,7 +132,7 @@ assert.equal(md().error, '권한 없음');
 
 // ── (c) 팀 전환 ──
 const releases = [];
-respond = () => new Promise((r) => releases.push(() => r({ data: [{ id: 'old', side: 'A', quarter: 1 }], error: null })));
+respond = () => new Promise((r) => releases.push(() => r({ data: gamesOf([{ id: 'old', group_label: 'A', quarter: 1, created_at: 'x' }]), error: null })));
 const late = md().load('g2');
 await flush();
 useTeamStore.setState({ activeTeam: membership('B') });
@@ -147,7 +176,7 @@ assert.match(goalId, /^[0-9a-f-]{36}$/, '골 id 는 uuid — 다시 올려도 �
 // 테이블은 생겼지만 올리다 실패 → 지우지 않고 기기 기록 유지 + 안내
 const uploaded = [];
 respond = (q) => {
-  if (q.op === 'select') return { data: q.table === 'match_goals' ? [...new Map(uploaded.filter((u) => u.table === 'match_goals').map((u) => [u.row.id, u.row])).values()] : [], error: null };
+  if (q.op === 'select') return { data: q.table === 'match_games' ? gamesOf([...new Map(uploaded.filter((u) => u.table === 'match_goals').map((u) => [u.row.id, u.row])).values()]) : [], error: null };
   if (q.table === 'match_checkins') return { data: null, error: { code: '503', message: '일시 오류' } };
   uploaded.push(q);
   return { data: null, error: null };
@@ -190,7 +219,7 @@ assert.ok(!storage.has('matchday:local:uA:A:old'), '지난 경기 보관 기록 
 assert.ok(storage.has('matchday:local:uA:A:now'), '화면에 뜬 경기는 load/retry 가 맡는다 (편집 중 삭제 금지)');
 assert.ok(storage.has('matchday:local:uA:B:x'));
 const oldGoals = up2.filter((u) => u.table === 'match_goals' && u.row?.match_id === 'old');
-assert.deepEqual(oldGoals.map((u) => [u.op, u.row.scorer_id]), [['upsert', 'park']], '한 번만, upsert 로');
+assert.deepEqual(oldGoals.map((u) => [u.op, u.row.scorer_member_id]), [['upsert', 'park']], '한 번만, upsert 로');
 await md().retry();
 assert.ok(!storage.has('matchday:local:uA:A:now'), '화면 경기는 다시 시도로 올림');
 
@@ -206,13 +235,14 @@ const ownKey = (user, match) => [...storage.keys()].find((k) => k.startsWith('ma
 const anyKey = (match) => [...storage.keys()].find((k) => k.endsWith(`:${match}`));
 /** 실제처럼 응답이 도착할 때 행이 반영되는 가짜 서버. hold(q) 가 Promise 를 주면 그동안 붙잡는다 */
 const server = () => {
-  const rows = { match_goals: new Map(), match_quarters: new Map(), match_checkins: new Map(), match_mvp_votes: new Map() };
-  const idOf = { match_goals: (r) => r.id, match_quarters: (r) => `${r.match_id}:${r.quarter}`, match_checkins: (r) => `${r.match_id}:${r.team_member_id}`, match_mvp_votes: (r) => `${r.match_id}:${r.voter_id}` };
+  const rows = { match_goals: new Map(), match_games: new Map(), match_checkins: new Map(), match_mvp_votes: new Map() };
+  const idOf = { match_goals: (r) => r.id, match_games: (r) => `${r.match_id}:${r.quarter}`, match_checkins: (r) => `${r.match_id}:${r.team_member_id}`, match_mvp_votes: (r) => `${r.match_id}:${r.voter_id}` };
   const srv = { rows, writes: [], hold: () => null, busy: 0, maxBusy: 0 };
   respond = async (q) => {
     if (q.op === 'select') {
       await srv.hold(q);
-      return { data: rows[q.table] ? [...rows[q.table].values()].filter((r) => r.match_id === q.eq?.match_id) : [], error: null };
+      const of = (t) => [...(rows[t]?.values() ?? [])].filter((r) => r.match_id === q.eq?.match_id);
+      return { data: q.table === 'match_games' ? gamesOf(of('match_goals'), of('match_games')) : of(q.table), error: null };
     }
     srv.writes.push(q);
     srv.maxBusy = Math.max(srv.maxBusy, ++srv.busy);
@@ -232,7 +262,7 @@ const keepLocal = async (user, match) => {
   await settle();
   await md().load(match);
   await md().addGoal({ side: 'A', scorerId: 'kim', assistId: null, quarter: 1 });
-  await md().endQuarter(1, { A: 1, B: 0 });
+  await md().endQuarter(1);
   await md().voteMvp('kim');
   await settle();
   assert.ok(anyKey(match), '보관됨');
@@ -263,7 +293,7 @@ await scenario('(f1) A 보관 → B 로그인: 업로드·삭제·표시 없음 
   await settle();
   login('uA');
   await settle();
-  assert.deepEqual([srv.rows.match_goals.size, srv.rows.match_quarters.size, srv.rows.match_mvp_votes.size], [1, 1, 1], 'A 재로그인 → 업로드');
+  assert.deepEqual([srv.rows.match_goals.size, srv.rows.match_games.size, srv.rows.match_mvp_votes.size], [1, 1, 1], 'A 재로그인 → 업로드');
   assert.ok(srv.writes.every((q) => q.as === 'uA'));
   assert.ok(!storage.has(key), '올린 뒤 삭제');
 });
@@ -303,7 +333,7 @@ for (const via of ['flush', 'load']) {
     login(null);
     login('uA');
     await settle();
-    assert.deepEqual([srv.rows.match_goals.size, srv.rows.match_quarters.size, srv.rows.match_mvp_votes.size], [1, 1, 1]);
+    assert.deepEqual([srv.rows.match_goals.size, srv.rows.match_games.size, srv.rows.match_mvp_votes.size], [1, 1, 1]);
     assert.ok(!anyKey('f3'));
   });
 }
@@ -362,17 +392,20 @@ await scenario('(g1) flush 가 올리는 중 그 경기를 열고 쿼터·MVP·�
   await settle();
   assert.equal(srv.maxBusy, 1, 'load 가 같은 기록을 동시에 올리면 안 됨');
   assert.equal(md().goals.length, 1, '올리는 동안에도 보관 기록이 보인다');
-  const edits = [md().endQuarter(1, { A: 3, B: 2 }), md().voteMvp('lee'), md().removeGoal(goalId), md().toggleCheckin('m-uA')];
+  const oldEnd = md().quarters[0].ended_at;
+  const edits = [md().endQuarter(1), md().voteMvp('lee'), md().removeGoal(goalId), md().toggleCheckin('m-uA')];
+  const newEnd = md().quarters[0].ended_at;
+  assert.ok(newEnd > oldEnd);
   await settle();
   g.open();
   await Promise.all([f, l, ...edits]);
   await settle();
   assert.equal(srv.maxBusy, 1);
-  assert.deepEqual(srv.rows.match_quarters.get('g1:1').scores, { A: 3, B: 2 }, '서버 쿼터 = 최신');
+  assert.equal(srv.rows.match_games.get('g1:1').ended_at, newEnd, '서버 쿼터 = 최신');
   assert.equal(srv.rows.match_mvp_votes.get('g1:m-uA').candidate_id, 'lee', '서버 MVP = 최신');
   assert.equal(srv.rows.match_goals.size, 0, '올리는 중 되돌린 골은 서버에도 없다');
   assert.equal(srv.rows.match_checkins.size, 0, '취소한 체크인도 서버에 없다');
-  assert.deepEqual([md().available, md().quarters[0].scores.A, md().mvpVotes[0].candidate_id, md().goals.length], [true, 3, 'lee', 0], '화면 = 최신');
+  assert.deepEqual([md().available, md().quarters[0].ended_at, md().mvpVotes[0].candidate_id, md().goals.length], [true, newEnd, 'lee', 0], '화면 = 최신');
   assert.ok(!anyKey('g1'));
 });
 
@@ -380,16 +413,17 @@ await scenario('(g2) retry·load·바로 저장이 겹쳐도 한 번에 하나, 
   await keepLocal('uA', 'g2');
   const srv = server();
   const g = gate();
-  srv.hold = (q) => (q.op === 'select' ? null : q.table === 'match_quarters' ? g.p : null);
+  srv.hold = (q) => (q.op === 'select' ? null : q.table === 'match_games' ? g.p : null);
   const jobs = [md().retry(), md().load('g2')];
   await settle();
-  jobs.push(md().addGoal({ side: 'B', scorerId: 'lee', assistId: null, quarter: 2 }), md().endQuarter(1, { A: 5, B: 5 }));
+  jobs.push(md().addGoal({ side: 'B', scorerId: 'lee', assistId: null, quarter: 2 }), md().endQuarter(1));
+  const end5 = md().quarters[0].ended_at;
   await settle();
   g.open();
   await Promise.all(jobs);
   await settle();
   assert.equal(srv.maxBusy, 1);
-  assert.deepEqual(srv.rows.match_quarters.get('g2:1').scores, { A: 5, B: 5 });
+  assert.equal(srv.rows.match_games.get('g2:1').ended_at, end5);
   assert.equal(srv.rows.match_goals.size, 2);
   assert.deepEqual([md().goals.length, md().available], [2, true]);
   // 테이블이 있는 상태에서 연달아 바로 저장 — 먼저 보낸 요청이 늦어도 순서대로
@@ -397,13 +431,15 @@ await scenario('(g2) retry·load·바로 저장이 겹쳐도 한 번에 하나, 
   let n = 0;
   srv.hold = (q) => (q.op !== 'select' && n++ === 0 ? g2.p : null);
   const reload = md().load('g2');
-  const saves = [md().endQuarter(1, { A: 6, B: 5 }), md().endQuarter(1, { A: 7, B: 5 }), md().addGoal({ side: 'A', scorerId: 'kim', assistId: null, quarter: 2 })];
+  const saves = [md().endQuarter(1), md().endQuarter(1), md().addGoal({ side: 'A', scorerId: 'kim', assistId: null, quarter: 2 })];
+  const end7 = md().quarters[0].ended_at;
+  assert.ok(end7 > end5);
   await settle();
   g2.open();
   await Promise.all([reload, ...saves]);
   assert.equal(srv.maxBusy, 1);
-  assert.deepEqual(srv.rows.match_quarters.get('g2:1').scores, { A: 7, B: 5 });
-  assert.deepEqual([md().quarters[0].scores.A, md().goals.length, srv.rows.match_goals.size], [7, 3, 3]);
+  assert.equal(srv.rows.match_games.get('g2:1').ended_at, end7);
+  assert.deepEqual([md().quarters[0].ended_at, md().goals.length, srv.rows.match_goals.size], [end7, 3, 3]);
 });
 
 await scenario('(g3) 응답 없는 업로드·실패한 업로드가 이후 업로드를 막지 않는다', async () => {
@@ -420,11 +456,33 @@ await scenario('(g3) 응답 없는 업로드·실패한 업로드가 이후 업�
     assert.ok(hung.signal?.aborted, '포기한 요청은 취소한다 — 늦게 도착해 덮지 않게');
     assert.ok(anyKey('g3'), '실패 → 보관 유지');
     await flushStoredRecords();
-    assert.deepEqual([srv.rows.match_goals.size, srv.rows.match_quarters.size, srv.rows.match_mvp_votes.size], [1, 1, 1], '다음 업로드는 정상');
+    assert.deepEqual([srv.rows.match_goals.size, srv.rows.match_games.size, srv.rows.match_mvp_votes.size], [1, 1, 1], '다음 업로드는 정상');
     assert.ok(!anyKey('g3'));
   } finally {
     globalThis.setTimeout = real;
   }
+});
+
+await scenario('(h) 득점자 없이 점수만 있는 판·게스트 득점도 읽고, 새 골은 그 위에 더한다', async () => {
+  login('uA');
+  const { scoreBySide } = await import('../src/features/matchday/utils/matchday.ts');
+  const guest = { id: 'gg', group_label: 'US', scorer_member_id: null, scorer_guest_name: '용병', assist_member_id: null, assist_guest_name: null, is_own_goal: false, created_at: 'x' };
+  respond = (q) => ({
+    data: q.op !== 'select' ? null : q.table === 'match_games' ? [{ game_no: 1, ended_at: 'x', match_game_scores: [{ group_label: 'US', score: 3 }, { group_label: 'OPP', score: 2 }], match_goals: [guest] }] : [],
+    error: null,
+  });
+  await md().load('h');
+  const score = () => scoreBySide(md().goals, ['US', 'OPP'], md().unlisted);
+  assert.deepEqual(score(), { US: 3, OPP: 2 });
+  assert.equal(md().goals[0].scorer_guest, '용병');
+  await md().addGoal({ side: 'OPP', scorerId: null, assistId: null, quarter: 2 });
+  assert.deepEqual(score(), { US: 3, OPP: 3 });
+  // 기록 표는 있어도 매치데이 함수가 아직 없는 서버(master 만 적용) → 기기 보관 모드
+  respond = (q) => (q.op === 'select' ? { data: [], error: null } : { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.record_match_goal in the schema cache' } });
+  await md().addGoal({ side: 'US', scorerId: 'kim', assistId: null, quarter: 2 });
+  await settle();
+  assert.equal(md().available, false);
+  assert.ok(anyKey('h'), '기기에 보관');
 });
 
 assert.deepEqual(failures, [], '실패한 시나리오');

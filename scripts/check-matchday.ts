@@ -11,6 +11,7 @@ import {
   pickMatchdayMatch,
   scoreBySide,
   OPP,
+  US,
   type NextActionInput,
 } from '../src/features/matchday/utils/matchday.ts';
 
@@ -45,9 +46,10 @@ assert.equal(pickMatchdayMatch([prev], kst(25, 9)), null); // 오래 전에 끝�
 // ── 편 / 점수 / 쿼터 ──
 assert.deepEqual(goalSides({ team_count: 2 }), ['A', 'B']);
 assert.deepEqual(goalSides({ team_count: 3, match_type: 'intra' }), ['A', 'B', 'C']);
-assert.deepEqual(goalSides({ team_count: 2, match_type: 'external' }), ['A', OPP]);
+assert.deepEqual(goalSides({ team_count: 2, match_type: 'external' }), [US, OPP]);
 assert.deepEqual(scoreBySide([{ side: 'A', quarter: 1 }, { side: 'B', quarter: 1 }, { side: 'A', quarter: 2 }], ['A', 'B']), { A: 2, B: 1 });
-assert.deepEqual(scoreBySide([], ['A', OPP]), { A: 0, OPP: 0 });
+assert.deepEqual(scoreBySide([], [US, OPP]), { US: 0, OPP: 0 });
+assert.deepEqual(scoreBySide([{ side: US, quarter: 1 }], [US, OPP], { US: 2, OPP: 1 }), { US: 3, OPP: 1 }); // 득점자 없이 점수만 있는 만큼 더한다
 assert.equal(currentQuarter([]), 1);
 assert.equal(currentQuarter([{ quarter: 2 }, { quarter: 1 }]), 3);
 

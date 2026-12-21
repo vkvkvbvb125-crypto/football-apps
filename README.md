@@ -20,7 +20,7 @@ React Native(Expo SDK 57) + Supabase 기반이고, 모든 데이터는 `team_id`
 | 팀 생성/가입 | 팀 만들기, 초대 코드로 가입, `kickday://join?code=...` 딥링크 | `src/features/team`, `App.tsx`, `supabase/functions/invite-redirect` |
 | 홈 탭 | 홈 화면 | `src/features/home` |
 | 일정 탭 | 달력, 경기 생성, 참석투표, 정원, 장소 검색(카카오 로컬), 장소 지도(카카오맵 WebView), 제휴구장(`venues`/`venue_slots`) 조회, 경기 날씨 | `src/features/attendance`, `supabase/functions/search-places`, `supabase/functions/fetch-weather` |
-| 경기운영 탭 (가운데) | 팀 분배, 경기 타이머(호루라기 소리), 스코어보드 | `src/features/assignment`, `src/features/timer` |
+| 매치데이 탭 (가운데) | 경기 전·당일·종료 후 자동 전환: 팀 분배, 체크인, 경기 타이머(호루라기 소리), 득점·도움 기록, MVP 투표, 누적 기록 | `src/features/matchday`, `src/features/assignment`, `src/features/timer` |
 | 정산 탭 | 정산 생성, 송금(은행 선택) | `src/features/settlement` |
 | 팀 탭 | 팀 홈, 멤버 목록, 공지, 설문, 초대 링크 | `src/features/team`, `src/features/announcements`, `src/features/polls` |
 | 팀 설정 | 팀 설정 화면 (`team_settings` 테이블) | `src/features/team/screens/TeamSettingsScreen.tsx` |
@@ -130,16 +130,17 @@ src/
   components/        # 공용 컴포넌트 (EmptyState, TabHeader, ScreenGradient 등)
   features/
     announcements/   # 공지
-    assignment/      # 팀 분배 (경기운영 탭)
+    assignment/      # 팀 분배 (매치데이 탭)
     attendance/      # 일정, 참석투표, 장소 검색, 제휴구장, 날씨
     auth/            # 카카오 로그인
     home/            # 홈 탭
+    matchday/        # 매치데이 탭 (체크인, 득점, MVP)
     notifications/   # 푸시 토큰 등록, notify-team 호출
     onboarding/      # 온보딩
     polls/           # 설문
     settlement/      # 정산
     team/            # 팀 생성/가입, 팀 홈, 멤버, 팀 설정
-    timer/           # 경기 타이머, 스코어보드
+    timer/           # 경기 타이머
   lib/               # Supabase 클라이언트, 폰트
   navigation/        # RootNavigator, MainTabNavigator
   theme.ts           # 색상, 간격, 폰트, 그림자 토큰

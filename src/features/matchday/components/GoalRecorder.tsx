@@ -8,6 +8,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { glass, colors, radius, alpha } from '../../../theme';
 import { GROUP_COLOR } from '../../assignment/components/TeamSplitCard';
+import { GoalScore } from './GoalScore';
 import { applyTap, OPP, type GoalDraft, type NewGoal } from '../utils/matchday';
 import type { GoalRow } from '../services/matchdayService';
 
@@ -20,6 +21,8 @@ export interface SidePlayer {
 interface Props {
   sides: string[];
   score: Record<string, number>;
+  /** 경기나 기록 출처가 바뀌면 값이 달라진다 — 불러온 점수를 새 골로 보고 축하하지 않게 */
+  scoreKey: string;
   players: SidePlayer[];
   goals: GoalRow[];
   quarter: number;
@@ -35,7 +38,7 @@ export function sideLabel(side: string, external: boolean, opponentName?: string
   return external ? '우리 팀' : `${side}팀`;
 }
 
-export function GoalRecorder({ sides, score, players, goals, quarter, isAdmin, opponentName, nameOf, onGoal, onUndo }: Props) {
+export function GoalRecorder({ sides, score, scoreKey, players, goals, quarter, isAdmin, opponentName, nameOf, onGoal, onUndo }: Props) {
   const [draft, setDraft] = useState<GoalDraft | null>(null);
   const external = sides.includes(OPP);
   const tint = (side: string) => (side === OPP ? colors.blue : GROUP_COLOR[sides.indexOf(side) % GROUP_COLOR.length]);
@@ -60,7 +63,7 @@ export function GoalRecorder({ sides, score, players, goals, quarter, isAdmin, o
             {i > 0 && <Text style={styles.colon}>:</Text>}
             <View style={styles.boardSide}>
               <Text style={[styles.sideName, { color: tint(s) }]} numberOfLines={1}>{label(s)}</Text>
-              <Text style={styles.score}>{score[s] ?? 0}</Text>
+              <GoalScore key={scoreKey} value={score[s] ?? 0} color={tint(s)} style={styles.score} />
             </View>
           </View>
         ))}
@@ -123,8 +126,8 @@ export function GoalRecorder({ sides, score, players, goals, quarter, isAdmin, o
               <Text style={styles.logQ}>{g.quarter}Q</Text>
               <View style={[styles.dot, { backgroundColor: tint(g.side) }]} />
               <Text style={styles.logText} numberOfLines={1}>
-                {g.side === OPP ? label(OPP) : g.scorer_id ? nameOf(g.scorer_id) : `${label(g.side)} 득점`}
-                {g.assist_id ? <Text style={styles.logAssist}>  도움 {nameOf(g.assist_id)}</Text> : null}
+                {g.scorer_id || g.scorer_guest ? `${g.scorer_guest ?? nameOf(g.scorer_id)}${g.own_goal ? ' (자책골)' : ''}` : g.side === OPP ? label(OPP) : `${label(g.side)} 득점`}
+                {g.assist_id || g.assist_guest ? <Text style={styles.logAssist}>  도움 {g.assist_guest ?? nameOf(g.assist_id)}</Text> : null}
               </Text>
               {isAdmin && i === 0 && (
                 <Pressable onPress={() => onUndo(g.id)} accessibilityRole="button" accessibilityLabel="마지막 골 되돌리기" style={styles.undo}>

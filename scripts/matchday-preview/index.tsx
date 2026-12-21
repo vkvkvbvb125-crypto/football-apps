@@ -50,13 +50,13 @@ const match = {
 const confirmed = match.votes.filter((v) => v.status === 'attend').slice(0, 10).map((v) => v.team_member_id);
 const assignments = phase === 'pre' ? [] : confirmed.map((id, i) => ({ id: `a${i}`, match_id: 'g1', team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) }));
 const goal = (i: number, quarter: number, side: string, scorer: string | null, assist: string | null) => ({
-  id: `goal${i}`, match_id: 'g1', team_id: 't1', quarter, side, scorer_id: scorer, assist_id: assist, created_by: 'm1', created_at: iso(now - (10 - i) * 60_000),
+  id: `goal${i}`, match_id: 'g1', quarter, side, scorer_id: scorer, assist_id: assist, created_at: iso(now - (10 - i) * 60_000),
 });
 const goals = phase === 'pre' ? [] : [goal(1, 1, 'A', 'm3', 'm5'), goal(2, 1, 'B', 'm2', null), goal(3, 2, 'A', 'm3', null)].concat(phase === 'post' ? [goal(4, 3, 'A', 'm7', 'm3'), goal(5, 4, 'B', 'm4', 'm6')] : []);
-const quarters = phase === 'day' ? [{ match_id: 'g1', team_id: 't1', quarter: 1, scores: { A: 1, B: 1 }, ended_at: iso(now) }] : phase === 'post' ? [1, 2, 3, 4].map((q) => ({ match_id: 'g1', team_id: 't1', quarter: q, scores: {}, ended_at: iso(now) })) : [];
+const quarters = phase === 'day' ? [{ match_id: 'g1', quarter: 1, ended_at: iso(now) }] : phase === 'post' ? [1, 2, 3, 4].map((q) => ({ match_id: 'g1', quarter: q, ended_at: iso(now) })) : [];
 const checkins = phase === 'pre' ? [] : confirmed.slice(0, phase === 'day' ? 7 : 10).filter((id) => phase === 'post' || id !== 'm1').map((id) => ({ match_id: 'g1', team_id: 't1', team_member_id: id, checked_in_at: iso(now) }));
 const mvpVotes = phase === 'post' ? ['m3', 'm3', 'm3', 'm7', 'm4'].map((c, i) => ({ match_id: 'g1', team_id: 't1', voter_id: `m${i + 5}`, candidate_id: c, updated_at: iso(now) })) : [];
-const memberRecords = members.map((m, i) => ({ team_member_id: m.id, team_id: 't1', goals: [0, 1, 7, 3, 2, 0, 4][i] ?? 0, assists: [0, 0, 3, 0, 5, 2, 1][i] ?? 0, checkins: 8, mvps: [0, 0, 3, 1, 0, 0, 1][i] ?? 0 }));
+const memberRecords = members.map((m, i) => ({ team_member_id: m.id, team_id: 't1', goals: [0, 1, 7, 3, 2, 0, 4][i] ?? 0, assists: [0, 0, 3, 0, 5, 2, 1][i] ?? 0, wins: 0, draws: 0, losses: 0, attend_count: 8, checkins: 8, mvps: [0, 0, 3, 1, 0, 0, 1][i] ?? 0 }));
 
 useTeamStore.setState({ activeTeam: { membershipId: 'm1', role: 'admin', team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
 useAttendanceStore.setState({ teamId: 't1', matches: [match], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
@@ -65,6 +65,9 @@ useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] 
 useNotificationsStore.setState({ load: noop });
 useBookingStore.setState({ load: noop });
 useMatchdayStore.setState({
+  // 서버 없이 화면에만 더한다 ('골!' 효과 확인용)
+  addGoal: async (g) =>
+    useMatchdayStore.setState((st) => ({ goals: [...st.goals, { ...goal(st.goals.length + 1, g.quarter, g.side, g.scorerId, g.assistId), id: `new${st.goals.length}` }] })),
   load: async (matchId: string) =>
     useMatchdayStore.setState({ teamId: 't1', matchId, goals, quarters, checkins, mvpVotes: phase === 'post' ? mvpVotes : [], memberRecords, available: !autoPost, error: null }),
 });

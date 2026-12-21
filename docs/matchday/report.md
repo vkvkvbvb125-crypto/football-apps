@@ -68,3 +68,22 @@ PR·병합·배포·운영 DB 적용은 하지 않았습니다. 네비게이션 
    - 테이블이 생기면 load/"다시 시도" 때 올리고 성공해야 보관 기록 삭제. 실패하면 기록 유지 + 오류 안내.
    - 점검: `check-matchday-store.mjs` (d).
    - 캡처: `captures/matchday-autopost*.png` (종료 미처리 + 시간 경과 + 테이블 없음).
+
+## master 병합: 경기 기록 구조 통합 (2026-12-21)
+
+위 1단계의 `match_goals`(side)·`match_quarters`·`member_match_records` 와 두 마이그레이션 파일은 **없어졌습니다**. 지금은 `20261221000200_matchday_records.sql` 하나이고, 득점은 master 의 `20261220000200_match_records.sql` 표를 씁니다.
+
+| 매치데이 | 저장되는 곳 |
+|---|---|
+| 쿼터 | `match_games.game_no`, 종료는 새 열 `ended_at` |
+| 점수 | `match_game_scores` (유일한 기준) |
+| 득점자·도움 | `match_goals` |
+| 편 | `group_label`: 자체전 A~E, 대외전 US/OPP |
+| 누적 | `team_member_records` + 새 열 `checkins`·`mvps` |
+| 체크인·MVP 투표 | 새 표 `match_checkins`·`match_mvp_votes` |
+
+- 골과 점수는 서버 함수 `record_match_goal`·`remove_match_goal` 이 한 번에 바꿉니다. 같은 골을 다시 올려도 점수는 한 번만 오릅니다. 쿼터 종료는 `end_match_game`.
+- 승·무·패는 master 규칙대로 **판(쿼터)마다** 셉니다. 자체전 3팀 이상은 그 쿼터에 득점한 조만 점수 행이 생깁니다.
+- 팀 삭제: 득점자·도움이 모두 있는 골이 있으면 삭제가 막히던 문제를 `teams_delete_games_first` 트리거로 고쳤습니다.
+- `AssignmentScreen`·`ScoreboardPanel` 은 지웠고 '골!' 효과는 `GoalScore.tsx` 로 옮겼습니다.
+- 점검: `check-matchday-sql.mjs`, `check-matchday-upgrade.mjs`, `check-matchday-store.mjs`

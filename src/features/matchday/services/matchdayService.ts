@@ -1,15 +1,36 @@
 // src/features/matchday/services/matchdayService.ts
-// 매치데이 기록(체크인·득점·쿼터·MVP) 읽기/쓰기. 서버: supabase/migrations/20261220000100_matchday_records.sql
-// 마이그레이션 전 서버에서는 테이블이 없다 → RecordsUnavailableError 로 알려 주고, 스토어는 기기 안 기록으로 계속 동작한다.
+// 매치데이 기록(체크인·득점·쿼터·MVP) 읽기/쓰기. 서버: supabase/migrations/20261221000200_matchday_records.sql
+// 득점·점수·누적은 경기 기록 표(20261220000200_match_records.sql)를 같이 쓴다: 쿼터 = match_games.game_no, 편 = group_label, 점수 = match_game_scores.
+// 마이그레이션 전 서버에서는 테이블·함수가 없다 → RecordsUnavailableError 로 알려 주고, 스토어는 기기 안 기록으로 계속 동작한다.
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 
 type T = Database['public']['Tables'];
-export type GoalRow = T['match_goals']['Row'];
-export type QuarterRow = T['match_quarters']['Row'];
+/** 화면·기기 보관용 골 하나 (match_goals + 그 판의 match_id·game_no) */
+export interface GoalRow {
+  /** 앱이 만든 id — 기기에 보관했다가 다시 올려도 같은 골이 두 번 들어가지 않게 */
+  id: string;
+  match_id: string;
+  quarter: number;
+  /** 자체전 'A'~'E', 대외전 'US'/'OPP' */
+  side: string;
+  scorer_id: string | null;
+  assist_id: string | null;
+  created_at: string;
+  /** 매치데이 밖에서 넣은 기록에만 있다 */
+  scorer_guest?: string | null;
+  assist_guest?: string | null;
+  own_goal?: boolean;
+}
+/** 종료한 쿼터 (match_games 중 ended_at 이 있는 판) */
+export interface QuarterRow {
+  match_id: string;
+  quarter: number;
+  ended_at: string;
+}
 export type MvpVoteRow = T['match_mvp_votes']['Row'];
 export type CheckinRow = T['match_checkins']['Row'];
-export type MemberRecord = Database['public']['Views']['member_match_records']['Row'];
+export type MemberRecord = Database['public']['Views']['team_member_records']['Row'];
 
 export class RecordsUnavailableError extends Error {
   constructor() {
@@ -17,11 +38,11 @@ export class RecordsUnavailableError extends Error {
   }
 }
 
-/** 테이블/뷰가 아직 없는 서버 (PostgREST 스키마 캐시에 없음 · Postgres undefined_table) */
+/** 테이블/뷰/함수가 아직 없는 서버 (PostgREST 스키마 캐시에 없음 · Postgres undefined_*) */
 export function isMissingTable(err: unknown): boolean {
   const e = err as { code?: string; message?: string } | null;
   if (!e) return false;
-  return e.code === 'PGRST205' || e.code === '42P01' || /could not find the table|does not exist/i.test(e.message ?? '');
+  return ['PGRST205', 'PGRST202', '42P01'].includes(e.code ?? '') || /could not find the (table|function)|does not exist/i.test(e.message ?? '');
 }
 
 function check(error: unknown) {
@@ -81,41 +102,71 @@ export interface MatchRecords {
   quarters: QuarterRow[];
   mvpVotes: MvpVoteRow[];
   checkins: CheckinRow[];
+  /** 편별로 점수(match_game_scores)에는 있지만 골 기록에는 없는 만큼 — 득점자 없이 점수만 적은 경기도 점수가 맞게 */
+  unlisted: Record<string, number>;
 }
 
 export async function fetchMatchRecords(matchId: string): Promise<MatchRecords> {
-  const [g, q, v, c] = await Promise.all([
-    supabase.from('match_goals').select('*').eq('match_id', matchId).order('created_at', { ascending: true }),
-    supabase.from('match_quarters').select('*').eq('match_id', matchId).order('quarter', { ascending: true }),
+  const [g, v, c] = await Promise.all([
+    supabase
+      .from('match_games')
+      .select('game_no, ended_at, match_game_scores(group_label, score), match_goals(*)')
+      .eq('match_id', matchId)
+      .order('game_no', { ascending: true }),
     supabase.from('match_mvp_votes').select('*').eq('match_id', matchId),
     supabase.from('match_checkins').select('*').eq('match_id', matchId),
   ]);
-  [g.error, q.error, v.error, c.error].forEach(check);
-  return { goals: g.data ?? [], quarters: q.data ?? [], mvpVotes: v.data ?? [], checkins: c.data ?? [] };
+  [g.error, v.error, c.error].forEach(check);
+  const games = g.data ?? [];
+  const unlisted: Record<string, number> = {};
+  const add = (side: string, n: number) => (unlisted[side] = (unlisted[side] ?? 0) + n);
+  games.forEach((x) => {
+    x.match_game_scores.forEach((s) => add(s.group_label, s.score));
+    x.match_goals.forEach((s) => add(s.group_label, -1));
+  });
+  return {
+    goals: games
+      .flatMap((x) =>
+        x.match_goals.map((s) => ({
+          id: s.id, match_id: matchId, quarter: x.game_no, side: s.group_label,
+          scorer_id: s.scorer_member_id, assist_id: s.assist_member_id, created_at: s.created_at,
+          scorer_guest: s.scorer_guest_name, assist_guest: s.assist_guest_name, own_goal: s.is_own_goal,
+        }))
+      )
+      .sort((a, b) => a.created_at.localeCompare(b.created_at)),
+    quarters: games.flatMap((x) => (x.ended_at ? [{ match_id: matchId, quarter: x.game_no, ended_at: x.ended_at }] : [])),
+    mvpVotes: v.data ?? [],
+    checkins: c.data ?? [],
+    unlisted,
+  };
 }
 
 export async function fetchMemberRecords(teamId: string): Promise<MemberRecord[]> {
-  const { data, error } = await supabase.from('member_match_records').select('*').eq('team_id', teamId);
+  const { data, error } = await supabase.from('team_member_records').select('*').eq('team_id', teamId);
   check(error);
   return data ?? [];
 }
 
-export async function insertGoal(userId: string, input: T['match_goals']['Insert']): Promise<GoalRow> {
-  const { data } = await writeAs(userId, (pin) => pin(supabase.from('match_goals').insert(input).select('*')).single());
-  return data!;
+/** 골 저장 + 점수 +1 (서버 함수 하나). 같은 id 가 이미 있으면 아무것도 더하지 않는다 — 바로 저장·보관 기록 올리기 공용 */
+export async function recordGoal(userId: string, g: GoalRow): Promise<{ id: string; created_at: string }> {
+  const { data } = await writeAs(userId, (pin) =>
+    pin(
+      supabase.rpc('record_match_goal', {
+        p_id: g.id, p_match_id: g.match_id, p_game_no: g.quarter, p_group_label: g.side,
+        p_scorer_member_id: g.scorer_id, p_assist_member_id: g.assist_id, p_created_at: g.created_at,
+      })
+    )
+  );
+  return data ?? g;
 }
 
-/** 기기에 보관했던 골 올리기 — 같은 id 가 이미 있으면 건너뛴다(재시도해도 두 번 안 들어감) */
-export async function uploadGoal(userId: string, input: T['match_goals']['Insert']) {
-  await writeAs(userId, (pin) => pin(supabase.from('match_goals').upsert(input, { onConflict: 'id', ignoreDuplicates: true })));
-}
-
+/** 골 삭제 + 점수 -1. 이미 없는 골이면 그대로 */
 export async function deleteGoal(userId: string, goalId: string) {
-  await writeAs(userId, (pin) => pin(supabase.from('match_goals').delete().eq('id', goalId)));
+  await writeAs(userId, (pin) => pin(supabase.rpc('remove_match_goal', { p_id: goalId })));
 }
 
-export async function saveQuarter(userId: string, input: T['match_quarters']['Insert']) {
-  await writeAs(userId, (pin) => pin(supabase.from('match_quarters').upsert(input, { onConflict: 'match_id,quarter' })));
+export async function saveQuarter(userId: string, q: QuarterRow) {
+  await writeAs(userId, (pin) => pin(supabase.rpc('end_match_game', { p_match_id: q.match_id, p_game_no: q.quarter, p_ended_at: q.ended_at })));
 }
 
 export async function setCheckin(userId: string, input: T['match_checkins']['Insert'], on: boolean) {

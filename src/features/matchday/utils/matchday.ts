@@ -21,7 +21,7 @@ const kstDay = (t: number) => new Date(t + 9 * HOUR).toISOString().slice(0, 10);
 /**
  * 경기가 끝났는가 = 총무가 종료를 눌렀거나 시작 후 AUTO_END_MS 가 지남.
  * '종료 후' 단계·MVP 투표·종료 처리 버튼이 모두 이 하나를 본다.
- * 서버 RLS 도 같은 기준: supabase/migrations/20261220000200_matchday_match_over.sql match_is_over (4시간)
+ * 서버 RLS 도 같은 기준: supabase/migrations/20261221000200_matchday_records.sql match_is_over (4시간)
  */
 export function isMatchOver(match: MatchLike, now: number): boolean {
   return match.status === 'completed' || now >= Date.parse(match.match_date) + AUTO_END_MS;
@@ -50,7 +50,8 @@ export function pickMatchdayMatch<M extends MatchLike>(matches: M[], now: number
 
 // ─── 득점 ───────────────────────────────────────
 
-/** 대외전 상대 득점 side */
+/** 대외전 편 — 경기 기록 표(match_records)의 group_label 과 같은 값 */
+export const US = 'US';
 export const OPP = 'OPP';
 
 export interface GoalLike {
@@ -58,14 +59,15 @@ export interface GoalLike {
   quarter: number;
 }
 
-/** 득점 기록에 쓰는 편: 자체전은 팀 분배 라벨, 대외전은 우리(A)와 상대(OPP) */
+/** 득점 기록에 쓰는 편: 자체전은 팀 분배 라벨, 대외전은 우리(US)와 상대(OPP) */
 export function goalSides(match: { team_count: number; match_type?: 'intra' | 'external' }): string[] {
-  if (match.match_type === 'external') return ['A', OPP];
+  if (match.match_type === 'external') return [US, OPP];
   return Array.from({ length: Math.max(2, match.team_count) }, (_, i) => String.fromCharCode(65 + i));
 }
 
-export function scoreBySide(goals: GoalLike[], sides: string[]): Record<string, number> {
-  const score = Object.fromEntries(sides.map((s) => [s, 0])) as Record<string, number>;
+/** unlisted = 골 기록 없이 점수만 있는 만큼 (matchdayService.fetchMatchRecords) */
+export function scoreBySide(goals: GoalLike[], sides: string[], unlisted: Record<string, number> = {}): Record<string, number> {
+  const score: Record<string, number> = { ...Object.fromEntries(sides.map((s) => [s, 0])), ...unlisted };
   goals.forEach((g) => {
     score[g.side] = (score[g.side] ?? 0) + 1;
   });

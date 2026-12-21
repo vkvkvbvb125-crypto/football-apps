@@ -45,7 +45,7 @@ export function PendingSettlementCard({
       <View style={{ gap: 5 }}>
         <Text style={styles.title}>{matchLabel}</Text>
         <Text style={styles.sub}>
-          참석 {attendeeCount}명
+          <Text style={styles.countLine}>참석 <Text style={styles.bigNum}>{attendeeCount}</Text>명</Text>
           {suggestedTotal != null ? ` · 대관비 ${suggestedTotal.toLocaleString()}원 (예약 기록)` : ''}
         </Text>
       </View>
@@ -140,7 +140,9 @@ const styles = StyleSheet.create({
   badgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
   headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 
-  title: { color: colors.text, fontSize: 16, fontWeight: '800', letterSpacing: -0.3 },
+  title: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5 },
+  countLine: { fontSize: 17, fontWeight: '800' },
+  bigNum: { fontSize: 46, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
   sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
 
   hintBox: {
@@ -177,7 +179,7 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.green,
   },
-  ctaText: { color: colors.bgRoot, fontSize: 14, fontWeight: '800' },
+  ctaText: { color: colors.bgRoot, fontSize: 16, fontWeight: '800' },
 
   waitBox: {
     padding: 13,

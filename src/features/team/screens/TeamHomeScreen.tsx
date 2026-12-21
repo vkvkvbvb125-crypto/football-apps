@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bannerBody: { flex: 1, gap: 6 },
-  teamName: { color: colors.text, fontSize: 23, fontWeight: '800', letterSpacing: -0.4 },
+  teamName: { color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.8 },
   bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   roleBadge: {
     paddingHorizontal: 9,
@@ -567,16 +567,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  rowTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
   rowSub: { color: colors.textBody, fontSize: 12, fontWeight: '500' },
 
   inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   inviteCode: {
     color: colors.text,
-    fontSize: 21,
+    fontSize: 23, // 12자리 코드가 390px 폭에서 복사·공유 버튼과 한 줄에 들어가는 크기
     fontWeight: '800',
-    letterSpacing: 1.5,
+    letterSpacing: 0.5,
     fontVariant: ['tabular-nums'],
   },
   inviteButtons: { flexDirection: 'row', gap: 8 },
@@ -604,7 +604,7 @@ const styles = StyleSheet.create({
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  sectionTitle: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 

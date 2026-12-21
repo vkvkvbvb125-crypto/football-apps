@@ -120,7 +120,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
         <View style={styles.bottom}>
           <View style={styles.taglineBlock}>
             <Text style={styles.tagline}>우리 팀의</Text>
-            <GradientText id="login-title" text="매주 그 시간" fontSize={font.hero.fontSize} lineHeight={34} />
+            <GradientText id="login-title" text="매주 그 시간" fontSize={font.hero.fontSize} lineHeight={37} />
           </View>
 
           {mode === 'choose' && (
@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
 
   bottom: { gap: 24, paddingHorizontal: 24, paddingTop: 16 },
   taglineBlock: { alignItems: 'center' },
-  tagline: { color: colors.text, ...font.hero, lineHeight: 34, textAlign: 'center' },
+  tagline: { color: colors.text, ...font.hero, lineHeight: 37, textAlign: 'center' },
 
   form: { gap: 12 },
   cta: { marginTop: 6 },

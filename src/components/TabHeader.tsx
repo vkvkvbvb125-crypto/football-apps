@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  title: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.8 },
   team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },

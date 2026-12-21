@@ -61,8 +61,8 @@ const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; sub: st
   },
 ];
 
-/** 온보딩 제목은 화면에서 가장 큰 글자 — font.hero 굵기·자간에 크기만 키운다 */
-const TITLE_SIZE = 29;
+/** 온보딩 제목. 줄 높이는 그대로 둬야 위 그림(행성) 영역이 줄지 않는다 */
+const TITLE_SIZE = font.hero.fontSize;
 const TITLE_LINE = 37;
 
 interface Props {

@@ -158,8 +158,9 @@ export const size = {
 
 export const font = {
   // 앱 이름 워드마크 (로그인)
-  brand: { fontSize: 40, fontWeight: '800' as const, letterSpacing: -1 },
-  hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
+  brand: { fontSize: 48, fontWeight: '800' as const, letterSpacing: -1.5 },
+  // 로그인 문구·온보딩 제목
+  hero: { fontSize: 34, fontWeight: '800' as const, letterSpacing: -0.8 },
   screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },
   // 모달·바텀시트·스택 화면 헤더 제목 (16~20 혼재하던 것을 하나로)
   sheetTitle: { fontSize: 20, fontWeight: '800' as const, letterSpacing: -0.3 },

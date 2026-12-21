@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
 
   scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
   scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
-  scheduleTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
+  scheduleTitle: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.4 },
   scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
 
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },

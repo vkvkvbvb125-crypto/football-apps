@@ -369,7 +369,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </View>
               <View style={styles.heroFooterRow}>
                 <Text style={styles.heroFooterMeta}>
-                  {isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} {matchesLoaded && !showError ? `${monthRate}%` : '–'}
+                  {isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} <Text style={styles.monthRate}>{matchesLoaded && !showError ? `${monthRate}%` : '–'}</Text>
                 </Text>
                 <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
               </View>
@@ -662,7 +662,7 @@ const styles = StyleSheet.create({
   },
   heroTopRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   ddayBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.green },
-  ddayText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
+  ddayText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800', letterSpacing: -0.3 },
   heroLabel: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   weatherChip: {
     paddingHorizontal: 9,
@@ -676,19 +676,20 @@ const styles = StyleSheet.create({
   heroMainLeft: { flex: 1, gap: 5 },
   heroTime: {
     color: colors.text,
-    fontSize: 32,
+    fontSize: 38, // 360px 폭에서 '오후 10:30'이 행성 옆에 한 줄로 들어가는 크기
+    lineHeight: 38,
     fontWeight: '800',
-    letterSpacing: -0.8,
+    letterSpacing: -1.2,
     fontVariant: ['tabular-nums'],
   },
-  heroDate: { color: colors.textStrong, fontSize: 17, fontWeight: '600' },
+  heroDate: { color: colors.textStrong, fontSize: 18, fontWeight: '700', letterSpacing: -0.3 },
   heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
   attendHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   attendanceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  attendanceValue: { color: colors.green, fontSize: 44, lineHeight: 48, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  capacityLabel: { color: colors.textBody, fontSize: 14, fontWeight: '700' },
+  attendanceValue: { color: colors.green, fontSize: 64, lineHeight: 64, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  capacityLabel: { color: colors.textBody, fontSize: 17, fontWeight: '800' },
   attendanceTrack: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
   attendanceFill: { height: '100%', backgroundColor: colors.green, borderRadius: 3 },
 
@@ -700,6 +701,7 @@ const styles = StyleSheet.create({
   },
   heroFooterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' },
   heroFooterMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
+  monthRate: { fontSize: 16, fontWeight: '800' },
   heroFooterPct: { color: colors.green, fontSize: 12, fontWeight: '700' },
   heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 
@@ -766,7 +768,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4,
   },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
+  sectionTitle: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.6 },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   row: {
@@ -782,7 +784,8 @@ const styles = StyleSheet.create({
   rowMon: { color: colors.green, fontSize: 12, fontWeight: '800' },
   rowDay: {
     color: colors.text,
-    fontSize: 19,
+    fontSize: 26,
+    lineHeight: 28,
     fontWeight: '800',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
@@ -792,7 +795,7 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, minWidth: 0, gap: 3 },
   rowTime: {
     color: colors.textStrong,
-    fontSize: 14,
+    fontSize: 16,
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
@@ -801,8 +804,9 @@ const styles = StyleSheet.create({
   rowRight: { alignItems: 'flex-end', gap: 4 },
   rowCount: {
     color: colors.text,
-    fontSize: 12.5,
+    fontSize: 20,
     fontWeight: '800',
+    letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
   rowChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },

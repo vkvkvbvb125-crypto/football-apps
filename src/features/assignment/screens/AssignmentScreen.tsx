@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },
+  cardTitle: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5 },
   cardSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   shuffleChip: {
     flexDirection: 'row',
@@ -318,8 +318,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  groupTitle: { minWidth: 30, fontSize: 13, fontWeight: '800', flex: 1 },
-  groupCount: { fontSize: 16, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  groupTitle: { minWidth: 30, fontSize: 15, fontWeight: '800', flex: 1 },
+  groupCount: { fontSize: 26, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   groupBody: { paddingVertical: 4 },
   pitch: { backgroundColor: alpha(colors.green, 0.06), minHeight: 90, justifyContent: 'center' },
   pitchLines: {

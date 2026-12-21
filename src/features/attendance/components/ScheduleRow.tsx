@@ -97,7 +97,7 @@ export function ScheduleRow({
       </View>
       <View style={{ alignItems: 'flex-end', gap: 4 }}>
         <Text style={styles.count}>
-          참석 {confirmed}/{capacity}명
+          참석 <Text style={styles.countBig}>{confirmed}</Text>/{capacity}명
         </Text>
         <View style={[styles.badge, { backgroundColor: tone.bg }]}>
           <Text style={[styles.badgeText, { color: tone.fg }]}>{badge}</Text>
@@ -125,12 +125,13 @@ const styles = StyleSheet.create({
   rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
   month: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  day: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  day: { color: colors.text, fontSize: 28, lineHeight: 32, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  time: { color: colors.textStrong, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   count: { color: colors.green, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  countBig: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5 },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: 12, fontWeight: '800' },
 });

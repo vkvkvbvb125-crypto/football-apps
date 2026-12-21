@@ -159,13 +159,13 @@ const styles = StyleSheet.create({
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   col: { flex: 1, alignItems: 'center', gap: 8 },
-  team: { fontSize: 13, fontWeight: '800' },
+  team: { fontSize: 17, fontWeight: '800' },
   score: {
     color: colors.text,
-    fontSize: 52,
+    fontSize: 96,
     fontWeight: '800',
-    letterSpacing: -2,
-    lineHeight: 56,
+    letterSpacing: -4,
+    lineHeight: 100,
     fontVariant: ['tabular-nums'],
   },
   scoreDim: { color: colors.textMuted },
@@ -208,5 +208,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.green,
   },
-  finishText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
+  finishText: { color: colors.bgRoot, fontSize: 16, fontWeight: '800' },
 });

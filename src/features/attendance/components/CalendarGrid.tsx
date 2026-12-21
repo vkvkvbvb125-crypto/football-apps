@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   },
   dayText: {
     color: colors.text,
-    fontSize: 17,
+    fontSize: 18,
   },
   dayTextSunday: {
     color: colors.danger,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: colors.amber,
   },
-  matchCount: { color: colors.textStrong, fontSize: 13, fontWeight: '800', marginLeft: 8 },
+  matchCount: { color: colors.textStrong, fontSize: 15, fontWeight: '800', marginLeft: 8 },
   legendText: {
     color: colors.textMuted,
     fontSize: 12,

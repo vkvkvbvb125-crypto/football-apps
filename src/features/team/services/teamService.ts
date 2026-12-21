@@ -47,6 +47,8 @@ export async function createTeam(name: string, sport: Sport) {
 
 export async function joinTeamByInvite(inviteCode: string) {
   const { data, error } = await supabase.rpc('join_team_by_invite', { p_invite_code: inviteCode });
+  // 가입하는 사이 총무가 계정을 지워 팀이 삭제되면 FK 오류(23503)
+  if (error?.code === '23503') throw new Error('방금 삭제된 팀이에요. 초대한 분에게 확인해주세요.');
   if (error) throw error;
   if (!data) throw new Error('초대코드가 올바르지 않아요. 다시 확인해주세요.');
   return data;

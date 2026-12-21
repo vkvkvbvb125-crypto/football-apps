@@ -13,6 +13,12 @@ export type SkillLevel = 1 | 2 | 3;
 export type SettlementStatus = 'open' | 'done' | 'skipped';
 export type FeeMode = 'per_match' | 'monthly';
 
+/** 내가 계정을 지우면 그 팀이 어떻게 되는지 (내가 총무이거나 혼자인 팀만) */
+export type AccountDeletionTeam = { team_id: string; team_name: string } & (
+  | { action: 'handover'; heir_id: string; heir_name: string; other_admins: number }
+  | { action: 'delete'; other_members: number }
+);
+
 export interface Database {
   public: {
     Tables: {
@@ -459,9 +465,13 @@ export interface Database {
       };
     };
     Functions: {
-      // 20261220000100_account_deletion.sql — 유일한 총무면 'LAST_ADMIN:<팀이름>' 예외
-      delete_my_account: {
+      // 20261221000100_account_deletion_handover.sql — p_plan 은 account_deletion_plan 결과 그대로. 그 사이 달라졌으면 'PLAN_CHANGED' 예외
+      account_deletion_plan: {
         Args: Record<string, never>;
+        Returns: AccountDeletionTeam[];
+      };
+      delete_my_account: {
+        Args: { p_plan: AccountDeletionTeam[] };
         Returns: undefined;
       };
       save_match_booking: {

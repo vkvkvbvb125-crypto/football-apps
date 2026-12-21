@@ -9,7 +9,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.futsalclub.app",
+      "bundleIdentifier": "com.kickday.app",
       "infoPlist": {
         "LSApplicationQueriesSchemes": [
           "supertoss",
@@ -20,7 +20,7 @@
       }
     },
     "android": {
-      "package": "com.futsalclub.app",
+      "package": "com.kickday.app",
       "adaptiveIcon": {
         "backgroundColor": "#07100D",
         "foregroundImage": "./assets/android-icon-foreground.png",

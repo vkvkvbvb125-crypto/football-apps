@@ -4,7 +4,10 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 const REPO = process.argv[2] ?? process.cwd();
+// 두 번 돈다: 새 표에 권한을 자동으로 주지 않는 DB, 그리고 Supabase 처럼 anon·authenticated 에 전부 자동으로 주는 DB
+const AUTO_GRANT = process.env.MATCHDAY_AUTO_GRANT === '1';
 const db = new PGlite();
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
@@ -20,6 +23,10 @@ await db.exec(`
   grant usage on schema public, auth to authenticated, anon;
   grant select, insert, update, delete on all tables in schema public to authenticated;
   grant execute on all functions in schema auth to authenticated, anon;
+`);
+if (AUTO_GRANT) await db.exec(`
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 `);
 const dir = `${REPO}/supabase/migrations`;
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(fs.readFileSync(`${dir}/${f}`, 'utf8'));
@@ -83,6 +90,20 @@ await remove(never);
 await goal('US', null, null, { q: 2, id: never });
 assert.deepEqual(await score(), undone, '취소한 골이 되살아남');
 
+// 1b. 함수를 거치지 않고 표에 바로 써도 취소한 골 id 는 다시 들어가지 않는다 (다른 새 골은 들어간다)
+const cancelled = /이미 취소한 골/;
+await assert.rejects(() => db.query(`insert into match_goals (id, game_id, group_label) values ($1, $2, 'US')`, [extra.id, extra.game_id]), cancelled);
+await assert.rejects(() => db.query(`insert into match_goals (id, game_id, group_label) values ($1, $2, 'US') on conflict (id) do nothing`, [extra.id, extra.game_id]), cancelled);
+const manual = await one(`insert into match_goals (game_id, group_label, scorer_guest_name) values ($1, 'US', '용병') returning id`, [extra.game_id]);
+await assert.rejects(() => db.query(`update match_goals set id = $1 where id = $2`, [extra.id, manual.id]), /permission denied|이미 취소한 골/);
+for (const q of [`delete from match_goal_removals`, `update match_goal_removals set goal_id = gen_random_uuid()`, `truncate match_goal_removals`, `truncate match_goals cascade`,
+  `delete from match_games`, `update match_games set match_id = '${og.id}'`, `delete from match_game_scores`, `delete from match_mvp_votes`, `update match_checkins set checked_in_at = now()`])
+  await assert.rejects(() => db.query(q), /permission denied/, q);
+await root(); // 권한이 넓은 역할이 고쳐도 제약은 남는다
+await assert.rejects(() => db.query(`update match_goals set id = $1 where id = $2`, [extra.id, manual.id]), cancelled);
+await db.query(`delete from match_goals where id = $1`, [manual.id]);
+await as(ADMIN);
+
 // 2. 다른 팀은 못 본다
 await as(OUTSIDER);
 for (const table of ['match_games', 'match_game_scores', 'match_goals']) assert.equal((await one(`select count(*)::int c from ${table}`)).c, 0);
@@ -141,6 +162,13 @@ await as(MEMBER);
 await vote(tm.id); // 4시간 지남 → 종료 처리 없이도 투표
 await assert.rejects(() => vote(tn.id), rls); // 아직 4시간 전 → 거부
 
+// 5c. 판정 함수는 그 팀 멤버에게만 답한다 — 경기·멤버 id 를 알아도 다른 팀 사람은 종료·소속을 알 수 없다
+const answers = async () => Object.values(await one(`select match_is_over($1) a, match_in_team($1, $2) b, is_match_team_member($1, $3) c`, [g.id, t.id, mm.id]));
+await as(MEMBER);
+assert.deepEqual(await answers(), [true, true, true]);
+await as(OUTSIDER);
+assert.deepEqual(await answers(), [false, false, false], '다른 팀 사용자에게 답함');
+
 // 6. 누적 기록 뷰
 await as(MEMBER);
 const rec = Object.fromEntries((await db.query(`select * from team_member_records`)).rows.map((r) => [r.team_member_id, r]));
@@ -171,10 +199,35 @@ await root();
 const pub = (await db.query(`select tablename from pg_publication_tables where pubname = 'supabase_realtime'`)).rows.map((r) => r.tablename);
 for (const table of ['match_games', 'match_game_scores', 'match_goals', 'match_checkins', 'match_mvp_votes']) assert.ok(pub.includes(table), table);
 
+// 8b. 권한을 줄여도 앱에서 하는 멤버 내보내기·경기 삭제·계정 삭제는 기록이 있어도 된다
+const LEAVER = '00000000-0000-0000-0000-0000000000d4';
+await db.query(`insert into auth.users (id) values ($1)`, [LEAVER]);
+const lm = await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'member') returning id`, [t.id, LEAVER]);
+const dm = await one(`insert into matches (team_id, match_date, created_by) values ($1, $2, $3) returning id`, [t.id, ago(5), am.id]);
+await as(ADMIN);
+const byLeaver = await goal('A', lm.id, am.id, { match: dm.id });
+await remove((await goal('B', mm.id, lm.id, { match: dm.id })).id, dm.id);
+await db.query(`insert into match_checkins (match_id, team_id, team_member_id) values ($1, $2, $3)`, [dm.id, t.id, lm.id]);
+await db.query(`delete from team_members where id = $1`, [lm.id]);
+await root();
+assert.equal((await one(`select count(*)::int c from team_members where id = $1`, [lm.id])).c, 0);
+assert.equal((await one(`select scorer_member_id s from match_goals where id = $1`, [byLeaver.id])).s, null);
+await as(ADMIN);
+await db.query(`delete from matches where id = $1`, [dm.id]);
+await root();
+for (const table of ['match_games', 'match_goal_removals', 'match_checkins'])
+  assert.equal((await one(`select count(*)::int c from ${table} where match_id = $1`, [dm.id])).c, 0, table);
+
 // 9. 로그인 안 한 역할은 기록 함수를 못 부른다
 await db.exec(`set role anon`);
 await assert.rejects(() => remove(first.id), /permission denied/);
 for (const call of [`match_is_over('${g.id}')`, `match_in_team('${g.id}', '${t.id}')`, `is_match_team_member('${g.id}', '${am.id}')`])
   await assert.rejects(() => db.query(`select ${call}`), /permission denied for function/, `anon 이 ${call} 실행`);
+for (const table of ['match_games', 'match_game_scores', 'match_goals', 'match_goal_removals', 'match_checkins', 'match_mvp_votes'])
+  await assert.rejects(() => db.query(`select * from ${table}`), /permission denied for table/, `anon 이 ${table} 조회`);
 await root();
-console.log('matchday records SQL ok (10 groups)');
+if (!AUTO_GRANT) {
+  const again = spawnSync(process.execPath, process.argv.slice(1), { env: { ...process.env, MATCHDAY_AUTO_GRANT: '1' }, encoding: 'utf8' });
+  assert.equal(again.status, 0, `기본 권한이 넓은 DB(Supabase)에서 실패\n${again.stderr}`);
+  console.log('matchday records SQL ok (13 groups × 권한 환경 2가지)');
+}

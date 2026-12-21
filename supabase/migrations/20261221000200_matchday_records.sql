@@ -15,6 +15,8 @@
 
 -- ─────────────────────────────────────────────
 -- 1. 판정 함수
+--    RLS 를 건너뛰고 읽으므로(security definer) 부른 사람이 그 팀 멤버일 때만 답한다. 아니면 늘 false —
+--    경기·멤버 id 를 알아낸 다른 팀 사용자가 경기 종료·소속을 확인하지 못하게.
 -- ─────────────────────────────────────────────
 -- 경기 팀의 멤버인지 (체크인·MVP 후보 검증용)
 create or replace function public.is_match_team_member(p_match_id uuid, p_team_member_id uuid)
@@ -24,7 +26,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from matches m join team_members tm on tm.team_id = m.team_id
-    where m.id = p_match_id and tm.id = p_team_member_id
+    where m.id = p_match_id and tm.id = p_team_member_id and is_team_member(m.team_id)
   );
 $$;
 
@@ -34,7 +36,7 @@ returns boolean
 language sql security definer stable
 set search_path = public
 as $$
-  select exists (select 1 from matches where id = p_match_id and team_id = p_team_id);
+  select exists (select 1 from matches where id = p_match_id and team_id = p_team_id and is_team_member(team_id));
 $$;
 
 -- 경기가 끝났는가 — 앱의 단계 판정(src/features/matchday/utils/matchday.ts isMatchOver)과 같은 기준.
@@ -46,7 +48,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from matches
-    where id = p_match_id
+    where id = p_match_id and is_team_member(team_id)
       and (status = 'completed' or now() >= match_date + interval '4 hours')
   );
 $$;
@@ -114,6 +116,31 @@ create policy "match_goal_removals_select_admin" on match_goal_removals for sele
 drop policy if exists "match_goal_removals_insert_admin" on match_goal_removals;
 create policy "match_goal_removals_insert_admin" on match_goal_removals for insert
   with check (exists (select 1 from matches m where m.id = match_id and is_team_admin(m.team_id)));
+
+-- 취소한 골 id 는 어떤 길로도 다시 들어가지 않는다. 기록 함수가 호출자 권한이라 총무는 match_goals 에 직접 INSERT 할 수 있어야 하므로
+-- 함수 안의 확인만으로는 부족하다. (득점자 탈퇴로 이름만 비우는 갱신에는 걸리지 않게 id·game_id 가 바뀔 때만 본다)
+create or replace function public.match_goals_not_removed()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.id::text, 0)); -- 같은 골의 취소와 한 줄로 (remove_match_goal 과 같은 잠금)
+  if exists (select 1 from match_goal_removals r join match_games g on g.match_id = r.match_id
+             where g.id = new.game_id and r.goal_id = new.id) then
+    raise exception '이미 취소한 골입니다.';
+  end if;
+  return new;
+end;
+$$;
+
+revoke execute on function public.match_goals_not_removed() from public, anon, authenticated;
+
+drop trigger if exists match_goals_not_removed on match_goals;
+create trigger match_goals_not_removed
+  before insert or update of id, game_id on match_goals
+  for each row execute function public.match_goals_not_removed();
 
 -- 그 쿼터의 판을 (없으면) 만들고 id 를 돌려준다. 두 편 경기는 0점 행도 같이 만들어 승패가 맞게 나오게 한다.
 -- ponytail: 자체전 3팀 이상은 그 쿼터에 누가 뛰었는지 앱이 모른다 → 득점한 조만 행이 생긴다(무득점 조는 그 판 승패 없음).
@@ -297,9 +324,12 @@ create policy "match_mvp_votes_update_own" on match_mvp_votes for update
     and match_is_over(match_id)
   );
 
--- 앱 역할의 표 권한 (행은 위 RLS 가 거른다). 기록 함수가 호출자 권한으로 돌아서 경기 기록 표에도 필요하다 —
--- match_records 에는 뷰 권한만 있어, 새 표에 권한을 자동으로 주지 않는 프로젝트에서도 되게 여기서 준다.
-grant select, insert, update, delete on match_games, match_game_scores, match_goals to authenticated;
+-- 앱 역할의 표 권한 (행은 위 RLS 가 거른다). Supabase 는 새 표에 anon·authenticated 전체 권한을 자동으로 주기도 하고 안 주기도 한다 →
+-- 먼저 모두 거두고, 앱과 기록 함수(호출자 권한)가 실제로 쓰는 것만 준다. 계정·팀 삭제의 cascade 는 표 주인 권한이라 영향이 없다.
+revoke all on match_games, match_game_scores, match_goals, match_goal_removals, match_checkins, match_mvp_votes from public, anon, authenticated;
+grant select, insert, update (ended_at) on match_games to authenticated;
+grant select, insert, update (score) on match_game_scores to authenticated;
+grant select, insert, delete on match_goals to authenticated;
 grant select, insert on match_goal_removals to authenticated;
 grant select, insert, delete on match_checkins to authenticated;
 grant select, insert, update on match_mvp_votes to authenticated;

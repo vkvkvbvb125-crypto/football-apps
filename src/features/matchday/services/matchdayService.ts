@@ -60,8 +60,11 @@ export class AccountChangedError extends Error {
 
 /** 서버에 닿지 못했거나 서버가 처리하지 못했다 — 거절이 아니므로 기록을 보관했다가 다시 보낸다 */
 export class ConnectionError extends Error {
-  constructor() {
-    super('서버에 연결하지 못했어요');
+  /** 서버까지는 닿았다 — 이 요청만의 문제일 수 있으니 다른 기록은 계속 보내 본다 */
+  reached: boolean;
+  constructor(reached = false) {
+    super(reached ? '서버가 응답을 처리하지 못했어요' : '서버에 연결하지 못했어요');
+    this.reached = reached;
   }
 }
 
@@ -99,8 +102,9 @@ async function writeAs<R extends { error: unknown; status?: number }>(
   };
   try {
     const res = await Promise.race([request(), timeout]);
-    // status 0 = 요청이 서버에 닿지 못함(supabase-js), 5xx = 서버 장애
-    if (res.error && !isMissingTable(res.error) && (res.status === 0 || (res.status ?? 0) >= 500)) throw new ConnectionError();
+    // status 0 = 요청이 서버에 닿지 못함(supabase-js), 5xx = 서버 장애, 401·408·429 = 토큰 만료·시간 초과·요청 몰림 → 확정된 거절이 아니다
+    const status = res.status ?? 200;
+    if (res.error && !isMissingTable(res.error) && (status === 0 || status >= 500 || [401, 408, 429].includes(status))) throw new ConnectionError(status !== 0);
     check(res.error);
     return res;
   } finally {

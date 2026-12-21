@@ -28,7 +28,7 @@ import { TeamSplitCard } from '../../assignment/components/TeamSplitCard';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ddayLabel, useMatchWeather } from '../../home/screens/HomeScreen';
 import { sportOf } from '../../../lib/sport';
-import { flushStoredRecords, pendingCount, useMatchdayStore } from '../stores/matchdayStore';
+import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
 import { GoalRecorder, sideLabel, type SidePlayer } from '../components/GoalRecorder';
 import {
   OPP,
@@ -251,8 +251,8 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             <Ionicons name="cloud-offline-outline" size={16} color={tones.amber.fg} />
             <Text style={styles.noticeText}>
               {rec.noTables
-                ? `서버에 아직 기록 저장 공간이 없어요 · 기록 ${pendingCount(rec)}건은 이 기기에 보관돼요(앱을 다시 켜도 유지). 서버 업데이트 뒤 다시 시도하면 올라가요`
-                : `서버에 아직 못 올린 기록 ${pendingCount(rec)}건이 이 기기에 보관돼 있어요(앱을 다시 켜도 유지). 연결되면 자동으로 올라가요`}
+                ? `서버에 아직 기록 저장 공간이 없어요 · 기록 ${rec.pending}건은 이 기기에 보관돼요(앱을 다시 켜도 유지). 서버 업데이트 뒤 다시 시도하면 올라가요`
+                : `서버에 아직 못 올린 기록 ${rec.pending}건이 이 기기에 보관돼 있어요(앱을 다시 켜도 유지). 연결되면 자동으로 올라가요`}
             </Text>
             <Pressable onPress={rec.retry} accessibilityRole="button" hitSlop={8}>
               <Text style={styles.noticeAction}>다시 시도</Text>
@@ -260,6 +260,13 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         )}
         {!!rec.error && <Text style={styles.errorText}>{rec.error}</Text>}
+        {rec.stuckElsewhere > 0 && <Text style={styles.errorText}>다른 경기 기록 {rec.stuckElsewhere}건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요</Text>}
+        {/* 서버가 거절한 기록은 자동으로 다시 보내지 않는다 — 선수·권한을 바로잡은 뒤 눌러서 보낸다 */}
+        {rec.stuck + rec.stuckElsewhere > 0 && rec.available !== false && (
+          <Pressable onPress={rec.retry} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center' }}>
+            <Text style={styles.noticeAction}>다시 시도</Text>
+          </Pressable>
+        )}
         {!!splitError && <Text style={styles.errorText}>{splitError}</Text>}
 
         {phase === 'pre' && (

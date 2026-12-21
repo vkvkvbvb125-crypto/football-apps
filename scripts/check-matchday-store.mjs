@@ -94,7 +94,7 @@ const { useMatchdayStore, flushStoredRecords } = await import('../src/features/m
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const md = () => useMatchdayStore.getState();
 const membership = (id) => ({ team: { id, name: id }, membershipId: `m-${id}`, role: 'admin' });
-const flush = () => new Promise((r) => setTimeout(r, 0));
+const flush = () => new Promise((r) => setImmediate(r));
 
 // ── (a) 테이블 없음 ──
 const missing = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.match_goals' in the schema cache" } };

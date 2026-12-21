@@ -154,3 +154,11 @@ export function nextAction(i: NextActionInput): NextActionKey {
   if (i.isAdmin && !i.hasSettlement) return 'settle';
   return 'report';
 }
+
+/** 서버에 못 올린 기록 안내 한 줄. 기기 저장이 실제로 끝났을 때만 '유지된다'고 말한다 */
+export function localNotice(r: { noTables: boolean; pending: number; device: 'saved' | 'saving' | 'failed' }): string {
+  const kept = { saved: '이 기기에 보관돼 있어요(앱을 다시 켜도 유지)', saving: '이 기기에 저장하는 중이에요', failed: '아직 기기에 저장되지 않았어요' }[r.device];
+  return r.noTables
+    ? `서버에 아직 기록 저장 공간이 없어요 · 기록 ${r.pending}건은 ${kept}. 서버 업데이트 뒤 다시 시도하면 올라가요`
+    : `서버에 아직 못 올린 기록 ${r.pending}건은 ${kept}. 연결되면 자동으로 올라가요`;
+}

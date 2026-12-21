@@ -72,7 +72,7 @@ useNotificationsStore.setState({ load: noop });
 useBookingStore.setState({ load: noop });
 // 서버가 거절해 기기에만 남은 기록이 있는 상태: &stuck=1
 const stuck = new URLSearchParams(globalThis.location?.search ?? '').has('stuck')
-  ? { stuck: 1, stuckElsewhere: 2, error: '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 득점자가 이 팀 멤버가 아닙니다.' }
+  ? { stuck: 1, stuckElsewhere: 2, device: 'failed' as const, error: '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 득점자가 이 팀 멤버가 아닙니다.' }
   : { stuck: 0, stuckElsewhere: 0, error: null };
 useMatchdayStore.setState({
   // 서버 없이 화면에만 더한다 ('골!' 효과 확인용)

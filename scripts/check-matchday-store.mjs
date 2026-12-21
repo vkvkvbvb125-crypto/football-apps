@@ -10,6 +10,7 @@
 // (i) 조회 역순: 먼저 보낸 조회가 늦게 끝나도 더 새 조회 결과를 덮지 않음
 // (k) 항목별 보관: 올라간 항목은 바로 빠지고, 거절된 항목만 자동 재전송 없이 남아 다른 업로드·조회를 막지 않음
 // (l) 줄 서 있던 쓰기: 계정·경기가 바뀌어도 원래 계정 보관본에 남음
+// (m) 기기 저장이 끝나야 보관된 것으로 알림, 실패하면 오류 (n) 기기 읽기·삭제 실패 뒤에도 새 값이 이김 (o) 거절된 쿼터 종료 (p) 연속 MVP
 // (j) 통신 실패: 내 변경만 기기에 보관 → 다시 올리기. 서버가 거절한 것은 되돌리고 오류
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -868,6 +869,158 @@ await scenario('(l2) 다른 경기로 옮긴 뒤 도착한 거절은 조용히 �
   await flushStoredRecords();
   assert.ok(anyKey('l2'));
   assert.equal(md().stuckElsewhere, 1);
+});
+
+// ── (m) 기기 저장이 끝나야 보관된 것이다 ──
+const { localNotice } = await import('../src/features/matchday/utils/matchday.ts');
+const disk = globalThis.__fakeStorage;
+const real = { ...disk };
+const breaking = async (broken, run) => { Object.assign(disk, broken); try { await run(); } finally { Object.assign(disk, real); } };
+const diskError = async () => { throw new Error('disk full'); };
+const goalOf = (scorerId) => ({ side: 'A', scorerId, assistId: null, quarter: 2 });
+
+await scenario('(m1) 기기 쓰기가 늦으면 끝날 때까지 저장이 끝났다고도, 다시 켜도 유지된다고도 하지 않는다', async () => {
+  await loadedThenOffline('m1');
+  const g = gate();
+  let done = false;
+  let add;
+  await breaking({ setItem: async (k, v) => { await g.p; storage.set(k, v); } }, async () => {
+    add = md().addGoal(goalOf('kim')).then(() => (done = true));
+    await settle();
+    try {
+      assert.equal(done, false, '기기에 쓰기 전에 저장 완료로 처리');
+      assert.deepEqual([md().goals.length, md().available, md().device], [2, false, 'saving']);
+      assert.doesNotMatch(localNotice(md()), /유지/);
+    } finally {
+      g.open();
+    }
+    await add;
+  });
+  await settle();
+  assert.equal(md().device, 'saved');
+  assert.match(localNotice(md()), /유지/);
+  const app = await restart('m1');
+  await app.useMatchdayStore.getState().load('m1');
+  assert.ok(app.useMatchdayStore.getState().goals.some((x) => x.scorer_id === 'kim'), '재시작 뒤 유지');
+});
+
+await scenario('(m2) 기기 쓰기가 실패하면 화면 값은 두고 저장되지 않았다고 알리며, 저장소가 돌아오면 다시 저장한다', async () => {
+  await loadedThenOffline('m2');
+  await breaking({ setItem: diskError }, async () => {
+    await md().addGoal(goalOf('kim'));
+    await settle();
+    assert.equal(md().goals.length, 2, '화면 값 유지');
+    assert.equal(md().device, 'failed', '실패를 알리지 않음');
+    assert.match(localNotice(md()), /아직 기기에 저장되지 않/);
+    assert.doesNotMatch(localNotice(md()), /유지/);
+    await md().load('m2other'); // 다른 경기로 옮겨도 알림은 남는다
+    assert.equal(md().device, 'failed');
+    const lost = await import(`${STORE_URL}?m2lost`);
+    lost.useMatchdayStore.setState({ teamId: 'A' });
+    await lost.useMatchdayStore.getState().load('m2');
+    assert.equal(lost.useMatchdayStore.getState().goals.length, 0, '이때 닫으면 정말 없다');
+  });
+  await flushStoredRecords(); // 1분마다·앱 복귀 때
+  await settle();
+  assert.equal(md().device, 'saved');
+  const app = await restart('m2');
+  await app.useMatchdayStore.getState().load('m2');
+  assert.ok(app.useMatchdayStore.getState().goals.some((x) => x.scorer_id === 'kim'));
+});
+
+await scenario('(m3) 기기에 못 쓴 기록도 앱이 켜져 있으면 다른 경기를 보는 동안 올라간다', async () => {
+  const { srv, online } = await loadedThenOffline('m3');
+  await breaking({ setItem: diskError }, async () => {
+    await md().addGoal(goalOf('kim'));
+    await md().load('m3other');
+    online();
+    await flushStoredRecords();
+    assert.ok([...srv.rows.match_goals.values()].some((x) => x.scorer_member_id === 'kim'));
+    assert.equal(md().device, 'saved', '서버에 올라갔으니 잃을 기록이 없다');
+  });
+});
+
+// ── (n) 기기 읽기·삭제 실패와 새 값 ──
+const vote = (match, candidate_id) => ({ match_id: match, team_id: 'A', voter_id: 'm-uA', candidate_id, updated_at: candidate_id });
+await scenario('(n1) 기기 읽기가 실패한 사이 새로 저장한 MVP 를 읽기가 돌아온 뒤 옛 표가 덮지 않는다', async () => {
+  login('uA');
+  const srv = server();
+  storage.set('matchday:local:uA:A:n1', JSON.stringify({ mvpVotes: [vote('n1', 'old')], goals: [{ id: 'g-old', match_id: 'n1', quarter: 1, side: 'A', scorer_id: 'kim', assist_id: null, created_at: 'a' }] }));
+  await breaking({ getItem: diskError }, async () => {
+    await md().load('n1');
+    await md().voteMvp('new');
+  });
+  await md().load('n1');
+  await settle();
+  assert.equal(srv.rows.match_mvp_votes.get('n1:m-uA').candidate_id, 'new', '옛 표가 새 표를 덮음');
+  assert.ok(srv.rows.match_goals.has('g-old'), '보관된 다른 기록은 올라간다');
+  assert.ok(!anyKey('n1'));
+});
+
+await scenario('(n2) 보관본 삭제가 실패해도 재시작 뒤 이미 올린 표를 다시 보내지 않는다', async () => {
+  const { srv, online } = await loadedThenOffline('n2');
+  await md().voteMvp('kim');
+  await settle();
+  online();
+  await breaking({ removeItem: diskError }, async () => {
+    await md().load('n2');
+    srv.rows.match_mvp_votes.get('n2:m-uA').candidate_id = 'newer'; // 다른 기기에서 바꿈
+    const app = await restart('n2');
+    await app.useMatchdayStore.getState().load('n2');
+    await app.flushStoredRecords();
+    assert.equal(srv.rows.match_mvp_votes.get('n2:m-uA').candidate_id, 'newer', '이미 올린 표를 다시 보냄');
+  });
+  await flushStoredRecords();
+});
+
+await scenario('(n3) 쓰기·삭제가 모두 실패한 보관본은 저장소가 돌아오면 다음 기회에 지운다', async () => {
+  const { online } = await loadedThenOffline('n3');
+  await md().voteMvp('kim');
+  await settle();
+  online();
+  await breaking({ removeItem: diskError, setItem: diskError }, async () => { await md().load('n3'); await settle(); });
+  assert.ok(anyKey('n3'));
+  await flushStoredRecords();
+  assert.ok(!anyKey('n3'));
+});
+
+// ── (o) 거절된 쿼터 종료 ──
+await scenario('(o) 거절된 쿼터 종료는 현재 쿼터 계산에서 빠지고 안내는 남는다', async () => {
+  const { currentQuarter } = await import('../src/features/matchday/utils/matchday.ts');
+  login('uA');
+  const srv = server();
+  const ok = respond;
+  await md().load('o');
+  respond = () => OFFLINE;
+  await md().endQuarter(1);
+  assert.equal(currentQuarter(md().quarters), 2, '아직 못 올린 종료는 센다');
+  respond = (q) => (q.table === 'match_games' && q.op !== 'select' ? REJECT : ok(q));
+  await md().load('o');
+  assert.equal(currentQuarter(md().quarters), 1, '거절된 종료로 쿼터가 넘어감');
+  assert.equal(md().stuck, 1);
+  assert.match(md().error, LEFT);
+  await md().addGoal({ ...goalOf('kim'), quarter: currentQuarter(md().quarters) });
+  assert.equal([...srv.rows.match_goals.values()][0].quarter, 1);
+});
+
+// ── (p) 연속 MVP ──
+await scenario('(p) MVP 를 연달아 바꿀 때 앞 표만 거절되고 마지막 표가 성공하면 오류가 남지 않는다', async () => {
+  login('uA');
+  const srv = server();
+  await md().load('p');
+  const ok = respond;
+  const g = gate();
+  respond = async (q) => (q.row?.candidate_id === 'gone' ? (await g.p, REJECT) : ok(q));
+  const first = md().voteMvp('gone');
+  await settle();
+  const second = md().voteMvp('kim');
+  g.open();
+  await Promise.all([first, second]);
+  assert.equal(srv.rows.match_mvp_votes.get('p:m-uA').candidate_id, 'kim');
+  assert.deepEqual([md().error, md().mvpVotes.map((v) => v.candidate_id), md().stuck], [null, ['kim'], 0]);
+  await md().voteMvp('gone'); // 마지막 표가 거절되면 오류를 보이고 앞 표로 되돌린다
+  assert.match(md().error, /팀 멤버가/);
+  assert.deepEqual(md().mvpVotes.map((v) => v.candidate_id), ['kim']);
 });
 
 assert.deepEqual(failures, [], '실패한 시나리오');

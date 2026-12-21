@@ -1,10 +1,12 @@
 import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 import { colors } from '../theme';
+import { PlanetSpin } from './PlanetSpin';
 
 // Transparent frame from orbRenderer. Tabs share the bitmap without GL contexts.
 // glow: 홈 히어로처럼 카드 위에 얹을 때 뒤에 은은한 빛을 깐다.
-export function PlanetStill({ size, style, glow }: { size: number; style?: ViewStyle; glow?: boolean }) {
+// spin: 홈에서만 켠다 — 정지 이미지 대신 제자리에서 자전하는 구를 그린다.
+export function PlanetStill({ size, style, glow, spin }: { size: number; style?: ViewStyle; glow?: boolean; spin?: boolean }) {
   return (
     <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
       {glow && (
@@ -19,8 +21,10 @@ export function PlanetStill({ size, style, glow }: { size: number; style?: ViewS
           <Circle cx="50%" cy="50%" r="50%" fill="url(#planetGlow)" />
         </Svg>
       )}
-      <Image source={require('../../assets/planet.png')} accessible={false} fadeDuration={0}
-        style={[StyleSheet.absoluteFill, { width: size, height: size }]} />
+      {spin ? <PlanetSpin size={size} /> : (
+        <Image source={require('../../assets/planet.png')} accessible={false} fadeDuration={0}
+          style={[StyleSheet.absoluteFill, { width: size, height: size }]} />
+      )}
     </View>
   );
 }

@@ -353,7 +353,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <ToneChip {...matchTypeChip(next)} />
               </View>
 
-              <PlanetStill size={94} glow />
+              <PlanetStill size={94} glow spin />
             </Pressable>
 
             <View style={styles.heroFooter}>

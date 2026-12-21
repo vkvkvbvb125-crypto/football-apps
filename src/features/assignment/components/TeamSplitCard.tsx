@@ -19,12 +19,12 @@ function initialOf(name: string) {
   return Array.from(name.trim()).slice(-2).join('');
 }
 
-export function TeamSplitCard({ match }: { match: MatchWithVotes }) {
+/** title: 여러 경기를 늘어놓을 때 어느 경기인지 (예전 경기운영 화면처럼 날짜) */
+export function TeamSplitCard({ match, title = '팀 나누기' }: { match: MatchWithVotes; title?: string }) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const isAdmin = activeTeam?.role === 'admin';
   const assignments = useAssignmentStore((s) => s.assignments);
-  const error = useAssignmentStore((s) => s.error);
   const randomize = useAssignmentStore((s) => s.randomize);
   const moveMember = useAssignmentStore((s) => s.moveMember);
   const addGroup = useAssignmentStore((s) => s.addGroup);
@@ -40,7 +40,7 @@ export function TeamSplitCard({ match }: { match: MatchWithVotes }) {
     <View style={styles.card}>
       <View style={styles.cardHead}>
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={styles.cardTitle}>팀 나누기</Text>
+          <Text style={styles.cardTitle}>{title}</Text>
           <Text style={styles.cardSub}>참석 {attendees}명 · {labels.length}팀 · 실력 균형 자동 고려</Text>
         </View>
         {isAdmin && attendees > 0 && (
@@ -50,7 +50,6 @@ export function TeamSplitCard({ match }: { match: MatchWithVotes }) {
           </Pressable>
         )}
       </View>
-      {!!error && <Text style={styles.errorText}>{error}</Text>}
 
       {mine.length > 0 && <Text style={styles.cardSub}>팀별 명단 · 위치는 포지션과 무관해요</Text>}
       <View style={styles.groups}>
@@ -121,7 +120,6 @@ export function TeamSplitCard({ match }: { match: MatchWithVotes }) {
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
-  errorText: { color: colors.danger, fontSize: 12 },
   card: { ...glass, padding: 16, gap: 14 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2 },

@@ -4,12 +4,14 @@
 // 기기 안 기록은 만든 사용자·팀·경기 단위 키(AsyncStorage)에 보관 → 앱 재시작·경기/팀 전환 뒤에도 복원된다. 다른 계정에서는 읽지도 올리지도 지우지도 않는다.
 // 서버로 보내는 쓰기는 전부 inOrder(키) 한 줄로 선다: 보관 기록 업로드(uploadStored — flush·load·retry 공용)도, 화면에서 바로 저장(write)도.
 // 올리다 실패하면 지우지 않고 기기 기록을 유지한다.
+// 통신 실패도 같은 길로 간다: 아직 안 올라간 내 변경만 보관했다가 다시 올린다. 서버가 거절한 것(권한 등)은 되돌리고 오류를 보인다.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { useTeamStore } from '../../team/stores/teamStore';
 import {
   AccountChangedError,
+  ConnectionError,
   RecordsUnavailableError,
   castMvpVote,
   deleteGoal,
@@ -39,8 +41,10 @@ interface State {
   removedGoals: string[];
   removedCheckins: string[];
   memberRecords: MemberRecord[];
-  /** null = 아직 모름, false = 서버에 기록 테이블 없음 (기기 안에서만 기록) */
+  /** null = 아직 모름, false = 기기 안에서만 기록 (서버에 기록 테이블이 없거나, 아직 못 올린 기록이 있음) */
   available: boolean | null;
+  /** available=false 인 이유가 서버에 기록 테이블이 없어서인지 (아니면 통신 문제) */
+  noTables: boolean;
   error: string | null;
   load: (matchId: string) => Promise<void>;
   addGoal: (goal: NewGoal & { quarter: number }) => Promise<void>;
@@ -52,10 +56,13 @@ interface State {
   retry: () => Promise<void>;
 }
 
-/** 기기에 보관하는 한 경기의 기록 */
+/** 한 경기의 기록 중 아직 서버에 없는 내 변경 */
 type Local = Pick<State, 'goals' | 'quarters' | 'mvpVotes' | 'checkins' | 'removedGoals' | 'removedCheckins'>;
+type Rows = Pick<State, 'goals' | 'quarters' | 'mvpVotes' | 'checkins'>;
+/** 기기에 보관하는 형태. seen = 마지막으로 본 서버 기록 — 통신이 끊긴 채 다시 켜도 점수·쿼터가 이어지게 보여 주기만 하고 올리지 않는다 */
+type Stored = Local & { seen?: Rows & Pick<State, 'unlisted'> };
 
-const EMPTY = { matchId: null, goals: [], quarters: [], mvpVotes: [], checkins: [], unlisted: {}, removedGoals: [], removedCheckins: [], memberRecords: [], available: null, error: null };
+const EMPTY = { matchId: null, goals: [], quarters: [], mvpVotes: [], checkins: [], unlisted: {}, removedGoals: [], removedCheckins: [], memberRecords: [], available: null, noTables: false, error: null };
 
 const team = () => useTeamStore.getState().activeTeam;
 const currentUser = () => useAuthStore.getState().session?.user.id ?? null;
@@ -74,14 +81,35 @@ const uuid = (): string =>
   });
 /** 같은 키는 뒤의 것이 이긴다 */
 const byKey = <X>(xs: X[], k: (x: X) => string | number) => [...new Map(xs.map((x) => [k(x), x] as const)).values()];
-const merge = (a: Local | null, b: Local): Local => ({
-  goals: byKey([...(a?.goals ?? []), ...b.goals], (g) => g.id).sort((x, y) => x.created_at.localeCompare(y.created_at)),
-  quarters: byKey([...(a?.quarters ?? []), ...b.quarters], (q) => q.quarter),
-  mvpVotes: byKey([...(a?.mvpVotes ?? []), ...b.mvpVotes], (v) => v.voter_id),
-  checkins: byKey([...(a?.checkins ?? []), ...b.checkins], (c) => c.team_member_id),
-  removedGoals: [...new Set([...(a?.removedGoals ?? []), ...b.removedGoals])],
-  removedCheckins: [...new Set([...(a?.removedCheckins ?? []), ...b.removedCheckins])],
+/** a 위에 더 새로운 b 를 얹는다. b 에서 지운 것은 빠진다 */
+const merge = (a: Partial<Local> | null | undefined, b: Partial<Local>): Local => {
+  const removedGoals = [...new Set([...(a?.removedGoals ?? []), ...(b.removedGoals ?? [])])];
+  const checkins = byKey([...(a?.checkins ?? []).filter((c) => !b.removedCheckins?.includes(c.team_member_id)), ...(b.checkins ?? [])], (c) => c.team_member_id);
+  return {
+    goals: byKey([...(a?.goals ?? []), ...(b.goals ?? [])], (g) => g.id)
+      .filter((g) => !removedGoals.includes(g.id)) // 골 id 는 다시 쓰지 않는다 — 한 번 지운 골은 끝
+      .sort((x, y) => x.created_at.localeCompare(y.created_at)),
+    quarters: byKey([...(a?.quarters ?? []), ...(b.quarters ?? [])], (q) => q.quarter),
+    mvpVotes: byKey([...(a?.mvpVotes ?? []), ...(b.mvpVotes ?? [])], (v) => v.voter_id),
+    checkins,
+    removedGoals,
+    removedCheckins: [...new Set([...(a?.removedCheckins ?? []), ...(b.removedCheckins ?? [])])].filter((id) => !checkins.some((c) => c.team_member_id === id)),
+  };
+};
+/** 서버에 있는 것으로 확인된 행 (조회해 왔거나 저장에 성공) — 나머지가 올려야 할 내 변경이다 */
+const onServer = new WeakSet<object>();
+const markOnServer = (r: Rows) => [r.goals, r.quarters, r.mvpVotes, r.checkins].forEach((rows) => rows.forEach((row) => onServer.add(row)));
+const split = (s: Rows, server: boolean): Rows => ({
+  goals: s.goals.filter((x) => onServer.has(x) === server),
+  quarters: s.quarters.filter((x) => onServer.has(x) === server),
+  mvpVotes: s.mvpVotes.filter((x) => onServer.has(x) === server),
+  checkins: s.checkins.filter((x) => onServer.has(x) === server),
 });
+/** 아직 올리지 못한 변경 수 (화면 안내용) */
+export const pendingCount = (s: Local) => {
+  const p = split(s, false);
+  return p.goals.length + p.quarters.length + p.mvpVotes.length + p.checkins.length + s.removedGoals.length + s.removedCheckins.length;
+};
 
 /** 기기 저장소 접근을 부른 순서대로 — 늦게 끝난 옛 저장·삭제가 새 저장을 덮지 않게 */
 let storageTail: Promise<unknown> = Promise.resolve();
@@ -102,24 +130,46 @@ const edits = new Map<string, number>();
 const editsOf = (key: string) => edits.get(key) ?? 0;
 const markEdit = (key: string) => edits.set(key, editsOf(key) + 1);
 
-const readLocal = async (key: string): Promise<Local | null> => {
+const readLocal = async (key: string): Promise<Stored | null> => {
   try {
     const raw = await inStorage(() => AsyncStorage.getItem(key));
-    return raw ? (JSON.parse(raw) as Local) : null;
+    return raw ? (JSON.parse(raw) as Stored) : null;
   } catch {
     return null;
   }
 };
-/** 순서대로 올린다. 모두 같은 키로 upsert 라 중간에 실패해도 다시 올리면 된다 */
+/** 못 올린 변경 하나를 보관본에 더한다 — 그 사이 다른 경기·계정 화면으로 갔어도 남게 */
+const stash = async (key: string, patch: Partial<Local>) => {
+  await inStorage(async () => {
+    const raw = await AsyncStorage.getItem(key);
+    const old = raw ? (JSON.parse(raw) as Stored) : null;
+    await AsyncStorage.setItem(key, JSON.stringify({ ...merge(old, patch), seen: old?.seen }));
+  }).catch(() => {});
+  markEdit(key);
+};
+/**
+ * 순서대로 올린다. 모두 같은 키로 upsert 라 중간에 실패해도 다시 올리면 된다.
+ * 서버가 거절한 항목이 있어도 나머지는 올리고, 끝에 그 오류를 던져 보관본을 남긴다.
+ */
 const uploadLocal = async (userId: string, key: string, l: Local) => {
   const [team_id, match_id] = key.split(':').slice(-2);
-  for (const g of l.goals) await recordGoal(userId, g);
-  for (const id of l.removedGoals ?? []) if (!l.goals.some((g) => g.id === id)) await deleteGoal(userId, id);
-  for (const q of l.quarters) await saveQuarter(userId, q);
-  for (const c of l.checkins) await setCheckin(userId, { match_id: c.match_id, team_id: c.team_id, team_member_id: c.team_member_id }, true);
+  let rejected: unknown;
+  const send = async (job: Promise<unknown>) => {
+    try {
+      await job;
+    } catch (err) {
+      if (err instanceof ConnectionError || err instanceof RecordsUnavailableError || err instanceof AccountChangedError) throw err;
+      rejected ??= err;
+    }
+  };
+  for (const g of l.goals) await send(recordGoal(userId, g));
+  for (const id of l.removedGoals ?? []) if (!l.goals.some((g) => g.id === id)) await send(deleteGoal(userId, match_id, id));
+  for (const q of l.quarters) await send(saveQuarter(userId, q));
+  for (const c of l.checkins) await send(setCheckin(userId, { match_id: c.match_id, team_id: c.team_id, team_member_id: c.team_member_id }, true));
   for (const id of l.removedCheckins ?? [])
-    if (!l.checkins.some((c) => c.team_member_id === id)) await setCheckin(userId, { match_id, team_id, team_member_id: id }, false);
-  for (const v of l.mvpVotes) await castMvpVote(userId, { match_id: v.match_id, team_id: v.team_id, voter_id: v.voter_id, candidate_id: v.candidate_id });
+    if (!l.checkins.some((c) => c.team_member_id === id)) await send(setCheckin(userId, { match_id, team_id, team_member_id: id }, false));
+  for (const v of l.mvpVotes) await send(castMvpVote(userId, { match_id: v.match_id, team_id: v.team_id, voter_id: v.voter_id, candidate_id: v.candidate_id }));
+  if (rejected) throw rejected;
 };
 /**
  * 보관 기록 업로드의 유일한 경로. 차례가 온 뒤에 저장소를 읽어 늘 최신 값을 올리고,
@@ -145,18 +195,32 @@ export const useMatchdayStore = create<State>((set, get) => {
     currentUser() === userId && team()?.team.id === teamId && get().matchId === matchId;
 
   /** 기기 안 기록 모드로 — 보관해 둔 기록을 지금 화면 기록과 합쳐 복원하고, 이후 변경은 보관한다 */
-  const enterLocal = async (userId: string, teamId: string, matchId: string, error: string | null) => {
+  const enterLocal = async (userId: string, teamId: string, matchId: string, error: string | null, noTables = get().noTables) => {
     const key = localKey(userId, teamId, matchId);
     const saved = await readLocal(key);
     if (!still(userId, teamId, matchId)) return;
     // 이미 기기 안 기록 모드면 화면이 최신이다 — 옛 보관본과 합치면 지운 기록이 되살아난다
-    if (get().available === false && restoredKey === key) return set({ error });
+    if (get().available === false && restoredKey === key) return set({ error, noTables });
     restoredKey = key;
-    set((s) => ({ ...merge(saved, s), available: false, error }));
+    // 서버 기록을 아직 못 읽었으면 마지막으로 본 것이라도 밑에 깐다
+    const seen = get().available === null ? saved?.seen : undefined;
+    if (seen) markOnServer(seen);
+    set((s) => ({ ...merge(seen ? merge(seen, saved!) : saved, s), unlisted: seen?.unlisted ?? s.unlisted, available: false, noTables, error }));
   };
 
-  /** 서버 쓰기. 테이블이 없으면 로컬 반영만 하고 available=false. 그 밖의 실패는 되돌리고 error */
-  const write = async (teamId: string, matchId: string, apply: () => void, revert: () => void, request: (userId: string) => Promise<unknown>) => {
+  /**
+   * 서버 쓰기. 테이블이 없거나 통신에 실패하면 patch(이 변경)를 보관하고 기기 안 기록 모드로. 서버가 거절하면 되돌리고 error.
+   * onSaved: 저장에 성공했을 때 화면 상태 정리 (그 경기가 아직 떠 있을 때만)
+   */
+  const write = async (
+    teamId: string,
+    matchId: string,
+    apply: () => void,
+    revert: () => void,
+    request: (userId: string) => Promise<unknown>,
+    patch: Partial<Local>,
+    onSaved?: () => void
+  ) => {
     const userId = currentUser();
     if (!userId) return;
     apply();
@@ -164,16 +228,31 @@ export const useMatchdayStore = create<State>((set, get) => {
     const key = localKey(userId, teamId, matchId);
     markEdit(key);
     try {
-      await inOrder(key, () => request(userId));
+      await inOrder(key, async () => {
+        try {
+          await request(userId);
+        } catch (err) {
+          // 뒤에 선 업로드가 이 변경을 볼 수 있게 차례를 넘기기 전에 보관한다
+          if (err instanceof RecordsUnavailableError || err instanceof ConnectionError) await stash(key, patch);
+          throw err;
+        }
+        markOnServer({ goals: [], quarters: [], mvpVotes: [], checkins: [], ...patch });
+        if (still(userId, teamId, matchId)) onSaved?.();
+      });
     } catch (err) {
       if (!still(userId, teamId, matchId)) return;
-      if (err instanceof RecordsUnavailableError) await enterLocal(userId, teamId, matchId, null);
+      if (err instanceof RecordsUnavailableError) await enterLocal(userId, teamId, matchId, null, true);
+      else if (err instanceof ConnectionError) await enterLocal(userId, teamId, matchId, null, false);
       else {
         revert();
         set({ error: messageOf(err, '기록을 저장하지 못했어요.') });
       }
     }
   };
+
+  /** 조회 순번 — 먼저 보낸 조회가 늦게 끝나면 더 새 조회 결과를 덮지 않게 버린다 */
+  let sent = 0;
+  let applied = 0;
 
   return {
     teamId: null,
@@ -192,22 +271,28 @@ export const useMatchdayStore = create<State>((set, get) => {
       if (!still(userId, teamId, matchId)) return;
       // 보관 기록이 있으면 먼저 복원 → 올리는 동안의 변경도 보관본에 남아 uploadStored 가 다시 올린다
       if (saved) await enterLocal(userId, teamId, matchId, null);
+      let turn = 0;
       try {
         for (;;) {
           const at = editsOf(key);
+          turn = 0;
           await uploadStored(userId, key);
           if (!still(userId, teamId, matchId)) return;
+          turn = ++sent;
           const [records, memberRecords] = await Promise.all([fetchMatchRecords(matchId), fetchMemberRecords(teamId)]);
           if (!still(userId, teamId, matchId)) return;
           if (editsOf(key) !== at) continue; // 그 사이 바뀐 기록이 있으면 옛 조회 결과로 화면을 덮지 않는다
-          return set({ ...records, removedGoals: [], removedCheckins: [], memberRecords, available: true, error: null });
+          if (turn < applied) return;
+          applied = turn;
+          markOnServer(records);
+          return set({ ...records, removedGoals: [], removedCheckins: [], memberRecords, available: true, noTables: false, error: null });
         }
       } catch (err) {
-        if (!still(userId, teamId, matchId)) return;
+        if (!still(userId, teamId, matchId) || (turn > 0 && turn < applied)) return;
         const missing = err instanceof RecordsUnavailableError;
         // 테이블 없음, 또는 보관 기록을 못 올림 → 지우지 않고 기기 안 기록 모드로 (다시 시도 가능)
         if (missing || get().available === false)
-          await enterLocal(userId, teamId, matchId, missing ? null : `기기에 보관한 기록을 올리지 못했어요: ${messageOf(err, '알 수 없는 오류')}`);
+          await enterLocal(userId, teamId, matchId, missing ? null : `기기에 보관한 기록을 올리지 못했어요: ${messageOf(err, '알 수 없는 오류')}`, missing);
         else set({ error: messageOf(err, '기록을 불러오지 못했어요.') });
       }
     },
@@ -241,9 +326,12 @@ export const useMatchdayStore = create<State>((set, get) => {
         () => replace(row.id, null),
         async (userId) => {
           const saved = await recordGoal(userId, row);
+          const next = { ...row, id: saved.id, created_at: saved.created_at };
+          onServer.add(next);
           // 저장 중에 되돌리기를 눌렀으면 뒤에 선 삭제 요청(같은 id)이 서버 행을 지운다
-          if (still(userId, t.team.id, matchId)) replace(row.id, { ...row, id: saved.id, created_at: saved.created_at });
-        }
+          if (still(userId, t.team.id, matchId)) replace(row.id, next);
+        },
+        { goals: [row] }
       );
     },
 
@@ -256,8 +344,10 @@ export const useMatchdayStore = create<State>((set, get) => {
         t.team.id,
         matchId,
         () => set((s) => ({ goals: s.goals.filter((x) => x.id !== goalId), removedGoals: [...s.removedGoals, goalId] })),
-        () => set((s) => ({ goals: [...s.goals, goal].sort((a, b) => a.created_at.localeCompare(b.created_at)) })),
-        (userId) => deleteGoal(userId, goalId) // 아직 저장 중인 골이면 그 저장이 끝난 뒤 차례가 온다
+        () => set((s) => ({ goals: [...s.goals, goal].sort((a, b) => a.created_at.localeCompare(b.created_at)), removedGoals: s.removedGoals.filter((id) => id !== goalId) })),
+        (userId) => deleteGoal(userId, matchId, goalId), // 아직 저장 중인 골이면 그 저장이 끝난 뒤 차례가 온다
+        { removedGoals: [goalId] },
+        () => set((s) => ({ removedGoals: s.removedGoals.filter((id) => id !== goalId) }))
       );
     },
 
@@ -273,7 +363,8 @@ export const useMatchdayStore = create<State>((set, get) => {
         () => set((s) => ({ quarters: [...s.quarters.filter((q) => q.quarter !== quarter), row] })),
         // 그 사이 더 새 값으로 바뀌었으면 되돌리지 않는다
         () => set((s) => (s.quarters.includes(row) ? { quarters: s.quarters.flatMap((q) => (q === row ? (prev ? [prev] : []) : [q])) } : s)),
-        (userId) => saveQuarter(userId, row)
+        (userId) => saveQuarter(userId, row),
+        { quarters: [row] }
       );
     },
 
@@ -283,14 +374,19 @@ export const useMatchdayStore = create<State>((set, get) => {
       if (!t || !matchId) return;
       const was = get().checkins.find((c) => c.team_member_id === teamMemberId);
       const row: CheckinRow = { match_id: matchId, team_id: t.team.id, team_member_id: teamMemberId, checked_in_at: now() };
-      const without = () => set((s) => ({ checkins: s.checkins.filter((c) => c.team_member_id !== teamMemberId), removedCheckins: [...s.removedCheckins, teamMemberId] }));
-      const withRow = (r: CheckinRow) => set((s) => ({ checkins: [...s.checkins.filter((c) => c.team_member_id !== teamMemberId), r] }));
+      const put = (r: CheckinRow | undefined, removed: boolean) =>
+        set((s) => ({
+          checkins: [...s.checkins.filter((c) => c.team_member_id !== teamMemberId), ...(r ? [r] : [])],
+          removedCheckins: [...s.removedCheckins.filter((id) => id !== teamMemberId), ...(removed ? [teamMemberId] : [])],
+        }));
       await write(
         t.team.id,
         matchId,
-        () => (was ? without() : withRow(row)),
-        () => (was ? withRow(was) : without()),
-        (userId) => setCheckin(userId, { match_id: matchId, team_id: t.team.id, team_member_id: teamMemberId }, !was)
+        () => (was ? put(undefined, true) : put(row, false)),
+        () => put(was, false),
+        (userId) => setCheckin(userId, { match_id: matchId, team_id: t.team.id, team_member_id: teamMemberId }, !was),
+        was ? { removedCheckins: [teamMemberId] } : { checkins: [row] },
+        () => was && set((s) => ({ removedCheckins: s.removedCheckins.filter((id) => id !== teamMemberId) }))
       );
     },
 
@@ -307,7 +403,8 @@ export const useMatchdayStore = create<State>((set, get) => {
         matchId,
         () => put(row),
         () => { if (get().mvpVotes.includes(row)) put(prev); },
-        (userId) => castMvpVote(userId, { match_id: matchId, team_id: t.team.id, voter_id: t.membershipId, candidate_id: candidateId })
+        (userId) => castMvpVote(userId, { match_id: matchId, team_id: t.team.id, voter_id: t.membershipId, candidate_id: candidateId }),
+        { mvpVotes: [row] }
       );
     },
   };
@@ -319,11 +416,8 @@ useMatchdayStore.subscribe((s, prev) => {
   if (s.available !== false || !userId || !s.teamId || !s.matchId) return;
   const key = localKey(userId, s.teamId, s.matchId);
   if (restoredKey !== key) return;
-  if (prev.available === false && s.goals === prev.goals && s.quarters === prev.quarters && s.mvpVotes === prev.mvpVotes && s.checkins === prev.checkins) return;
-  const l: Local = {
-    goals: s.goals, quarters: s.quarters, mvpVotes: s.mvpVotes, checkins: s.checkins,
-    removedGoals: s.removedGoals, removedCheckins: s.removedCheckins,
-  };
+  if (prev.available === false && s.goals === prev.goals && s.quarters === prev.quarters && s.mvpVotes === prev.mvpVotes && s.checkins === prev.checkins && s.removedGoals === prev.removedGoals && s.removedCheckins === prev.removedCheckins) return;
+  const l: Stored = { ...split(s, false), removedGoals: s.removedGoals, removedCheckins: s.removedCheckins, seen: { ...split(s, true), unlisted: s.unlisted } };
   markEdit(key);
   inStorage(() => AsyncStorage.setItem(key, JSON.stringify(l))).catch(() => {});
 });

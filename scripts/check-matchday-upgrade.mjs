@@ -77,7 +77,8 @@ assert.equal((await one(`select ended_at from match_games where game_no = 2`)).e
 assert.equal((await rec(a.m[2])).goals, 1);
 // 득점·누적을 담는 표·뷰는 하나씩뿐
 const names = (await rows(`select table_name n from information_schema.tables where table_schema = 'public'`)).map((r) => r.n);
-assert.deepEqual(names.filter((n) => /goal/.test(n)), ['match_goals']);
+const scorerTables = await rows(`select table_name n from information_schema.columns where table_schema = 'public' and column_name like 'scorer%id'`);
+assert.deepEqual(scorerTables.map((r) => r.n), ['match_goals']);
 assert.deepEqual(names.filter((n) => /member.*record/.test(n)), ['team_member_records']);
 
 // ── 멤버 삭제: 골·점수는 남고 이름만 빠진다. 체크인·MVP 표는 함께 지워진다 ──
@@ -98,8 +99,10 @@ await as(b.users[0]);
 await record(crypto.randomUUID(), b.match, 1, 'A', b.m[0], b.m[1]);
 await record(crypto.randomUUID(), b.match, 1, 'A', b.m[1], b.m[0]);
 await db.query(`insert into match_checkins (match_id, team_id, team_member_id) values ($1, $2, $3)`, [b.match, b.team, b.m[1]]);
+await db.query(`select remove_match_goal(id, $1) from match_goals where scorer_member_id = $2`, [b.match, b.m[1]]);
+assert.equal(await count('match_goal_removals'), 1);
 await db.query(`delete from teams where id = $1`, [b.team]);
 assert.deepEqual([await count('match_games'), await count('match_goals'), await count('match_checkins')], [2, 4, 0]);
 await db.query(`delete from teams where id = $1`, [a.team]);
-for (const table of ['match_games', 'match_game_scores', 'match_goals', 'match_checkins', 'match_mvp_votes']) assert.equal(await count(table), 0, table);
+for (const table of ['match_games', 'match_game_scores', 'match_goals', 'match_goal_removals', 'match_checkins', 'match_mvp_votes']) assert.equal(await count(table), 0, table);
 console.log('check-matchday-upgrade OK');

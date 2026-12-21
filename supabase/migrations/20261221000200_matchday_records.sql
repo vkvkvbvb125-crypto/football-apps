@@ -4,7 +4,7 @@
 --   점수 = match_game_scores (점수의 유일한 기준). 득점자·도움 = match_goals
 --   편   = group_label: 자체전 'A'~'E', 대외전 'US'/'OPP' (match_records 와 같은 규칙)
 --   누적 = team_member_records 에 checkins·mvps 열만 추가
---   새 표 = match_checkins, match_mvp_votes
+--   새 표 = match_checkins, match_mvp_votes, match_goal_removals(취소한 골 표시)
 --
 -- 골 하나는 match_goals 행 추가와 점수 +1 이 함께여야 한다 → record_match_goal / remove_match_goal 로만 기록한다.
 -- match_goals 트리거로 점수를 올리지 않는 이유: 점수를 먼저 적고 득점자를 나중에 붙이는 기존 방식이면 두 번 세게 된다.
@@ -51,6 +51,14 @@ as $$
   );
 $$;
 
+-- 정책에서 쓰는 역할(authenticated)만 실행 — id 를 아는 비로그인 사용자가 경기·소속을 확인하지 못하게
+revoke execute on function public.is_match_team_member(uuid, uuid) from public, anon;
+revoke execute on function public.match_in_team(uuid, uuid) from public, anon;
+revoke execute on function public.match_is_over(uuid) from public, anon;
+grant execute on function public.is_match_team_member(uuid, uuid) to authenticated;
+grant execute on function public.match_in_team(uuid, uuid) to authenticated;
+grant execute on function public.match_is_over(uuid) to authenticated;
+
 -- ─────────────────────────────────────────────
 -- 2. 쿼터 종료 시각
 -- ─────────────────────────────────────────────
@@ -92,6 +100,21 @@ create trigger teams_delete_games_first
 -- ─────────────────────────────────────────────
 -- 4. 득점·쿼터 종료 기록 (호출자 권한 → match_records 의 총무 전용 RLS 가 그대로 적용된다)
 -- ─────────────────────────────────────────────
+-- 취소한 골 id. 기기에 보관한 골은 일부만 올라간 뒤 다시 올라올 수 있다 — 그 사이 다른 총무가 취소한 골이 되살아나지 않게.
+create table if not exists match_goal_removals (
+  match_id uuid not null references matches (id) on delete cascade,
+  goal_id uuid not null,
+  removed_at timestamptz not null default now(),
+  primary key (match_id, goal_id)
+);
+alter table match_goal_removals enable row level security;
+drop policy if exists "match_goal_removals_select_admin" on match_goal_removals;
+create policy "match_goal_removals_select_admin" on match_goal_removals for select
+  using (exists (select 1 from matches m where m.id = match_id and is_team_admin(m.team_id)));
+drop policy if exists "match_goal_removals_insert_admin" on match_goal_removals;
+create policy "match_goal_removals_insert_admin" on match_goal_removals for insert
+  with check (exists (select 1 from matches m where m.id = match_id and is_team_admin(m.team_id)));
+
 -- 그 쿼터의 판을 (없으면) 만들고 id 를 돌려준다. 두 편 경기는 0점 행도 같이 만들어 승패가 맞게 나오게 한다.
 -- ponytail: 자체전 3팀 이상은 그 쿼터에 누가 뛰었는지 앱이 모른다 → 득점한 조만 행이 생긴다(무득점 조는 그 판 승패 없음).
 --           쿼터별 대진을 입력받게 되면 그 조들을 0점으로 만든다.
@@ -122,6 +145,7 @@ end;
 $$;
 
 -- 골 하나 기록. p_id 는 앱이 만든 id — 기기에 보관했다가 다시 올려도 골·점수가 두 번 들어가지 않는다.
+-- 이미 취소한 골이면 아무것도 넣지 않고 null 을 돌려준다.
 create or replace function public.record_match_goal(
   p_id uuid, p_match_id uuid, p_game_no int, p_group_label text,
   p_scorer_member_id uuid default null, p_assist_member_id uuid default null, p_created_at timestamptz default null
@@ -132,13 +156,19 @@ set search_path = public
 as $$
 declare
   v_game uuid;
-  v_type text;
+  v_labels text[];
   v_goal match_goals;
 begin
+  perform pg_advisory_xact_lock(hashtextextended(p_id::text, 0)); -- 같은 골의 기록·취소를 한 줄로
+  if exists (select 1 from match_goal_removals where match_id = p_match_id and goal_id = p_id) then
+    return null;
+  end if;
   v_game := ensure_match_game(p_match_id, p_game_no);
-  select match_type into v_type from matches where id = p_match_id;
-  if p_group_label is null
-     or not (p_group_label = any (case when v_type = 'external' then array['US', 'OPP'] else array['A', 'B', 'C', 'D', 'E'] end)) then
+  -- 화면에 나오는 편만: 대외전 US·OPP, 자체전은 지금 나눈 팀 수만큼 (앱 goalSides 와 같은 규칙)
+  select case when match_type = 'external' then array['US', 'OPP']
+              else array(select chr(64 + i) from generate_series(1, greatest(2, team_count)) i) end
+  into v_labels from matches where id = p_match_id;
+  if p_group_label is null or not (p_group_label = any (v_labels)) then
     raise exception '이 경기에 없는 편입니다: %', p_group_label;
   end if;
   if p_group_label = 'OPP' and (p_scorer_member_id is not null or p_assist_member_id is not null) then
@@ -159,8 +189,8 @@ begin
 end;
 $$;
 
--- 골 되돌리기. 이미 없는 골이면 아무 일도 하지 않는다(다시 불러도 점수가 두 번 내려가지 않음).
-create or replace function public.remove_match_goal(p_id uuid)
+-- 골 되돌리기. 다시 불러도 점수가 두 번 내려가지 않는다. 아직 안 올라온 골도 취소로 표시해 늦게 도착한 저장이 되살리지 못하게 한다.
+create or replace function public.remove_match_goal(p_id uuid, p_match_id uuid)
 returns void
 language plpgsql
 set search_path = public
@@ -168,7 +198,14 @@ as $$
 declare
   v_goal match_goals;
 begin
-  delete from match_goals where id = p_id returning * into v_goal;
+  if not exists (select 1 from matches where id = p_match_id and is_team_admin(team_id)) then
+    raise exception '경기 기록은 총무만 할 수 있습니다.' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_id::text, 0));
+  insert into match_goal_removals (match_id, goal_id) values (p_match_id, p_id) on conflict do nothing;
+  delete from match_goals
+  where id = p_id and game_id in (select id from match_games where match_id = p_match_id)
+  returning * into v_goal;
   if found then
     update match_game_scores set score = greatest(score - 1, 0)
     where game_id = v_goal.game_id and group_label = v_goal.group_label;
@@ -190,11 +227,11 @@ $$;
 
 revoke execute on function public.ensure_match_game(uuid, int) from public, anon;
 revoke execute on function public.record_match_goal(uuid, uuid, int, text, uuid, uuid, timestamptz) from public, anon;
-revoke execute on function public.remove_match_goal(uuid) from public, anon;
+revoke execute on function public.remove_match_goal(uuid, uuid) from public, anon;
 revoke execute on function public.end_match_game(uuid, int, timestamptz) from public, anon;
 grant execute on function public.ensure_match_game(uuid, int) to authenticated;
 grant execute on function public.record_match_goal(uuid, uuid, int, text, uuid, uuid, timestamptz) to authenticated;
-grant execute on function public.remove_match_goal(uuid) to authenticated;
+grant execute on function public.remove_match_goal(uuid, uuid) to authenticated;
 grant execute on function public.end_match_game(uuid, int, timestamptz) to authenticated;
 
 -- ─────────────────────────────────────────────
@@ -254,10 +291,18 @@ create policy "match_mvp_votes_update_own" on match_mvp_votes for update
   using (voter_id in (select id from team_members where user_id = auth.uid()))
   with check (
     voter_id in (select id from team_members where user_id = auth.uid())
+    and is_match_team_member(match_id, voter_id) -- 내 다른 팀 회원 id 로 표를 옮기고 한 번 더 투표하지 못하게
     and is_match_team_member(match_id, candidate_id)
     and match_in_team(match_id, team_id)
     and match_is_over(match_id)
   );
+
+-- 앱 역할의 표 권한 (행은 위 RLS 가 거른다). 기록 함수가 호출자 권한으로 돌아서 경기 기록 표에도 필요하다 —
+-- match_records 에는 뷰 권한만 있어, 새 표에 권한을 자동으로 주지 않는 프로젝트에서도 되게 여기서 준다.
+grant select, insert, update, delete on match_games, match_game_scores, match_goals to authenticated;
+grant select, insert on match_goal_removals to authenticated;
+grant select, insert, delete on match_checkins to authenticated;
+grant select, insert, update on match_mvp_votes to authenticated;
 
 -- ─────────────────────────────────────────────
 -- 7. 멤버 누적 기록: 기존 열은 정의까지 그대로, 끝에 checkins·mvps 만 추가

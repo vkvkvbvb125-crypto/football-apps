@@ -10,6 +10,7 @@ import {
   nextAction,
   pickMatchdayMatch,
   scoreBySide,
+  splitMatches,
   OPP,
   US,
   type NextActionInput,
@@ -42,6 +43,16 @@ assert.equal(pickMatchdayMatch([prev, game, next], kst(20, 9))?.id, 'g'); // 당
 assert.equal(pickMatchdayMatch([prev, { ...game, status: 'completed' as const }, next], kst(20, 22))?.id, 'g'); // 오늘 끝난 경기
 assert.equal(pickMatchdayMatch([], kst(20, 9)), null);
 assert.equal(pickMatchdayMatch([prev], kst(25, 9)), null); // 오래 전에 끝난 경기만 있으면 없음
+
+// ── 다른 경기 팀 나누기 ──
+{
+  const yes = { votes: [{ status: 'attend' }] };
+  const list = [
+    { ...m('later', kst(27, 20)), ...yes }, { ...next, ...yes }, { ...game, ...yes }, { ...prev, ...yes },
+    { ...m('ext', kst(24, 20)), ...yes, match_type: 'external' as const }, { ...m('none', kst(25, 20)), votes: [{ status: 'absent' }] },
+  ];
+  assert.deepEqual(splitMatches(list, 'g', kst(20, 9)).map((x) => x.id), ['next', 'later']);
+}
 
 // ── 편 / 점수 / 쿼터 ──
 assert.deepEqual(goalSides({ team_count: 2 }), ['A', 'B']);

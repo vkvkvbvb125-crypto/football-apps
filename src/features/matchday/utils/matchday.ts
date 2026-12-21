@@ -48,6 +48,13 @@ export function pickMatchdayMatch<M extends MatchLike>(matches: M[], now: number
   return sorted.find((m) => matchdayPhase(m, now) === 'pre') ?? null;
 }
 
+/** 매치데이에 띄운 경기 말고 팀을 나눌 수 있는 경기들: 참석자가 있고 아직 안 끝난 자체전, 빠른 날짜부터 */
+export function splitMatches<M extends MatchLike & { match_type?: 'intra' | 'external'; votes: { status: string }[] }>(matches: M[], shownId: string | undefined, now: number): M[] {
+  return matches
+    .filter((m) => m.id !== shownId && m.match_type !== 'external' && !isMatchOver(m, now) && m.votes.some((v) => v.status === 'attend'))
+    .sort((a, b) => Date.parse(a.match_date) - Date.parse(b.match_date));
+}
+
 // ─── 득점 ───────────────────────────────────────
 
 /** 대외전 편 — 경기 기록 표(match_records)의 group_label 과 같은 값 */

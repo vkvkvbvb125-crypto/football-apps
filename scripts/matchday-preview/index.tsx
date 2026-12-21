@@ -20,6 +20,8 @@ const q = new URLSearchParams(globalThis.location?.search ?? '').get('phase') ??
 // autopost = 총무가 종료를 안 눌렀는데 시간이 지나 '종료 후'가 된 경기 + 서버 테이블 없음(기기 보관 모드)
 const autoPost = q === 'autopost';
 const phase = autoPost ? 'post' : q;
+// 일반 회원으로 보기: &role=member
+const role = new URLSearchParams(globalThis.location?.search ?? '').get('role') === 'member' ? ('member' as const) : ('admin' as const);
 const noop = async () => {};
 const H = 3600_000;
 const now = Date.now();
@@ -47,8 +49,12 @@ const match = {
     id: `v${i}`, match_id: 'g1', team_member_id: m.id, status: i === 11 ? ('absent' as const) : ('attend' as const), updated_at: iso(now - (20 - i) * H),
   })),
 };
+// 자동으로 뜬 경기 말고 다음 주 경기 — 팀을 미리 나눠 볼 수 있어야 한다
+const nextWeek = { ...match, id: 'g2', match_date: iso(kstToday20 + 7 * 24 * H), status: 'open' as const, votes: match.votes.map((v) => ({ ...v, match_id: 'g2' })) };
 const confirmed = match.votes.filter((v) => v.status === 'attend').slice(0, 10).map((v) => v.team_member_id);
-const assignments = phase === 'pre' ? [] : confirmed.map((id, i) => ({ id: `a${i}`, match_id: 'g1', team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) }));
+const split = (matchId: string) => confirmed.map((id, i) => ({ id: `${matchId}-${i}`, match_id: matchId, team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) }));
+// 경기 전 총무 화면은 아직 안 나눈 상태, 일반 회원 화면은 나눠 둔 명단을 보는 상태
+const assignments = [...(phase === 'pre' && role === 'admin' ? [] : split('g1')), ...split('g2')];
 const goal = (i: number, quarter: number, side: string, scorer: string | null, assist: string | null) => ({
   id: `goal${i}`, match_id: 'g1', quarter, side, scorer_id: scorer, assist_id: assist, created_at: iso(now - (10 - i) * 60_000),
 });
@@ -58,8 +64,8 @@ const checkins = phase === 'pre' ? [] : confirmed.slice(0, phase === 'day' ? 7 :
 const mvpVotes = phase === 'post' ? ['m3', 'm3', 'm3', 'm7', 'm4'].map((c, i) => ({ match_id: 'g1', team_id: 't1', voter_id: `m${i + 5}`, candidate_id: c, updated_at: iso(now) })) : [];
 const memberRecords = members.map((m, i) => ({ team_member_id: m.id, team_id: 't1', goals: [0, 1, 7, 3, 2, 0, 4][i] ?? 0, assists: [0, 0, 3, 0, 5, 2, 1][i] ?? 0, wins: 0, draws: 0, losses: 0, attend_count: 8, checkins: 8, mvps: [0, 0, 3, 1, 0, 0, 1][i] ?? 0 }));
 
-useTeamStore.setState({ activeTeam: { membershipId: 'm1', role: 'admin', team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
-useAttendanceStore.setState({ teamId: 't1', matches: [match], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
+useTeamStore.setState({ activeTeam: { membershipId: 'm1', role, team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
+useAttendanceStore.setState({ teamId: 't1', matches: [match, nextWeek], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
 useAssignmentStore.setState({ assignments, loaded: true, loadAssignments: noop, randomize: noop });
 useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] });
 useNotificationsStore.setState({ load: noop });
@@ -69,7 +75,7 @@ useMatchdayStore.setState({
   addGoal: async (g) =>
     useMatchdayStore.setState((st) => ({ goals: [...st.goals, { ...goal(st.goals.length + 1, g.quarter, g.side, g.scorerId, g.assistId), id: `new${st.goals.length}` }] })),
   load: async (matchId: string) =>
-    useMatchdayStore.setState({ teamId: 't1', matchId, goals, quarters, checkins, mvpVotes: phase === 'post' ? mvpVotes : [], memberRecords, available: !autoPost, error: null }),
+    useMatchdayStore.setState({ teamId: 't1', matchId, goals, quarters, checkins, mvpVotes: phase === 'post' ? mvpVotes : [], memberRecords, available: !autoPost, noTables: autoPost, error: null }),
 });
 
 const nav = createNavigationContainerRef<any>();

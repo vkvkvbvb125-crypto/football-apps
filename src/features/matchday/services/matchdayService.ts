@@ -58,6 +58,13 @@ export class AccountChangedError extends Error {
   }
 }
 
+/** 서버에 닿지 못했거나 서버가 처리하지 못했다 — 거절이 아니므로 기록을 보관했다가 다시 보낸다 */
+export class ConnectionError extends Error {
+  constructor() {
+    super('서버에 연결하지 못했어요');
+  }
+}
+
 /** 응답이 없는 쓰기를 끊는 시간 — 멈춘 요청 하나가 뒤의 업로드를 막지 않게 */
 const WRITE_TIMEOUT_MS = 15_000;
 
@@ -66,7 +73,7 @@ type Pinnable = { setHeader(name: string, value: string): unknown; abortSignal(s
  * 쓰기는 모두 이 함수를 거친다: 지금 세션이 userId 일 때만, 그 사용자의 토큰을 요청에 박아서 보낸다.
  * 확인 직후 계정이 바뀌어도 새 계정 토큰으로는 나가지 않는다 (supabase-js 는 이미 있는 Authorization 을 덮지 않는다).
  */
-async function writeAs<R extends { error: unknown }>(
+async function writeAs<R extends { error: unknown; status?: number }>(
   userId: string,
   build: (pin: <B extends Pinnable>(b: B) => B) => PromiseLike<R>
 ): Promise<R> {
@@ -75,13 +82,15 @@ async function writeAs<R extends { error: unknown }>(
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(() => {
       ctl.abort();
-      reject(new Error('서버 응답이 없어요'));
+      reject(new ConnectionError());
     }, WRITE_TIMEOUT_MS);
   });
   const request = async () => {
-    const session = (await supabase.auth.getSession()).data.session;
+    const { data, error } = await supabase.auth.getSession();
+    const session = data.session;
+    if (!session && error) throw new ConnectionError(); // 토큰 갱신이 통신 문제로 실패 — 로그아웃한 것이 아니다
     if (session?.user.id !== userId) throw new AccountChangedError();
-    if (ctl.signal.aborted) throw new Error('서버 응답이 없어요'); // 이미 포기한 요청을 늦게 보내지 않는다
+    if (ctl.signal.aborted) throw new ConnectionError(); // 이미 포기한 요청을 늦게 보내지 않는다
     return build((b) => {
       b.setHeader('Authorization', `Bearer ${session.access_token}`);
       b.abortSignal(ctl.signal);
@@ -90,6 +99,8 @@ async function writeAs<R extends { error: unknown }>(
   };
   try {
     const res = await Promise.race([request(), timeout]);
+    // status 0 = 요청이 서버에 닿지 못함(supabase-js), 5xx = 서버 장애
+    if (res.error && !isMissingTable(res.error) && (res.status === 0 || (res.status ?? 0) >= 500)) throw new ConnectionError();
     check(res.error);
     return res;
   } finally {
@@ -157,12 +168,12 @@ export async function recordGoal(userId: string, g: GoalRow): Promise<{ id: stri
       })
     )
   );
-  return data ?? g;
+  return data?.id ? data : g; // 이미 취소한 골이면 서버가 빈 행을 준다 — 다음 조회 때 화면에서 빠진다
 }
 
-/** 골 삭제 + 점수 -1. 이미 없는 골이면 그대로 */
-export async function deleteGoal(userId: string, goalId: string) {
-  await writeAs(userId, (pin) => pin(supabase.rpc('remove_match_goal', { p_id: goalId })));
+/** 골 취소 + 점수 -1. 취소한 id 는 서버가 기억해, 보관본이 늦게 다시 올라와도 되살아나지 않는다 */
+export async function deleteGoal(userId: string, matchId: string, goalId: string) {
+  await writeAs(userId, (pin) => pin(supabase.rpc('remove_match_goal', { p_id: goalId, p_match_id: matchId })));
 }
 
 export async function saveQuarter(userId: string, q: QuarterRow) {

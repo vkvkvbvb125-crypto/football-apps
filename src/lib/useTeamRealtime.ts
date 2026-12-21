@@ -29,11 +29,11 @@ export function useTeamRealtime() {
     const reloadSettlements = () => later('settlements', () => useSettlementStore.getState().load(teamId, membershipId));
 
     const reloadBookings = () => later('bookings', () => useBookingStore.getState().load(teamId));
-    // 매치데이 기록 — 지금 띄운 경기만 (테이블이 없는 서버면 이벤트가 안 올 뿐)
+    // 매치데이 기록 — 지금 띄운 경기만. 기기에 보관 중인 기록이 있으면 이때 다시 올린다
     const reloadMatchday = () =>
       later('matchday', () => {
-        const { matchId, available, load } = useMatchdayStore.getState();
-        if (matchId && available) load(matchId);
+        const { matchId, load } = useMatchdayStore.getState();
+        if (matchId) load(matchId);
       });
     useBookingStore.getState().load(teamId);
 

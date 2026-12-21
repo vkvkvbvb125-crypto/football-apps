@@ -28,7 +28,7 @@ import { TeamSplitCard } from '../../assignment/components/TeamSplitCard';
 import { TimerPanel } from '../../timer/components/TimerPanel';
 import { ddayLabel, useMatchWeather } from '../../home/screens/HomeScreen';
 import { sportOf } from '../../../lib/sport';
-import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
+import { flushStoredRecords, pendingCount, useMatchdayStore } from '../stores/matchdayStore';
 import { GoalRecorder, sideLabel, type SidePlayer } from '../components/GoalRecorder';
 import {
   OPP,
@@ -40,6 +40,7 @@ import {
   nextAction,
   pickMatchdayMatch,
   scoreBySide,
+  splitMatches,
   type MatchdayPhase,
   type NextActionKey,
 } from '../utils/matchday';
@@ -77,6 +78,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   const updateMatchStatus = useAttendanceStore((s) => s.updateMatchStatus);
 
   const assignments = useAssignmentStore((s) => s.assignments);
+  const splitError = useAssignmentStore((s) => s.error);
   const loadAssignments = useAssignmentStore((s) => s.loadAssignments);
   const randomize = useAssignmentStore((s) => s.randomize);
 
@@ -90,7 +92,13 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   // 단계가 시간에 따라 저절로 넘어가도록 1분마다 다시 판정
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), MINUTE);
+    const id = setInterval(() => {
+      setNow(Date.now());
+      // 통신이 끊겨 기기에 보관한 기록을 자동으로 다시 올린다
+      const s = useMatchdayStore.getState();
+      if (s.available === false && s.matchId) void s.load(s.matchId);
+      void flushStoredRecords();
+    }, MINUTE);
     return () => clearInterval(id);
   }, []);
 
@@ -128,6 +136,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   const mvpVotes = recMine ? rec.mvpVotes : [];
   const checkedIn = new Set(checkins.map((c) => c.team_member_id));
   const matchAssignments = assignments.filter((a) => a.match_id === match?.id);
+  const otherSplits = splitMatches(matches, match?.id, now);
   const sides = match ? goalSides(match) : [];
   const score = scoreBySide(goals, sides, recMine ? rec.unlisted : {});
   const quarter = currentQuarter(quarters);
@@ -241,7 +250,9 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
           <View style={styles.notice}>
             <Ionicons name="cloud-offline-outline" size={16} color={tones.amber.fg} />
             <Text style={styles.noticeText}>
-              서버에 아직 기록 저장 공간이 없어요 · 기록 {goals.length + quarters.length + checkins.length + mvpVotes.length}건은 이 기기에 보관돼요(앱을 다시 켜도 유지). 서버 업데이트 뒤 다시 시도하면 올라가요
+              {rec.noTables
+                ? `서버에 아직 기록 저장 공간이 없어요 · 기록 ${pendingCount(rec)}건은 이 기기에 보관돼요(앱을 다시 켜도 유지). 서버 업데이트 뒤 다시 시도하면 올라가요`
+                : `서버에 아직 못 올린 기록 ${pendingCount(rec)}건이 이 기기에 보관돼 있어요(앱을 다시 켜도 유지). 연결되면 자동으로 올라가요`}
             </Text>
             <Pressable onPress={rec.retry} accessibilityRole="button" hitSlop={8}>
               <Text style={styles.noticeAction}>다시 시도</Text>
@@ -249,6 +260,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
           </View>
         )}
         {!!rec.error && <Text style={styles.errorText}>{rec.error}</Text>}
+        {!!splitError && <Text style={styles.errorText}>{splitError}</Text>}
 
         {phase === 'pre' && (
           <>
@@ -279,7 +291,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
                 <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => voteWithToast(match.id, st)} />
               )}
             </View>
-            {isAdmin && !external && <TeamSplitCard match={match} />}
+            {!external && <TeamSplitCard match={match} />}
           </>
         )}
 
@@ -385,6 +397,15 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             records={rec.memberRecords}
           />
         )}
+
+        {/* 다른 경기도 미리 나눌 수 있게 (예전 경기운영 화면의 경기별 카드) */}
+        {otherSplits.map((m) => (
+          <TeamSplitCard
+            key={m.id}
+            match={m}
+            title={new Date(m.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })}
+          />
+        ))}
       </View>
     );
   };

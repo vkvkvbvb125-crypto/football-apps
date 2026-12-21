@@ -529,7 +529,7 @@ export interface Database {
         };
         Returns: Database['public']['Tables']['match_goals']['Row'];
       };
-      remove_match_goal: { Args: { p_id: string }; Returns: undefined };
+      remove_match_goal: { Args: { p_id: string; p_match_id: string }; Returns: undefined };
       end_match_game: { Args: { p_match_id: string; p_game_no: number; p_ended_at?: string | null }; Returns: undefined };
       save_match_booking: {
         Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null; p_booking_url?: string | null };

@@ -15,14 +15,15 @@ await db.exec(`
   create publication supabase_realtime;
 `);
 await db.exec(fs.readFileSync(`${REPO}/supabase/schema.sql`, 'utf8'));
+// 기본 표 권한만 준다. 경기 기록·매치데이 표의 권한은 마이그레이션 안의 GRANT 만으로 충분해야 한다
+await db.exec(`
+  grant usage on schema public, auth to authenticated, anon;
+  grant select, insert, update, delete on all tables in schema public to authenticated;
+  grant execute on all functions in schema auth to authenticated, anon;
+`);
 const dir = `${REPO}/supabase/migrations`;
 for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) await db.exec(fs.readFileSync(`${dir}/${f}`, 'utf8'));
 const { isMatchOver } = await import(new URL(`file:///${REPO.replace(/\\/g, '/')}/src/features/matchday/utils/matchday.ts`).href);
-await db.exec(`
-  grant usage on schema public, auth to authenticated;
-  grant select, insert, update, delete on all tables in schema public to authenticated;
-  grant execute on all functions in schema auth to authenticated;
-`);
 
 const ADMIN = '00000000-0000-0000-0000-0000000000a1', MEMBER = '00000000-0000-0000-0000-0000000000b2', OUTSIDER = '00000000-0000-0000-0000-0000000000c3';
 const one = async (q, p) => (await db.query(q, p)).rows[0];
@@ -44,6 +45,7 @@ const direct = (game, label, scorer) => db.query(`insert into match_goals (game_
 const score = async (match = g.id) =>
   Object.fromEntries((await db.query(`select g.game_no || s.group_label k, s.score from match_game_scores s join match_games g on g.id = s.game_id where g.match_id = $1`, [match])).rows.map((r) => [r.k, r.score]));
 const adminOnly = /총무만/;
+const remove = (id, match = g.id) => db.query(`select remove_match_goal($1, $2)`, [id, match]);
 
 // 1. 득점: 총무만, 우리 팀 멤버만, 다른 팀 경기에 우리 team_id 붙이기 불가
 await as(MEMBER);
@@ -67,17 +69,29 @@ assert.deepEqual(await score(), { '1US': 1, '1OPP': 1, '2US': 1, '2OPP': 0 });
 await as(MEMBER);
 await assert.rejects(() => direct(first.game_id, 'US', mm.id), rls);
 await assert.rejects(() => db.query(`insert into match_games (match_id, game_no) values ($1, 9)`, [g.id]), rls);
-await db.query(`select remove_match_goal($1)`, [extra.id]); // 멤버가 불러도 RLS 로 아무것도 안 지워진다
+await assert.rejects(() => remove(extra.id), adminOnly);
 assert.equal((await score())['2US'], 1);
 await as(ADMIN);
-await db.query(`select remove_match_goal($1)`, [extra.id]);
-await db.query(`select remove_match_goal($1)`, [extra.id]);
-assert.deepEqual(await score(), { '1US': 1, '1OPP': 1, '2US': 0, '2OPP': 0 });
+await remove(extra.id);
+await remove(extra.id);
+const undone = { '1US': 1, '1OPP': 1, '2US': 0, '2OPP': 0 };
+assert.deepEqual(await score(), undone);
+// 취소한 골은 보관본을 다시 올려도 되살아나지 않는다. 취소가 먼저 도착한 골도 마찬가지
+await goal('US', null, null, { q: 2, id: extra.id });
+const never = crypto.randomUUID();
+await remove(never);
+await goal('US', null, null, { q: 2, id: never });
+assert.deepEqual(await score(), undone, '취소한 골이 되살아남');
 
 // 2. 다른 팀은 못 본다
 await as(OUTSIDER);
 for (const table of ['match_games', 'match_game_scores', 'match_goals']) assert.equal((await one(`select count(*)::int c from ${table}`)).c, 0);
-await db.query(`select remove_match_goal($1)`, [first.id]); // 다른 팀 총무가 불러도 안 지워진다
+await assert.rejects(() => remove(first.id), adminOnly); // 다른 팀 총무
+await remove(first.id, og.id); // 자기 팀 경기라고 속여도 우리 골은 그대로
+await root();
+assert.ok(await one(`select 1 from match_goals where id = $1`, [first.id]));
+await as(OUTSIDER);
+assert.equal((await one(`select count(*)::int c from match_goal_removals where match_id = $1`, [g.id])).c, 0);
 await as(MEMBER);
 assert.equal((await one(`select count(*)::int c from match_goals`)).c, 2);
 
@@ -106,6 +120,12 @@ await db.query(`update match_mvp_votes set candidate_id = $1 where voter_id = $2
 await as(ADMIN);
 await assert.rejects(() => mvp(am.id, am.id), /check/);
 await mvp(am.id, mm.id);
+// 두 팀에 속한 사람이 표를 다른 팀의 내 회원 id 로 옮기고 다시 투표 → 2표가 되면 안 된다
+await root();
+const am2 = await one(`insert into team_members (team_id, user_id, role) values ($1, $2, 'member') returning id`, [t2.id, ADMIN]);
+await as(ADMIN);
+await assert.rejects(() => db.query(`update match_mvp_votes set voter_id = $1 where voter_id = $2`, [am2.id, am.id]), rls);
+await assert.rejects(() => mvp(am.id, mm.id), /duplicate|unique/);
 
 // 5b. 시간이 지나 자동으로 '종료 후'가 된 경기(status 그대로 open)도 MVP 투표 가능 — 앱 단계 판정과 같은 기준
 await root();
@@ -136,11 +156,14 @@ assert.equal(rec[om.id], undefined); // 다른 팀 멤버는 안 보임
 await as(ADMIN);
 await goal('A', mm.id, null, { match: tn.id });
 assert.deepEqual(await score(tn.id), { '1A': 1, '1B': 0 });
+for (const label of ['C', 'E']) await assert.rejects(() => goal(label, null, null, { match: tn.id }), /없는 편/); // 두 팀인데 없는 조
+assert.deepEqual(await score(tn.id), { '1A': 1, '1B': 0 });
 await root();
 await db.query(`update matches set team_count = 3 where id = $1`, [tm.id]);
 await as(ADMIN);
 await goal('A', mm.id, null, { match: tm.id });
 await goal('C', null, null, { match: tm.id });
+await assert.rejects(() => goal('D', null, null, { match: tm.id }), /없는 편/);
 assert.deepEqual(await score(tm.id), { '1A': 1, '1C': 1 });
 
 // 8. 실시간 구독 대상
@@ -149,7 +172,9 @@ const pub = (await db.query(`select tablename from pg_publication_tables where p
 for (const table of ['match_games', 'match_game_scores', 'match_goals', 'match_checkins', 'match_mvp_votes']) assert.ok(pub.includes(table), table);
 
 // 9. 로그인 안 한 역할은 기록 함수를 못 부른다
-await db.exec(`grant usage on schema public to anon; set role anon`);
-await assert.rejects(() => db.query(`select remove_match_goal($1)`, [first.id]), /permission denied/);
+await db.exec(`set role anon`);
+await assert.rejects(() => remove(first.id), /permission denied/);
+for (const call of [`match_is_over('${g.id}')`, `match_in_team('${g.id}', '${t.id}')`, `is_match_team_member('${g.id}', '${am.id}')`])
+  await assert.rejects(() => db.query(`select ${call}`), /permission denied for function/, `anon 이 ${call} 실행`);
 await root();
 console.log('matchday records SQL ok (10 groups)');

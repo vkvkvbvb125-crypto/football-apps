@@ -12,7 +12,7 @@ const BUBBLES = [
   { size: 22, left: '6%', top: '52%', drift: 7, ms: 5600 },
 ] as const;
 
-export function useReduceMotion() {
+function useReduceMotion() {
   const [reduced, setReduced] = useState(true);
   useEffect(() => {
     let alive = true;

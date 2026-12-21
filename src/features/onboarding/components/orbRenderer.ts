@@ -6,12 +6,45 @@ type Network = {
   edges: [number, number][];
 };
 
+// 홈 전용 불투명 표면: 무늬는 구에 붙은 좌표(local)로 만들어 함께 돌고, 빛은 화면 기준 법선으로 계산해 멈춰 있다.
+const solidSurface = `
+  varying vec3 n, eye, local;
+  float hash(vec3 p) {
+    p = fract(p * .3183099 + .1) * 17.;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+  float noise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3. - 2. * f);
+    return mix(
+      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
+  }
+  void main() {
+    vec3 normal = normalize(n), sun = normalize(vec3(-.49,.76,.45)), p = normalize(local) * 1.9 + 7.;
+    float h = noise(p) * .56 + noise(p * 2.1) * .28 + noise(p * 4.3) * .16;
+    float land = smoothstep(.49, .53, h);
+    float coast = 1. - smoothstep(0., .035, abs(h - .51));
+    vec3 ground = mix(vec3(.004,.045,.026), mix(vec3(.02,.3,.12), vec3(.09,.55,.22), smoothstep(.53, .72, h)), land)
+      + vec3(.02,.13,.05) * coast;
+    float rim = 1. - max(dot(normal, normalize(eye)), 0.);
+    float key = pow(max(dot(normal, sun), 0.), 23.);
+    float bounce = pow(max(dot(normal, normalize(vec3(0., -1., .33))), 0.), 38.);
+    vec3 color = ground * (.22 + 1.05 * smoothstep(-.45, .95, dot(normal, sun)))
+      + vec3(.035,.4,.16) * pow(rim, 3.) * .6
+      + vec3(.48,.95,.47) * pow(rim, 10.)
+      + vec3(.13,.56,.21) * (key * .45 + bounce);
+    gl_FragColor = vec4(color, 1.);
+  }`;
+
+// solid: 홈 행성. 뒷면이 비치지 않고 점·선이 표면에 붙어 가장자리에서 눌린다. 끄면 온보딩 구 그대로다.
 export function renderOrb(
   canvas: HTMLCanvasElement,
   gl: WebGL2RenderingContext | ExpoWebGLRenderingContext,
   network: Network,
   onReady: () => void,
   onFailure: () => void,
+  solid = false,
 ) {
   const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
   const scene = new THREE.Scene();
@@ -27,9 +60,10 @@ export function renderOrb(
   const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28), new THREE.ShaderMaterial({
     depthWrite: true,
     vertexShader: `
-      varying vec3 n, eye;
+      varying vec3 n, eye, local;
       varying float facet;
       void main() {
+        local = position;
         vec4 p = modelViewMatrix * vec4(position, 1.);
         // Interpolation across the rotating triangles creates a subtle mineral texture.
         facet = fract(dot(position, vec3(71.3, 43.7, 29.1)));
@@ -37,7 +71,7 @@ export function renderOrb(
         eye = -p.xyz;
         gl_Position = projectionMatrix * p;
       }`,
-    fragmentShader: `
+    fragmentShader: solid ? solidSurface : `
       varying vec3 n, eye;
       varying float facet;
       void main() {
@@ -95,12 +129,16 @@ export function renderOrb(
   ribbons.setAttribute('position', new THREE.Float32BufferAttribute(starts, 3));
   ribbons.setAttribute('other', new THREE.Float32BufferAttribute(ends, 3));
   ribbons.setAttribute('side', new THREE.Float32BufferAttribute(sides, 1));
+  // 표면 위 한 점이 카메라를 향한 정도. 1이면 정면, 0이면 가장자리, 음수면 뒷면이다.
+  const facing = 'float facing(vec3 p) { return dot(normalize(normalMatrix * p), normalize(-(modelViewMatrix * vec4(p, 1.)).xyz)); }';
+  const defines: Record<string, string> = solid ? { SOLID: '' } : {};
   const lines = new THREE.Mesh(ribbons, new THREE.ShaderMaterial({
-    ...additive, side: THREE.DoubleSide, forceSinglePass: true,
+    ...additive, defines, side: THREE.DoubleSide, forceSinglePass: true,
     vertexShader: `
       attribute vec3 other;
       attribute float side;
       varying float light;
+      ${facing}
       void main() {
         vec4 v = modelViewMatrix * vec4(position, 1.);
         vec4 p = projectionMatrix * v;
@@ -108,38 +146,68 @@ export function renderOrb(
         vec2 dir = normalize(q.xy / q.w - p.xy / p.w);
         light = smoothstep(-.84, .98, v.z + 4.);
         p.xy += vec2(-dir.y, dir.x) * side * (.0012 + .0018 * light) * p.w;
+        #ifdef SOLID
+          light = facing(position);
+        #endif
         gl_Position = p;
       }`,
     fragmentShader: `
       varying float light;
       void main() {
-        gl_FragColor = vec4(.43, 1., .53, .039 + .46 * light * light);
+        #ifdef SOLID
+          gl_FragColor = vec4(.43, 1., .53, .42 * smoothstep(0., .3, light));
+        #else
+          gl_FragColor = vec4(.43, 1., .53, .039 + .46 * light * light);
+        #endif
       }`,
   }));
   globe.add(lines);
 
   const weights = positions.map((_, i) => .74 + (i * 17 % 11) * .032);
-  const particles = new THREE.BufferGeometry().setFromPoints(positions);
+  const nodePositions = [...positions];
+  if (solid) {
+    // 큰 점 사이의 잔별. 간격이 고르지 않아야 도는 것이 눈에 띈다.
+    for (let i = 0; i < 70; i++) {
+      const y = Math.sin(i * 12.9), turn = i * i * 1.7, r = Math.sqrt(1 - y * y);
+      nodePositions.push(new THREE.Vector3(Math.cos(turn) * r, y, Math.sin(turn) * r));
+      weights.push(.16 + (i * 7 % 5) * .05);
+    }
+  }
+  const particles = new THREE.BufferGeometry().setFromPoints(nodePositions);
   particles.setAttribute('weight', new THREE.Float32BufferAttribute(weights, 1));
   const nodes = new THREE.Points(particles, new THREE.ShaderMaterial({
-    ...additive,
+    ...additive, defines,
     premultipliedAlpha: true,
     uniforms: { pixels: { value: gl.drawingBufferHeight } },
     vertexShader: `
       uniform float pixels;
       attribute float weight;
       varying float light;
+      varying vec3 lean;
+      ${facing}
       void main() {
         vec4 p = modelViewMatrix * vec4(position, 1.);
         light = smoothstep(-.85, 1., p.z + 4.);
         gl_PointSize = pixels * weight * (.04 + .114 * light * light);
         light *= min(1., weight * 2.8);
         gl_Position = projectionMatrix * p;
+        #ifdef SOLID
+          lean = vec3(normalize(gl_Position.xy + 1e-5), facing(position));
+          light = smoothstep(0., .25, lean.z) * min(1., weight * 2.8);
+          gl_PointSize = pixels * weight * .14;
+        #endif
       }`,
     fragmentShader: `
       varying float light;
+      varying vec3 lean;
       void main() {
         vec2 uv = abs(gl_PointCoord - .5) * 2.;
+        #ifdef SOLID
+          if (lean.z <= 0.) discard;
+          // 표면에 붙은 원처럼 가장자리 방향으로만 납작해진다.
+          uv = (gl_PointCoord - .5) * vec2(2., -2.);
+          uv = abs(uv + lean.xy * dot(uv, lean.xy) * (1. / max(lean.z, .05) - 1.));
+        #endif
         float r = length(uv);
         float flare = max(0., 1. - 24. * min(uv.x, uv.y)) * max(0., 1. - 1.8 * r);
         float core = 1. - smoothstep(.09, .16, r);
@@ -151,12 +219,24 @@ export function renderOrb(
   }));
   globe.add(nodes);
 
-  const rotationPeriodMs = 36_000;
-  let frame = 0, last = 0;
+  // planet.png처럼 구 바깥에 떠 있는 입자. globe 밖에 두어 돌지 않는다.
+  const dust = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({
+    ...additive, color: 0x4dff6a, size: .034, opacity: .6,
+  }));
+  if (solid) {
+    dust.geometry.setFromPoints(Array.from({ length: 46 }, (_, i) => {
+      const r = 1.12 + (i * 29 % 46) / 46 * .34;
+      return new THREE.Vector3(Math.cos(i * 2.4) * r, Math.sin(i * 2.4) * r, 0);
+    }));
+    scene.add(dust);
+  }
+
+  const rotationPeriodMs = solid ? 20_000 : 36_000;
+  let frame = 0, last = 0, running = true, resumed = false;
   let start: number | undefined;
   const dispose = () => {
     cancelAnimationFrame(frame);
-    for (const object of [shell, orbit, lines, nodes]) {
+    for (const object of [shell, orbit, lines, nodes, dust]) {
       object.geometry.dispose();
       object.material.dispose();
     }
@@ -167,6 +247,9 @@ export function renderOrb(
     try {
       if (!last || now - last >= 32) {
         start ??= now;
+        // 멈춰 있던 시간은 빼고 멈춘 각도에서 이어 돈다.
+        if (resumed) start += now - last;
+        resumed = false;
         globe.rotation.y = ((now - start) % rotationPeriodMs) / rotationPeriodMs * 2 * Math.PI;
         renderer.render(scene, camera);
         if ('endFrameEXP' in gl) gl.endFrameEXP();
@@ -180,5 +263,13 @@ export function renderOrb(
     }
   };
   frame = requestAnimationFrame(draw);
-  return dispose;
+  const setRunning = (value: boolean) => {
+    if (value === running) return;
+    running = value;
+    cancelAnimationFrame(frame);
+    if (!running) return;
+    resumed = last > 0;
+    frame = requestAnimationFrame(draw);
+  };
+  return { dispose, setRunning };
 }

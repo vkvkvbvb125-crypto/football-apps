@@ -12,7 +12,7 @@ import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { PlanetStill } from '../../../components/PlanetStill';
+import { HomePlanet } from '../components/HomePlanet';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, alpha, size, gradients, raised, statusTone, tones } from '../../../theme';
@@ -353,7 +353,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <ToneChip {...matchTypeChip(next)} />
               </View>
 
-              <PlanetStill size={94} glow spin />
+              <HomePlanet size={94} />
             </Pressable>
 
             <View style={styles.heroFooter}>

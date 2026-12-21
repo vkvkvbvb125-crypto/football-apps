@@ -40,11 +40,11 @@ function buildNetwork(count: number) {
   return { pts, edges };
 }
 
-const planet = buildNetwork(96);
+export const planet = buildNetwork(96);
 
 // Only the visible slide owns a GL surface. Keep the same first frame for
 // reduced motion, backgrounding, adjacent slides and unsupported devices.
-function useMotion(active: boolean) {
+export function useMotion(active: boolean) {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
     if (!active) return;

@@ -18,6 +18,4 @@
 | 파일 | 크기 | 쓰는 곳 |
 |---|---|---|
 | `soccer-ball.png` | 512×512 | 홈 히어로(표시 300pt) |
-| `planet-surface.png` | 1600×382 | 홈 행성 자전 — 흐르는 표면(1200px마다 반복). `python scripts/make-planet-spin.py`로 생성 |
-| `planet-shade.png` | 567×567, 투명 | 홈 행성 자전 — 멈춰 있는 음영·고리·입자. 같은 스크립트로 생성 |
 | `kickday_logo.png` | 128×134 | 팀 시작 화면 |

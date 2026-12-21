@@ -30,6 +30,52 @@ function check(error: unknown) {
   throw error;
 }
 
+/** 기록을 만든 사용자가 더는 로그인해 있지 않다 (로그아웃·계정 전환) */
+export class AccountChangedError extends Error {
+  constructor() {
+    super('로그인한 계정이 바뀌어 기록을 올리지 않았어요');
+  }
+}
+
+/** 응답이 없는 쓰기를 끊는 시간 — 멈춘 요청 하나가 뒤의 업로드를 막지 않게 */
+const WRITE_TIMEOUT_MS = 15_000;
+
+type Pinnable = { setHeader(name: string, value: string): unknown; abortSignal(signal: AbortSignal): unknown };
+/**
+ * 쓰기는 모두 이 함수를 거친다: 지금 세션이 userId 일 때만, 그 사용자의 토큰을 요청에 박아서 보낸다.
+ * 확인 직후 계정이 바뀌어도 새 계정 토큰으로는 나가지 않는다 (supabase-js 는 이미 있는 Authorization 을 덮지 않는다).
+ */
+async function writeAs<R extends { error: unknown }>(
+  userId: string,
+  build: (pin: <B extends Pinnable>(b: B) => B) => PromiseLike<R>
+): Promise<R> {
+  const ctl = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      ctl.abort();
+      reject(new Error('서버 응답이 없어요'));
+    }, WRITE_TIMEOUT_MS);
+  });
+  const request = async () => {
+    const session = (await supabase.auth.getSession()).data.session;
+    if (session?.user.id !== userId) throw new AccountChangedError();
+    if (ctl.signal.aborted) throw new Error('서버 응답이 없어요'); // 이미 포기한 요청을 늦게 보내지 않는다
+    return build((b) => {
+      b.setHeader('Authorization', `Bearer ${session.access_token}`);
+      b.abortSignal(ctl.signal);
+      return b;
+    });
+  };
+  try {
+    const res = await Promise.race([request(), timeout]);
+    check(res.error);
+    return res;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export interface MatchRecords {
   goals: GoalRow[];
   quarters: QuarterRow[];
@@ -54,38 +100,34 @@ export async function fetchMemberRecords(teamId: string): Promise<MemberRecord[]
   return data ?? [];
 }
 
-export async function insertGoal(input: T['match_goals']['Insert']): Promise<GoalRow> {
-  const { data, error } = await supabase.from('match_goals').insert(input).select('*').single();
-  check(error);
+export async function insertGoal(userId: string, input: T['match_goals']['Insert']): Promise<GoalRow> {
+  const { data } = await writeAs(userId, (pin) => pin(supabase.from('match_goals').insert(input).select('*')).single());
   return data!;
 }
 
 /** 기기에 보관했던 골 올리기 — 같은 id 가 이미 있으면 건너뛴다(재시도해도 두 번 안 들어감) */
-export async function uploadGoal(input: T['match_goals']['Insert']) {
-  const { error } = await supabase.from('match_goals').upsert(input, { onConflict: 'id', ignoreDuplicates: true });
-  check(error);
+export async function uploadGoal(userId: string, input: T['match_goals']['Insert']) {
+  await writeAs(userId, (pin) => pin(supabase.from('match_goals').upsert(input, { onConflict: 'id', ignoreDuplicates: true })));
 }
 
-export async function deleteGoal(goalId: string) {
-  const { error } = await supabase.from('match_goals').delete().eq('id', goalId);
-  check(error);
+export async function deleteGoal(userId: string, goalId: string) {
+  await writeAs(userId, (pin) => pin(supabase.from('match_goals').delete().eq('id', goalId)));
 }
 
-export async function saveQuarter(input: T['match_quarters']['Insert']) {
-  const { error } = await supabase.from('match_quarters').upsert(input, { onConflict: 'match_id,quarter' });
-  check(error);
+export async function saveQuarter(userId: string, input: T['match_quarters']['Insert']) {
+  await writeAs(userId, (pin) => pin(supabase.from('match_quarters').upsert(input, { onConflict: 'match_id,quarter' })));
 }
 
-export async function setCheckin(input: T['match_checkins']['Insert'], on: boolean) {
-  const { error } = on
-    ? await supabase.from('match_checkins').upsert(input, { onConflict: 'match_id,team_member_id', ignoreDuplicates: true }) // 수정 정책 없음 → 이미 있으면 그대로
-    : await supabase.from('match_checkins').delete().eq('match_id', input.match_id).eq('team_member_id', input.team_member_id);
-  check(error);
+export async function setCheckin(userId: string, input: T['match_checkins']['Insert'], on: boolean) {
+  await writeAs(userId, (pin) =>
+    on
+      ? pin(supabase.from('match_checkins').upsert(input, { onConflict: 'match_id,team_member_id', ignoreDuplicates: true })) // 수정 정책 없음 → 이미 있으면 그대로
+      : pin(supabase.from('match_checkins').delete().eq('match_id', input.match_id).eq('team_member_id', input.team_member_id))
+  );
 }
 
-export async function castMvpVote(input: T['match_mvp_votes']['Insert']) {
-  const { error } = await supabase
-    .from('match_mvp_votes')
-    .upsert({ ...input, updated_at: new Date().toISOString() }, { onConflict: 'match_id,voter_id' });
-  check(error);
+export async function castMvpVote(userId: string, input: T['match_mvp_votes']['Insert']) {
+  await writeAs(userId, (pin) =>
+    pin(supabase.from('match_mvp_votes').upsert({ ...input, updated_at: new Date().toISOString() }, { onConflict: 'match_id,voter_id' }))
+  );
 }

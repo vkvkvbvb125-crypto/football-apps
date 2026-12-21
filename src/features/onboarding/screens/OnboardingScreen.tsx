@@ -8,7 +8,6 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { GlassBubbles } from '../../../components/GlassBubbles';
 import { OnboardingScene, type SceneKind } from '../components/OnboardingScenes';
 import { GradientText } from '../../../components/GradientText';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -92,7 +91,6 @@ export function OnboardingScreen({ onDone }: Props) {
 
   return (
     <ScreenGradient>
-      <GlassBubbles />
       <View style={[styles.root, { paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
         <View style={styles.topRow}>
           <View style={styles.segments}>

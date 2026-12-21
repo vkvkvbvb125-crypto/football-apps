@@ -11,7 +11,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Alert, Modal, Platform, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Modal, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SkeletonCards } from '../../../components/Skeleton';
+import { useRefresh } from '../../../lib/useRefresh';
+import { voteWithToast } from '../voteToast';
+import { Appear } from '../../../components/Appear';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
@@ -87,7 +91,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const createMatches = useAttendanceStore((s) => s.createMatches);
   const updateMatch = useAttendanceStore((s) => s.updateMatch);
   const deleteMatch = useAttendanceStore((s) => s.deleteMatch);
-  const vote = useAttendanceStore((s) => s.vote);
+  const { refreshing, onRefresh } = useRefresh(() => loadMatches());
 
   const [monthOffset, setMonthOffset] = useState(0);
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
@@ -352,7 +356,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
       decision === 'indoor'
         ? `${dateLabel} 경기 장소가 실내구장으로 변경될 예정이에요`
         : `${dateLabel} 경기는 예정대로 진행돼요`;
-    notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 우천 안내`, body, myUserId).catch(() => {
+    notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 우천 안내`, body, myUserId, undefined, 'Attendance').catch(() => {
       // 알림 전송 실패는 조용히 무시 (화면에는 이미 결정이 반영됨)
     });
   };
@@ -412,7 +416,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             </View>
           )}
 
-          <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
             <View style={[styles.calendarCard, { marginHorizontal: calendarInset }]}>
               <CalendarGrid
                 year={visibleMonth.year}
@@ -425,7 +429,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             </View>
 
             {loading && !loaded ? (
-              <ActivityIndicator style={{ marginTop: 24 }} color={colors.green} />
+              <SkeletonCards count={1} tall style={{ marginTop: 12, marginHorizontal: 20 }} />
             ) : selectedMatch ? (
               (() => {
                 const myVote = selectedMatch.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
@@ -462,7 +466,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       waitlist={waitlistEntriesFor(cap.waitlist)}
                       weatherDecision={weatherDecisions[selectedMatch.id] ?? null}
                       settlementLinked={!!settlementFor(selectedMatch.id)}
-                      onVote={(status) => vote(selectedMatch.id, status)}
+                      onVote={(status) => voteWithToast(selectedMatch.id, status)}
                       onOpenMenu={() => {
                         // 팀 전환 뒤 늦게 실행된 이전 팀 콜백이면 메뉴를 열지 않는다
                         if (!isActiveTeamMatch(selectedMatch.id)) return;
@@ -506,7 +510,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                   onAction={isAdmin ? handleOpenCreate : () => navigation.navigate('Home')}
                 />
               ) : (
-                upcomingMatches.map((match) => {
+                upcomingMatches.map((match, i) => {
                   const cap = resolveCapacity(match.votes, match.capacity, members.length, activeTeam.membershipId);
                   const badge = resolveBadge({
                     confirmed: cap.attendCount,
@@ -523,23 +527,24 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       : match.location;
 
                   return (
-                    <ScheduleRow
-                      key={match.id}
-                      monthLabel={`${d.getMonth() + 1}월`}
-                      dayLabel={String(d.getDate())}
-                      dowLabel={d.toLocaleDateString('ko-KR', { weekday: 'short' })}
-                      timeLabel={d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                      subLabel={subLabel}
-                      confirmed={cap.attendCount}
-                      capacity={match.capacity}
-                      badge={badge}
-                      typeChip={matchTypeChip(match)}
-                      selected={dateKey(d) === dateKey(selectedDate)}
-                      onPress={() => {
-                        setSelectedDate(d);
-                        setMonthOffset(monthOffsetFor(d));
-                      }}
-                    />
+                    <Appear key={match.id} index={i}>
+                      <ScheduleRow
+                        monthLabel={`${d.getMonth() + 1}월`}
+                        dayLabel={String(d.getDate())}
+                        dowLabel={d.toLocaleDateString('ko-KR', { weekday: 'short' })}
+                        timeLabel={d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                        subLabel={subLabel}
+                        confirmed={cap.attendCount}
+                        capacity={match.capacity}
+                        badge={badge}
+                        typeChip={matchTypeChip(match)}
+                        selected={dateKey(d) === dateKey(selectedDate)}
+                        onPress={() => {
+                          setSelectedDate(d);
+                          setMonthOffset(monthOffsetFor(d));
+                        }}
+                      />
+                    </Appear>
                   );
                 })
               )}
@@ -563,6 +568,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             <Text style={styles.fieldLabel}>장소</Text>
             <PlaceSearchModal
               value={selectedPlace}
+              matchDateIso={kstDate(ymd(selectedDate), timeText.trim()).toISOString()}
               onSelect={(place: PlaceResult) =>
                 setSelectedPlace({
                   name: place.name,
@@ -674,7 +680,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },
   retryText: { color: colors.green, fontSize: 13, fontWeight: '700' },

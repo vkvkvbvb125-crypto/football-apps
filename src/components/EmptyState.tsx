@@ -1,5 +1,6 @@
 // src/components/EmptyState.tsx — 리디자인 적용판
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { SkeletonCards } from './Skeleton';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { colors, font, radius } from '../theme';
@@ -27,13 +28,12 @@ export function EmptyState({ title, subtitle, actionLabel, onAction }: Props) {
 
 export function LoadingState() {
   return (
-    <View style={styles.wrap} accessibilityLabel="불러오는 중">
-      <ActivityIndicator color={colors.green} />
-    </View>
+    <SkeletonCards count={3} style={styles.skeleton} />
   );
 }
 
 const styles = StyleSheet.create({
+  skeleton: { paddingHorizontal: 20, paddingTop: 4 },
   wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 30, paddingHorizontal: 22, gap: 10 },
   title: { color: colors.text, ...font.section, textAlign: 'center' },
   subtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19, textAlign: 'center' },

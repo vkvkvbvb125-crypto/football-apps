@@ -22,7 +22,7 @@ function renderPage(code: string | null) {
   <script>
     var code = ${JSON.stringify(safeCode)};
     if (code) {
-      window.location.href = 'futsalclub://join?code=' + encodeURIComponent(code);
+      window.location.href = 'kickday://join?code=' + encodeURIComponent(code);
     }
   </script>
 </body>

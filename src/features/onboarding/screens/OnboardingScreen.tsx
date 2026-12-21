@@ -8,10 +8,12 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenGradient } from '../../../components/ScreenGradient';
+import { GlassBubbles } from '../../../components/GlassBubbles';
 import { OnboardingScene, type SceneKind } from '../components/OnboardingScenes';
-import { FeatureChips } from '../components/FeatureChips';
 import { GradientText } from '../../../components/GradientText';
-import { colors } from '../../../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { chipTones, colors, font, radius, size } from '../../../theme';
 
 // 그림은 이미지 대신 코드로 그린 장면(OnboardingScene)이다.
 const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; sub: string }[] = [
@@ -59,6 +61,10 @@ const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; sub: st
   },
 ];
 
+/** 온보딩 제목은 화면에서 가장 큰 글자 — font.hero 굵기·자간에 크기만 키운다 */
+const TITLE_SIZE = 29;
+const TITLE_LINE = 37;
+
 interface Props {
   onDone: () => void;
 }
@@ -86,6 +92,7 @@ export function OnboardingScreen({ onDone }: Props) {
 
   return (
     <ScreenGradient>
+      <GlassBubbles />
       <View style={[styles.root, { paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
         <View style={styles.topRow}>
           <View style={styles.segments}>
@@ -121,10 +128,9 @@ export function OnboardingScreen({ onDone }: Props) {
           </View>
           <View style={styles.titleBlock}>
             <Text style={styles.title}>{slide.t1}</Text>
-            <GradientText id={`onb-title-${index}`} text={slide.t2} fontSize={29} lineHeight={37} />
+            <GradientText id={`onb-title-${index}`} text={slide.t2} fontSize={TITLE_SIZE} lineHeight={TITLE_LINE} />
           </View>
           <Text style={styles.sub}>{slide.sub}</Text>
-          {index === 0 && <FeatureChips />}
         </View>
 
         <View style={styles.ctaRow}>
@@ -132,14 +138,10 @@ export function OnboardingScreen({ onDone }: Props) {
             disabled={index === 0}
             onPress={() => goTo(Math.max(0, index - 1))}
             style={[styles.prev, index === 0 && { opacity: 0.3 }]} accessibilityRole="button" accessibilityLabel="뒤로">
+            <LinearGradient colors={chipTones.off.fill} style={StyleSheet.absoluteFill} />
             <Ionicons name="chevron-back" size={20} color={colors.textMuted} />
           </Pressable>
-          <Pressable
-            onPress={() => (isLast ? onDone() : goTo(index + 1))}
-            style={({ pressed }) => [styles.next, pressed && { opacity: 0.9 }]}
-          >
-            <Text style={styles.nextText}>{isLast ? '시작하기' : '다음'}</Text>
-          </Pressable>
+          <PrimaryButton label={isLast ? '시작하기' : '다음'} onPress={() => (isLast ? onDone() : goTo(index + 1))} style={styles.next} />
         </View>
       </View>
     </ScreenGradient>
@@ -155,48 +157,29 @@ const styles = StyleSheet.create({
   segment: { height: 4, borderRadius: 2, backgroundColor: colors.border },
   segmentPast: { backgroundColor: colors.greenDeep },
   segmentNow: { backgroundColor: colors.green },
-  skip: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
+  skip: { color: colors.textMuted, ...font.control, paddingHorizontal: 4 },
 
   // 이미지는 남는 공간만 차지하고, 하단 CTA를 절대 밀어내지 않는다
   imageArea: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 80, marginHorizontal: -18 },
 
-  copy: { flexShrink: 0, alignItems: 'center', gap: 10, paddingTop: 10, paddingBottom: 18 },
-  label: { borderWidth: 1, borderColor: colors.greenLine, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenTint },
-  labelText: { color: colors.green, fontSize: 12, fontWeight: '800', letterSpacing: 1 },
+  copy: { flexShrink: 0, alignItems: 'center', gap: 12, paddingTop: 10, paddingBottom: 22 },
+  label: { borderWidth: 1, borderColor: colors.greenLine, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.greenTint },
+  labelText: { color: colors.green, ...font.label, letterSpacing: 1 },
   titleBlock: { alignSelf: 'stretch', alignItems: 'center' },
-  title: {
-    color: colors.text,
-    fontSize: 29,
-    fontWeight: '800',
-    letterSpacing: -0.8,
-    lineHeight: 37,
-    textAlign: 'center',
-  },
-  sub: { color: colors.textMuted, fontSize: 14, fontWeight: '500', lineHeight: 21, textAlign: 'center' },
+  title: { color: colors.text, ...font.hero, fontSize: TITLE_SIZE, lineHeight: TITLE_LINE, textAlign: 'center' },
+  sub: { color: colors.textMuted, ...font.body, fontSize: 14, lineHeight: 21, textAlign: 'center' },
 
-  ctaRow: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 54 },
+  // 뒤로(알약 원) + 다음(주 버튼) — 로그인 화면과 같은 버튼 한 벌
+  ctaRow: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
   prev: {
-    width: 54,
-    minHeight: 54,
-    borderRadius: 16,
+    width: size.controlLg,
+    minHeight: size.controlLg,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.fillSubtle,
+    overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.borderControl,
+    borderColor: chipTones.off.line,
   },
-  next: {
-    flex: 1,
-    minHeight: 54,
-    borderRadius: 16,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.green,
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  nextText: { color: colors.bgRoot, fontSize: 15.5, fontWeight: '800' },
+  next: { flex: 1 },
 });

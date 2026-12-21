@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { Chip } from '../../../components/Chip';
 import { Text } from '../../../components/nativeText';
 import { colors, font, radius, alpha } from '../../../theme';
 
@@ -115,15 +116,10 @@ export function RosterSheet({
             </Pressable>
           </View>
 
-          <View style={styles.tabs}>
-            {tabs.map((t) => {
-              const on = tab === t.key;
-              return (
-                <Pressable key={t.key} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-                  <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
-                </Pressable>
-              );
-            })}
+          <View style={styles.tabs} role="radiogroup" aria-label="참석 상태로 거르기">
+            {tabs.map((t) => (
+              <Chip key={t.key} label={t.label} role="radio" selected={tab === t.key} onPress={() => setTab(t.key)} style={styles.tab} />
+            ))}
           </View>
 
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
@@ -227,21 +223,9 @@ const styles = StyleSheet.create({
   subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
-  tabs: {
-    flexDirection: 'row',
-    gap: 6,
-    marginHorizontal: 20,
-    marginBottom: 12,
-    padding: 4,
-    borderRadius: 13,
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tab: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 9, borderRadius: 10, borderWidth: 1, borderColor: 'transparent' },
-  tabOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  tabText: { color: colors.tabIdle, fontSize: 12, fontWeight: '800' },
-  tabTextOn: { color: colors.green },
+  tabs: { flexDirection: 'row', gap: 8, marginHorizontal: 20, marginBottom: 12 },
+  tab: { flex: 1, paddingHorizontal: 4 },
+
 
   list: { paddingHorizontal: 20 },
   row: {

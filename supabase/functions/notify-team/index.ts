@@ -8,7 +8,9 @@ export default {
       return Response.json({ error: '로그인이 필요합니다.' }, { status: 401 });
     }
 
-    const { teamId, title, body, excludeUserId, userIds: targetUserIds } = await req.json();
+    const { teamId, title, body, excludeUserId, userIds: targetUserIds, screen } = await req.json();
+    // 알림을 눌렀을 때 열 탭 (앱 pushTarget.ts 의 PUSH_SCREENS 와 같은 목록)
+    const pushScreen = ['Home', 'Attendance', 'Assignment', 'Settlement', 'Team'].includes(screen) ? screen : undefined;
     if (typeof teamId !== 'string' || typeof title !== 'string' || typeof body !== 'string' || !title || !body) {
       return Response.json({ error: 'teamId, title, body가 필요합니다.' }, { status: 400 });
     }
@@ -29,9 +31,10 @@ export default {
     if (!caller) {
       return Response.json({ error: '이 팀의 멤버가 아닙니다.' }, { status: 403 });
     }
+    // 팀 전체 알림·특정 인원 알림 모두 총무만 (일반 멤버가 팀 전체에 임의 푸시를 보내지 못하게)
     const hasTargets = Array.isArray(targetUserIds) && targetUserIds.length > 0;
-    if (hasTargets && caller.role !== 'admin') {
-      return Response.json({ error: '총무만 특정 멤버에게 알림을 보낼 수 있습니다.' }, { status: 403 });
+    if (caller.role !== 'admin') {
+      return Response.json({ error: '총무만 팀 알림을 보낼 수 있습니다.' }, { status: 403 });
     }
 
     let userIds: string[];
@@ -80,7 +83,7 @@ export default {
       return Response.json({ sent: 0 });
     }
 
-    const messages = tokens.map((to) => ({ to, title, body, sound: 'default' }));
+    const messages = tokens.map((to) => ({ to, title, body, sound: 'default', data: { teamId, screen: pushScreen } }));
 
     const pushRes = await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST',

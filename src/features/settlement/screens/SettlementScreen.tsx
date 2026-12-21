@@ -12,6 +12,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Ionicons } from '@expo/vector-icons';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
+import { Appear } from '../../../components/Appear';
 import { TabHeader } from '../../../components/TabHeader';
 import Svg, { Circle } from 'react-native-svg';
 import { glass, colors, radius, font, alpha, size, raised, statusTone, tones } from '../../../theme';
@@ -201,7 +202,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       .filter((id): id is string => !!id);
     if (unpaidUserIds.length === 0) return;
     try {
-      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds);
+      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds, 'Settlement');
       setRemindState('sent');
     } catch {
       setRemindState('failed');
@@ -286,8 +287,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
           {!!error && <Text style={styles.errorText}>{error}</Text>}
           {!!actionError && <Text style={styles.errorText}>{actionError}</Text>}
 
-          {pendingMatches.map((m) => (
-            <View key={m.matchId} style={{ gap: 10 }}>
+          {pendingMatches.map((m, i) => (
+            <Appear key={m.matchId} index={i} style={{ gap: 10 }}>
               <PendingSettlementCard
                 matchLabel={m.label}
                 attendeeCount={m.attendCount}
@@ -297,7 +298,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                 onCreate={() => openCreateSheet(m.matchId)}
                 onSkip={isAdmin ? () => handleSkip(m.matchId) : undefined}
               />
-            </View>
+            </Appear>
           ))}
 
           {current && (
@@ -482,8 +483,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
           {past.length > 0 && (
             <View style={{ gap: 10 }}>
               <Text style={styles.pastTitle}>지난 정산</Text>
-              {past.map((s) => (
-                <View key={s.id} style={styles.pastCard}>
+              {past.map((s, i) => (
+                <Appear key={s.id} index={i} style={styles.pastCard}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.pastLabel}>
                       {s.memo || '정산'}
@@ -493,7 +494,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                     </Text>
                   </View>
                   <Text style={styles.pastAmount}>{s.totalAmount.toLocaleString()}원</Text>
-                </View>
+                </Appear>
               ))}
             </View>
           )}
@@ -630,7 +631,7 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   linkText: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
   list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
   errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
 
   card: {

@@ -49,7 +49,7 @@ export const useAnnouncementsStore = create<AnnouncementsState>((set, get) => ({
       await get().loadAnnouncements();
 
       const myUserId = useAuthStore.getState().session?.user.id;
-      notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 공지사항`, input.title, myUserId).catch(() => {
+      notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 공지사항`, input.title, myUserId, undefined, 'Team').catch(() => {
         // 알림 전송 실패는 조용히 무시 (공지 작성 자체는 이미 성공)
       });
     } catch (err) {

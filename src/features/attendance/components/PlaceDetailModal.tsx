@@ -65,7 +65,7 @@ function KakaoMapPreview({ latitude, longitude, name }: KakaoMapPreviewProps) {
         javaScriptEnabled
         originWhitelist={['*']}
       />
-      <Pressable style={StyleSheet.absoluteFill} onPress={openDirections} />
+      <Pressable scaleOnPress={false} style={StyleSheet.absoluteFill} onPress={openDirections} />
     </View>
   );
 }
@@ -85,8 +85,8 @@ export function PlaceDetailModal({ visible, onClose, name, category, address, la
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.card} onPress={() => {}}>
+      <Pressable scaleOnPress={false} style={styles.overlay} onPress={onClose}>
+        <Pressable scaleOnPress={false} style={styles.card} onPress={() => {}}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>경기 장소</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="닫기">

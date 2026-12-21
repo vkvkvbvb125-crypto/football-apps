@@ -2,12 +2,17 @@
 // 모달(공지/멤버/투표/장소 검색)과 store 호출은 기존과 100% 동일. UI만 교체했습니다.
 // 추가: 앱 로고 대신 "팀 엠블럼" 슬롯 (업로드 연결 전이라 안내 Alert)
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Share, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, RefreshControl, Share, ScrollView, StyleSheet, View } from 'react-native';
+import { SkeletonCards } from '../../../components/Skeleton';
+import { SwipeToDelete, useDeferredDelete } from '../../../components/SwipeToDelete';
+import { Appear } from '../../../components/Appear';
+import { useRefresh } from '../../../lib/useRefresh';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { useAuthStore } from '../../auth/stores/authStore';
+import { signOutWithCleanup } from '../../../lib/sessionCleanup';
 import { useTeamStore } from '../stores/teamStore';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { AnnouncementFormModal } from '../../announcements/components/AnnouncementFormModal';
@@ -28,6 +33,7 @@ import { glass, colors, radius, alpha, size, gradients, raised } from '../../../
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
 import { sportOf } from '../../../lib/sport';
+import { AccountLinks } from '../../account/AccountLinks';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
@@ -35,7 +41,6 @@ const GRID_LIMIT = 6;
 
 export function TeamHomeScreen({ navigation }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
-  const signOut = useAuthStore((s) => s.signOut);
   const updateHomeLocation = useTeamStore((s) => s.updateHomeLocation);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -64,6 +69,13 @@ export function TeamHomeScreen({ navigation }: any) {
   const pollsError = usePollsStore((s) => s.error);
   const createPoll = usePollsStore((s) => s.createPoll);
   const deletePoll = usePollsStore((s) => s.deletePoll);
+  /** 밀어서 지운 투표는 몇 초간 숨겨 두고 되돌리기를 받는다 — 버튼 삭제(확인 창)는 그대로 */
+  // deletePoll은 실패를 store 오류로만 남긴다 — 지운 뒤에도 남아 있으면 실패로 본다
+  const pollSwipe = useDeferredDelete(async (id) => {
+    await deletePoll(id);
+    if (usePollsStore.getState().polls.some((p) => p.id === id)) throw new Error('delete failed');
+  }, '투표');
+  const { refreshing, onRefresh } = useRefresh(() => Promise.all([loadAnnouncements(), loadMembers(), loadPolls()]));
   const votePoll = usePollsStore((s) => s.vote);
   const [pollFormVisible, setPollFormVisible] = useState(false);
 
@@ -117,7 +129,7 @@ export function TeamHomeScreen({ navigation }: any) {
   return (
     <ScreenGradient>
       <TabHeader title="팀" />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         {/* 팀 배너 */}
         <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
           <View style={styles.bannerRow}>
@@ -152,7 +164,7 @@ export function TeamHomeScreen({ navigation }: any) {
               </View>
             </View>
 
-            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOut, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
+            <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOutWithCleanup, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
               <Ionicons name="log-out-outline" size={20} color={alpha(colors.text, 0.75)} />
             </Pressable>
           </View>
@@ -317,7 +329,7 @@ export function TeamHomeScreen({ navigation }: any) {
             {announcements.length === 0 && !!announcementsError ? (
               <ErrorRetry message="공지를 불러오지 못했어요" onRetry={loadAnnouncements} />
             ) : announcements.length === 0 && !announcementsLoaded ? (
-              <ActivityIndicator color={colors.green} />
+              <SkeletonCards count={2} />
             ) : announcements.length === 0 ? (
               <View style={styles.emptyBlock}>
                 <Text style={styles.emptyHint}>{isAdmin ? '아직 공지가 없어요. 팀원에게 알릴 소식을 남겨보세요.' : '새 공지가 등록되면 여기에서 확인할 수 있어요.'}</Text>
@@ -373,7 +385,7 @@ export function TeamHomeScreen({ navigation }: any) {
             {polls.length === 0 && !!pollsError ? (
               <ErrorRetry message="투표를 불러오지 못했어요" onRetry={loadPolls} />
             ) : polls.length === 0 && !pollsLoaded ? (
-              <ActivityIndicator color={colors.green} />
+              <SkeletonCards count={2} />
             ) : polls.length === 0 ? (
               <View style={styles.emptyBlock}>
                 <Text style={styles.emptyHint}>{isAdmin ? '진행 중인 투표가 없어요. 팀원들의 의견을 모아보세요.' : '참여할 투표가 등록되면 여기에서 확인할 수 있어요.'}</Text>
@@ -384,18 +396,25 @@ export function TeamHomeScreen({ navigation }: any) {
                 )}
               </View>
             ) : (
-              polls.map((poll) => (
-                <PollCard
-                  key={poll.id}
-                  poll={poll}
-                  selfMemberId={activeTeam.membershipId}
-                  isAdmin={isAdmin}
-                  onVote={(optionIndex) => votePoll(poll.id, optionIndex)}
-                  onDelete={() => confirm('투표 삭제', '이 투표를 삭제하시겠어요?', () => deletePoll(poll.id))}
-                />
-              ))
+              polls
+                .filter((poll) => !pollSwipe.hidden.includes(poll.id))
+                .map((poll, i) => (
+                  <Appear key={poll.id} index={i}>
+                    <SwipeToDelete enabled={isAdmin} onDelete={() => pollSwipe.remove(poll.id)}>
+                      <PollCard
+                        poll={poll}
+                        selfMemberId={activeTeam.membershipId}
+                        isAdmin={isAdmin}
+                        onVote={(optionIndex) => votePoll(poll.id, optionIndex)}
+                        onDelete={() => confirm('투표 삭제', '이 투표를 삭제하시겠어요?', () => deletePoll(poll.id))}
+                      />
+                    </SwipeToDelete>
+                  </Appear>
+                ))
             )}
           </View>
+
+          <AccountLinks />
         </View>
       </ScrollView>
 
@@ -464,7 +483,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: size.tabBarClearance },
-  pressed: { opacity: 0.82, transform: [{ scale: 0.98 }] },
+  pressed: { opacity: 0.82 },
 
   emptyBlock: { gap: 10, alignItems: 'flex-start' },
   emptyHint: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },

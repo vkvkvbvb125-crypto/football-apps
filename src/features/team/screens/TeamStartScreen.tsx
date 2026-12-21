@@ -8,12 +8,16 @@ import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import type { TextInput as RNTextInput } from 'react-native';
 import { Text, TextInput } from '../../../components/nativeText';
+import { Field } from '../../../components/Field';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { glass, colors, alpha } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
+import { signOutWithCleanup } from '../../../lib/sessionCleanup';
 import { usePendingInviteStore } from '../stores/pendingInviteStore';
 import { SPORTS, type Sport } from '../../../lib/sport';
+import { AccountLinks } from '../../account/AccountLinks';
 
 // 새 팀은 12자리, 2026-12 이전에 만든 팀은 8자리 초대코드
 const CODE_LENGTH = 12;
@@ -27,7 +31,6 @@ export function TeamStartScreen() {
   const codeInputRef = useRef<RNTextInput>(null);
 
   const session = useAuthStore((s) => s.session);
-  const signOut = useAuthStore((s) => s.signOut);
   const loading = useTeamStore((s) => s.loading);
   const error = useTeamStore((s) => s.error);
   const createTeam = useTeamStore((s) => s.createTeam);
@@ -59,7 +62,7 @@ export function TeamStartScreen() {
   return (
     <ScreenGradient>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
-        <Pressable onPress={signOut} style={styles.signOutRow}>
+        <Pressable onPress={signOutWithCleanup} style={styles.signOutRow}>
           <Text style={styles.signOutText}>로그아웃</Text>
         </Pressable>
 
@@ -91,12 +94,12 @@ export function TeamStartScreen() {
 
           {pick === 'create' && (
             <View style={styles.inlineForm}>
-              <TextInput
-                style={styles.nameInput}
+              <Field
                 placeholder="팀 이름 (예: 강남 풋살 모임)"
                 placeholderTextColor={colors.placeholder}
                 value={teamName}
                 onChangeText={setTeamName}
+                error={!!error}
               />
               {/* 종목은 팀 단위로 고정 — 정원·쿼터 시간·포지션 기본값이 여기서 정해진다 */}
               <Text style={styles.sportLabel}>종목</Text>
@@ -166,22 +169,12 @@ export function TeamStartScreen() {
         </Text>
 
         {pick === 'join' ? (
-          <Pressable
-            disabled={code.length < MIN_CODE_LENGTH || loading}
-            onPress={handleJoin}
-            style={[styles.cta, (code.length < MIN_CODE_LENGTH || loading) && { opacity: 0.4 }]}
-          >
-            <Text style={styles.ctaText}>{loading ? '참여 중…' : '참여하기'}</Text>
-          </Pressable>
+          <PrimaryButton label="참여하기" loading={loading} loadingLabel="참여 중…" disabled={code.length < MIN_CODE_LENGTH || loading} onPress={handleJoin} />
         ) : pick === 'create' ? (
-          <Pressable
-            disabled={!teamName.trim() || loading}
-            onPress={handleCreate}
-            style={[styles.cta, (!teamName.trim() || loading) && { opacity: 0.4 }]}
-          >
-            <Text style={styles.ctaText}>{loading ? '만드는 중…' : '만들기'}</Text>
-          </Pressable>
+          <PrimaryButton label="만들기" loading={loading} loadingLabel="만드는 중…" disabled={!teamName.trim() || loading} onPress={handleCreate} />
         ) : null}
+
+        <AccountLinks />
       </ScrollView>
     </ScreenGradient>
   );
@@ -223,16 +216,6 @@ const styles = StyleSheet.create({
   sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
   sportDesc: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
   sportNote: { color: colors.textFaint, fontSize: 11.5, marginTop: 8 },
-  nameInput: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.text,
-    fontSize: 14,
-    backgroundColor: colors.inputBg,
-  },
 
   codeRow: {
     flexDirection: 'row',
@@ -258,6 +241,4 @@ const styles = StyleSheet.create({
 
   errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
   note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
-  cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
 });

@@ -9,6 +9,9 @@ import { useMemo, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { Chip } from '../../../components/Chip';
+import { Segmented } from '../../../components/Segmented';
 import { Text, TextInput } from '../../../components/nativeText';
 import { colors, font, alpha } from '../../../theme';
 import { TimeWheelPicker } from './TimeWheelPicker';
@@ -141,7 +144,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={{ gap: 14 }} showsVerticalScrollIndicator={false}>
+          <ScrollView contentContainerStyle={{ gap: 16 }} showsVerticalScrollIndicator={false}>
             {!!defaults && (
               <Pressable
                 onPress={() => setUseDefaults((v) => !v)}
@@ -178,19 +181,12 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>경기 유형</Text>
-              <View style={styles.tabs} accessibilityRole="radiogroup">
-                {([false, true] as const).map((ext) => (
-                  <Pressable
-                    key={String(ext)}
-                    onPress={() => setExternal(ext)}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: external === ext }}
-                    style={[styles.tab, external === ext && styles.tabOn]}
-                  >
-                    <Text style={[styles.tabText, external === ext && { color: colors.green }]}>{ext ? '대외전' : '자체전'}</Text>
-                  </Pressable>
-                ))}
-              </View>
+              <Segmented
+                options={[{ key: 'self', label: '자체전' }, { key: 'ext', label: '대외전' }] as const}
+                value={external ? 'ext' : 'self'}
+                onChange={(k) => setExternal(k === 'ext')}
+                accessibilityLabel="경기 유형"
+              />
               {external ? (
                 <>
                   <TextInput
@@ -214,14 +210,13 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
             <View style={{ gap: 8 }}>
               <View style={styles.labelRow}>
                 <Text style={styles.label}>장소</Text>
-                <Pressable
+                <Chip
+                  label="장소 미정으로 투표 시작"
+                  tone="gold"
+                  role="checkbox"
+                  selected={pendingPlace}
                   onPress={() => setPendingPlace((v) => !v)}
-                  style={[styles.pendingToggle, pendingPlace && styles.pendingToggleOn]}
-                >
-                  <Text style={[styles.pendingToggleText, pendingPlace && { color: colors.gold }]}>
-                    장소 미정으로 투표 시작{pendingPlace ? ' ✓' : ''}
-                  </Text>
-                </Pressable>
+                />
               </View>
 
               {pendingPlace ? (
@@ -234,25 +229,24 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
               ) : (
                 <View style={{ gap: 10 }}>
                   {favorites.length > 0 && (
-                    <View style={{ gap: 7 }}>
+                    <View style={{ gap: 8 }}>
                       <Text style={styles.hint}>즐겨찾기 구장</Text>
                       <View style={styles.favRow}>
                         {favorites.map((f) => {
                           const on = favorite?.id === f.id;
                           return (
-                            <Pressable
+                            <Chip
                               key={f.id}
+                              label={f.name}
+                              sub={f.default_fee != null ? `대관비 ${f.default_fee.toLocaleString()}원` : undefined}
+                              selected={on}
+                              role="checkbox"
                               onPress={() => {
                                 setFavorite(on ? null : f);
                                 if (!on) setSearchPlace(null);
                               }}
-                              accessibilityRole="button"
-                              accessibilityState={{ selected: on }}
-                              style={[styles.fav, on && styles.presetOn]}
-                            >
-                              <Text style={[styles.presetText, on && { color: colors.green }]} numberOfLines={1}>{f.name}</Text>
-                              {f.default_fee != null && <Text style={styles.favFee}>대관비 {f.default_fee.toLocaleString()}원</Text>}
-                            </Pressable>
+                              style={styles.fav}
+                            />
                           );
                         })}
                       </View>
@@ -266,14 +260,12 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                     </View>
                   )}
                   {venues.length > 0 && (
-                    <View style={styles.tabs}>
-                      <Pressable onPress={() => setMode('partner')} style={[styles.tab, mode === 'partner' && styles.tabOn]}>
-                        <Text style={[styles.tabText, mode === 'partner' && { color: colors.green }]}>제휴 구장</Text>
-                      </Pressable>
-                      <Pressable onPress={() => setMode('search')} style={[styles.tab, mode === 'search' && styles.tabOn]}>
-                        <Text style={[styles.tabText, mode === 'search' && { color: colors.green }]}>지도 검색</Text>
-                      </Pressable>
-                    </View>
+                    <Segmented
+                      options={[{ key: 'partner', label: '제휴 구장' }, { key: 'search', label: '지도 검색' }] as const}
+                      value={mode}
+                      onChange={setMode}
+                      accessibilityLabel="장소 찾는 방법"
+                    />
                   )}
 
                   {mode === 'partner' ? (
@@ -356,8 +348,9 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                       <PlaceSearchModal
                         value={searchPlace ? { name: searchPlace.name } : null}
                         onSelect={placeFromSearch}
+                        matchDateIso={kstDate(dayKey(selectedDate), time).toISOString()}
                       />
-                      <Text style={styles.hint}>카카오맵 기준으로 현재 위치 주변 풋살장을 찾아요</Text>
+                      <Text style={styles.hint}>카카오맵 기준으로 현재 위치 주변 풋살장을 가까운 순으로 보여 줘요</Text>
                     </View>
                   )}
                 </View>
@@ -366,15 +359,16 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
 
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>투표 마감</Text>
-              <View style={{ flexDirection: 'row', gap: 7 }}>
+              <View style={styles.chipRow} role="radiogroup" aria-label="투표 마감">
                 {DEADLINE_PRESETS.map((d, i) => (
-                  <Pressable
+                  <Chip
                     key={d.label}
+                    label={d.label}
+                    role="radio"
+                    selected={deadlineIdx === i}
                     onPress={() => setDeadlineIdx(i)}
-                    style={[styles.preset, deadlineIdx === i && styles.presetOn]}
-                  >
-                    <Text style={[styles.presetText, deadlineIdx === i && { color: colors.green }]}>{d.label}</Text>
-                  </Pressable>
+                    style={[styles.chipFill, styles.chipTight]}
+                  />
                 ))}
               </View>
             </View>
@@ -393,9 +387,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
             </Pressable>
           </ScrollView>
 
-          <Pressable disabled={!canSubmit} onPress={submit} style={[styles.cta, !canSubmit && { opacity: 0.4 }]}>
-            <Text style={styles.ctaText}>{repeat ? '12경기 만들고 알림 보내기' : '경기 만들고 알림 보내기'}</Text>
-          </Pressable>
+          <PrimaryButton label={repeat ? '12경기 만들고 알림 보내기' : '경기 만들고 알림 보내기'} disabled={!canSubmit} onPress={submit} />
           <Text style={styles.note}>만들면 팀원 전체에게 알림이 발송돼요</Text>
         </View>
       </View>
@@ -462,31 +454,13 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBg,
   },
   inputError: { borderColor: colors.danger },
-  favRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  fav: {
-    maxWidth: '100%',
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.inputBg,
-  },
-  favFee: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  favRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  fav: { maxWidth: '100%', alignItems: 'flex-start' },
+  chipRow: { flexDirection: 'row', gap: 8 },
+  chipFill: { flex: 1 },
+  chipTight: { paddingHorizontal: 8 },
   readonlyText: { color: colors.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
 
-  pendingToggle: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.fillSubtle,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-  },
-  pendingToggleOn: { backgroundColor: colors.goldSoft, borderColor: colors.goldLine },
-  pendingToggleText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
 
   warn: {
     flexDirection: 'row',
@@ -500,18 +474,6 @@ const styles = StyleSheet.create({
   },
   warnText: { flex: 1, color: colors.goldText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
 
-  tabs: {
-    flexDirection: 'row',
-    gap: 6,
-    padding: 4,
-    borderRadius: 13,
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  tab: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 10, borderRadius: 11, borderWidth: 1, borderColor: 'transparent' },
-  tabOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  tabText: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800' },
 
   venueCard: { padding: 13, borderRadius: 14, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.divider },
   venueCardOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
@@ -530,17 +492,6 @@ const styles = StyleSheet.create({
   slotText: { fontSize: 11, fontWeight: '800' },
   slotTextClosed: { color: colors.textOff, textDecorationLine: 'line-through' },
 
-  preset: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderRadius: 12,
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  presetOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  presetText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
 
   repeatRow: {
     flexDirection: 'row',
@@ -562,7 +513,5 @@ const styles = StyleSheet.create({
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
   checkMark: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
 
-  cta: { height: 52, borderRadius: 16, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

@@ -70,6 +70,14 @@ globalThis.__host = (name) => {
     AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
     useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    // 공용 눌림·토스트·뼈대 애니메이션용 — 점검은 화면 상태만 보므로 움직임은 아무것도 안 한다
+    Animated: (() => {
+      const run = () => ({ start: (cb) => cb?.({ finished: true }), stop() {} });
+      return { Value: class { setValue() {} interpolate() { return 0; } }, timing: run, spring: run, sequence: run, loop: run, createAnimatedComponent: (c) => c, View: 'Animated.View' };
+    })(),
+    Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },
+    PanResponder: { create: () => ({ panHandlers: {} }) },
+    AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }), announceForAccessibility() {} },
   }[name];
   if (special) return special;
   if (/^use/.test(name)) return () => ({});
@@ -82,7 +90,7 @@ registerHooks({
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
-    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {};');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};');
     if (/\/auth\/stores\/authStore$/.test(spec))
       return stub('const s = { session: { user: { id: "u1" } } }; export const useAuthStore = Object.assign((sel) => sel(s), { getState: () => s, subscribe: () => () => {} });');
     // 앱 코드(src)가 부르는 외부 패키지만 가짜로 (react·zustand 는 진짜)

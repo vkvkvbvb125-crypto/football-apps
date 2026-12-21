@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # check-promotion-sql.mjs 가 git show 로 예전 커밋의 마이그레이션을 읽음
       - uses: pnpm/action-setup@v4
         with:
           version: 11
@@ -19,3 +21,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
+      - run: pnpm checks

@@ -1,0 +1,158 @@
+import * as THREE from 'three';
+import type { ExpoWebGLRenderingContext } from 'expo-gl';
+
+// 시안: 자비스 HUD 같은 입자 구. 점들이 겹겹의 위도 고리(동심원)와 경도 줄(방사형)로 모여 구를 이루고,
+// 4초마다 안에서 바깥으로 흩어졌다 다시 모이며, 10초에 한 바퀴 굴러간다. 색은 킥데이 초록(#57EE9A)만.
+export function renderParticleOrb(
+  canvas: HTMLCanvasElement,
+  gl: WebGL2RenderingContext | ExpoWebGLRenderingContext,
+  onReady: () => void,
+  onFailure: () => void,
+) {
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, alpha: true });
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 10);
+  camera.position.z = 4;
+  const tilt = new THREE.Group();
+  // 북극을 화면 쪽으로 기울여 위도 고리가 동심원, 경도 줄이 방사형으로 보이게 한다.
+  tilt.rotation.set(1.0, 0, -Math.PI / 9, 'ZXY');
+  const globe = new THREE.Group();
+  scene.add(tilt);
+  tilt.add(globe);
+  const time = { value: 0 };
+
+  // 입자: 방향(단위 벡터) + 기본 반지름 + 밝기 + 씨앗값
+  const dirs: number[] = [], radii: number[] = [], weights: number[] = [], seeds: number[] = [];
+  const add = (x: number, y: number, z: number, r: number, w: number) => {
+    dirs.push(x, y, z); radii.push(r); weights.push(w); seeds.push(Math.abs(Math.sin(dirs.length * 12.9898) * 43758.5453) % 1);
+  };
+  const MERIDIANS = 24; // 모든 고리가 같은 경도에 점을 둬서 방사형 줄이 생긴다
+  for (const r of [0.55, 1]) {
+    const rings = Math.round(6 + r * 6);
+    for (let i = 1; i < rings; i++) {
+      const lat = -Math.PI / 2 + (i / rings) * Math.PI, c = Math.cos(lat);
+      const count = c > 0.45 ? MERIDIANS : MERIDIANS / 2; // 극 근처는 줄을 솎아 뭉치지 않게
+      for (let j = 0; j < count; j++) {
+        const lon = (j / count) * Math.PI * 2;
+        add(c * Math.cos(lon), Math.sin(lat), c * Math.sin(lon), r, 1.25 - r * 0.5);
+      }
+    }
+  }
+  // 바깥 먼지: 구 둘레에 흐리게 흩어진 입자
+  for (let i = 0; i < 140; i++) {
+    const y = Math.sin(i * 12.9) * 0.98, turn = i * 2.39996, c = Math.sqrt(1 - y * y);
+    add(c * Math.cos(turn), y, c * Math.sin(turn), 1.08 + ((i * 37) % 23) / 23 * 0.3, 0.22);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(dirs, 3));
+  geo.setAttribute('radius', new THREE.Float32BufferAttribute(radii, 1));
+  geo.setAttribute('weight', new THREE.Float32BufferAttribute(weights, 1));
+  geo.setAttribute('seed', new THREE.Float32BufferAttribute(seeds, 1));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 2);
+
+  const additive = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending };
+  const pixels = { value: gl.drawingBufferHeight };
+  const points = new THREE.Points(geo, new THREE.ShaderMaterial({
+    ...additive,
+    uniforms: { time, pixels },
+    vertexShader: `
+      uniform float time, pixels;
+      attribute float radius, weight, seed;
+      varying float light;
+      void main() {
+        // 호흡: 중심에서 바깥으로 번지는 물결. b>0 이면 흩어지고 b<0 이면 모인다.
+        float b = sin(time * 1.5708 - radius * 2.6);
+        float spread = max(b, 0.);
+        vec3 jitter = normalize(vec3(sin(seed * 91.), cos(seed * 57.), sin(seed * 33. + 1.)) + 1e-4);
+        vec3 p3 = position * radius * (1. + .13 * b) + jitter * .045 * spread * radius;
+        vec4 p = modelViewMatrix * vec4(p3, 1.);
+        float front = smoothstep(-1.4, 1.2, p.z + 4.);           // 앞쪽이 밝고 뒤쪽은 비쳐 보이되 흐리다
+        float twinkle = .8 + .2 * sin(time * 3.1 + seed * 40.);
+        light = 1.6 * weight * (.3 + .7 * front) * twinkle * (1.1 - .2 * spread);
+        gl_PointSize = pixels * (.017 + .01 * weight) * (.6 + .55 * front);
+        gl_Position = projectionMatrix * p;
+      }`,
+    fragmentShader: `
+      varying float light;
+      void main() {
+        float r = length(gl_PointCoord - .5) * 2.;
+        float a = exp(-r * r * 3.2) * (1. - smoothstep(.75, 1., r));
+        // 킥데이 초록, 밝은 입자는 심이 살짝 하얗게
+        vec3 color = mix(vec3(.34, .93, .60), vec3(.85, 1., .9), smoothstep(1., 1.4, light) * (1. - r) * .7);
+        vec3 c = color * a * light;
+        gl_FragColor = vec4(c, min(1., c.g));
+      }`,
+  }));
+  globe.add(points);
+
+  // 중심 광원: 구 한가운데가 가장 밝고 바깥으로 흐려진다. 호흡에 맞춰 커졌다 작아진다.
+  const coreMat = new THREE.ShaderMaterial({
+    ...additive,
+    uniforms: { time },
+    vertexShader: `varying vec2 uv0; void main() { uv0 = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `
+      uniform float time;
+      varying vec2 uv0;
+      void main() {
+        float r = length(uv0 - .5) * 2.;
+        float gather = .5 - .5 * sin(time * 1.5708);           // 모일 때 밝아진다
+        float a = exp(-r * r * 16.) * (.55 + .3 * gather) + exp(-r * r * 4.) * .18;
+        vec3 c = mix(vec3(.34, .93, .60), vec3(.8, 1., .88), exp(-r * r * 40.)) * a;
+        gl_FragColor = vec4(c, min(1., c.g));
+      }`,
+  });
+  const core = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), coreMat);
+  scene.add(core);
+
+  // HUD 고리: 화면과 나란한 점선 고리 두 줄이 반대로 천천히 돈다.
+  const ringDots = (n: number, r: number, gap: number) => {
+    const out: THREE.Vector3[] = [];
+    for (let i = 0; i < n; i++) if (i % gap) out.push(new THREE.Vector3(Math.cos(i / n * Math.PI * 2) * r, Math.sin(i / n * Math.PI * 2) * r, 0));
+    return new THREE.BufferGeometry().setFromPoints(out);
+  };
+  const ringMat = new THREE.PointsMaterial({ ...additive, color: 0x57ee9a, size: 0.03, opacity: 0.5 });
+  const ringA = new THREE.Points(ringDots(150, 1.36, 6), ringMat);
+  const ringB = new THREE.Points(ringDots(90, 1.47, 3), ringMat);
+  scene.add(ringA, ringB);
+
+  const rotationPeriodMs = 10_000;
+  let frame = 0, last = 0, running = true, resumed = false;
+  let start: number | undefined;
+  const dispose = () => {
+    cancelAnimationFrame(frame);
+    for (const o of [points, core, ringA, ringB]) { o.geometry.dispose(); (o.material as THREE.Material).dispose(); }
+    renderer.dispose();
+  };
+  renderer.debug.onShaderError = () => { throw new Error('Particle orb shader failed'); };
+  const draw = (now: number) => {
+    try {
+      if (!last || now - last >= 32) {
+        start ??= now;
+        if (resumed) start += now - last;
+        resumed = false;
+        globe.rotation.y = ((now - start) % rotationPeriodMs) / rotationPeriodMs * 2 * Math.PI;
+        time.value = (now - start) % 3_600_000 / 1000;
+        ringA.rotation.z = time.value * 0.12;
+        ringB.rotation.z = -time.value * 0.07;
+        renderer.render(scene, camera);
+        if ('endFrameEXP' in gl) gl.endFrameEXP();
+        if (!last) onReady();
+        last = now;
+      }
+      frame = requestAnimationFrame(draw);
+    } catch (error) {
+      if (__DEV__) console.warn('Particle orb draw failed', error);
+      onFailure();
+    }
+  };
+  frame = requestAnimationFrame(draw);
+  const setRunning = (value: boolean) => {
+    if (value === running) return;
+    running = value;
+    cancelAnimationFrame(frame);
+    if (!running) return;
+    resumed = last > 0;
+    frame = requestAnimationFrame(draw);
+  };
+  return { dispose, setRunning };
+}

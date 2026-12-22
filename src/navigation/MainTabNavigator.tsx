@@ -9,7 +9,7 @@ import { createRef, useEffect, useRef, useState, type RefObject } from 'react';
 import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
-import { PlanetStill } from '../components/PlanetStill';
+import { DotOrb, NAV_DOTS } from '../components/DotOrb';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AttendanceScreen } from '../features/attendance/screens/AttendanceScreen';
 import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
@@ -145,7 +145,7 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
                 </View>
               ) : (
                 <View style={[styles.ring, focused && styles.ringLit]}>
-                  <PlanetStill size={34} />
+                  <DotOrb size={44} dots={NAV_DOTS} active />
                 </View>
               )}
             </Animated.View>

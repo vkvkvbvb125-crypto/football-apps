@@ -11,7 +11,8 @@ import { Text } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { PlanetStill } from '../../../components/PlanetStill';
+import { DotOrb, HOME_DOTS } from '../../../components/DotOrb';
+import { useIsFocused } from '@react-navigation/native';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, alpha, size, statusTone, tones } from '../../../theme';
@@ -85,6 +86,7 @@ function MatchWeatherText({ match }: { match: MatchWithVotes }) {
 }
 
 export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
+  const focused = useIsFocused(); // 다른 탭에 있으면 홈 행성 움직임을 멈춘다
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -291,7 +293,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <>
             {/* 다음 경기 — 카드 없이 큰 제목 */}
             <Pressable style={styles.poster} onPress={() => navigation.navigate('Attendance')} accessibilityRole="button" accessibilityLabel="다음 경기 일정 자세히 보기">
-              <View style={styles.planet}><PlanetStill size={104} glow /></View>
+              <View style={styles.planet}><DotOrb size={104} dots={HOME_DOTS} active={focused} /></View>
               <View style={styles.line}>
                 <View style={styles.dday}><Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text></View>
                 <Text style={styles.meta}>다음 경기</Text>

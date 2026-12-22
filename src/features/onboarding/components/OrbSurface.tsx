@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import type { renderOrb } from './orbRenderer';
+import type { Dots } from '../../../components/DotOrb';
 
+// network: 온보딩 네트워크 구, dots: 홈·탭바의 동심원 점 공. running을 끄면 마지막 장면에서 멈춘다(점 공만).
 type Props = {
   size: number;
-  network: Parameters<typeof renderOrb>[2];
   onReady: (ready: boolean) => void;
-};
+  running?: boolean;
+} & ({ network: Parameters<typeof renderOrb>[2]; dots?: undefined } | { dots: Dots; network?: undefined });
 
 function nativeSurface() {
   try {
@@ -19,14 +21,21 @@ function nativeSurface() {
 
 const GLView = Platform.OS === 'web' ? null : nativeSurface();
 
-export function OrbSurface({ size, network, onReady }: Props) {
+export function OrbSurface({ size, network, dots, onReady, running = true }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [native, setNative] = useState<ExpoWebGLRenderingContext>();
   const [failed, setFailed] = useState(false);
+  const pause = useRef<(value: boolean) => void>(undefined);
+  const wanted = useRef(running);
   const fail = useCallback(() => {
     setFailed(true);
     onReady(false);
   }, [onReady]);
+
+  useEffect(() => {
+    wanted.current = running;
+    pause.current?.(running);
+  }, [running]);
 
   useEffect(() => {
     if (failed) return;
@@ -37,7 +46,8 @@ export function OrbSurface({ size, network, onReady }: Props) {
     element?.addEventListener('webglcontextlost', fail);
     async function start() {
       try {
-        const { renderOrb } = await import('./orbRenderer');
+        const dotOrb = dots && (await import('../../../components/dotOrbRenderer')).renderDotOrb;
+        const orb = network && (await import('./orbRenderer')).renderOrb;
         if (!mounted) return;
         const gl = native ?? element?.getContext('webgl2', { alpha: true, antialias: true });
         if (!gl) return fail();
@@ -46,7 +56,14 @@ export function OrbSurface({ size, network, onReady }: Props) {
           width: gl.drawingBufferWidth, height: gl.drawingBufferHeight,
           addEventListener() {}, removeEventListener() {},
         } as unknown as HTMLCanvasElement;
-        dispose = renderOrb(surface, gl, network, () => onReady(true), fail);
+        if (dotOrb && dots) {
+          const handle = dotOrb(surface, gl, dots, () => onReady(true), fail);
+          dispose = handle.dispose;
+          pause.current = handle.setRunning;
+          handle.setRunning(wanted.current);
+        } else if (orb && network) {
+          dispose = orb(surface, gl, network, () => onReady(true), fail);
+        }
       } catch (error) {
         if (__DEV__) console.warn('Orb unavailable', error);
         fail();
@@ -57,9 +74,10 @@ export function OrbSurface({ size, network, onReady }: Props) {
       mounted = false;
       element?.removeEventListener('webglcontextlost', fail);
       dispose?.();
+      pause.current = undefined;
       onReady(false);
     };
-  }, [native, network, size, failed, fail, onReady]);
+  }, [native, network, dots, size, failed, fail, onReady]);
 
   if (failed) return null;
   const pixels = Math.ceil(size * 2);

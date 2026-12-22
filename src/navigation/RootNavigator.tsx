@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../features/auth/stores/authStore';
+import { useBiometricStore } from '../features/auth/stores/biometricStore';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
 import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
@@ -42,6 +43,13 @@ export function RootNavigator() {
   // 비밀번호 재설정 링크로 세션이 선 상태 — 새 비밀번호를 정할 때까지 재설정 화면을 붙잡아 둔다
   const recoveryMode = useAuthStore((s) => s.recoveryMode);
 
+  // 생체인증 잠금 — 저장된 세션을 쓰기 전에 앱 시작 때 한 번 확인한다(꺼져 있으면 바로 풀린다)
+  const unlocked = useBiometricStore((s) => s.unlocked);
+  const checkBiometric = useBiometricStore((s) => s.checkOnLaunch);
+  useEffect(() => {
+    if (authInitialized) checkBiometric(!!useAuthStore.getState().session);
+  }, [authInitialized]);
+
   const teamLoaded = useTeamStore((s) => s.loaded);
   const teamLoading = useTeamStore((s) => s.loading);
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -60,6 +68,7 @@ export function RootNavigator() {
   // 로그인돼 있던 사용자가 있었는지 — 앱 시작 직후(세션 확인 전 null)에는 정리하지 않게
   const signedInUserRef = useRef<string | null>(null);
   useEffect(() => {
+    if (!unlocked) return; // 잠금 확인 전에는 팀·푸시를 불러오지 않는다
     if (session) {
       signedInUserRef.current = session.user.id;
       loadMemberships();
@@ -69,13 +78,13 @@ export function RootNavigator() {
       if (signedInUserRef.current) clearSessionData(); // 로그아웃·계정 삭제 직후
       signedInUserRef.current = null;
     }
-  }, [session]);
+  }, [session, unlocked]);
 
   const [navReady, setNavReady] = useState(false);
   // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
   usePushNavigation(navRef, navReady, teamLoaded && !teamLoading ? activeTeam?.team.id : null);
 
-  if (!authInitialized || !onboardingLoaded) {
+  if (!authInitialized || !onboardingLoaded || !unlocked) {
     return <LoadingScreen />;
   }
 

@@ -5,6 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { Pressable } from '../../components/Pressable';
 import { Text } from '../../components/nativeText';
 import { supabase } from '../../lib/supabase';
+import { BiometricToggle } from '../auth/components/BiometricToggle';
 import { colors } from '../../theme';
 
 export const TERMS_URL = 'https://kickday.app/terms';
@@ -54,19 +55,22 @@ export function AccountLinks() {
   };
 
   return (
-    <View style={styles.row}>
-      <Pressable onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} accessibilityRole="link" hitSlop={8}>
-        <Text style={styles.link}>이용약관</Text>
-      </Pressable>
-      <Text style={styles.dot}>·</Text>
-      <Pressable onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
-        <Text style={styles.link}>개인정보처리방침</Text>
-      </Pressable>
-      <Text style={styles.dot}>·</Text>
-      <Pressable onPress={handleDelete} disabled={deleting} accessibilityRole="button" hitSlop={8}>
-        <Text style={[styles.link, styles.danger]}>{deleting ? '삭제 중…' : '계정 삭제'}</Text>
-      </Pressable>
-    </View>
+    <>
+      <BiometricToggle />
+      <View style={styles.row}>
+        <Pressable onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} accessibilityRole="link" hitSlop={8}>
+          <Text style={styles.link}>이용약관</Text>
+        </Pressable>
+        <Text style={styles.dot}>·</Text>
+        <Pressable onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
+          <Text style={styles.link}>개인정보처리방침</Text>
+        </Pressable>
+        <Text style={styles.dot}>·</Text>
+        <Pressable onPress={handleDelete} disabled={deleting} accessibilityRole="button" hitSlop={8}>
+          <Text style={[styles.link, styles.danger]}>{deleting ? '삭제 중…' : '계정 삭제'}</Text>
+        </Pressable>
+      </View>
+    </>
   );
 }
 

@@ -48,6 +48,12 @@
         }
       ],
       "expo-audio",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "앱을 열 때 Face ID로 본인인지 확인해 로그인 상태를 이어가요."
+        }
+      ],
       "expo-font",
       [
         "expo-splash-screen",

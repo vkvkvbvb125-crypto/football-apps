@@ -2,9 +2,9 @@
 // 상단: 온보딩 1장과 같은 코드 장면(구 + 파문) + 워드마크(v8 그대로, 높이만 줄였다)
 // 하단: 이메일·비밀번호, 비밀번호 찾기·회원가입 링크, 간편 로그인(카카오·네이버·구글)
 // 기능은 feature/nav-and-announcements의 로그인 화면에서 가져왔다.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Field } from '../../../components/Field';
@@ -16,6 +16,7 @@ import { ScreenBackground } from '../../../components/ScreenBackground';
 import { OrbIntroScene } from '../../onboarding/components/NetworkOrb';
 import { GradientText } from '../../../components/GradientText';
 import { alpha, chipTones, colors, font, radius, size } from '../../../theme';
+import { reduceMotion } from '../../../lib/motion';
 
 /*
   애플 로그인은 꺼 둔다 — Supabase에서 apple provider가 꺼져 있고 Apple 개발자 계정이 없다.
@@ -47,6 +48,30 @@ function SocialMark({ s }: { s: Social }) {
   if (s.image) return <Image source={s.image} style={styles.socialImage} resizeMode="cover" />;
   if (s.icon) return <Ionicons name={s.icon} size={15} color={s.fg} />;
   return <Text style={[styles.socialMark, { color: s.fg }]}>{s.text}</Text>;
+}
+
+/**
+ * 등장: 위에서부터 차례로(70ms 간격) 살짝 올라오며 나타난다. 스프링이라 끝에서 조금 넘었다 자리 잡는다.
+ * 로그인 화면 전용 — 공용 Appear(목록 카드용 짧은 timing)는 건드리지 않는다. '동작 줄이기'면 바로 보인다.
+ */
+function Rise({ i, children }: { i: number; children: ReactNode }) {
+  const still = useRef(reduceMotion()).current;
+  const v = useRef(new Animated.Value(still ? 1 : 0)).current;
+  useEffect(() => {
+    if (still) return;
+    Animated.spring(v, { toValue: 1, delay: i * 70, damping: 15, stiffness: 150, mass: 1, useNativeDriver: true }).start();
+  }, []);
+  if (still) return <>{children}</>;
+  return (
+    <Animated.View
+      style={{
+        opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0, 1], extrapolate: 'clamp' }),
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 /** 첫 화면은 두 갈래만 보인다 — 고르면 그 자리에 이메일 폼 또는 간편 로그인 버튼이 펼쳐진다 */
@@ -100,6 +125,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <Rise i={0}>
         <View
           style={[styles.hero, { height: mode === 'choose' ? Math.max(260, Math.min(height * 0.42, 380)) : Math.max(220, Math.min(height * 0.32, 300)) }]}
           onLayout={(e) => setScene({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
@@ -116,12 +142,18 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             <Text style={styles.brandEn}>KICKDAY</Text>
           </View>
         </View>
+        </Rise>
 
         <View style={styles.bottom}>
+          <Rise i={1}>
           <View style={styles.taglineBlock}>
             <Text style={styles.tagline}>우리 팀의</Text>
             <GradientText id="login-title" text="매주 그 시간" fontSize={font.hero.fontSize} lineHeight={34} />
           </View>
+          </Rise>
+
+          {/* 갈래를 바꾸면 새 폼도 같은 식으로 올라온다(key로 다시 붙인다) */}
+          <Rise i={mode === 'choose' ? 2 : 0} key={mode}>
 
           {mode === 'choose' && (
             <View style={styles.form}>
@@ -216,7 +248,10 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             </View>
           )}
 
+          </Rise>
+
           {/* 비밀번호 찾기·회원가입은 어느 갈래에서나 한 줄로 보인다 (이메일 폼 안에 따로 두지 않는다) */}
+          <Rise i={3}>
           <View style={styles.linkRow}>
             <Pressable accessibilityRole="button" onPress={() => go('ForgotPassword')}>
               <Text style={styles.linkText}>비밀번호 찾기</Text>
@@ -226,6 +261,7 @@ export function LoginScreen({ navigation }: { navigation: any }) {
               <Text style={styles.linkText}>이메일로 회원가입</Text>
             </Pressable>
           </View>
+          </Rise>
 
           {!!error && <Text style={styles.errorText}>{error}</Text>}
 
@@ -242,9 +278,11 @@ export function LoginScreen({ navigation }: { navigation: any }) {
             </Pressable>
           )}
 
+          <Rise i={4}>
           <Text style={[styles.terms, { paddingBottom: insets.bottom + 16 }]}>
             로그인 시 이용약관 및 개인정보처리방침에{'\n'}동의하게 됩니다
           </Text>
+          </Rise>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

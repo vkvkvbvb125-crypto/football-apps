@@ -276,7 +276,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const d = next ? new Date(next.match_date) : null;
 
   return (
-    <ScreenGradient>
+    <ScreenGradient glow>
       <TabHeader title="홈" compact inset={24} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         {showLoading ? (
@@ -401,7 +401,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <Text style={styles.small}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+            {/* 비어 있으면 총무에게 바로 할 일을 보여준다 (팀 화면에 같은 버튼이 있다) */}
+            {!topNotice && isAdmin ? <Text style={styles.join}>공지 쓰기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="투표 보기">
@@ -410,7 +411,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <Text style={styles.small}>{openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
             </View>
-            {openPoll && !myPollAnswered ? <Text style={styles.join}>참여하기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
+            {openPoll && !myPollAnswered ? <Text style={styles.join}>참여하기</Text> : !openPoll && isAdmin ? <Text style={styles.join}>투표 만들기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Settlement')} accessibilityRole="button" accessibilityLabel="정산 보기">

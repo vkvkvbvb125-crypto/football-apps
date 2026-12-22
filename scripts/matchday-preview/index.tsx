@@ -1,4 +1,5 @@
 // 매치데이 세 단계 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
+// 홈 탭으로 열기: &tab=home
 // 실제 MainTabNavigator·MatchdayScreen 을 가짜 데이터로 띄운다. 스토어의 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
 // 실행 방법: scripts/matchday-preview/capture.mjs 참고. 주소 ?phase=pre|day|post
 import { registerRootComponent } from 'expo';
@@ -22,6 +23,7 @@ const autoPost = q === 'autopost';
 const phase = autoPost ? 'post' : q;
 // 일반 회원으로 보기: &role=member
 const role = new URLSearchParams(globalThis.location?.search ?? '').get('role') === 'member' ? ('member' as const) : ('admin' as const);
+const tab = new URLSearchParams(globalThis.location?.search ?? '').get('tab');
 const noop = async () => {};
 const H = 3600_000;
 const now = Date.now();
@@ -88,7 +90,7 @@ function Preview() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate('Matchday')}>
+        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate(tab === 'home' ? 'Home' : 'Matchday')}>
           <MainTabNavigator />
         </NavigationContainer>
       </View>

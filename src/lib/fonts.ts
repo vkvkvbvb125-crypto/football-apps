@@ -41,8 +41,12 @@ function flattenWeight(style: AnyStyle): string | undefined {
   return key;
 }
 
-/** style에 적힌 fontWeight에 맞는 Pretendard fontFamily 이름을 돌려준다. */
-export function fontFamilyForStyle(style: unknown): string {
-  const weight = flattenWeight(style as AnyStyle) ?? '400';
+/** style에 적힌 fontWeight에 맞는 Pretendard fontFamily 이름. 굵기가 안 적혀 있으면 undefined (부모 글자를 따른다). */
+export function fontFamilyForStyle(style: unknown): string | undefined {
+  const weight = flattenWeight(style as AnyStyle);
+  if (!weight) return undefined;
+  const n = Number(weight);
+  // 파일이 없는 굵기는 가까운 쪽으로: 100~300 → Regular, 900 → ExtraBold
+  if (n >= 800) return PRETENDARD['800'];
   return PRETENDARD[weight as keyof typeof PRETENDARD] ?? PRETENDARD['400'];
 }

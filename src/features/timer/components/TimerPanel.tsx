@@ -38,7 +38,7 @@ interface Props {
   quarter: number;
   onQuarterEnd: () => void;
   /** 전광판에 놓을 팀들 — 두 팀이면 점수·시간·점수 한 줄, 세 팀 이상이면 시간 아래 점수 줄 */
-  sides: { key: string; label: string; tint: string; score: number }[];
+  sides: { key: string; label: string; tint: string; score: number; scorers?: string[] }[];
   /** 경기나 기록 출처가 바뀌면 값이 달라진다 — 불러온 점수를 새 골로 보고 축하하지 않게 */
   scoreKey: string;
   isAdmin: boolean;
@@ -189,11 +189,23 @@ export function TimerPanel({
       {/* 전광판: 점수 — 시간 — 점수. 읽기만 하는 정보라 카드 없음 */}
       <View>
         {two ? (
-          <View style={styles.board}>
-            {side(sides[0])}
-            {clock}
-            {side(sides[1])}
-          </View>
+          <>
+            <View style={styles.board}>
+              {side(sides[0])}
+              {clock}
+              {side(sides[1])}
+            </View>
+            {/* 점수 아래 팀별 득점자 — 숫자 아래 빈 자리를 채운다 */}
+            {(sides[0].scorers?.length || sides[1].scorers?.length) ? (
+              <View style={[styles.board, { alignItems: 'flex-start', marginBottom: 6 }]}>
+                {sides.map((x) => (
+                  <View key={x.key} style={styles.side}>
+                    {x.scorers?.map((t) => <Text key={t} style={styles.scorer} numberOfLines={1}>{t}</Text>)}
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </>
         ) : (
           <>
             {clock}
@@ -251,6 +263,7 @@ const styles = StyleSheet.create({
   board: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   side: { minWidth: 76, maxWidth: 100, alignItems: 'center' },
   team: { fontSize: 15, fontWeight: '800' },
+  scorer: { color: colors.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 19 },
   score: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   scoreSmall: { fontSize: 64, lineHeight: 70, letterSpacing: -3 },
   clock: { flex: 1, alignItems: 'center', paddingBottom: 14 },

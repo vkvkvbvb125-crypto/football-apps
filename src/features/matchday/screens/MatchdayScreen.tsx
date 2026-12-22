@@ -289,7 +289,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
               initialQuarterMinutes={match.quarter_minutes}
               quarter={quarter}
               onQuarterEnd={() => {}}
-              sides={sides.map((s, i) => ({ key: s, label: labels[i], tint: tint(s, i), score: score[s] ?? 0 }))}
+              sides={sides.map((s, i) => ({ key: s, label: labels[i], tint: tint(s, i), score: score[s] ?? 0, scorers: scorerNames(goals, s, nameOf) }))}
               isAdmin={!!isAdmin}
               scoreKey={`${match.id}:${recMine ? rec.available : null}`}
               onEndQuarter={() => rec.endQuarter(quarter)}
@@ -355,7 +355,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   };
 
   return (
-    <ScreenGradient>
+    <ScreenGradient glow>
       <TabHeader title="매치데이" compact />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {body()}
@@ -379,11 +379,22 @@ function Stats({ items }: { items: [string, string][] }) {
 
 interface PostProps {
   sides: string[]; score: Record<string, number>; external: boolean; opponentName?: string | null;
-  goals: { scorer_id: string | null; assist_id: string | null; own_goal?: boolean }[];
+  goals: { side: string; scorer_id: string | null; scorer_guest?: string | null; assist_id: string | null; own_goal?: boolean }[];
   quarters: number; checkinCount: number; candidates: string[]; myMvp: string | null; mvpVotes: { candidate_id: string }[];
   nameOf: (id: string | null) => string; onVote: (id: string) => void; settlementLabel: string; onSettle: () => void;
   records: { team_member_id: string; goals: number; assists: number; mvps: number }[];
   labels: string[]; tints: string[]; now: { title: string; sub: string } | null; nowCard: React.ReactNode; finish: React.ReactNode;
+}
+
+// 점수 아래 팀별 득점자 (예: 박도윤 2 · 이서준) — 큰 숫자 아래가 비어 보이지 않게. 많이 넣은 순 3명까지
+type GoalLike = { side: string; scorer_id: string | null; scorer_guest?: string | null; own_goal?: boolean };
+function scorerNames(goals: GoalLike[], side: string, nameOf: (id: string) => string) {
+  const n = new Map<string, number>();
+  goals.filter((g) => g.side === side && (g.scorer_id || g.scorer_guest)).forEach((g) => {
+    const name = `${g.scorer_guest ?? nameOf(g.scorer_id!)}${g.own_goal ? '(자책)' : ''}`;
+    n.set(name, (n.get(name) ?? 0) + 1);
+  });
+  return [...n].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, c]) => (c > 1 ? `${name} ${c}` : name));
 }
 
 function PostMatch(p: PostProps) {
@@ -406,11 +417,12 @@ function PostMatch(p: PostProps) {
       <View style={{ gap: 14 }}>
         <View style={styles.final}>
           {p.sides.map((s, i) => (
-            <View key={s} style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
-              {i > 0 && <Text style={styles.colon}>:</Text>}
+            <View key={s} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+              {i > 0 && <Text style={[styles.colon, { marginTop: 24 }]}>:</Text>}
               <View style={{ alignItems: 'center', minWidth: 92 }}>
                 <Text style={{ color: p.tints[i], fontSize: 15, fontWeight: '800' }}>{p.labels[i]}</Text>
                 <Text style={styles.finalNum}>{p.score[s] ?? 0}</Text>
+                {scorerNames(p.goals, s, p.nameOf).map((t) => <Text key={t} style={styles.scorer} numberOfLines={1}>{t}</Text>)}
               </View>
             </View>
           ))}
@@ -544,6 +556,7 @@ const styles = StyleSheet.create({
   chipCount: { color: colors.green, fontSize: 14, fontWeight: '800' },
 
   final: { flexDirection: 'row', justifyContent: 'center' },
+  scorer: { color: colors.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 19, maxWidth: 120 },
   finalNum: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   colon: { color: colors.text, fontSize: 48, lineHeight: 92, fontWeight: '700' },
   result: { color: colors.green, fontSize: 24, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },

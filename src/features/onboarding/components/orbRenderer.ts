@@ -6,42 +6,6 @@ type Network = {
   edges: [number, number][];
 };
 
-// 홈 전용 불투명 표면: 무늬는 구에 붙은 좌표(local)로 만들어 함께 돈다.
-// 빛은 화면 기준이라 무늬와 따로 움직인다 — 해가 천천히 돌고, 테두리 빛이 숨 쉬듯 맥동하고, 위아래로 훑는 띠가 지나간다.
-const solidSurface = `
-  uniform float time;
-  varying vec3 n, eye, local;
-  float hash(vec3 p) {
-    p = fract(p * .3183099 + .1) * 17.;
-    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-  }
-  float noise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3. - 2. * f);
-    return mix(
-      mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-      mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z);
-  }
-  void main() {
-    float breath = .5 + .5 * sin(time * 1.57);
-    vec3 normal = normalize(n), p = normalize(local) * 1.9 + 7.;
-    vec3 sun = normalize(vec3(-.49 + .42 * sin(time * .4), .76, .45 + .3 * cos(time * .4)));
-    float h = noise(p) * .56 + noise(p * 2.1) * .28 + noise(p * 4.3) * .16;
-    float land = smoothstep(.49, .53, h);
-    float coast = 1. - smoothstep(0., .035, abs(h - .51));
-    vec3 ground = mix(vec3(.004,.045,.026), mix(vec3(.02,.3,.12), vec3(.09,.55,.22), smoothstep(.53, .72, h)), land)
-      + vec3(.02,.13,.05) * coast;
-    float rim = 1. - max(dot(normal, normalize(eye)), 0.);
-    float key = pow(max(dot(normal, sun), 0.), 23.);
-    float bounce = pow(max(dot(normal, normalize(vec3(0., -1., .33))), 0.), 38.);
-    float scan = exp(-pow((normalize(local).y - sin(time * .55) * .85) * 7., 2.));
-    vec3 color = ground * (.22 + 1.05 * smoothstep(-.45, .95, dot(normal, sun)))
-      + vec3(.035,.4,.16) * (pow(rim, 3.) * (.45 + .35 * breath) + scan * (.12 + .3 * land))
-      + vec3(.48,.95,.47) * pow(rim, 10.) * (.75 + .5 * breath)
-      + vec3(.13,.56,.21) * (key * .45 + bounce);
-    gl_FragColor = vec4(color, 1.);
-  }`;
-
 // solid: 홈 행성. 뒷면이 비치지 않고 점·선이 표면에 붙어 가장자리에서 눌린다. 끄면 온보딩 구 그대로다.
 export function renderOrb(
   canvas: HTMLCanvasElement,
@@ -63,8 +27,10 @@ export function renderOrb(
 
   // Only the orbit tests against the shell depth. The network stays translucent.
   const time = { value: 0 };
+  const defines: Record<string, string> = solid ? { SOLID: '' } : {};
+  // 홈도 온보딩과 같은 어두운 껍질을 쓴다. 홈에서는 테두리 빛만 4초 주기로 은은하게 숨 쉰다.
   const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 28), new THREE.ShaderMaterial({
-    depthWrite: true,
+    depthWrite: true, defines,
     uniforms: { time },
     vertexShader: `
       varying vec3 n, eye, local;
@@ -78,11 +44,16 @@ export function renderOrb(
         eye = -p.xyz;
         gl_Position = projectionMatrix * p;
       }`,
-    fragmentShader: solid ? solidSurface : `
+    fragmentShader: `
+      uniform float time;
       varying vec3 n, eye;
       varying float facet;
       void main() {
         vec3 normal = normalize(n);
+        float breath = 1.;
+        #ifdef SOLID
+          breath = .8 + .3 * sin(time * 1.57);
+        #endif
         float rim = 1. - max(dot(normal, normalize(eye)), 0.);
         float key = pow(max(dot(normal, normalize(vec3(-.49,.76,.45))), 0.), 23.);
         float bounce = pow(max(dot(normal, normalize(vec3(0., -1., .33))), 0.), 38.);
@@ -90,7 +61,7 @@ export function renderOrb(
           + vec3(.015,.17,.072) * facet * facet * (.72 + normal.y * .28)
           + vec3(.06,.31,.09) * pow(rim, 4.)
           + vec3(.035,.5,.2) * pow(rim, 2.)
-          + vec3(.48,.95,.47) * pow(rim, 10.)
+          + vec3(.48,.95,.47) * pow(rim, 10.) * breath
           + vec3(.13,.56,.21) * (key + 1.5 * bounce);
         gl_FragColor = vec4(color, 1.);
       }`,
@@ -102,21 +73,29 @@ export function renderOrb(
   };
   // Both tracks share one annulus. Its far arc disappears behind the depth buffer.
   const orbit = new THREE.Mesh(new THREE.RingGeometry(1.21, 1.31, 160), new THREE.ShaderMaterial({
-    ...additive, depthTest: true, side: THREE.DoubleSide, forceSinglePass: true,
+    ...additive, defines, depthTest: true, side: THREE.DoubleSide, forceSinglePass: true,
+    uniforms: { time },
     vertexShader: `
-      varying float radial;
+      varying float radial, angle;
       void main() {
         radial = (length(position.xy) - 1.21) * 10.;
+        angle = atan(position.y, position.x);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
       }`,
     fragmentShader: `
-      varying float radial;
+      uniform float time;
+      varying float radial, angle;
       void main() {
         float d = abs(radial - .34);
+        float flow = 1.;
+        #ifdef SOLID
+          // 홈: 링을 따라 밝은 구간 두 개가 7초에 한 바퀴 흐른다.
+          flow = .65 + .9 * pow(.5 + .5 * cos(angle * 2. - time * .9), 6.);
+        #endif
         float track = 1. - smoothstep(.015, .105, d);
         float halo = 1. - smoothstep(0., .35, d);
         float outer = 1. - smoothstep(0., .1, abs(radial - .8));
-        gl_FragColor = vec4(.51, 1., .58, .58 * track + .15 * halo + .26 * outer);
+        gl_FragColor = vec4(.51, 1., .58, (.58 * track + .15 * halo + .26 * outer) * flow);
       }`,
   }));
   orbit.rotation.x = -Math.PI / 2;
@@ -141,7 +120,6 @@ export function renderOrb(
   ribbons.setAttribute('along', new THREE.Float32BufferAttribute(alongs, 1));
   // 표면 위 한 점이 카메라를 향한 정도. 1이면 정면, 0이면 가장자리, 음수면 뒷면이다.
   const facing = 'float facing(vec3 p) { return dot(normalize(normalMatrix * p), normalize(-(modelViewMatrix * vec4(p, 1.)).xyz)); }';
-  const defines: Record<string, string> = solid ? { SOLID: '' } : {};
   const lines = new THREE.Mesh(ribbons, new THREE.ShaderMaterial({
     ...additive, defines, side: THREE.DoubleSide, forceSinglePass: true,
     uniforms: { time },
@@ -172,7 +150,7 @@ export function renderOrb(
           // 3초마다 선 일부에 빛 알갱이가 한쪽 끝에서 다른 끝으로 지나간다.
           float head = fract(time / 3. + seed / 9.) * 3. - 1.;
           float pulse = 1. - smoothstep(0., .16, abs(pos - head));
-          gl_FragColor = vec4(.43, 1., .53, (.34 + .5 * pulse) * smoothstep(0., .3, light));
+          gl_FragColor = vec4(.43, 1., .53, (.4 + .5 * pulse) * smoothstep(0., .3, light));
         #else
           gl_FragColor = vec4(.43, 1., .53, .039 + .46 * light * light);
         #endif
@@ -212,7 +190,7 @@ export function renderOrb(
           lean = vec3(normalize(gl_Position.xy + 1e-5), facing(position));
           // 점마다 다른 박자로 깜빡인다.
           light = smoothstep(0., .25, lean.z) * min(1., weight * 2.8) * (.75 + .25 * sin(time * 2.1 + weight * 47.));
-          gl_PointSize = pixels * weight * .14;
+          gl_PointSize = pixels * weight * .19;
         #endif
       }`,
     fragmentShader: `

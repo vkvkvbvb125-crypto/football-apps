@@ -261,7 +261,9 @@ export function TeamHomeScreen({ navigation }: any) {
                   const isMe = m.id === activeTeam.membershipId;
                   const pos = m.position?.trim();
                   return (
-                    <View key={m.id} style={[styles.memberRow, i > 0 && styles.memberRowSep]}>
+                    <View key={m.id}>
+                    {i > 0 && <View style={styles.memberRowSep} />}
+                    <View style={styles.memberRow}>
                       <Avatar id={m.id} name={m.displayName} size={40} />
                       <View style={styles.memberMain}>
                         <Text style={styles.memberName} numberOfLines={1}>
@@ -276,6 +278,7 @@ export function TeamHomeScreen({ navigation }: any) {
                         )}
                       </View>
                       <Text style={styles.memberMeta}>{m.skillTag ? `실력 ${m.skillTag}` : '실력 미지정'}</Text>
+                    </View>
                     </View>
                   );
                 })}
@@ -484,7 +487,7 @@ const styles = StyleSheet.create({
   sortNote: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   // 멤버 목록 — 카드 하나 안에 줄 단위, 줄 사이는 이름 시작선에 맞춘 얇은 구분선
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12 },
-  memberRowSep: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider, marginLeft: 54, paddingLeft: 0 },
+  memberRowSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginLeft: 54 },
   memberMain: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   banner: {

@@ -94,15 +94,15 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
 
 const s = StyleSheet.create({
   pressed: { opacity: 0.8 },
-  card: { padding: 16, gap: 14, ...glass },
-  title: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
+  card: { padding: 20, gap: 16, ...glass },
+  title: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
   sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
   ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: colors.greenLine, backgroundColor: colors.greenSurface },
   ghostText: { color: colors.green, fontSize: 13.5, fontWeight: '800' },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 36, borderBottomWidth: 2 },
   team: { fontSize: 15, fontWeight: '800' },
   addGroup: { backgroundColor: 'transparent', borderColor: colors.greenDeep },
-  player: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
-  playerLine: { borderTopWidth: 1, borderTopColor: colors.divider },
+  player: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48 },
+  playerLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.divider },
   name: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '600' },
 });

@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden', marginTop: 4 },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.greenTimer },
   sub: { color: colors.textDim, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
-  card: { padding: 12, gap: 8, ...glass },
+  card: { padding: 14, gap: 10, ...glass },
   row: { flexDirection: 'row', gap: 8 },
   main: { flex: 1, height: 56, borderRadius: 14, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenTimer },
   mainPause: { backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine },

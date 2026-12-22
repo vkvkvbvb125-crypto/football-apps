@@ -1,5 +1,5 @@
 // 매치데이 세 단계 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
-// 홈 탭으로 열기: &tab=home
+// 홈 탭으로 열기: &tab=home (다른 탭: &tab=Attendance|Settlement|Team)
 // 실제 MainTabNavigator·MatchdayScreen 을 가짜 데이터로 띄운다. 스토어의 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
 // 실행 방법: scripts/matchday-preview/capture.mjs 참고. 주소 ?phase=pre|day|post
 import { registerRootComponent } from 'expo';
@@ -16,6 +16,8 @@ import { useNotificationsStore } from '../../src/features/notifications/stores/n
 import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
 import { useAppFonts } from '../../src/lib/fonts';
+import { useAnnouncementsStore } from '../../src/features/announcements/stores/announcementsStore';
+import { usePollsStore } from '../../src/features/polls/stores/pollsStore';
 
 const q = new URLSearchParams(globalThis.location?.search ?? '').get('phase') ?? 'pre';
 // autopost = 총무가 종료를 안 눌렀는데 시간이 지나 '종료 후'가 된 경기 + 서버 테이블 없음(기기 보관 모드)
@@ -72,6 +74,11 @@ useAssignmentStore.setState({ assignments, loaded: true, loadAssignments: noop, 
 useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] });
 useNotificationsStore.setState({ load: noop });
 useBookingStore.setState({ load: noop });
+// 팀·홈 화면의 공지·투표 — 가짜 공지 2건, 투표는 없음 (불러오기 대기 화면 대신)
+const notice = (id: string, title: string, body: string, pinned: boolean, ago: number) =>
+  ({ id, team_id: 't1', author_id: 'm1', title, body, is_pinned: pinned, created_at: iso(now - ago * H), updated_at: iso(now - ago * H) }) as any;
+useAnnouncementsStore.setState({ loaded: true, loadAnnouncements: noop, announcements: [notice('a1', '12월 회비 안내', '이번 달 회비는 2만 원이에요. 24일까지 보내주세요.', true, 30), notice('a2', '연말 친선전 상대 구해요', '아는 팀 있으면 총무에게 알려주세요.', false, 70)] });
+usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [] });
 // 서버가 거절해 기기에만 남은 기록이 있는 상태: &stuck=1
 const stuck = new URLSearchParams(globalThis.location?.search ?? '').has('stuck')
   ? { stuck: 1, stuckElsewhere: 2, device: 'failed' as const, error: '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 득점자가 이 팀 멤버가 아닙니다.' }
@@ -90,7 +97,7 @@ function Preview() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate(tab === 'home' ? 'Home' : 'Matchday')}>
+        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate(tab === 'home' ? 'Home' : tab ?? 'Matchday')}>
           <MainTabNavigator />
         </NavigationContainer>
       </View>

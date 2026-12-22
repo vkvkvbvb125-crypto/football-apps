@@ -397,6 +397,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
         <View style={styles.list}>
           <Text style={styles.h2}>팀 소식</Text>
+          <View style={styles.group}>
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="공지 보기">
             <Ionicons name="megaphone-outline" size={21} color={tones.blue.fg} />
             <View style={styles.newsBody}>
@@ -406,7 +407,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             {/* 비어 있으면 총무에게 바로 할 일을 보여준다 (팀 화면에 같은 버튼이 있다) */}
             {!topNotice && isAdmin ? <Text style={styles.join}>공지 쓰기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
           </Pressable>
-          <View style={styles.ruleSoft} />
+          <View style={styles.ruleInset} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="투표 보기">
             <Ionicons name="stats-chart-outline" size={21} color={tones.amber.fg} />
             <View style={styles.newsBody}>
@@ -415,7 +416,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             </View>
             {openPoll && !myPollAnswered ? <Text style={styles.join}>참여하기</Text> : !openPoll && isAdmin ? <Text style={styles.join}>투표 만들기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
           </Pressable>
-          <View style={styles.ruleSoft} />
+          <View style={styles.ruleInset} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Settlement')} accessibilityRole="button" accessibilityLabel="정산 보기">
             <Ionicons name="wallet-outline" size={21} color={tones.green.fg} />
             <View style={styles.newsBody}>
@@ -432,6 +433,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
           </Pressable>
+          </View>
         </View>
 
         {later.length > 0 && (
@@ -440,6 +442,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <Text style={styles.h2}>이후 일정</Text>
               <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
             </View>
+            <View style={styles.group}>
             {later.map((m, i) => {
               const at = new Date(m.match_date);
               const cap = m.capacity ?? sportOf(activeTeam.team).capacity;
@@ -469,6 +472,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </View>
               );
             })}
+            </View>
           </View>
         )}
       </ScrollView>
@@ -497,13 +501,15 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 28 },
+  content: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 32 },
   fill: { flex: 1 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  rule: { height: 1, backgroundColor: colors.divider },
-  ruleSoft: { height: 1, backgroundColor: colors.borderSoft },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  ruleInset: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginLeft: 35 },
+  // 목록 묶음 카드 — 줄은 카드 안에서 구분선으로만 나눈다
+  group: { ...glass, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' },
   tick: { width: 1, height: 11, backgroundColor: colors.neutralLine, marginHorizontal: 4 },
 
   poster: { gap: 2 },
@@ -536,12 +542,12 @@ const styles = StyleSheet.create({
   account: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600', textAlign: 'right' },
 
   list: { marginTop: 8 },
-  h2: { color: colors.text, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 4 },
-  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 12 },
+  h2: { color: colors.text, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 14 },
+  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 72, paddingVertical: 16 },
   newsBody: { flex: 1, minWidth: 0, gap: 3 },
   newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   join: { color: colors.green, fontSize: 14, fontWeight: '800' },
-  match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
+  match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 18 },
   day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rowMeta: { color: colors.textBody, fontSize: 12.5, fontWeight: '600' },

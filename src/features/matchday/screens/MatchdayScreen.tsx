@@ -508,8 +508,8 @@ function PostMatch(p: PostProps) {
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance },
-  stack: { gap: 24 },
-  rule: { height: 1, backgroundColor: colors.divider },
+  stack: { gap: 28 },
+  rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   errorText: { color: colors.danger, fontSize: 13, textAlign: 'center' },
@@ -537,8 +537,8 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
   noticeAction: { color: tones.amber.fg, fontSize: 13, fontWeight: '800', paddingVertical: 13 },
 
-  card: { padding: 16, gap: 14, ...glass },
-  cardTitle: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
+  card: { padding: 20, gap: 16, ...glass },
+  cardTitle: { color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -0.5 },
   h2: { color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8 },
   count: { color: colors.green, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
   big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },

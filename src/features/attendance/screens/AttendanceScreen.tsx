@@ -510,7 +510,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                   onAction={isAdmin ? handleOpenCreate : () => navigation.navigate('Home')}
                 />
               ) : (
-                upcomingMatches.map((match, i) => {
+                <View style={styles.scheduleList}>
+                {upcomingMatches.map((match, i) => {
                   const cap = resolveCapacity(match.votes, match.capacity, members.length, activeTeam.membershipId);
                   const badge = resolveBadge({
                     confirmed: cap.attendCount,
@@ -528,6 +529,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
                   return (
                     <Appear key={match.id} index={i}>
+                      {i > 0 && <View style={styles.scheduleSep} />}
                       <ScheduleRow
                         monthLabel={`${d.getMonth() + 1}월`}
                         dayLabel={String(d.getDate())}
@@ -546,7 +548,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       />
                     </Appear>
                   );
-                })
+                })}
+                </View>
               )}
             </View>
           </ScrollView>
@@ -700,17 +703,19 @@ const styles = StyleSheet.create({
 
   noMatchHint: {
     marginHorizontal: 20,
-    marginTop: 16,
-    padding: 16,
+    marginTop: 20,
+    padding: 20,
     ...glass,
     alignItems: 'center',
   },
   noMatchHintText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
 
-  scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
-  scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
-  scheduleTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
-  scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  scheduleSection: { paddingHorizontal: 20, paddingTop: 36 },
+  scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 14, paddingHorizontal: 4 },
+  scheduleTitle: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.5 },
+  scheduleCount: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
+  scheduleList: { ...glass, overflow: 'hidden' },
+  scheduleSep: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginLeft: 76 },
 
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   modalCard: {

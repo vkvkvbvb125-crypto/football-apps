@@ -14,7 +14,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha, raised, tones, type Tone } from '../../../theme';
+import { colors, alpha, tones, type Tone } from '../../../theme';
 import { ToneChip } from '../../../components/ToneChip';
 import type { MatchType } from '../../../types/database';
 
@@ -88,14 +88,14 @@ export function ScheduleRow({
         <Text style={styles.dow}>{dowLabel}</Text>
       </View>
       <View style={styles.divider} />
-      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
+      <View style={{ flex: 1, gap: 4, minWidth: 0 }}>
         <Text style={styles.time}>{timeLabel}</Text>
         <Text style={styles.sub}>
           {subLabel}
         </Text>
         <ToneChip tone={typeChip.tone} label={typeChip.label} />
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 4 }}>
+      <View style={{ alignItems: 'flex-end', gap: 6 }}>
         <Text style={styles.count}>
           참석 {confirmed}/{capacity}명
         </Text>
@@ -108,28 +108,25 @@ export function ScheduleRow({
 }
 
 const styles = StyleSheet.create({
+  // 묶음 카드 안의 한 줄 — 카드·테두리는 목록(AttendanceScreen scheduleList)이 갖고, 줄 사이는 얇은 구분선
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    paddingLeft: 18,
-    marginBottom: 10,
-    ...glass,
-    ...raised,
-    overflow: 'hidden',
+    gap: 16,
+    minHeight: 84,
+    paddingVertical: 18,
+    paddingHorizontal: 20,
   },
-  accent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: alpha(colors.green, 0.55) },
+  accent: { position: 'absolute', left: 0, top: 18, bottom: 18, width: 3, borderRadius: 2, backgroundColor: 'transparent' },
   accentOn: { backgroundColor: colors.green },
-  rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
-  dateBlock: { width: 42, alignItems: 'center', gap: 1 },
+  rowOn: { backgroundColor: alpha(colors.green, 0.06) },
+  dateBlock: { width: 40, alignItems: 'center', gap: 2 },
   month: { color: colors.green, fontSize: 12, fontWeight: '800' },
   day: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
+  divider: { width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.divider },
+  time: { color: colors.textStrong, fontSize: 17, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  sub: { color: colors.textMuted, fontSize: 13, fontWeight: '500' },
   count: { color: colors.green, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: 12, fontWeight: '800' },

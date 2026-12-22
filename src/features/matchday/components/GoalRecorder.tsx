@@ -81,10 +81,10 @@ export function GoalLog({ sides, goals, isAdmin, opponentName, nameOf, onUndo }:
   const label = (x: string) => sideLabel(x, sides.includes(OPP), opponentName);
   if (goals.length === 0) return null;
   return (
-    <View>
+    <View style={s.group}>
       {[...goals].reverse().map((g, i) => (
         <View key={g.id}>
-          {i > 0 && <View style={s.rule} />}
+          {i > 0 && <View style={s.logRule} />}
           <View style={s.log}>
             <Text style={s.q}>{g.quarter}Q</Text>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: tintOf(sides, g.side) }} />
@@ -107,7 +107,10 @@ export function GoalLog({ sides, goals, isAdmin, opponentName, nameOf, onUndo }:
 
 const s = StyleSheet.create({
   pressed: { opacity: 0.8 },
-  card: { padding: 14, gap: 12, ...glass },
+  card: { padding: 18, gap: 14, ...glass },
+  // 골 기록 목록 — 카드 하나에 줄로 묶고, 줄 사이는 이름 시작선에 맞춘 얇은 구분선
+  group: { ...glass, paddingHorizontal: 18, paddingVertical: 4, overflow: 'hidden' },
+  logRule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginLeft: 52 },
   rule: { height: 1, backgroundColor: colors.divider },
   hint: { color: colors.textMuted, fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: -0.3 },
   col: { flex: 1, minWidth: 130, gap: 6 },
@@ -115,7 +118,7 @@ const s = StyleSheet.create({
   key: { height: 48, borderRadius: 13, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   keyText: { color: colors.textStrong, fontSize: 15.5, fontWeight: '700' },
   cancel: { color: colors.textMuted, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 12, textAlign: 'center' },
-  log: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  log: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 56 },
   q: { width: 24, color: colors.textFaint, fontSize: 13, fontWeight: '800' },
   logText: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
   assist: { color: colors.textMuted, fontSize: 13.5, fontWeight: '600' },

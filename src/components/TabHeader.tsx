@@ -13,9 +13,13 @@ import { useNotificationsStore } from '../features/notifications/stores/notifica
 
 interface TabHeaderProps {
   title: string;
+  /** 작은 제목 + 팀명 한 줄 (화면 본문이 큰 제목을 가질 때) */
+  compact?: boolean;
+  /** 좌우 여백 — 본문 여백과 맞출 때 */
+  inset?: number;
 }
 
-export function TabHeader({ title }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
@@ -36,9 +40,9 @@ export function TabHeader({ title }: TabHeaderProps) {
   };
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.titleRow}>
-        <Text style={styles.title}>{title}</Text>
+    <View style={[styles.wrap, inset != null && { paddingHorizontal: inset }]}>
+      <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
+        <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
         {!!teamName && (
           <Text style={styles.team}>
             {teamName}
@@ -98,7 +102,9 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
+  titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  titleCompact: { fontSize: 17 },
   team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },

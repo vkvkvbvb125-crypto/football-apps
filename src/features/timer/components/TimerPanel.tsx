@@ -6,19 +6,17 @@
 //    (쿼터가 1시간을 넘는 경우에만 시간을 앞에 붙인다).
 // 2) 컨트롤 버튼이 height 30~32px / font 11~13px로 최소 터치 영역(44px)에 크게 미달했다
 //    → 46px 높이, flex 배치. 화면 폭 비율 하드코딩(SCREEN_WIDTH * 0.23)도 제거.
-// 3) "경기 전"에 링을 0.475로 고정하던 눈속임을 없애고 실제 잔여 비율(1.0)을 보여준다.
+// 3) 원형 링 대신 화면 맨 위 전광판(점수·시간·점수)과 남은 시간 막대로 보여준다.
 // 4) 쿼터 길이 입력이 10px 회색 텍스트라 편집 가능한지 알 수 없었다 → 라벨 + 밑줄 강조.
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, StyleSheet, Vibration, View, useWindowDimensions } from 'react-native';
+import { AppState, Platform, StyleSheet, Vibration, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Circle } from 'react-native-svg';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { colors } from '../../../theme';
-
-const STROKE_WIDTH = 6;
+import { colors, glass } from '../../../theme';
+import { GoalScore } from '../../matchday/components/GoalScore';
 
 function formatTime(totalSeconds: number) {
   const clamped = Math.max(0, totalSeconds);
@@ -39,10 +37,13 @@ interface Props {
   totalQuarters?: number;
   quarter: number;
   onQuarterEnd: () => void;
-  scoreA: number;
-  scoreB: number;
-  onPressScore: () => void;
+  /** 전광판에 놓을 팀들 — 두 팀이면 점수·시간·점수 한 줄, 세 팀 이상이면 시간 아래 점수 줄 */
+  sides: { key: string; label: string; tint: string; score: number }[];
+  /** 경기나 기록 출처가 바뀌면 값이 달라진다 — 불러온 점수를 새 골로 보고 축하하지 않게 */
+  scoreKey: string;
   isAdmin: boolean;
+  /** 총무: 이번 쿼터 종료 저장 */
+  onEndQuarter: () => void;
 }
 
 export function TimerPanel({
@@ -50,15 +51,11 @@ export function TimerPanel({
   totalQuarters = 4,
   quarter,
   onQuarterEnd,
-  scoreA,
-  scoreB,
-  onPressScore,
+  sides,
+  scoreKey,
   isAdmin,
+  onEndQuarter,
 }: Props) {
-  const { width: SCREEN_WIDTH } = useWindowDimensions();
-  const ringSize = Math.min(240, SCREEN_WIDTH * 0.64);
-  const radius = (ringSize - STROKE_WIDTH) / 2;
-  const circumference = 2 * Math.PI * radius;
 
   const [quarterMinutes, setQuarterMinutes] = useState(initialQuarterMinutes);
   const [remainingSeconds, setRemainingSeconds] = useState(quarterMinutes * 60);
@@ -170,208 +167,106 @@ export function TimerPanel({
   const stateLabel =
     remainingSeconds === 0 ? '쿼터 종료' : isRunning ? '진행 중' : isFresh ? '경기 전' : '일시정지';
   const progress = totalSeconds > 0 ? Math.min(1, remainingSeconds / totalSeconds) : 0;
-  const strokeDashoffset = circumference * (1 - progress);
+
+  const two = sides.length === 2;
+  const big = Math.max(0, ...sides.map((x) => x.score)) > 9;
+  const scoreStyle = [styles.score, !two && styles.scoreSmall, big && { fontSize: two ? 66 : 48 }];
+  const side = (x: Props['sides'][number]) => (
+    <View key={x.key} style={styles.side}>
+      <Text style={[styles.team, { color: x.tint }]} numberOfLines={1}>{x.label}</Text>
+      <GoalScore key={`${x.key}${scoreKey}`} value={x.score} color={x.tint} style={scoreStyle} />
+    </View>
+  );
+  const clock = (
+    <View style={[styles.clock, !two && { paddingBottom: 0 }]}>
+      <Text style={styles.state}>{quarter}쿼터 {stateLabel}</Text>
+      <Text style={[styles.time, remainingSeconds >= 3600 && { fontSize: 36 }]} numberOfLines={1}>{formatTime(remainingSeconds)}</Text>
+    </View>
+  );
 
   return (
-    <View style={styles.content}>
-      <View style={styles.head}>
-        <View style={styles.quarterChip}>
-          <Text style={styles.quarterText}>{quarter}쿼터</Text>
-        </View>
-        <Text style={styles.headSub}>
-          쿼터 {quarterMinutes}분 · {totalQuarters}쿼터 중 {quarter}번째
-        </Text>
-      </View>
-
-      <View style={[styles.ringSection, { width: ringSize, height: ringSize }]}>
-        <Svg width={ringSize} height={ringSize}>
-          <Circle
-            cx={ringSize / 2}
-            cy={ringSize / 2}
-            r={radius}
-            stroke={colors.greenTrack}
-            strokeOpacity={0.9}
-            strokeWidth={STROKE_WIDTH}
-            fill="none"
-          />
-          <Circle
-            cx={ringSize / 2}
-            cy={ringSize / 2}
-            r={radius}
-            stroke={colors.greenTimer}
-            strokeWidth={STROKE_WIDTH}
-            strokeLinecap="round"
-            strokeDasharray={`${circumference} ${circumference}`}
-            strokeDashoffset={strokeDashoffset}
-            fill="none"
-            transform={`rotate(-90 ${ringSize / 2} ${ringSize / 2})`}
-          />
-        </Svg>
-
-        <View style={styles.ringCenter} pointerEvents="box-none">
-          <Text style={styles.stateLabel}>{stateLabel}</Text>
-          <Text style={[styles.timeDisplay, remainingSeconds >= 3600 && { fontSize: Math.min(38, ringSize * 0.17) }]} numberOfLines={1} adjustsFontSizeToFit>{formatTime(remainingSeconds)}</Text>
-          {isAdmin ? (
-            <View style={styles.quarterEditRow}>
-              <TextInput
-                style={[styles.quarterInput, isRunning && styles.quarterInputLocked]}
-                value={String(quarterMinutes)}
-                onChangeText={(text) => handleMinutesChange(text.replace(/[^0-9]/g, ''))}
-                keyboardType="number-pad"
-                editable={!isRunning}
-                maxLength={3}
-              />
-              <Text style={styles.quarterUnit}>분</Text>
-            </View>
-          ) : (
-            <Text style={styles.quarterStatic}>{quarterMinutes}분</Text>
-          )}
-        </View>
+    <View style={{ gap: 18 }}>
+      {/* 전광판: 점수 — 시간 — 점수. 읽기만 하는 정보라 카드 없음 */}
+      <View>
+        {two ? (
+          <View style={styles.board}>
+            {side(sides[0])}
+            {clock}
+            {side(sides[1])}
+          </View>
+        ) : (
+          <>
+            {clock}
+            <View style={[styles.board, { justifyContent: 'space-around', marginTop: 6 }]}>{sides.map(side)}</View>
+          </>
+        )}
+        <View style={styles.track}><View style={[styles.fill, { width: `${progress * 100}%` }]} /></View>
+        <Text style={styles.sub}>쿼터 {quarterMinutes}분 · {totalQuarters}쿼터 중 {quarter}번째</Text>
       </View>
 
       {isAdmin && (
-        <View style={styles.controlRow}>
-          <Pressable
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-            onPress={handleReset}
-          >
-            <Ionicons name="refresh-outline" size={14} color={colors.textMuted} />
-            <Text style={styles.secondaryButtonText}>초기화</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.primaryButton,
-              isRunning && styles.primaryButtonPause,
-              pressed && styles.pressed,
-            ]}
-            onPress={handleStartPause}
-          >
-            <Text style={[styles.primaryButtonText, isRunning && styles.primaryButtonTextPause]}>
-              {isRunning ? '일시정지' : isFresh ? '시작' : '계속'}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
-            onPress={handleAddMinute}
-          >
-            <Ionicons name="add" size={14} color={colors.textMuted} />
-            <Text style={styles.secondaryButtonText}>1분</Text>
-          </Pressable>
+        <View style={styles.card}>
+          <View style={styles.row}>
+            <Pressable style={({ pressed }) => [styles.ghost, pressed && styles.pressed]} onPress={handleReset}>
+              <Ionicons name="refresh-outline" size={16} color={colors.textMuted} />
+              <Text style={styles.ghostText}>초기화</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.main, isRunning && styles.mainPause, pressed && styles.pressed]}
+              onPress={handleStartPause}
+            >
+              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning ? colors.gold : colors.bgRoot} />
+              <Text style={[styles.mainText, isRunning && { color: colors.gold }]}>{isRunning ? '일시정지' : isFresh ? '시작' : '계속'}</Text>
+            </Pressable>
+            <Pressable style={({ pressed }) => [styles.ghost, pressed && styles.pressed]} onPress={handleAddMinute}>
+              <Ionicons name="add" size={16} color={colors.textMuted} />
+              <Text style={styles.ghostText}>1분</Text>
+            </Pressable>
+          </View>
+          <View style={[styles.row, { alignItems: 'center' }]}>
+            <Text style={styles.len}>쿼터 길이</Text>
+            <TextInput
+              style={[styles.input, isRunning && styles.inputLocked]}
+              value={String(quarterMinutes)}
+              onChangeText={(text) => handleMinutesChange(text.replace(/[^0-9]/g, ''))}
+              keyboardType="number-pad"
+              editable={!isRunning}
+              maxLength={3}
+              accessibilityLabel="쿼터 길이(분)"
+            />
+            <Text style={[styles.len, { marginLeft: 0 }]}>분</Text>
+            <View style={{ flex: 1 }} />
+            <Pressable style={({ pressed }) => [styles.ghost, pressed && styles.pressed]} onPress={onEndQuarter}>
+              <Text style={[styles.ghostText, { color: colors.textStrong }]}>{quarter}쿼터 종료 저장</Text>
+            </Pressable>
+          </View>
         </View>
       )}
-
-      <View style={styles.scoreRow}>
-        <Text style={styles.scoreText}>
-          A팀 {scoreA} : {scoreB} B팀
-        </Text>
-        <Pressable onPress={onPressScore}>
-          <Text style={styles.scoreLink}>스코어 기록 →</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { alignItems: 'center' },
   pressed: { opacity: 0.82 },
-
-  head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
-  quarterChip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.greenSurface },
-  quarterText: { color: colors.green, fontSize: 14, fontWeight: '800' },
-  headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-
-  ringSection: {
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'visible',
-  },
-  ringCenter: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stateLabel: { color: colors.green, fontSize: 15, fontWeight: '700' },
-  timeDisplay: {
-    marginTop: 4,
-    color: colors.text,
-    fontSize: 44,
-    lineHeight: 50,
-    fontWeight: '800',
-    letterSpacing: -1.5,
-    fontVariant: ['tabular-nums'],
-  },
-  quarterEditRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 2 },
-  quarterInput: {
-    minWidth: 44,
-    minHeight: 44,
-    color: colors.green,
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-    padding: 0,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.greenDeep,
-    fontVariant: ['tabular-nums'],
-  },
-  quarterInputLocked: { color: colors.textDim, borderBottomColor: 'transparent' },
-  quarterUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  quarterStatic: { marginTop: 3, color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-
-  controlRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    width: '100%',
-    marginTop: 18,
-  },
-  secondaryButton: {
-    height: 46,
-    paddingHorizontal: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    borderRadius: 14,
-    backgroundColor: colors.fillSubtle,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-  },
-  secondaryButtonText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
-  primaryButton: {
-    flex: 1,
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.greenTimer,
-  },
-  primaryButtonPause: {
-    backgroundColor: colors.goldSoft,
-    borderWidth: 1,
-    borderColor: colors.goldLine,
-  },
-  primaryButtonText: { color: colors.bgRoot, fontSize: 14.5, fontWeight: '800' },
-  primaryButtonTextPause: { color: colors.gold },
-
-  scoreRow: {
-    flexWrap: 'wrap',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
-  },
-  scoreText: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  scoreLink: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  board: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  side: { minWidth: 76, maxWidth: 100, alignItems: 'center' },
+  team: { fontSize: 15, fontWeight: '800' },
+  score: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
+  scoreSmall: { fontSize: 64, lineHeight: 70, letterSpacing: -3 },
+  clock: { flex: 1, alignItems: 'center', paddingBottom: 14 },
+  state: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  time: { color: colors.text, fontSize: 50, lineHeight: 58, fontWeight: '800', letterSpacing: -2, fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden', marginTop: 4 },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.greenTimer },
+  sub: { color: colors.textDim, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
+  card: { padding: 12, gap: 8, ...glass },
+  row: { flexDirection: 'row', gap: 8 },
+  main: { flex: 1, height: 56, borderRadius: 14, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenTimer },
+  mainPause: { backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine },
+  mainText: { color: colors.bgRoot, fontSize: 17, fontWeight: '800' },
+  ghost: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
+  ghostText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  len: { color: colors.textMuted, fontSize: 14, fontWeight: '600', marginLeft: 4 },
+  input: { width: 48, height: 44, padding: 0, textAlign: 'center', color: colors.green, fontSize: 17, fontWeight: '800', borderRadius: 12, borderWidth: 1, borderColor: colors.greenDeep, fontVariant: ['tabular-nums'] },
+  inputLocked: { color: colors.textDim, borderColor: 'transparent', width: 44, marginHorizontal: -8 },
 });

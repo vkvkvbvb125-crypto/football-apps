@@ -1,5 +1,5 @@
 // src/navigation/MainTabNavigator.tsx — 글래스 버블 탭바 v3
-// 떠 있는 반투명 알약 바 + 선택 탭 위로 살짝 솟는 유리 버블(Animated로 이동).
+// 떠 있는 반투명 알약 바 + 선택 탭 뒤 납작한 유리 알약(Animated로 이동).
 // 라벨 없이 아이콘 5개, 가운데는 행성 링 = 매치데이(경기 전·당일·종료 후가 자동으로 바뀌는 경기 하루).
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -25,7 +25,7 @@ const BAR_H = 62;
 const BAR_INSET = 18; // 좌우·아래 여백
 const BAR_PAD = 6;
 const BUBBLE_W = 60;
-const BUBBLE_H = 65; // 바보다 3px 높게 — 위로만 살짝 솟는다
+const BUBBLE_H = 46; // 바 안에 납작하게 들어앉는 알약
 const ICON = 24;
 const RING = 48;
 
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   bubble: {
     position: 'absolute',
     left: 0,
-    top: BAR_H - BUBBLE_H, // 위로 3px만 솟고 아래는 바와 맞닿는다
+    top: 7,
     width: BUBBLE_W,
     height: BUBBLE_H,
     borderRadius: BUBBLE_W / 2,

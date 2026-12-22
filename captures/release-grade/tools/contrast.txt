@@ -1,0 +1,17 @@
+home-rel texts 44 min 8.04 [('불참', '#E7ECE9', '#3A4842', 8.04), ('미정', '#E7ECE9', '#3A4842', 8.04), ('도', '#E7ECE9', '#3A4842', 8.04), ('시', '#E7ECE9', '#3A4842', 8.04)]
+home-voted-rel texts 44 min 8.04 [('불참', '#E7ECE9', '#3A4842', 8.04), ('미정', '#E7ECE9', '#3A4842', 8.04), ('도', '#E7ECE9', '#3A4842', 8.04), ('시', '#E7ECE9', '#3A4842', 8.04)]
+pre-rel texts 55 min 8.04 [('도', '#E7ECE9', '#3A4842', 8.04), ('시', '#E7ECE9', '#3A4842', 8.04), ('지', '#E7ECE9', '#3A4842', 8.04), ('지', '#E7ECE9', '#3A4842', 8.04)]
+day-rel texts 31 min 8.04 [('도', '#E7ECE9', '#3A4842', 8.04), ('일시정지', '#E7ECE9', '#3A4842', 8.04), ('1분', '#E7ECE9', '#3A4842', 8.04), ('골 취소', '#E7ECE9', '#3A4842', 8.04)]
+day-rel-goal texts 26 min 6.78 [('건너뛰기', '#A6BDB4', '#1C332B', 6.78), ('일시정지', '#E7ECE9', '#3A4842', 8.04), ('1분', '#E7ECE9', '#3A4842', 8.04), ('골 취소', '#E7ECE9', '#3A4842', 8.04)]
+post-rel texts 43 min 8.04 [('이서준', '#E7ECE9', '#3A4842', 8.04), ('도', '#E7ECE9', '#3A4842', 8.04), ('박도윤', '#E7ECE9', '#3A4842', 8.04), ('3', '#E7ECE9', '#3A4842', 8.04)]
+| #A6BDB4 | `modalRaised` #1C332B | 6.78 | 17 | 건너뛰기 | day-rel-goal |
+| #E7ECE9 | `neutralFill` #3A4842 | 8.04 | 14·17 | 도, 미정, 불참 | day-rel, day-rel-goal, home-rel, home-voted-rel, post-rel, pre-rel |
+| #E7ECE9 | `border` #31473F | 8.35 | 14 | 서, 예, 하 | day-rel, home-rel, home-voted-rel, post-rel, pre-rel |
+| #A6BDB4 | `card` #11211D | 8.39 | 14 | 이번 달 팀 참석률 | home-rel, home-voted-rel |
+| #A6BDB4 | `bgRoot` #050D0B | 9.88 | 14·17 | D-2, FC 킥데이, 다음 경기 · | day-rel, day-rel-goal, home-rel, home-voted-rel, post-rel, pre-rel |
+| #E7ECE9 | `modalRaised` #1C332B | 11.28 | 17 | 김민준, 박도윤, 정시우 | day-rel-goal |
+| #C9D3CF | `bgRoot` #050D0B | 12.82 | 17 | /, 10, 잠실 풋살파크 A구장 | home-rel, home-voted-rel, pre-rel |
+| #050D0B | `green` #57EE9A | 13.19 | 17 | 대기 신청, 참석, 참석 확정 | day-rel, day-rel-goal, home-rel, home-voted-rel, pre-rel |
+| #57EE9A | `bgRoot` #050D0B | 13.19 | 17 | 결과, 기록, 참석 | day-rel, day-rel-goal, post-rel, pre-rel |
+| #E7ECE9 | `bgRoot` #050D0B | 16.44 | 14·17 | +, 1, 명 | day-rel, home-rel, home-voted-rel, post-rel, pre-rel |
+| #FFFFFF | `bgRoot` #050D0B | 19.65 | 17·40·128·240 | 12, 월, 홈 | day-rel, day-rel-goal, home-rel, home-voted-rel, post-rel, pre-rel |

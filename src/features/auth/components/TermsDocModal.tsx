@@ -10,7 +10,8 @@
 //
 // onAgree가 있으면 「동의합니다」가 붙는다 — 가입 화면은 읽고 바로 동의까지 하고,
 // 설정 화면은 이미 동의한 것을 다시 읽을 뿐이라 닫기만 있다.
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { colors, radius } from '../../../theme';

@@ -1,5 +1,5 @@
 // 매치데이 세 단계 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
-// 홈 탭으로 열기: &tab=home
+// 다른 탭으로 열기: &tab=home|attendance|settlement|team
 // 실제 MainTabNavigator·MatchdayScreen 을 가짜 데이터로 띄운다. 스토어의 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
 // 실행 방법: scripts/matchday-preview/capture.mjs 참고. 주소 ?phase=pre|day|post
 import { registerRootComponent } from 'expo';
@@ -16,6 +16,9 @@ import { useNotificationsStore } from '../../src/features/notifications/stores/n
 import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
 import { useAppFonts } from '../../src/lib/fonts';
+import { RootNavigator } from '../../src/navigation/RootNavigator';
+import { useAuthStore } from '../../src/features/auth/stores/authStore';
+import { useOnboardingStore } from '../../src/features/onboarding/stores/onboardingStore';
 
 const q = new URLSearchParams(globalThis.location?.search ?? '').get('phase') ?? 'pre';
 // autopost = 총무가 종료를 안 눌렀는데 시간이 지나 '종료 후'가 된 경기 + 서버 테이블 없음(기기 보관 모드)
@@ -84,13 +87,26 @@ useMatchdayStore.setState({
     useMatchdayStore.setState({ teamId: 't1', matchId, goals, quarters, checkins, mvpVotes: phase === 'post' ? mvpVotes : [], memberRecords, available: !autoPost, noTables: autoPost, pending: autoPost ? goals.length : 0, ...stuck }),
 });
 
+// 로그인 화면(실제 RootNavigator, 로그인 전 상태): &screen=login
+const loginScreen = new URLSearchParams(globalThis.location?.search ?? '').get('screen') === 'login';
+if (loginScreen) {
+  useAuthStore.setState({ session: null, initialized: true });
+  useOnboardingStore.setState({ loaded: true, seen: true, checkSeen: noop });
+}
+
 const nav = createNavigationContainerRef<any>();
 function Preview() {
   useAppFonts();
+  if (loginScreen)
+    return (
+      <SafeAreaProvider>
+        <RootNavigator />
+      </SafeAreaProvider>
+    );
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate(tab === 'home' ? 'Home' : 'Matchday')}>
+        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate(({ home: 'Home', attendance: 'Attendance', settlement: 'Settlement', team: 'Team' } as Record<string, string>)[tab ?? ''] ?? 'Matchday')}>
           <MainTabNavigator />
         </NavigationContainer>
       </View>

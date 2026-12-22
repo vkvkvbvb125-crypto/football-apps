@@ -2,10 +2,10 @@
 // '동작 줄이기'면 바로 옮겨 간다. 칸 문구는 큰 글꼴에서 줄바꿈되며 칸이 늘어난다(잘리지 않게).
 // 하단 탭 바는 자체 버블이 있어 여기 쓰지 않는다.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
-import { reduceMotion } from '../lib/motion';
+import { reduceMotion, springs } from '../lib/motion';
 import { colors, radius } from '../theme';
 
 interface Props<K extends string> {
@@ -34,7 +34,7 @@ export function Segmented<K extends string>({ options, value, onChange, accessib
       placed.current = true;
       return;
     }
-    Animated.timing(x, { toValue: to, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.spring(x, { toValue: to, ...springs.toggle, useNativeDriver: true }).start();
   }, [index, itemW]);
 
   return (

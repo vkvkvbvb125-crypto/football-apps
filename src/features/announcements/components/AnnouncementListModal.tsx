@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, View, Modal } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 import { Pressable } from '../../../components/Pressable';
 import { EmptyState } from '../../../components/EmptyState';

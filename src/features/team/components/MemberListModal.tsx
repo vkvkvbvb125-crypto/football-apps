@@ -1,4 +1,5 @@
-import { Alert, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';

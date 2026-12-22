@@ -18,6 +18,7 @@ import { usePushNavigation } from '../features/notifications/usePushNavigation';
 import { clearSessionData } from '../lib/sessionCleanup';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { colors } from '../theme';
+import { useReduceMotion } from '../lib/motion';
 
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
@@ -72,6 +73,10 @@ export function RootNavigator() {
   }, [session]);
 
   const [navReady, setNavReady] = useState(false);
+  // 앞으로 들어가는 화면(회원가입·비밀번호 찾기·팀 설정)은 옆에서 밀려 들어오고, 상태 전환(로그인↔메인)은 페이드.
+  // '동작 줄이기'면 전부 페이드
+  const still = useReduceMotion();
+  const push = { animation: still ? 'fade' : 'ios_from_right' } as const;
   // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
   usePushNavigation(navRef, navReady, teamLoaded && !teamLoading ? activeTeam?.team.id : null);
 
@@ -91,8 +96,8 @@ export function RootNavigator() {
         ) : !session ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="SignUp" component={SignUpScreen} />
-            <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+            <Stack.Screen name="SignUp" options={push} component={SignUpScreen} />
+            <Stack.Screen name="ForgotPassword" options={push} component={ForgotPasswordScreen} />
           </>
         ) : !teamLoaded || teamLoading ? (
           <Stack.Screen name="TeamLoading" component={LoadingScreen} />
@@ -101,7 +106,7 @@ export function RootNavigator() {
         ) : (
           <>
             <Stack.Screen name="Main" component={MainTabNavigator} />
-            <Stack.Screen name="TeamSettings" component={TeamSettingsScreen} />
+            <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -6,7 +6,9 @@ import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigat
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createRef, useEffect, useRef, useState, type RefObject } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable } from '../components/Pressable';
+import { reduceMotion, springs, useReduceMotion } from '../lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
 import { DotOrb, NAV_DOTS } from '../components/DotOrb';
@@ -63,15 +65,18 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
     if (!itemW) return;
     const x = BAR_PAD + state.index * itemW + (itemW - BUBBLE_W) / 2;
     // 처음 자리 잡을 때는 바로, 이후 탭 이동은 스프링으로
-    if (!placed.current) {
+    const still = reduceMotion();
+    if (!placed.current || still) {
       bubbleX.setValue(x);
       placed.current = true;
     } else {
-      Animated.spring(bubbleX, { toValue: x, useNativeDriver: true, damping: 18, stiffness: 190, mass: 0.9 }).start();
+      Animated.spring(bubbleX, { toValue: x, ...springs.toggle, useNativeDriver: true }).start();
     }
-    scales.forEach((v, i) =>
-      Animated.spring(v, { toValue: i === state.index ? 1.12 : 1, useNativeDriver: true, damping: 14, stiffness: 220 }).start()
-    );
+    scales.forEach((v, i) => {
+      const to = i === state.index ? 1.12 : 1;
+      if (still) v.setValue(to);
+      else Animated.spring(v, { toValue: to, ...springs.toggle, useNativeDriver: true }).start();
+    });
   }, [state.index, itemW]);
 
   return (
@@ -158,6 +163,7 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
 
 export function MainTabNavigator() {
   useTeamRealtime();
+  const still = useReduceMotion();
   // 탭 화면마다 BlurTargetView ref 하나 — 바는 지금 보이는 화면의 것을 블러한다 (바는 대상 밖 형제여야 함)
   const targets = useRef<Record<string, RefObject<View | null>>>({}).current;
   const targetFor = (key: string) => (targets[key] ??= createRef<View>());
@@ -171,7 +177,12 @@ export function MainTabNavigator() {
         </BlurTargetView>
       )}
       // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 size.tabBarClearance 적용
-      screenOptions={{ headerShown: false, animation: 'fade' }}
+      // 탭 전환: 살짝 옆으로 밀리며 겹쳐 사라지는 전환을 스프링으로. '동작 줄이기'면 짧은 페이드만
+      screenOptions={
+        still
+          ? { headerShown: false, animation: 'fade' }
+          : { headerShown: false, animation: 'shift', transitionSpec: { animation: 'spring', config: springs.tab } }
+      }
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Attendance" component={AttendanceScreen} />

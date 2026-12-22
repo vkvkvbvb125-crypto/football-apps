@@ -11,7 +11,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Alert, Modal, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { SkeletonCards } from '../../../components/Skeleton';
 import { useRefresh } from '../../../lib/useRefresh';
 import { voteWithToast } from '../voteToast';

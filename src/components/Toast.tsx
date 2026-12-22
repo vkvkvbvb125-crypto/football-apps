@@ -2,12 +2,12 @@
 // showToast()로 어디서나 띄우고, ToastHost는 App 맨 위에 하나만 둔다. 새 토스트가 오면 이전 것을 바꾼다.
 // '동작 줄이기'면 미끄러지지 않고 나타나기만 한다. 낭독기에는 문구를 읽어 준다.
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
-import { reduceMotion } from '../lib/motion';
+import { reduceMotion, springs } from '../lib/motion';
 import { colors, radius } from '../theme';
 
 interface ToastInput {
@@ -45,7 +45,7 @@ export function ToastHost() {
     if (!toast) return;
     AccessibilityInfo.announceForAccessibility(toast.actionLabel ? `${toast.message}. ${toast.actionLabel} 가능` : toast.message);
     anim.setValue(0);
-    Animated.timing(anim, { toValue: 1, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    Animated.spring(anim, { toValue: 1, ...springs.sheetIn, useNativeDriver: true }).start();
     const timer = setTimeout(() => hide(toast.id), toast.duration ?? 2200);
     return () => clearTimeout(timer);
   }, [toast?.id]);

@@ -3,7 +3,8 @@
 // (전용 알림함 화면이 생기기 전까지는 여기서 조회/표시/전체 읽음 처리까지 담당).
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from './Modal';
 import { SkeletonCards } from './Skeleton';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';

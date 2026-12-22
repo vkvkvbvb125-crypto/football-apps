@@ -514,15 +514,15 @@ const styles = StyleSheet.create({
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   errorText: { color: colors.danger, fontSize: 13, textAlign: 'center' },
   sub: { color: colors.textBody, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  today: { color: colors.bgRoot, backgroundColor: colors.green, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, fontWeight: '800' },
+  today: { color: colors.green, backgroundColor: colors.greenSoft, borderRadius: radius.chip, paddingHorizontal: 7, paddingVertical: 2, fontWeight: '800' },
 
   steps: { flexDirection: 'row', gap: 6 },
   step: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderTopWidth: 3, paddingTop: 7 },
   stepText: { color: colors.textFaint, fontSize: 13, fontWeight: '700' },
 
   planet: { position: 'absolute', right: 10, top: 10 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.green },
-  badgeText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft },
+  badgeText: { color: colors.green, fontSize: 12, fontWeight: '700' },
   poster: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
   posterDate: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
 

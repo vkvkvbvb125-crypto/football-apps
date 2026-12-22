@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.hero,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.heroBorder,
+    borderColor: colors.borderSoft,
   },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
   emblem: {

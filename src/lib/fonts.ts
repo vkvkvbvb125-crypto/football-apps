@@ -47,6 +47,7 @@ export function fontFamilyForStyle(style: unknown): string | undefined {
   if (!weight) return undefined;
   const n = Number(weight);
   // 파일이 없는 굵기는 가까운 쪽으로: 100~300 → Regular, 900 → ExtraBold
-  if (n >= 800) return PRETENDARD['800'];
+  // DESIGN.md: 굵기 상한은 700(Bold) — 800·900 을 적어도 Bold 로 낸다
+  if (n >= 700) return PRETENDARD['700'];
   return PRETENDARD[weight as keyof typeof PRETENDARD] ?? PRETENDARD['400'];
 }

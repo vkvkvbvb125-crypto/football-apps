@@ -508,8 +508,8 @@ const styles = StyleSheet.create({
 
   poster: { gap: 2 },
   planet: { position: 'absolute', right: 8, top: 22 },
-  dday: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.green, marginRight: 2 },
-  ddayText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
+  dday: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft, marginRight: 2 },
+  ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
   time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 10, fontVariant: ['tabular-nums'] },
   date: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
   meta: { color: colors.textBody, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },

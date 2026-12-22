@@ -117,11 +117,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 12,
   },
+  // DESIGN.md: 강조 색은 초록 하나 — 주말은 빨강·파랑 대신 한 단계 옅은 글자로만 구분
   weekdayTextSunday: {
-    color: colors.danger,
+    color: colors.textMuted,
   },
   weekdayTextSaturday: {
-    color: colors.blue,
+    color: colors.textMuted,
   },
   weekRow: {
     flexDirection: 'row',
@@ -141,26 +142,21 @@ const styles = StyleSheet.create({
   },
   dayTextMatch: { fontWeight: '800' },
   dayTextSelected: { color: colors.bgRoot, fontWeight: '800' },
-  // 선택일: 초록 원 + 글로우
+  // 선택일: 초록 원 (DESIGN.md: 빛 번짐 없음)
   dayCircleSelected: {
     backgroundColor: colors.green,
     borderWidth: 1,
     borderColor: colors.green,
-    shadowColor: colors.green,
-    shadowOpacity: 0.7,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 0 },
-    elevation: 8,
   },
   dayText: {
     color: colors.text,
     fontSize: 17,
   },
   dayTextSunday: {
-    color: colors.danger,
+    color: colors.textMuted,
   },
   dayTextSaturday: {
-    color: colors.blue,
+    color: colors.textMuted,
   },
   dayTextToday: {
     color: colors.green,
@@ -173,11 +169,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.amber,
-    shadowColor: colors.amber,
-    shadowOpacity: 0.6,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 0 },
+    backgroundColor: colors.green,
   },
   legendRow: {
     flexDirection: 'row',
@@ -198,7 +190,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: colors.amber,
+    backgroundColor: colors.green,
   },
   matchCount: { color: colors.textStrong, fontSize: 13, fontWeight: '800', marginLeft: 8 },
   legendText: {

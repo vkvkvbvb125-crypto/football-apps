@@ -1,0 +1,6426 @@
+{
+ "sticky-home-normal": {
+  "touch": [
+   {
+    "name": "알림",
+    "w": 48,
+    "h": 48,
+    "y": 8,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "참석",
+    "w": 127.7,
+    "h": 56,
+    "y": 50,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "불참",
+    "w": 91.2,
+    "h": 56,
+    "y": 50,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "미정",
+    "w": 91.2,
+    "h": 56,
+    "y": 50,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "참석 명단",
+    "w": 159,
+    "h": 48,
+    "y": 150,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 미투표 알림",
+    "w": 159,
+    "h": 48,
+    "y": 150,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 계좌 복사",
+    "w": 159,
+    "h": 48,
+    "y": 346,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "내 몫 입금 확인",
+    "w": 159,
+    "h": 48,
+    "y": 346,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "이후 일정",
+    "w": 175,
+    "h": 112,
+    "y": 418,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "공지 보기",
+    "w": 175,
+    "h": 149,
+    "y": 538,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "투표 보기",
+    "w": 175,
+    "h": 149,
+    "y": 538,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "경기 만들기",
+    "w": 358,
+    "h": 58,
+    "y": 695,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "참석으로 응답",
+    "w": 96,
+    "h": 48,
+    "y": 72,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "홈",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "일정",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "경기 운영",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "정산, 미납 3명",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "팀",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   }
+  ],
+  "texts": [
+   {
+    "occ": false,
+    "rect": [
+     16,
+     22,
+     14.296875,
+     20
+    ],
+    "t": "홈",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#050D0B",
+    "ratio": 19.65,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     38.296875,
+     25,
+     57.46875,
+     16
+    ],
+    "t": "FC 킥데이",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     340,
+     20.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "미투표",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "4",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "· 불참",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "1",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "· 대기",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "0",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     298.46875,
+     -39,
+     23.046875,
+     40
+    ],
+    "t": "8",
+    "fs": 36,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#1C332B",
+    "ratio": 13.48,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     291.828125,
+     1,
+     36.34375,
+     18
+    ],
+    "t": "/",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     291.828125,
+     1,
+     36.34375,
+     18
+    ],
+    "t": "10",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     291.828125,
+     1,
+     36.34375,
+     18
+    ],
+    "t": "명",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     66.125,
+     66,
+     22,
+     24
+    ],
+    "t": "",
+    "fs": 22,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     96.125,
+     68,
+     29.390625,
+     20
+    ],
+    "t": "참석",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     183.546875,
+     66,
+     22,
+     24
+    ],
+    "t": "",
+    "fs": 22,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     213.546875,
+     68,
+     29.390625,
+     20
+    ],
+    "t": "불참",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     282.71875,
+     66,
+     22,
+     24
+    ],
+    "t": "",
+    "fs": 22,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     312.71875,
+     68,
+     29.390625,
+     20
+    ],
+    "t": "미정",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     118,
+     326,
+     20
+    ],
+    "t": "투표 마감 D-1 · 경기 전까지 바",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.15625,
+     162.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     94.15625,
+     164,
+     62.6875,
+     20
+    ],
+    "t": "참석 명단",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     225.796875,
+     162.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     253.796875,
+     164,
+     77.390625,
+     20
+    ],
+    "t": "미투표 알림",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     238,
+     246,
+     20
+    ],
+    "t": "내 회비",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     238,
+     246,
+     20
+    ],
+    "t": "· 12월 15일 경기",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     266,
+     246,
+     44
+    ],
+    "t": "12,000",
+    "fs": 36,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     266,
+     246,
+     44
+    ],
+    "t": "원",
+    "fs": 36,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "입금",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "5",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "· 확인 대기",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "· 미납",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "3",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     305.28125,
+     266,
+     33.4375,
+     16
+    ],
+    "t": "5",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     305.28125,
+     266,
+     33.4375,
+     16
+    ],
+    "t": "/",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     305.28125,
+     266,
+     33.4375,
+     16
+    ],
+    "t": "10",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.15625,
+     358.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     94.15625,
+     360,
+     62.6875,
+     20
+    ],
+    "t": "계좌 복사",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     228.53125,
+     360,
+     99.921875,
+     20
+    ],
+    "t": "내 몫 입금 확인",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     43.703125,
+     466,
+     32.59375,
+     16
+    ],
+    "t": "50%",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     100,
+     452,
+     75,
+     20
+    ],
+    "t": "이번 달 팀",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     100,
+     472,
+     75,
+     24
+    ],
+    "t": "참석률",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     434,
+     143,
+     20
+    ],
+    "t": "이후 일정",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "12",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "월",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "29",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "일 (",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "화",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": ")",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     494,
+     143,
+     20
+    ],
+    "t": "성수 풋살아레나",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     555.5,
+     51.734375,
+     20
+    ],
+    "t": "고정 공지",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     155,
+     554,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     585,
+     143,
+     48
+    ],
+    "t": "이번 주는 조끼를 꼭 챙겨주세요",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     555.5,
+     24.203125,
+     20
+    ],
+    "t": "투표",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     338,
+     554,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     585,
+     143,
+     48
+    ],
+    "t": "연말 회식 언제가 좋아요?",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     225.0625,
+     649,
+     9.875,
+     14
+    ],
+    "t": "서",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#31473F",
+    "ratio": 8.35,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     249.0625,
+     649,
+     9.875,
+     14
+    ],
+    "t": "도",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     273.0625,
+     649,
+     9.875,
+     14
+    ],
+    "t": "예",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#31473F",
+    "ratio": 8.35,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     301,
+     648,
+     30.40625,
+     16
+    ],
+    "t": "+",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     301,
+     648,
+     30.40625,
+     16
+    ],
+    "t": "3",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     301,
+     648,
+     30.40625,
+     16
+    ],
+    "t": "명",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     711,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     64,
+     712,
+     77.390625,
+     24
+    ],
+    "t": "경기 만들기",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     74,
+     254,
+     20
+    ],
+    "t": "다음 경기 ·",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     74,
+     254,
+     20
+    ],
+    "t": "D-2",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "12",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "월",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "24",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "일 (",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "목",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": ")",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "오후 8:00",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     298.296875,
+     84.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     324.296875,
+     86,
+     29.390625,
+     20
+    ],
+    "t": "참석",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     44.747501373291016,
+     780.4400024414062,
+     26.880001068115234,
+     29.1199951171875
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#61FFAB",
+    "bg": "#050D0B",
+    "ratio": 15.34,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     114.59375,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     251.390625,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     271.65625,
+     779.5,
+     6.46875,
+     12
+    ],
+    "t": "3",
+    "fs": 10,
+    "fw": "800",
+    "fg": "#1A0505",
+    "bg": "#FF7A7A",
+    "ratio": 7.79,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     319.796875,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   }
+  ],
+  "space": {
+   "8": {
+    "n": 51,
+    "ex": [
+     "paddingTop:홈 FC 킥데이 ",
+     "paddingBottom:홈 FC 킥데이 ",
+     "rowGap:홈 FC 킥데이 ",
+     "columnGap:홈 FC 킥데이 "
+    ]
+   },
+   "12": {
+    "n": 4,
+    "ex": [
+     "rowGap:다음 경기 · D-2 자체전 ",
+     "columnGap:다음 경기 · D-2 자체전 ",
+     "rowGap:50% 이번 달 팀 참석률",
+     "columnGap:50% 이번 달 팀 참석률"
+    ]
+   },
+   "16": {
+    "n": 18,
+    "ex": [
+     "paddingRight:홈 FC 킥데이 ",
+     "paddingLeft:홈 FC 킥데이 ",
+     "paddingRight:다음 경기 · D-2 자체전 ",
+     "paddingLeft:다음 경기 · D-2 자체전 "
+    ]
+   },
+   "128": {
+    "n": 1,
+    "ex": [
+     "paddingBottom:다음 경기 · D-2 자체전 "
+    ]
+   }
+  }
+ },
+ "sticky-day-normal": {
+  "touch": [
+   {
+    "name": "알림",
+    "w": 48,
+    "h": 48,
+    "y": 8,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "체크인",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "팀 나누기",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "기록",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "결과",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "2쿼터 종료",
+    "w": 175,
+    "h": 48,
+    "y": 589,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 경기 종료",
+    "w": 175,
+    "h": 48,
+    "y": 589,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "쿼터 길이(분)",
+    "w": 56,
+    "h": 48,
+    "y": 645,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 초기화",
+    "w": 104.1,
+    "h": 48,
+    "y": 645,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 일시정지",
+    "w": 151.3,
+    "h": 48,
+    "y": 630,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "1분 추가",
+    "w": 82.7,
+    "h": 48,
+    "y": 630,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "마지막 골 취소",
+    "w": 108,
+    "h": 48,
+    "y": 630,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "A팀 골 추가",
+    "w": 175,
+    "h": 64,
+    "y": 686,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "B팀 골 추가",
+    "w": 175,
+    "h": 64,
+    "y": 686,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "홈",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "일정",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "매치데이",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "정산",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "팀",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   }
+  ],
+  "texts": [
+   {
+    "occ": false,
+    "rect": [
+     16,
+     22,
+     57.171875,
+     20
+    ],
+    "t": "매치데이",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#050D0B",
+    "ratio": 19.65,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     81.171875,
+     25,
+     57.46875,
+     16
+    ],
+    "t": "FC 킥데이",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     340,
+     20.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     48.9375,
+     -94,
+     62.125,
+     104
+    ],
+    "t": "5",
+    "fs": 96,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#1C332B",
+    "ratio": 13.48,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     278.9375,
+     -94,
+     62.125,
+     104
+    ],
+    "t": "2",
+    "fs": 96,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#1C332B",
+    "ratio": 13.48,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     28,
+     30,
+     334,
+     20
+    ],
+    "t": "쿼터 12분 · 4쿼터 중 2번째",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     38.703125,
+     84,
+     44.078125,
+     20
+    ],
+    "t": "체크인",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     118.90625,
+     84,
+     62.6875,
+     20
+    ],
+    "t": "팀 나누기",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     225.046875,
+     84,
+     29.390625,
+     20
+    ],
+    "t": "기록",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#57EE9A",
+    "bg": "#050D0B",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     314.546875,
+     84,
+     29.390625,
+     20
+    ],
+    "t": "결과",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     167,
+     62.578125,
+     24
+    ],
+    "t": "득점 기록",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     257.03125,
+     169,
+     100.96875,
+     20
+    ],
+    "t": "골 7 · 최근 골이 위",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     215,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     215,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     215,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     213,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     264,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     264,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     264,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     262,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     313,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     313,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     313,
+     48,
+     16
+    ],
+    "t": "B팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     311,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     362,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     362,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     362,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     360,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     411,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     411,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     411,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     139.0625,
+     412,
+     9.875,
+     14
+    ],
+    "t": "도",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     409,
+     190,
+     20
+    ],
+    "t": "박도윤",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     460,
+     32,
+     16
+    ],
+    "t": "1",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     460,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     460,
+     48,
+     16
+    ],
+    "t": "B팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     139.0625,
+     461,
+     9.875,
+     14
+    ],
+    "t": "서",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#31473F",
+    "ratio": 8.35,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     458,
+     190,
+     20
+    ],
+    "t": "이서준",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     509,
+     32,
+     16
+    ],
+    "t": "1",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     509,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     509,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     139.0625,
+     510,
+     9.875,
+     14
+    ],
+    "t": "도",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     507,
+     190,
+     20
+    ],
+    "t": "박도윤",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     212.078125,
+     510,
+     66.96875,
+     16
+    ],
+    "t": "도움",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     212.078125,
+     510,
+     66.96875,
+     16
+    ],
+    "t": "정시우",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.953125,
+     603,
+     73.078125,
+     20
+    ],
+    "t": "2",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.953125,
+     603,
+     73.078125,
+     20
+    ],
+    "t": "쿼터 종료",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     241.15625,
+     601.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     269.15625,
+     603,
+     62.6875,
+     20
+    ],
+    "t": "경기 종료",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     16,
+     659,
+     51.734375,
+     20
+    ],
+    "t": "쿼터 길이",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     247.21875,
+     659,
+     14.703125,
+     20
+    ],
+    "t": "분",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#050D0B",
+    "ratio": 16.44,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     285.921875,
+     657.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     313.921875,
+     659,
+     44.078125,
+     20
+    ],
+    "t": "초기화",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     85.5,
+     96.296875,
+     20
+    ],
+    "t": "A팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     120.296875,
+     79.5,
+     65.8125,
+     32
+    ],
+    "t": "5",
+    "fs": 24,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     120.296875,
+     79.5,
+     65.8125,
+     32
+    ],
+    "t": ":",
+    "fs": 24,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     120.296875,
+     79.5,
+     65.8125,
+     32
+    ],
+    "t": "2",
+    "fs": 24,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     194.109375,
+     85.5,
+     96.3125,
+     20
+    ],
+    "t": "B팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     323.609375,
+     75.5,
+     50.390625,
+     20
+    ],
+    "t": "11:57",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     298.421875,
+     95.5,
+     75.578125,
+     20
+    ],
+    "t": "2쿼터 진행 중",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     48.265625,
+     642.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     76.265625,
+     644,
+     58.78125,
+     20
+    ],
+    "t": "일시정지",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     191.328125,
+     642.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     219.328125,
+     644,
+     22.671875,
+     20
+    ],
+    "t": "1분",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     282,
+     642.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     310,
+     644,
+     48,
+     20
+    ],
+    "t": "골 취소",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     64.59375,
+     705,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     96.59375,
+     708,
+     45.8125,
+     20
+    ],
+    "t": "A팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     96.59375,
+     708,
+     45.8125,
+     20
+    ],
+    "t": "골",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     248.4375,
+     705,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     280.4375,
+     708,
+     44.109375,
+     20
+    ],
+    "t": "B팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     280.4375,
+     708,
+     44.109375,
+     20
+    ],
+    "t": "골",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     46.1875,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     114.59375,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     251.390625,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     319.796875,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   }
+  ],
+  "space": {
+   "8": {
+    "n": 53,
+    "ex": [
+     "paddingTop:매치데이 FC 킥데이 ",
+     "paddingBottom:매치데이 FC 킥데이 ",
+     "rowGap:매치데이 FC 킥데이 ",
+     "columnGap:매치데이 FC 킥데이 "
+    ]
+   },
+   "12": {
+    "n": 4,
+    "ex": [
+     "paddingTop:A팀 B팀 민 도 +3명 서 ",
+     "paddingRight:A팀 B팀 민 도 +3명 서 ",
+     "paddingBottom:A팀 B팀 민 도 +3명 서 ",
+     "paddingLeft:A팀 B팀 민 도 +3명 서 "
+    ]
+   },
+   "16": {
+    "n": 17,
+    "ex": [
+     "paddingRight:매치데이 FC 킥데이 ",
+     "paddingLeft:매치데이 FC 킥데이 ",
+     "paddingRight:A팀 B팀 민 도 +3명 서 ",
+     "paddingLeft:A팀 B팀 민 도 +3명 서 "
+    ]
+   },
+   "32": {
+    "n": 3,
+    "ex": [
+     "paddingBottom:A팀 B팀 민 도 +3명 서 ",
+     "rowGap:A팀 B팀 민 도 +3명 서 ",
+     "columnGap:A팀 B팀 민 도 +3명 서 "
+    ]
+   },
+   "94": {
+    "n": 1,
+    "ex": [
+     "paddingBottom: 일시정지  1분  골 "
+    ]
+   }
+  }
+ },
+ "sticky-home-reduce": {
+  "touch": [
+   {
+    "name": "알림",
+    "w": 48,
+    "h": 48,
+    "y": 8,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "참석",
+    "w": 127.7,
+    "h": 56,
+    "y": 50,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "불참",
+    "w": 91.2,
+    "h": 56,
+    "y": 50,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "미정",
+    "w": 91.2,
+    "h": 56,
+    "y": 50,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "참석 명단",
+    "w": 159,
+    "h": 48,
+    "y": 150,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 미투표 알림",
+    "w": 159,
+    "h": 48,
+    "y": 150,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 계좌 복사",
+    "w": 159,
+    "h": 48,
+    "y": 346,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "내 몫 입금 확인",
+    "w": 159,
+    "h": 48,
+    "y": 346,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "이후 일정",
+    "w": 175,
+    "h": 112,
+    "y": 418,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "공지 보기",
+    "w": 175,
+    "h": 149,
+    "y": 538,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "투표 보기",
+    "w": 175,
+    "h": 149,
+    "y": 538,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "경기 만들기",
+    "w": 358,
+    "h": 58,
+    "y": 695,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "참석으로 응답",
+    "w": 96,
+    "h": 48,
+    "y": 72,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "홈",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "일정",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "경기 운영",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "정산, 미납 3명",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "팀",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   }
+  ],
+  "texts": [
+   {
+    "occ": false,
+    "rect": [
+     16,
+     22,
+     14.296875,
+     20
+    ],
+    "t": "홈",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#050D0B",
+    "ratio": 19.65,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     38.296875,
+     25,
+     57.46875,
+     16
+    ],
+    "t": "FC 킥데이",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     340,
+     20.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "미투표",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "4",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "· 불참",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "1",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "· 대기",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     17,
+     222,
+     20
+    ],
+    "t": "0",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     298.46875,
+     -39,
+     23.046875,
+     40
+    ],
+    "t": "8",
+    "fs": 36,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#1C332B",
+    "ratio": 13.48,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     291.828125,
+     1,
+     36.34375,
+     18
+    ],
+    "t": "/",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     291.828125,
+     1,
+     36.34375,
+     18
+    ],
+    "t": "10",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     291.828125,
+     1,
+     36.34375,
+     18
+    ],
+    "t": "명",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     66.125,
+     66,
+     22,
+     24
+    ],
+    "t": "",
+    "fs": 22,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     96.125,
+     68,
+     29.390625,
+     20
+    ],
+    "t": "참석",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     183.546875,
+     66,
+     22,
+     24
+    ],
+    "t": "",
+    "fs": 22,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     213.546875,
+     68,
+     29.390625,
+     20
+    ],
+    "t": "불참",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     282.71875,
+     66,
+     22,
+     24
+    ],
+    "t": "",
+    "fs": 22,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     312.71875,
+     68,
+     29.390625,
+     20
+    ],
+    "t": "미정",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     32,
+     118,
+     326,
+     20
+    ],
+    "t": "투표 마감 D-1 · 경기 전까지 바",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#C9D3CF",
+    "bg": "#1C332B",
+    "ratio": 8.8,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.15625,
+     162.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     94.15625,
+     164,
+     62.6875,
+     20
+    ],
+    "t": "참석 명단",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     225.796875,
+     162.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     253.796875,
+     164,
+     77.390625,
+     20
+    ],
+    "t": "미투표 알림",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     238,
+     246,
+     20
+    ],
+    "t": "내 회비",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     238,
+     246,
+     20
+    ],
+    "t": "· 12월 15일 경기",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     266,
+     246,
+     44
+    ],
+    "t": "12,000",
+    "fs": 36,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     266,
+     246,
+     44
+    ],
+    "t": "원",
+    "fs": 36,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "입금",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "5",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "· 확인 대기",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "· 미납",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     318,
+     246,
+     20
+    ],
+    "t": "3",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     305.28125,
+     266,
+     33.4375,
+     16
+    ],
+    "t": "5",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     305.28125,
+     266,
+     33.4375,
+     16
+    ],
+    "t": "/",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     305.28125,
+     266,
+     33.4375,
+     16
+    ],
+    "t": "10",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.15625,
+     358.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     94.15625,
+     360,
+     62.6875,
+     20
+    ],
+    "t": "계좌 복사",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     228.53125,
+     360,
+     99.921875,
+     20
+    ],
+    "t": "내 몫 입금 확인",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     43.703125,
+     466,
+     32.59375,
+     16
+    ],
+    "t": "50%",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     100,
+     452,
+     75,
+     20
+    ],
+    "t": "이번 달 팀",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     100,
+     472,
+     75,
+     24
+    ],
+    "t": "참석률",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     434,
+     143,
+     20
+    ],
+    "t": "이후 일정",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "12",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "월",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "29",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "일 (",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": "화",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     462,
+     143,
+     24
+    ],
+    "t": ")",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     494,
+     143,
+     20
+    ],
+    "t": "성수 풋살아레나",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     555.5,
+     51.734375,
+     20
+    ],
+    "t": "고정 공지",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     155,
+     554,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     585,
+     143,
+     48
+    ],
+    "t": "이번 주는 조끼를 꼭 챙겨주세요",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     555.5,
+     24.203125,
+     20
+    ],
+    "t": "투표",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     338,
+     554,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     215,
+     585,
+     143,
+     48
+    ],
+    "t": "연말 회식 언제가 좋아요?",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     225.0625,
+     649,
+     9.875,
+     14
+    ],
+    "t": "서",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#31473F",
+    "ratio": 8.35,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     249.0625,
+     649,
+     9.875,
+     14
+    ],
+    "t": "도",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     273.0625,
+     649,
+     9.875,
+     14
+    ],
+    "t": "예",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#31473F",
+    "ratio": 8.35,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     301,
+     648,
+     30.40625,
+     16
+    ],
+    "t": "+",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     301,
+     648,
+     30.40625,
+     16
+    ],
+    "t": "3",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     301,
+     648,
+     30.40625,
+     16
+    ],
+    "t": "명",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     711,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     64,
+     712,
+     77.390625,
+     24
+    ],
+    "t": "경기 만들기",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     74,
+     254,
+     20
+    ],
+    "t": "다음 경기 ·",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     74,
+     254,
+     20
+    ],
+    "t": "D-2",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "12",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "월",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "24",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "일 (",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "목",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": ")",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     94,
+     254,
+     24
+    ],
+    "t": "오후 8:00",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     298.296875,
+     84.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     324.296875,
+     86,
+     29.390625,
+     20
+    ],
+    "t": "참석",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     44.747501373291016,
+     780.4400024414062,
+     26.880001068115234,
+     29.1199951171875
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#61FFAB",
+    "bg": "#050D0B",
+    "ratio": 15.34,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     114.59375,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     251.390625,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     271.65625,
+     779.5,
+     6.46875,
+     12
+    ],
+    "t": "3",
+    "fs": 10,
+    "fw": "800",
+    "fg": "#1A0505",
+    "bg": "#FF7A7A",
+    "ratio": 7.79,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     319.796875,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   }
+  ],
+  "space": {
+   "8": {
+    "n": 51,
+    "ex": [
+     "paddingTop:홈 FC 킥데이 ",
+     "paddingBottom:홈 FC 킥데이 ",
+     "rowGap:홈 FC 킥데이 ",
+     "columnGap:홈 FC 킥데이 "
+    ]
+   },
+   "12": {
+    "n": 4,
+    "ex": [
+     "rowGap:다음 경기 · D-2 자체전 ",
+     "columnGap:다음 경기 · D-2 자체전 ",
+     "rowGap:50% 이번 달 팀 참석률",
+     "columnGap:50% 이번 달 팀 참석률"
+    ]
+   },
+   "16": {
+    "n": 18,
+    "ex": [
+     "paddingRight:홈 FC 킥데이 ",
+     "paddingLeft:홈 FC 킥데이 ",
+     "paddingRight:다음 경기 · D-2 자체전 ",
+     "paddingLeft:다음 경기 · D-2 자체전 "
+    ]
+   },
+   "128": {
+    "n": 1,
+    "ex": [
+     "paddingBottom:다음 경기 · D-2 자체전 "
+    ]
+   }
+  }
+ },
+ "sticky-day-reduce": {
+  "touch": [
+   {
+    "name": "알림",
+    "w": 48,
+    "h": 48,
+    "y": 8,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "체크인",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "팀 나누기",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "기록",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "결과",
+    "w": 89.5,
+    "h": 48,
+    "y": 70,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "2쿼터 종료",
+    "w": 175,
+    "h": 48,
+    "y": 589,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 경기 종료",
+    "w": 175,
+    "h": 48,
+    "y": 589,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "쿼터 길이(분)",
+    "w": 56,
+    "h": 48,
+    "y": 645,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 초기화",
+    "w": 104.1,
+    "h": 48,
+    "y": 645,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": " 일시정지",
+    "w": 151.3,
+    "h": 48,
+    "y": 630,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "1분 추가",
+    "w": 82.7,
+    "h": 48,
+    "y": 630,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "마지막 골 취소",
+    "w": 108,
+    "h": 48,
+    "y": 630,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "A팀 골 추가",
+    "w": 175,
+    "h": 64,
+    "y": 686,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "B팀 골 추가",
+    "w": 175,
+    "h": 64,
+    "y": 686,
+    "nav": false,
+    "disabled": false
+   },
+   {
+    "name": "홈",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "일정",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "매치데이",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "정산",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   },
+   {
+    "name": "팀",
+    "w": 68.4,
+    "h": 62,
+    "y": 764,
+    "nav": true,
+    "disabled": false
+   }
+  ],
+  "texts": [
+   {
+    "occ": false,
+    "rect": [
+     16,
+     22,
+     57.171875,
+     20
+    ],
+    "t": "매치데이",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#050D0B",
+    "ratio": 19.65,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     81.171875,
+     25,
+     57.46875,
+     16
+    ],
+    "t": "FC 킥데이",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     340,
+     20.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     48.9375,
+     -94,
+     62.125,
+     104
+    ],
+    "t": "5",
+    "fs": 96,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#1C332B",
+    "ratio": 13.48,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     278.9375,
+     -94,
+     62.125,
+     104
+    ],
+    "t": "2",
+    "fs": 96,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#1C332B",
+    "ratio": 13.48,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     28,
+     30,
+     334,
+     20
+    ],
+    "t": "쿼터 12분 · 4쿼터 중 2번째",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#1C332B",
+    "ratio": 6.78,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     38.703125,
+     84,
+     44.078125,
+     20
+    ],
+    "t": "체크인",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     118.90625,
+     84,
+     62.6875,
+     20
+    ],
+    "t": "팀 나누기",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     225.046875,
+     84,
+     29.390625,
+     20
+    ],
+    "t": "기록",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#57EE9A",
+    "bg": "#050D0B",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     314.546875,
+     84,
+     29.390625,
+     20
+    ],
+    "t": "결과",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     167,
+     62.578125,
+     24
+    ],
+    "t": "득점 기록",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     257.03125,
+     169,
+     100.96875,
+     20
+    ],
+    "t": "골 7 · 최근 골이 위",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     215,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     215,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     215,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     213,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     264,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     264,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     264,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     262,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     313,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     313,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     313,
+     48,
+     16
+    ],
+    "t": "B팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     311,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     362,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     362,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     362,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     360,
+     190,
+     20
+    ],
+    "t": "득점자 미입력",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     411,
+     32,
+     16
+    ],
+    "t": "2",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     411,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     411,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     139.0625,
+     412,
+     9.875,
+     14
+    ],
+    "t": "도",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     409,
+     190,
+     20
+    ],
+    "t": "박도윤",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     460,
+     32,
+     16
+    ],
+    "t": "1",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     460,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     460,
+     48,
+     16
+    ],
+    "t": "B팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     139.0625,
+     461,
+     9.875,
+     14
+    ],
+    "t": "서",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#31473F",
+    "ratio": 8.35,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     458,
+     190,
+     20
+    ],
+    "t": "이서준",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     509,
+     32,
+     16
+    ],
+    "t": "1",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     32,
+     509,
+     32,
+     16
+    ],
+    "t": "Q",
+    "fs": 14,
+    "fw": "800",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     72,
+     509,
+     48,
+     16
+    ],
+    "t": "A팀",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     139.0625,
+     510,
+     9.875,
+     14
+    ],
+    "t": "도",
+    "fs": 12,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     168,
+     507,
+     190,
+     20
+    ],
+    "t": "박도윤",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     212.078125,
+     510,
+     66.96875,
+     16
+    ],
+    "t": "도움",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     212.078125,
+     510,
+     66.96875,
+     16
+    ],
+    "t": "정시우",
+    "fs": 14,
+    "fw": "700",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.953125,
+     603,
+     73.078125,
+     20
+    ],
+    "t": "2",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     66.953125,
+     603,
+     73.078125,
+     20
+    ],
+    "t": "쿼터 종료",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     241.15625,
+     601.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     269.15625,
+     603,
+     62.6875,
+     20
+    ],
+    "t": "경기 종료",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     16,
+     659,
+     51.734375,
+     20
+    ],
+    "t": "쿼터 길이",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#050D0B",
+    "ratio": 9.88,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     247.21875,
+     659,
+     14.703125,
+     20
+    ],
+    "t": "분",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#050D0B",
+    "ratio": 16.44,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     285.921875,
+     657.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": true,
+    "rect": [
+     313.921875,
+     659,
+     44.078125,
+     20
+    ],
+    "t": "초기화",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     16,
+     85.5,
+     96.296875,
+     20
+    ],
+    "t": "A팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     120.296875,
+     79.5,
+     65.8125,
+     32
+    ],
+    "t": "5",
+    "fs": 24,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     120.296875,
+     79.5,
+     65.8125,
+     32
+    ],
+    "t": ":",
+    "fs": 24,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     120.296875,
+     79.5,
+     65.8125,
+     32
+    ],
+    "t": "2",
+    "fs": 24,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     194.109375,
+     85.5,
+     96.3125,
+     20
+    ],
+    "t": "B팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#E7ECE9",
+    "bg": "#11211D",
+    "ratio": 13.96,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     323.609375,
+     75.5,
+     50.390625,
+     20
+    ],
+    "t": "11:57",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#FFFFFF",
+    "bg": "#11211D",
+    "ratio": 16.68,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     298.421875,
+     95.5,
+     75.578125,
+     20
+    ],
+    "t": "2쿼터 진행 중",
+    "fs": 14,
+    "fw": "600",
+    "fg": "#A6BDB4",
+    "bg": "#11211D",
+    "ratio": 8.39,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     48.265625,
+     642.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     76.265625,
+     644,
+     58.78125,
+     20
+    ],
+    "t": "일시정지",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     191.328125,
+     642.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     219.328125,
+     644,
+     22.671875,
+     20
+    ],
+    "t": "1분",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     282,
+     642.5,
+     20,
+     23
+    ],
+    "t": "",
+    "fs": 20,
+    "fw": "400",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     310,
+     644,
+     48,
+     20
+    ],
+    "t": "골 취소",
+    "fs": 17,
+    "fw": "700",
+    "fg": "#E7ECE9",
+    "bg": "#3A4842",
+    "ratio": 8.04,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     64.59375,
+     705,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     96.59375,
+     708,
+     45.8125,
+     20
+    ],
+    "t": "A팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     96.59375,
+     708,
+     45.8125,
+     20
+    ],
+    "t": "골",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     248.4375,
+     705,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     280.4375,
+     708,
+     44.109375,
+     20
+    ],
+    "t": "B팀",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     280.4375,
+     708,
+     44.109375,
+     20
+    ],
+    "t": "골",
+    "fs": 17,
+    "fw": "800",
+    "fg": "#050D0B",
+    "bg": "#57EE9A",
+    "ratio": 13.19,
+    "grad": false,
+    "nav": false,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     46.1875,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     114.59375,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     251.390625,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   },
+   {
+    "occ": false,
+    "rect": [
+     319.796875,
+     782,
+     24,
+     26
+    ],
+    "t": "",
+    "fs": 24,
+    "fw": "400",
+    "fg": "#9AB2A8",
+    "bg": "#050D0B",
+    "ratio": 8.71,
+    "grad": false,
+    "nav": true,
+    "dim": false
+   }
+  ],
+  "space": {
+   "8": {
+    "n": 53,
+    "ex": [
+     "paddingTop:매치데이 FC 킥데이 ",
+     "paddingBottom:매치데이 FC 킥데이 ",
+     "rowGap:매치데이 FC 킥데이 ",
+     "columnGap:매치데이 FC 킥데이 "
+    ]
+   },
+   "12": {
+    "n": 4,
+    "ex": [
+     "paddingTop:A팀 B팀 민 도 +3명 서 ",
+     "paddingRight:A팀 B팀 민 도 +3명 서 ",
+     "paddingBottom:A팀 B팀 민 도 +3명 서 ",
+     "paddingLeft:A팀 B팀 민 도 +3명 서 "
+    ]
+   },
+   "16": {
+    "n": 17,
+    "ex": [
+     "paddingRight:매치데이 FC 킥데이 ",
+     "paddingLeft:매치데이 FC 킥데이 ",
+     "paddingRight:A팀 B팀 민 도 +3명 서 ",
+     "paddingLeft:A팀 B팀 민 도 +3명 서 "
+    ]
+   },
+   "32": {
+    "n": 3,
+    "ex": [
+     "paddingBottom:A팀 B팀 민 도 +3명 서 ",
+     "rowGap:A팀 B팀 민 도 +3명 서 ",
+     "columnGap:A팀 B팀 민 도 +3명 서 "
+    ]
+   },
+   "94": {
+    "n": 1,
+    "ex": [
+     "paddingBottom: 일시정지  1분  골 "
+    ]
+   }
+  }
+ }
+}

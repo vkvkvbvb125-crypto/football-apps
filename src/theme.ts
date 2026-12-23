@@ -21,8 +21,8 @@ export const colors = {
   // 강조 — 행성 구(orbRenderer.ts) 셰이더 초록을 그대로 옮긴 값. 민트(#57EE9A) 계열은 쓰지 않는다.
   green: '#6EFF87', // 빛나는 초록 = 구의 점·선 네트워크 vec3(.43,1,.53) — 글자·아이콘·숫자·진행 막대
   greenNav: '#82FF94', // 구 둘레 고리 vec3(.51,1,.58) — 활성 탭
-  greenFill: '#098033', // 진한 초록 = 구 몸통 테두리 빛 vec3(.035,.5,.2) — 주 버튼·선택 면 바탕
-  onGreen: '#FFFFFF', // greenFill 위 글자 — 5.06:1 (WCAG AA)
+  greenFill: '#6EFF87', // 버튼 면 = 빛나는 초록(홈 TODAY 글자와 같은 색) — 주 버튼·투표·선택 면 바탕. 어두운 면 위 10.47~15.27:1
+  onGreen: '#050D0B', // greenFill 위 글자 = bgRoot — 15.27:1 (흰 글자는 1.29:1이라 안 씀)
   greenDeep: '#0F4F17', // 구 그늘 vec3(.06,.31,.09) — 초록 테두리
   greenTint: 'rgba(110,255,135,0.10)',
   greenTrack: '#042B12', // 구 어두운 면 vec3(.015,.17,.072) — 진행 막대 바탕
@@ -190,7 +190,7 @@ export const font = {
 export const chipTones = {
   // DESIGN.md: 그라데이션 없음 — 위아래 같은 색으로 평평하게
   off: { fill: ['#1C322A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
-  // 선택: 진한 초록 면 + 빛나는 초록 테두리(비선택과 구분은 테두리로 3:1 이상) + 흰 글자
+  // 선택: 빛나는 초록 면 + 어두운 글자 (비선택 면과 10.60:1)
   green: { fill: [colors.greenFill, colors.greenFill], line: colors.green, text: colors.onGreen, sub: colors.onGreen },
   gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
   // 비선택 칩에서 쓰는 강조 글자 색 (토·일 요일) — 비선택 면에서도 4.5:1 이상

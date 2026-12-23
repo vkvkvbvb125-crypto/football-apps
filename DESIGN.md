@@ -28,7 +28,7 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 
 ## 바꾸지 않는 것 (킥데이 고유)
 
-- **색**: 다크 배경 + 행성 구의 초록 두 벌(빛나는 초록 `colors.green #6EFF87`, 진한 초록 `colors.greenFill #098033`). 예전 민트(`#57EE9A`)는 쓰지 않습니다. 새 강조 색(핫핑크·라벤더·탠저린·빨강·골드)은 추가하지 않습니다. 밝은 시트·밝은 띠도 쓰지 않습니다.
+- **색**: 다크 배경 + 행성 구의 빛나는 초록(`colors.green #6EFF87`, 버튼 면 `colors.greenFill`도 같은 값). 예전 민트(`#57EE9A`)는 쓰지 않습니다. 새 강조 색(핫핑크·라벤더·탠저린·빨강·골드)은 추가하지 않습니다. 밝은 시트·밝은 띠도 쓰지 않습니다.
 - **행성 구**: 기존 행성 그림(`PlanetStill`, 정지 이미지). 홈 히어로(뒤에 은은한 초록 빛)와 탭바 가운데에 그대로 둡니다.
 - **분리 배치**: 홈과 매치데이의 분리 배치(색은 그대로, 카드는 누르는 곳에만)를 유지합니다.
 - **글꼴**: Pretendard 하나만 씁니다.
@@ -46,13 +46,13 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 | 글자 | `text` → `textBody` → `textMuted` → `textFaint` | `#FFF` → `#C9D3CF` → `#A6BDB4` → `#8FA69D` |
 | **강조 — 빛나는 초록** | `green` | `#6EFF87` (구의 점·선 네트워크 `vec3(.43,1,.53)`): 핵심 숫자, 진행 막대, 오늘·D-day, 링크, 아이콘, 선택 칩 테두리 |
 | 강조 — 활성 탭 | `greenNav` | `#82FF94` (구 둘레 고리 `vec3(.51,1,.58)`) |
-| **강조 — 진한 초록 (버튼 면)** | `greenFill` | `#098033` (구 몸통 테두리 빛 `vec3(.035,.5,.2)`): 주 버튼, 선택 칩·투표 버튼·체크·선택일 면 |
-| 진한 초록 위 글자 | `onGreen` | `#FFFFFF`: 대비 5.06:1 (AA). 어두운 글자(`bgRoot`)는 3.88:1이라 쓰지 않습니다 |
+| **강조 — 버튼 면** | `greenFill` | `#6EFF87` (홈 TODAY 글자와 같은 빛나는 초록): 주 버튼, 선택 칩·투표 버튼·체크·선택일 면. 어두운 면과 10.47~15.27:1 |
+| 버튼 면 위 글자 | `onGreen` | `#050D0B` (`bgRoot`): 대비 15.27:1 (AAA). 흰 글자는 1.29:1이라 쓰지 않습니다 |
 | 초록 테두리 / 막대 바탕 | `greenDeep` / `greenTrack` | `#0F4F17` (구 그늘) / `#042B12` (구 어두운 면) |
 | 강조 옅은 면 | `greenSoft` | `rgba(110,255,135,0.14)`: 배지 바탕 |
 | 오류 | `danger` | `#F87171`: 오류 문구와 미납 상태에만. 장식에는 쓰지 않습니다 |
 
-- 초록 값은 행성 구(`orbRenderer.ts` 셰이더)에서만 가져옵니다. 면은 진한 초록, 글자·선·숫자는 빛나는 초록입니다. 버튼 면 대비는 화면·카드·모달 면과 3:1 이상, 글자 4.5:1 이상(`scripts/check-chip-contrast.ts`).
+- 초록 값은 행성 구(`orbRenderer.ts` 셰이더)에서만 가져옵니다. 버튼 면과 글자·선·숫자 모두 빛나는 초록이고, 버튼 글자는 어두운 색입니다. 버튼 면 대비는 화면·카드·모달 면과 3:1 이상, 글자 4.5:1 이상(`scripts/check-chip-contrast.ts`).
 - 강조 초록은 **누를 곳과 지금 상태**에만 씁니다. 꾸밈용 초록 면이나 초록 테두리는 쓰지 않습니다.
 - 요일·팀·사람을 구분할 때 색을 늘리지 않고 글자 밝기로 구분합니다. 주말은 `textMuted`로 씁니다.
 - 기존 보조 색(blue·amber·purple)은 이미 정해진 상태 배지(`statusTone`)와 B팀 표시에만 남기고, 새 곳에는 쓰지 않습니다.
@@ -98,10 +98,10 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 
 ## 컴포넌트
 
-- **주 버튼** (`PrimaryButton`): 평평한 진한 초록 면(`greenFill`)에 흰 글자(`onGreen`), 모서리 12, 높이 52, 테두리·그림자는 없습니다. 한 화면에 하나만 둡니다.
+- **주 버튼** (`PrimaryButton`): 평평한 빛나는 초록 면(`greenFill`)에 어두운 글자(`onGreen`), 모서리 12, 높이 52, 테두리·그림자는 없습니다. 한 화면에 하나만 둡니다.
 - **보조 버튼**: 면 2(`fillMuted`)에 1px `borderControl`, 글자는 `textStrong`, 모서리 12입니다.
 - **아이콘 버튼**: 48×48 크기, 보조 버튼과 같은 면과 선을 씁니다.
-- **선택 칩·투표 버튼** (`Chip`, `VoteButtons`): 꺼지면 면 2와 선, 켜지면 진한 초록 면(`greenFill`) + 빛나는 초록 테두리(`green`) + 흰 글자입니다. 선택돼도 글자 크기와 굵기는 그대로 둡니다.
+- **선택 칩·투표 버튼** (`Chip`, `VoteButtons`): 꺼지면 면 2와 선, 켜지면 빛나는 초록 면(`greenFill`) + 어두운 글자입니다. 선택돼도 글자 크기와 굵기는 그대로 둡니다.
 - **카드**: `glass`(면 1 + 1px `borderSoft` + 모서리 16, 그림자 없음)를 쓰고 안쪽 여백은 16입니다. 누를 수 있는 것만 카드로 감싸고, 읽기만 하는 정보는 카드 없이 배경 위에 둡니다(분리 배치 규칙).
 - **목록 행**: 배경 위에 두고 세로 여백 12~16, 행 사이에 1px `divider`를 넣습니다. 오른쪽 끝에는 값이나 `chevron-forward`(`textFaint`)를 둡니다.
 - **상태 배지** (`ToneChip`, D-day): 옅은 바탕에 같은 색 글자를 쓰고, 모서리 6, 11~12 / 700입니다. 꽉 찬 초록 배지는 쓰지 않습니다(주 버튼과 헷갈림).
@@ -135,6 +135,7 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 
 `docs/design/captures/` 폴더. Expo web 390×844, 헤드리스 캡처, 예시 데이터는 `scripts/matchday-preview`.
 
+- 버튼 #6EFF87판 (왼쪽 2077497 #098033, 오른쪽 이번): `btn6eff87/*-before-after.png`, 한 화면 `btn6eff87/home.png` · `matchday.png` · `schedule.png` · `team.png`
 - 행성 구 초록 통일판 (왼쪽 9a008ef 민트, 오른쪽 이번): `orbgreen/*-before-after.png`, 한 화면 `orbgreen/home.png` · `matchday.png` · `schedule.png` · `team.png`
 - 다크·초록 앱 참고판 (왼쪽 63d3343, 오른쪽 이번): `darkgreen/*-before-after.png`, 한 화면 `darkgreen/home.png` · `matchday.png` · `schedule.png` · `team.png`
 - 이전 전후 비교(왼쪽 eb094a4, 오른쪽 63d3343): `home-before-after.png`, `matchday-before-after.png`, `schedule-before-after.png`, `team-before-after.png`

@@ -44,7 +44,7 @@ const planet = buildNetwork(96);
 
 // Only the visible slide owns a GL surface. Keep the same first frame for
 // reduced motion, backgrounding, adjacent slides and unsupported devices.
-export function useMotion(active: boolean) {
+function useMotion(active: boolean) {
   const [enabled, setEnabled] = useState(false);
   useEffect(() => {
     if (!active) return;

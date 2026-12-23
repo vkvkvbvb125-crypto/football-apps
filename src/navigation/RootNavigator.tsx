@@ -13,7 +13,8 @@ import { useOnboardingStore } from '../features/onboarding/stores/onboardingStor
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
-import { registerForPushNotifications } from '../features/notifications/services/pushService';
+import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
+import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { usePushNavigation } from '../features/notifications/usePushNavigation';
 import { clearSessionData } from '../lib/sessionCleanup';
 import { ScreenBackground } from '../components/ScreenBackground';
@@ -60,17 +61,25 @@ export function RootNavigator() {
 
   // 로그인돼 있던 사용자가 있었는지 — 앱 시작 직후(세션 확인 전 null)에는 정리하지 않게
   const signedInUserRef = useRef<string | null>(null);
+  // 세션 객체가 아니라 user id 가 바뀔 때만 (토큰 갱신마다 다시 부르지 않게)
+  const userId = session?.user.id;
   useEffect(() => {
-    if (session) {
-      signedInUserRef.current = session.user.id;
+    if (userId) {
+      signedInUserRef.current = userId;
       loadMemberships();
-      registerForPushNotifications(session.user.id);
+      registerForPushNotifications(userId);
     } else {
       resetTeam();
       if (signedInUserRef.current) clearSessionData(); // 로그아웃·계정 삭제 직후
       signedInUserRef.current = null;
     }
-  }, [session]);
+  }, [userId]);
+
+  // 푸시를 받거나 누르면 알림벨 목록·배지를 바로 새로 불러온다
+  useEffect(() => {
+    if (!userId) return;
+    return subscribeToPushEvents(() => useNotificationsStore.getState().load());
+  }, [userId]);
 
   const [navReady, setNavReady] = useState(false);
   // 앞으로 들어가는 화면(회원가입·비밀번호 찾기·팀 설정)은 옆에서 밀려 들어오고, 상태 전환(로그인↔메인)은 페이드.

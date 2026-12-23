@@ -48,7 +48,7 @@ export async function deliverPromotions(rpc: Rpc, teamId: string | null, fetchFn
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(
-            chunk.map((r) => ({ to: r.push_token, title: r.title, body: r.body, sound: 'default', data: { teamId: r.team_id, screen: 'Attendance' } }))
+            chunk.map((r) => ({ to: r.push_token, title: r.title, body: r.body, sound: 'default', channelId: 'default', priority: 'high', data: { teamId: r.team_id, screen: 'Attendance' } }))
           ),
         });
         if (!res.ok) throw new Error(`push ${res.status}`);

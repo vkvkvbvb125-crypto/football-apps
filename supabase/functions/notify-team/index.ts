@@ -83,14 +83,19 @@ export default {
       return Response.json({ sent: 0 });
     }
 
-    const messages = tokens.map((to) => ({ to, title, body, sound: 'default', data: { teamId, screen: pushScreen } }));
+    // channelId: 앱이 만드는 Android 채널(높은 중요도) — 없으면 기본 채널로 가서 배너가 안 뜰 수 있다
+    const messages = tokens.map((to) => ({ to, title, body, sound: 'default', channelId: 'default', priority: 'high', data: { teamId, screen: pushScreen } }));
 
     const pushRes = await fetch('https://exp.host/--/api/v2/push/send', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(messages),
     });
-    const pushJson = await pushRes.json();
+    const pushJson = await pushRes.json().catch(() => null);
+    if (!pushRes.ok) {
+      // 인앱 알림은 이미 저장됨 — 푸시만 실패. 호출한 쪽에서 실패를 알 수 있게 상태 코드를 전달
+      return Response.json({ error: '푸시 전송 실패', sentInApp: userIds.length, result: pushJson }, { status: 502 });
+    }
 
     return Response.json({ sent: tokens.length, result: pushJson });
   }),

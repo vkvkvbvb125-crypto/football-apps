@@ -67,7 +67,7 @@ export function PendingSettlementCard({
               </Pressable>
             )}
             <Pressable onPress={onCreate} style={styles.cta}>
-              <Ionicons name="calculator-outline" size={16} color={colors.bgRoot} />
+              <Ionicons name="calculator-outline" size={16} color={colors.onGreen} />
               <Text style={styles.ctaText}>정산 만들기</Text>
             </Pressable>
           </View>
@@ -177,9 +177,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
-  ctaText: { color: colors.bgRoot, fontSize: 16, fontWeight: '800' },
+  ctaText: { color: colors.onGreen, fontSize: 16, fontWeight: '800' },
 
   waitBox: {
     padding: 13,

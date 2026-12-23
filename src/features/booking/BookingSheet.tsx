@@ -225,7 +225,7 @@ export function BookingSheet({ visible, onClose, matchId, matchLabel, defaultVen
             style={({ pressed }) => [styles.cta, (!valid || saving) && { opacity: 0.4 }, pressed && { opacity: 0.85 }]}
           >
             {saving ? (
-              <ActivityIndicator color={colors.bgRoot} />
+              <ActivityIndicator color={colors.onGreen} />
             ) : (
               <Text style={styles.ctaText}>{result?.ok ? '확인' : '저장하고 정산에 반영'}</Text>
             )}
@@ -302,11 +302,11 @@ const styles = StyleSheet.create({
   cta: {
     height: size.controlLg,
     borderRadius: radius.button,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
+  ctaText: { color: colors.onGreen, fontSize: 15, fontWeight: '800' },
 });
 
 /** 일정 탭 경기 카드 아래 한 줄: 예약 기록과 정산 연결 상태. 총무는 눌러서 기록/수정 */
@@ -377,7 +377,7 @@ const summary = StyleSheet.create({
   },
   title: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   status: { fontSize: 12, fontWeight: '600' },
-  action: { color: colors.green, fontSize: 13, fontWeight: '800' },
+  action: { color: colors.text, fontSize: 13, fontWeight: '800' },
   linkBtn: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
   link: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
 });

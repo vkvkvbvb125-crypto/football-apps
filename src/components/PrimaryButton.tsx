@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   btn: {
     minHeight: size.controlLg,
     borderRadius: radius.button, // DESIGN.md: 주 버튼은 알약이 아니라 12 둥근 사각, 평평한 초록, 빛 번짐 없음
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 20,

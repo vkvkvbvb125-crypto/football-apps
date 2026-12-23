@@ -44,6 +44,8 @@ interface Props {
   isAdmin: boolean;
   /** 총무: 이번 쿼터 종료 저장 */
   onEndQuarter: () => void;
+  /** 화면의 주 버튼이면 시작 버튼을 초록 면으로 — 다른 곳(체크인 등)이 주 버튼이면 테두리 버튼 */
+  primary?: boolean;
 }
 
 export function TimerPanel({
@@ -55,6 +57,7 @@ export function TimerPanel({
   scoreKey,
   isAdmin,
   onEndQuarter,
+  primary = true,
 }: Props) {
 
   const [quarterMinutes, setQuarterMinutes] = useState(initialQuarterMinutes);
@@ -179,7 +182,7 @@ export function TimerPanel({
   );
   const clock = (
     <View style={[styles.clock, !two && { paddingBottom: 0 }]}>
-      <Text style={styles.state}>{quarter}쿼터 {stateLabel}</Text>
+      <Text style={styles.state}>{quarter}/{totalQuarters}쿼터 · {stateLabel}</Text>
       <Text style={[styles.time, remainingSeconds >= 3600 && { fontSize: 36 }]} numberOfLines={1}>{formatTime(remainingSeconds)}</Text>
     </View>
   );
@@ -212,8 +215,8 @@ export function TimerPanel({
             <View style={[styles.board, { justifyContent: 'space-around', marginTop: 6 }]}>{sides.map(side)}</View>
           </>
         )}
+        {/* 쿼터·길이·골 숫자 띠는 뺐다 — 쿼터는 시간 위, 길이는 아래 입력칸, 골은 점수 그대로라 같은 숫자가 두 번 나왔다 */}
         <View style={styles.track}><View style={[styles.fill, { width: `${progress * 100}%` }]} /></View>
-        <Text style={styles.sub}>쿼터 {quarterMinutes}분 · {totalQuarters}쿼터 중 {quarter}번째</Text>
       </View>
 
       {isAdmin && (
@@ -224,11 +227,11 @@ export function TimerPanel({
               <Text style={styles.ghostText}>초기화</Text>
             </Pressable>
             <Pressable
-              style={({ pressed }) => [styles.main, isRunning && styles.mainPause, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.main, (isRunning || !primary) && styles.mainPause, pressed && styles.pressed]}
               onPress={handleStartPause}
             >
-              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning ? colors.gold : colors.bgRoot} />
-              <Text style={[styles.mainText, isRunning && { color: colors.gold }]}>{isRunning ? '일시정지' : isFresh ? '시작' : '계속'}</Text>
+              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning || !primary ? colors.textStrong : colors.onGreen} />
+              <Text style={[styles.mainText, (isRunning || !primary) && { color: colors.textStrong }]}>{isRunning ? '일시정지' : isFresh ? '시작' : '계속'}</Text>
             </Pressable>
             <Pressable style={({ pressed }) => [styles.ghost, pressed && styles.pressed]} onPress={handleAddMinute}>
               <Ionicons name="add" size={16} color={colors.textMuted} />
@@ -267,19 +270,18 @@ const styles = StyleSheet.create({
   score: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   scoreSmall: { fontSize: 64, lineHeight: 70, letterSpacing: -3 },
   clock: { flex: 1, alignItems: 'center', paddingBottom: 14 },
-  state: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  state: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
   time: { color: colors.text, fontSize: 50, lineHeight: 58, fontWeight: '800', letterSpacing: -2, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden', marginTop: 4 },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
-  sub: { color: colors.textDim, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
   card: { padding: 12, gap: 8, ...glass },
   row: { flexDirection: 'row', gap: 8 },
-  main: { flex: 1, height: 56, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
-  mainPause: { backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine },
-  mainText: { color: colors.bgRoot, fontSize: 17, fontWeight: '800' },
+  main: { flex: 1, height: 56, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
+  mainPause: { backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
+  mainText: { color: colors.onGreen, fontSize: 17, fontWeight: '800' },
   ghost: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
   len: { color: colors.textMuted, fontSize: 14, fontWeight: '600', marginLeft: 4 },
-  input: { width: 48, height: 44, padding: 0, textAlign: 'center', color: colors.green, fontSize: 17, fontWeight: '800', borderRadius: 12, borderWidth: 1, borderColor: colors.greenDeep, fontVariant: ['tabular-nums'] },
+  input: { width: 48, height: 44, padding: 0, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '800', borderRadius: 12, borderWidth: 1, borderColor: colors.borderControlStrong, fontVariant: ['tabular-nums'] },
   inputLocked: { color: colors.textDim, borderColor: 'transparent', width: 44, marginHorizontal: -8 },
 });

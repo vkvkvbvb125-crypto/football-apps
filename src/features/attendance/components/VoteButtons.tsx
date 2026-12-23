@@ -48,7 +48,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, large, onV
               pressed && styles.pressed,
             ]}
           >
-            <Text style={[styles.text, large && styles.textLarge, on && { color: o.status === 'absent' ? colors.textStrong : tone.fg }, solid && { color: colors.bgRoot }]}>
+            <Text style={[styles.text, large && styles.textLarge, on && { color: o.status === 'absent' ? colors.textStrong : tone.fg }, solid && { color: colors.onGreen }]}>
               {o.status === 'attend' ? attendLabel : o.label}
             </Text>
           </Pressable>
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   },
   pillLarge: { minHeight: 52 },
   textLarge: { fontSize: 15.5 },
-  solid: { backgroundColor: colors.green, borderColor: colors.green },
+  solid: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   absentOn: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   disabled: { opacity: 0.6 },
   pressed: { opacity: 0.82 },

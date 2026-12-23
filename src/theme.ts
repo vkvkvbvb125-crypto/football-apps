@@ -18,12 +18,14 @@ export const colors = {
   borderSoft: '#1D322B',
   divider: '#243B33',
 
-  // 강조
-  green: '#57EE9A',
-  greenNav: '#61FFAB',
-  greenDeep: '#20543E',
-  greenTint: 'rgba(87,238,154,0.10)',
-  greenTrack: '#173A28',
+  // 강조 — 행성 구(orbRenderer.ts) 셰이더 초록을 그대로 옮긴 값. 민트(#57EE9A) 계열은 쓰지 않는다.
+  green: '#6EFF87', // 빛나는 초록 = 구의 점·선 네트워크 vec3(.43,1,.53) — 글자·아이콘·숫자·진행 막대
+  greenNav: '#82FF94', // 구 둘레 고리 vec3(.51,1,.58) — 활성 탭
+  greenFill: '#6EFF87', // 버튼 면 = 빛나는 초록(홈 TODAY 글자와 같은 색) — 주 버튼·투표·선택 면 바탕. 어두운 면 위 10.47~15.27:1
+  onGreen: '#050D0B', // greenFill 위 글자 = bgRoot — 15.27:1 (흰 글자는 1.29:1이라 안 씀)
+  greenDeep: '#0F4F17', // 구 그늘 vec3(.06,.31,.09) — 초록 테두리
+  greenTint: 'rgba(110,255,135,0.10)',
+  greenTrack: '#042B12', // 구 어두운 면 vec3(.015,.17,.072) — 진행 막대 바탕
 
   // 텍스트
   text: '#FFFFFF',
@@ -51,7 +53,7 @@ export const colors = {
   // 반투명 면/틴트
   fillSubtle: 'rgba(255,255,255,0.05)',
   fillMuted: 'rgba(255,255,255,0.06)',
-  greenSoft: 'rgba(87,238,154,0.14)',
+  greenSoft: 'rgba(110,255,135,0.14)',
   goldSoft: 'rgba(210,163,76,0.16)',
   blueSoft: 'rgba(96,165,250,0.14)',
 
@@ -120,7 +122,7 @@ export const statusTone = {
 
 /** 팀원 아바타 색 — 같은 사람은 어느 화면에서나 같은 색 */
 // DESIGN.md: 아바타는 핫핑크·라벤더·탠저린 없이 초록 계열 + 중립 두 벌만 (이니셜 글자 색)
-export const avatarPalette = ['#57EE9A', '#A6BDB4', '#8FD9B0', '#C9D3CF'] as const;
+export const avatarPalette = ['#6EFF87', '#A6BDB4', '#D6FFAE', '#C9D3CF'] as const;
 export function avatarColor(key: string) {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
@@ -133,7 +135,7 @@ export const gradients = {
   // DESIGN.md: 카드에 그라데이션 금지 — 히어로·배너도 평평한 면(세 칸 같은 색)
   hero: ['#11211D', '#11211D', '#11211D'],
   banner: ['#11211D', '#11211D', '#11211D'],
-  title: ['#E3FFB0', '#57EE9A', '#22C7B8'],
+  title: ['#EDFFCE', '#6EFF87', '#3BFF47'], // 구 빛 중심 → 선 → 점 빛
 } as const;
 
 // DESIGN.md 모서리 단계: 6(배지) · 12(버튼·컨트롤) · 16(카드) · 20(히어로) · 999(아바타·탭바 공만)
@@ -155,7 +157,7 @@ export const size = {
   touch: 44,
   control: 48, // 입력칸·주요 버튼 높이
   controlLg: 52, // 화면 하단 주 CTA
-  tabBarClearance: 128, // 떠 있는 탭바(아래 여백 18~안전영역 + 바 62 + 버블 3)에 가리지 않도록 스크롤 하단 여백
+  tabBarClearance: 140, // 탭바 윗변(아래 여백 최대 34 안전영역 + 바 62 = 96)보다 44 위에서 스크롤이 끝나게 — 마지막 항목·버튼이 바·아래 흐림에 안 가림
 } as const;
 
 export const font = {
@@ -188,7 +190,8 @@ export const font = {
 export const chipTones = {
   // DESIGN.md: 그라데이션 없음 — 위아래 같은 색으로 평평하게
   off: { fill: ['#1C322A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
-  green: { fill: ['#57EE9A', '#57EE9A'], line: '#57EE9A', text: colors.bgRoot, sub: '#173A28' },
+  // 선택: 빛나는 초록 면 + 어두운 글자 (비선택 면과 10.60:1)
+  green: { fill: [colors.greenFill, colors.greenFill], line: colors.green, text: colors.onGreen, sub: colors.onGreen },
   gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
   // 비선택 칩에서 쓰는 강조 글자 색 (토·일 요일) — 비선택 면에서도 4.5:1 이상
   offAccent: { sat: colors.blueText, sun: '#FFA3A3' },

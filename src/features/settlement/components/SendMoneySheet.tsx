@@ -283,9 +283,9 @@ const styles = StyleSheet.create({
   appMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: colors.green },
+  checkOn: { backgroundColor: colors.greenFill },
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
-  checkMark: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
+  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '800' },
 
   rememberRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   rememberBox: { width: 19, height: 19, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },

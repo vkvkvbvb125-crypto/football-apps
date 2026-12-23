@@ -284,8 +284,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
   pokeAllDone: { backgroundColor: alpha(colors.green, 0.12), borderWidth: 1, borderColor: colors.greenDeep },
-  pokeAllText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
+  pokeAllText: { color: colors.onGreen, fontSize: 13, fontWeight: '800' },
 });

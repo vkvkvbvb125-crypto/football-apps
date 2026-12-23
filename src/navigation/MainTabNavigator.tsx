@@ -79,11 +79,20 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
     });
   }, [state.index, itemW]);
 
+  const bottom = Math.max(BAR_INSET, insets.bottom);
   return (
+    <>
+    {/* 바 아래 흐림 — 바 뒤로 지나가는 글자가 바와 겹쳐 반쯤 잘려 보이지 않게 화면 바닥을 배경색으로 서서히 덮는다 */}
+    <LinearGradient
+      pointerEvents="none"
+      colors={[alpha(colors.bgRoot, 0), alpha(colors.bgRoot, 0.9), colors.bgRoot]}
+      locations={[0, 0.4, 0.75]}
+      style={[styles.scrim, { height: bottom + BAR_H + 56 }]}
+    />
     <View
       accessibilityRole="tablist"
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={[styles.bar, { bottom: Math.max(BAR_INSET, insets.bottom) }]}
+      style={[styles.bar, { bottom }]}
     >
       {/* 유리 바: 실제 배경 블러(iOS·웹·Android 12+)/반투명(Android 11 이하), 아주 옅은 무지갯빛, 얇은 하이라이트 테두리 */}
       <View pointerEvents="none" style={styles.barGlass}>
@@ -158,6 +167,7 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
         );
       })}
     </View>
+    </>
   );
 }
 
@@ -196,6 +206,7 @@ export function MainTabNavigator() {
 const styles = StyleSheet.create({
   // 배경을 칠해야 Android 블러가 투명 대신 화면 바탕을 흐린다 (씬 배경과 같은 색이라 iOS·웹 변화 없음)
   blurTarget: { flex: 1, backgroundColor: colors.bgRoot },
+  scrim: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   bar: {
     position: 'absolute',
     start: BAR_INSET,

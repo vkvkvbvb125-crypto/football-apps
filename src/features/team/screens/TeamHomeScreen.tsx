@@ -28,8 +28,8 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { LinearGradient } from 'expo-linear-gradient';
-import { glass, colors, radius, alpha, size, gradients, raised } from '../../../theme';
+import { glass, colors, radius, alpha, size, raised } from '../../../theme';
+import { StatStrip } from '../../../components/StatStrip';
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
 import { sportOf } from '../../../lib/sport';
@@ -128,10 +128,10 @@ export function TeamHomeScreen({ navigation }: any) {
 
   return (
     <ScreenGradient>
-      <TabHeader title="팀" />
+      <TabHeader title="팀" hideTeam />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
-        {/* 팀 배너 */}
-        <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
+        {/* 팀 머리 — 카드 없이 배경 위에, 숫자는 아래 숫자 띠로 (금융 앱식) */}
+        <View style={styles.banner}>
           <View style={styles.bannerRow}>
             <View>
               <Pressable
@@ -144,7 +144,7 @@ export function TeamHomeScreen({ navigation }: any) {
               </Pressable>
               {isAdmin && (
                 <View pointerEvents="none" style={styles.emblemEdit}>
-                  <Ionicons name="pencil-outline" size={14} color={colors.bgRoot} />
+                  <Ionicons name="pencil-outline" size={13} color={colors.textStrong} />
                 </View>
               )}
             </View>
@@ -157,10 +157,7 @@ export function TeamHomeScreen({ navigation }: any) {
                 <View style={styles.roleBadge}>
                   <Text style={styles.roleBadgeText}>{isAdmin ? '총무' : '일반 멤버'}</Text>
                 </View>
-                <Text style={styles.bannerMeta}>
-                  {sport.label} · 멤버 {members.length}명 · {createdAt.getFullYear()}.
-                  {String(createdAt.getMonth() + 1).padStart(2, '0')} 개설
-                </Text>
+                <Text style={styles.bannerMeta}>{sport.label}</Text>
               </View>
             </View>
 
@@ -168,7 +165,14 @@ export function TeamHomeScreen({ navigation }: any) {
               <Ionicons name="log-out-outline" size={20} color={alpha(colors.text, 0.75)} />
             </Pressable>
           </View>
-        </LinearGradient>
+          <StatStrip
+            items={[
+              ['멤버', `${members.length}명`],
+              ['총무', `${members.filter((m) => m.role === 'admin').length}명`],
+              ['개설', `${createdAt.getFullYear()}.${String(createdAt.getMonth() + 1).padStart(2, '0')}`],
+            ]}
+          />
+        </View>
 
         <View style={styles.content}>
           {/* 초대 코드 (총무) — 이 화면의 주 버튼(복사)은 여기 하나 */}
@@ -197,7 +201,8 @@ export function TeamHomeScreen({ navigation }: any) {
             </View>
           )}
 
-          {/* 팀 관리 (총무) — 설정 항목을 카드 하나에 목록 행으로 묶는다 */}
+          {/* 팀 관리 (총무) — 묶음 위 작은 라벨 + 카드 하나에 목록 행 (개발 도구 설정 화면식) */}
+          {isAdmin && <Text style={styles.groupLabel}>팀 관리</Text>}
           {isAdmin && (
             <View style={[styles.card, styles.groupCard]}>
               <Pressable onPress={() => navigation.navigate('TeamSettings')} style={({ pressed }) => [styles.groupRow, pressed && styles.pressed]} accessibilityRole="button">
@@ -211,18 +216,7 @@ export function TeamHomeScreen({ navigation }: any) {
                 <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
               </Pressable>
               <View style={styles.groupRule} />
-              <Pressable onPress={handlePickEmblem} style={({ pressed }) => [styles.groupRow, pressed && styles.pressed]} accessibilityRole="button">
-                <View style={styles.rowIcon}>
-                  <Ionicons name="shield-outline" size={20} color={colors.textMuted} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle}>팀 엠블럼</Text>
-                  <Text style={styles.rowSub}>앱 로고 자리에 우리 팀 엠블럼</Text>
-                </View>
-                <Text style={styles.rowValue}>미지정</Text>
-                <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
-              </Pressable>
-              <View style={styles.groupRule} />
+              {/* '팀 엠블럼' 행은 뺐다 — 위 엠블럼 자리를 눌러도 같은 화면이 열려 같은 항목이 두 번 있었다 */}
               <View style={styles.groupBlock}>
                 <Text style={styles.label}>팀 대표 지역</Text>
                 <PlaceSearchModal
@@ -245,7 +239,7 @@ export function TeamHomeScreen({ navigation }: any) {
           <View style={[styles.card, { gap: 12 }]}>
             <View style={styles.sectionHead}>
               <View style={{ flexShrink: 1, gap: 2 }}>
-                <Text style={styles.sectionTitle}>멤버 {members.length}명</Text>
+                <Text style={styles.sectionTitle}>멤버</Text>
                 {members.length > 1 && <Text style={styles.sortNote}>총무 먼저 · 이름순</Text>}
               </View>
               {members.length > 0 && (
@@ -272,7 +266,7 @@ export function TeamHomeScreen({ navigation }: any) {
                         <Text style={styles.memberMeta}>{m.skillTag ? `실력 ${m.skillTag}` : '실력 미지정'}</Text>
                       </View>
                       <View style={styles.chipRow}>
-                        {m.role === 'admin' && <ToneChip tone="green" label="총무" />}
+                        {m.role === 'admin' && <ToneChip tone="neutral" label="총무" />}
                         {!!pos && <ToneChip tone={sport.positionTones[pos] ?? 'neutral'} label={pos} />}
                       </View>
                     </View>
@@ -310,7 +304,7 @@ export function TeamHomeScreen({ navigation }: any) {
                       setEditingAnnouncement(null);
                       setFormVisible(true);
                     }} accessibilityRole="button" accessibilityLabel="공지 작성">
-                    <Ionicons name="add-circle-outline" size={20} color={colors.green} />
+                    <Ionicons name="add-circle-outline" size={22} color={colors.textStrong} />
                   </Pressable>
                 )}
                 <Pressable onPress={() => setListVisible(true)}>
@@ -371,7 +365,7 @@ export function TeamHomeScreen({ navigation }: any) {
               <Text style={styles.sectionTitle}>투표</Text>
               {isAdmin && (
                 <Pressable onPress={() => setPollFormVisible(true)} accessibilityRole="button" accessibilityLabel="투표 만들기">
-                  <Ionicons name="add-circle-outline" size={20} color={colors.green} />
+                  <Ionicons name="add-circle-outline" size={22} color={colors.textStrong} />
                 </Pressable>
               )}
             </View>
@@ -485,17 +479,8 @@ const styles = StyleSheet.create({
   memberRowRule: { borderTopWidth: 1, borderTopColor: colors.divider },
   memberMe: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  banner: {
-    ...glass,
-    ...raised,
-    marginHorizontal: 20,
-    marginTop: 8,
-    borderRadius: radius.hero,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
-  },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
+  banner: { marginHorizontal: 20, marginTop: 8, gap: 16 },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   emblem: {
     width: 56,
     height: 56,
@@ -516,14 +501,14 @@ const styles = StyleSheet.create({
     width: 23,
     height: 23,
     borderRadius: 12,
-    backgroundColor: colors.green,
-    borderWidth: 2,
-    borderColor: colors.greenSurface,
+    backgroundColor: colors.cardAlt,
+    borderWidth: 1,
+    borderColor: colors.borderControlStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bannerBody: { flex: 1, gap: 6 },
-  teamName: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.5 },
+  teamName: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.8 },
   bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   roleBadge: {
     paddingHorizontal: 9,
@@ -542,10 +527,10 @@ const styles = StyleSheet.create({
   },
 
   groupCard: { paddingVertical: 4 },
+  groupLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '600', marginBottom: -8, marginTop: 4 },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
   groupRule: { height: 1, backgroundColor: colors.divider, marginLeft: 52 },
   groupBlock: { gap: 10, paddingVertical: 16 },
-  rowValue: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   rowIcon: {
     width: 40,
     height: 40,
@@ -571,11 +556,11 @@ const styles = StyleSheet.create({
     height: size.touch,
     paddingHorizontal: 18,
     borderRadius: radius.button,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallBtnText: { color: colors.bgRoot, fontSize: 14, fontWeight: '700' },
+  smallBtnText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
   smallBtnGhost: {
     height: size.touch,
     paddingHorizontal: 18,
@@ -609,10 +594,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 5,
-    backgroundColor: colors.greenSoft,
+    backgroundColor: colors.fillMuted,
     marginTop: 1,
   },
-  pinBadgeText: { color: colors.green, fontSize: 11, fontWeight: '800' },
+  pinBadgeText: { color: colors.textStrong, fontSize: 11, fontWeight: '800' },
   noticeTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   noticeBody: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
 });

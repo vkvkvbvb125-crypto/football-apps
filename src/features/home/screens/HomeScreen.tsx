@@ -1,8 +1,8 @@
-// src/features/home/screens/HomeScreen.tsx — 리디자인 v3
-// 히어로(D-day·행성·참석 현황) / 내 참석 투표(모두) + 총무 독촉·명단 / 내 회비 바로 처리 / 이후 일정.
+// src/features/home/screens/HomeScreen.tsx — 분리 배치
+// 다음 경기는 카드 없이 큰 제목, 카드는 누르는 곳(내 참석 응답·총무 독촉·내 회비)에만. 참석 현황·팀 소식·이후 일정은 구분선과 여백.
 // 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SkeletonCards } from '../../../components/Skeleton';
 import { useRefresh } from '../../../lib/useRefresh';
 import { voteWithToast } from '../../attendance/voteToast';
@@ -11,13 +11,11 @@ import { Text } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { glass, colors, radius, alpha, size, gradients, raised, statusTone, tones } from '../../../theme';
+import { glass, colors, radius, alpha, size, statusTone, tones } from '../../../theme';
 import { AvatarStack } from '../../../components/Avatar';
-import { IconTile, ToneChip } from '../../../components/ToneChip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -31,7 +29,6 @@ import { RosterSheet, type RosterMember } from '../../attendance/components/Rost
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
 import { BADGE_TONE, matchTypeChip, resolveBadge } from '../../attendance/components/ScheduleRow';
-import type { AttendanceStatus } from '../../../types/database';
 import { sportOf } from '../../../lib/sport';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
@@ -45,13 +42,13 @@ function dayDiff(iso: string) {
   return Math.round((a.getTime() - b.getTime()) / 86400000);
 }
 
-function ddayLabel(iso: string) {
+export function ddayLabel(iso: string) {
   const d = dayDiff(iso);
   return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
 
 /** 경기 날씨 한 줄 (기존 weatherService 그대로 사용) */
-function useMatchWeather(match?: MatchWithVotes | null) {
+export function useMatchWeather(match?: MatchWithVotes | null) {
   const [text, setText] = useState<string | null>(null);
 
   useEffect(() => {
@@ -88,7 +85,6 @@ function MatchWeatherText({ match }: { match: MatchWithVotes }) {
 }
 
 export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
-  const [votingId, setVotingId] = useState<string | null>(null);
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -277,258 +273,159 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     setTimeout(() => setRemindState('idle'), 2000);
   };
 
-  const voteRow = next ? (
-    <VoteButtons
-      myVote={myVote}
-      attendLabel={nextCap ? attendButtonLabel(nextCap, myVote) : '참석'}
-      waiting={myWait > 0}
-      onVote={(status) => {
-        voteWithToast(next.id, status);
-        setVotingId(null);
-      }}
-    />
-  ) : null;
+  const d = next ? new Date(next.match_date) : null;
 
   return (
-    <ScreenGradient>
+    <ScreenGradient glow>
       <TabHeader title="홈" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         {showLoading ? (
           <SkeletonCards count={2} tall />
         ) : showError ? (
-          <View style={styles.emptyHero}>
-            <Text style={styles.emptyTitle}>일정을 불러오지 못했어요</Text>
-            <Text style={styles.emptySubtitle}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
-            <Pressable
-              style={({ pressed }) => [styles.primaryButton, styles.emptyButton, pressed && styles.pressed]}
-              onPress={() => loadMatches()}
-            >
-              <Text style={styles.primaryButtonText}>다시 시도</Text>
-            </Pressable>
+          <View style={styles.poster}>
+            <Text style={styles.date}>일정을 불러오지 못했어요</Text>
+            <Text style={styles.meta}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
+            <Pressable style={styles.solid} onPress={() => loadMatches()}><Text style={styles.solidText}>다시 시도</Text></Pressable>
           </View>
-        ) : next ? (
-          <LinearGradient
-            colors={gradients.hero}
-            start={{ x: 0.1, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.hero}
-          >
-
-            <View style={styles.heroTopRow}>
-              <View style={styles.ddayBadge}>
-                <Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text>
+        ) : next && d ? (
+          <>
+            {/* 다음 경기 — 카드 없이 큰 제목 */}
+            <Pressable style={styles.poster} onPress={() => navigation.navigate('Attendance')} accessibilityRole="button" accessibilityLabel="다음 경기 일정 자세히 보기">
+              <View style={styles.planet}><PlanetStill size={104} glow /></View>
+              <View style={styles.line}>
+                <View style={styles.dday}><Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text></View>
+                <Text style={styles.meta}>다음 경기</Text>
               </View>
-              <Text style={styles.heroLabel}>다음 경기</Text>
-              <View style={styles.spacer} />
-              {!!nextWeather && (
-                <View style={styles.weatherChip}>
-                  <Text style={styles.weatherText}>{nextWeather}</Text>
-                </View>
-              )}
+              <Text style={styles.time}>{d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}</Text>
+              <Text style={styles.date}>{d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</Text>
+              <View style={[styles.line, { marginTop: 8 }]}>
+                <Ionicons name="location-outline" size={15} color={colors.textMuted} />
+                <Text style={styles.meta}>{next.location ?? '장소 미정'}</Text>
+                <View style={styles.tick} />
+                <Text style={[styles.meta, { color: tones[matchTypeChip(next).tone].fg }]}>{matchTypeChip(next).label}</Text>
+                {!!nextWeather && <><View style={styles.tick} /><Text style={styles.meta}>{nextWeather}</Text></>}
+              </View>
+            </Pressable>
+
+            {/* 내 응답 — 행동할 항목이라 카드 */}
+            <View style={styles.card}>
+              <Text style={[styles.cardTitle, { color: voteHintColor }]}>{voteHint}</Text>
+              <VoteButtons
+                large
+                myVote={myVote}
+                attendLabel={nextCap ? attendButtonLabel(nextCap, myVote) : '참석'}
+                waiting={myWait > 0}
+                onVote={(status) => voteWithToast(next.id, status)}
+              />
             </View>
 
-            <Pressable
-              style={({ pressed }) => [styles.heroMain, pressed && styles.pressed]}
-              onPress={() => navigation.navigate('Attendance')}
-              accessibilityRole="button"
-              accessibilityLabel="다음 경기 일정 자세히 보기"
-            >
-              <View style={styles.heroMainLeft}>
-                <Text style={styles.heroTime}>
-                  {new Date(next.match_date).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}
-                </Text>
-                <Text style={styles.heroDate}>
-                  {new Date(next.match_date).toLocaleDateString('ko-KR', {
-                    month: 'long',
-                    day: 'numeric',
-                    weekday: 'long',
-                  })}
-                </Text>
-                <View style={styles.heroPlaceRow}>
-                  <Ionicons name="location-outline" size={14} color={colors.textMuted} />
-                  <Text style={styles.heroPlace}>
-                    {next.location ?? '장소 미정'}
-                  </Text>
-                </View>
-                <ToneChip {...matchTypeChip(next)} />
-              </View>
-
-              <PlanetStill size={94} glow />
-            </Pressable>
-
-            <View style={styles.heroFooter}>
-              <View style={styles.attendHead}>
-                <View style={styles.attendanceLine}>
-                  <Text style={styles.attendanceValue}>{attend}</Text>
-                  <Text style={styles.capacityLabel}>/ {capacity}명 참석</Text>
+            {/* 참석 현황 — 읽기만 하는 정보라 카드 없음 */}
+            <View style={styles.section}>
+              <View style={styles.between}>
+                <View style={styles.baseline}>
+                  <Text style={styles.big}>{attend}</Text>
+                  <Text style={styles.bigUnit}>/ {capacity}명 참석</Text>
                 </View>
                 {attendees.length > 0 && <AvatarStack people={attendees} max={4} size={30} />}
               </View>
-              <View style={styles.attendanceTrack}>
-                <View style={[styles.attendanceFill, { width: `${pct * 100}%` }]} />
+              <View style={styles.track}><View style={[styles.trackFill, { width: `${pct * 100}%` }]} /></View>
+              <View style={styles.between}>
+                <Text style={styles.meta}>{isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} {matchesLoaded && !showError ? `${monthRate}%` : '–'}</Text>
+                <Text style={[styles.metaStrong, { color: colors.green }]}>{Math.round(pct * 100)}% 모집</Text>
               </View>
-              <View style={styles.heroFooterRow}>
-                <Text style={styles.heroFooterMeta}>
-                  {isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} {matchesLoaded && !showError ? `${monthRate}%` : '–'}
-                </Text>
-                <Text style={styles.heroFooterPct}>{Math.round(pct * 100)}% 모집</Text>
-              </View>
-              <Text style={[styles.voteStatus, { color: voteHintColor }]}>{voteHint}</Text>
-              {voteRow}
             </View>
+
             {isAdmin && (
-              <View style={styles.heroFooter}>
-                <Text style={styles.heroFooterMeta}>
-                  미투표 {pending}명
-                  {next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
+              <View style={styles.card}>
+                <Text style={[styles.cardTitle, { color: colors.textBody }]}>
+                  미투표 {pending}명{next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
                 </Text>
-                <View style={styles.heroActionRow}>
-                  <Pressable
-                    disabled={pending === 0}
-                    style={({ pressed }) => [styles.primaryButton, styles.fill, pending === 0 && { opacity: 0.4 }, pressed && styles.pressed]}
-                    onPress={remindNotVoted}
-                  >
-                    <Text style={styles.primaryButtonText}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
+                <View style={styles.actions}>
+                  <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, styles.green, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
+                    <Text style={[styles.ghostText, { color: colors.bgRoot }]}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
                   </Pressable>
-                  <Pressable
-                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
+                  <Pressable style={styles.icon} onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
                     <Ionicons name="people-outline" size={20} color={colors.textStrong} />
                   </Pressable>
-                  <Pressable
-                    style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]}
-                    onPress={() => navigation.navigate('Attendance', { openCreate: true })} accessibilityRole="button" accessibilityLabel="경기 만들기">
-                    <Ionicons name="add" size={20} color={colors.textStrong} />
+                  <Pressable style={styles.icon} onPress={() => navigation.navigate('Attendance', { openCreate: true })} accessibilityRole="button" accessibilityLabel="경기 만들기">
+                    <Ionicons name="add" size={22} color={colors.textStrong} />
                   </Pressable>
                 </View>
               </View>
             )}
-          </LinearGradient>
+          </>
         ) : (
-          <View style={styles.emptyHero}>
-            <Text style={styles.emptyTitle}>예정된 경기가 없어요</Text>
-            <Text style={styles.emptySubtitle}>
-              {isAdmin ? '새 경기를 만들어 참석 투표를 시작해보세요' : '총무가 경기를 만들면 여기에 보여드릴게요'}
-            </Text>
+          <View style={styles.poster}>
+            <Text style={styles.date}>예정된 경기가 없어요</Text>
+            <Text style={styles.meta}>{isAdmin ? '새 경기를 만들어 참석 투표를 시작해보세요' : '총무가 경기를 만들면 여기에 보여드릴게요'}</Text>
             {isAdmin && (
-              <Pressable
-                style={({ pressed }) => [styles.primaryButton, styles.emptyButton, pressed && styles.pressed]}
-                onPress={() => navigation.navigate('Attendance', { openCreate: true })}
-              >
-                <Text style={styles.primaryButtonText}>경기 만들기</Text>
-              </Pressable>
+              <Pressable style={styles.solid} onPress={() => navigation.navigate('Attendance', { openCreate: true })}><Text style={styles.solidText}>경기 만들기</Text></Pressable>
             )}
           </View>
         )}
 
         {!!myShare && (
-          <View style={styles.duesCard}>
-            <View style={styles.duesHead}>
-              <View style={{ gap: 2 }}>
-                <Text style={styles.duesLabel}>
-                  {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
-                  {current?.memo ? ` · ${current.memo}` : ''}
-                </Text>
-                <View style={styles.tileValueRow}>
-                  <Text style={styles.duesAmount}>{myShare.amount.toLocaleString()}</Text>
-                  <Text style={styles.tileUnit}>원</Text>
-                </View>
+          <View style={[styles.card, { borderColor: colors.goldLine }]}>
+            <Text style={[styles.cardTitle, { color: colors.gold }]}>
+              {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
+              {current?.memo ? ` · ${current.memo}` : ''}
+            </Text>
+            <View style={styles.between}>
+              <View style={styles.baseline}>
+                <Text style={styles.amount}>{myShare.amount.toLocaleString()}</Text>
+                <Text style={[styles.bigUnit, { color: colors.textMuted }]}>원</Text>
               </View>
-              {!!current?.accountNo && (
-                <Text style={styles.duesAccount}>
-                  {current.bankName}
-                  {'\n'}
-                  {current.accountNo}
-                </Text>
-              )}
+              {!!current?.accountNo && <Text style={styles.account}>{current.bankName}{'\n'}{current.accountNo}</Text>}
             </View>
-            <View style={styles.heroActionRow}>
+            <View style={styles.actions}>
               {!!current?.accountNo && (
-                <Pressable
-                  onPress={copyDuesAccount}
-                  style={({ pressed }) => [styles.secondaryButton, styles.fill, pressed && styles.pressed]}
-                >
-                  <Ionicons name={duesState === 'copied' ? 'checkmark' : 'copy-outline'} size={14} color={colors.textStrong} />
-                  <Text style={styles.secondaryButtonText}>{duesState === 'copied' ? '복사됐어요' : '계좌 복사'}</Text>
+                <Pressable onPress={copyDuesAccount} style={[styles.ghost, styles.fill]}>
+                  <Ionicons name={duesState === 'copied' ? 'checkmark' : 'copy-outline'} size={15} color={colors.textStrong} />
+                  <Text style={styles.ghostText}>{duesState === 'copied' ? '복사됐어요' : '계좌 복사'}</Text>
                 </Pressable>
               )}
-              <Pressable
-                onPress={handleDuesAction}
-                style={({ pressed }) => [
-                  myShare.markedPaid && !isAdmin ? styles.secondaryButton : styles.primaryButton,
-                  styles.fill,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <Text style={myShare.markedPaid && !isAdmin ? styles.secondaryButtonText : styles.primaryButtonText}>
-                  {duesState === 'failed'
-                    ? '실패 · 다시 시도'
-                    : isAdmin
-                      ? '내 몫 입금 확인'
-                      : myShare.markedPaid
-                        ? '입금 표시 취소'
-                        : '입금했어요'}
+              <Pressable onPress={handleDuesAction} style={[styles.ghost, styles.fill, !(myShare.markedPaid && !isAdmin) && styles.green]}>
+                <Text style={[styles.ghostText, !(myShare.markedPaid && !isAdmin) && { color: colors.bgRoot }]}>
+                  {duesState === 'failed' ? '실패 · 다시 시도' : isAdmin ? '내 몫 입금 확인' : myShare.markedPaid ? '입금 표시 취소' : '입금했어요'}
                 </Text>
               </Pressable>
             </View>
           </View>
         )}
 
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>팀 소식</Text>
-        </View>
-        <View style={styles.newsCard}>
-          <Pressable
-            style={({ pressed }) => [styles.newsRow, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('Team')}
-            accessibilityRole="button"
-            accessibilityLabel="공지 보기"
-          >
-            <IconTile tone="blue" icon="megaphone-outline" />
-            <View style={styles.rowBody}>
-              <Text style={styles.newsLabel}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
-              <Text style={styles.newsTitle} numberOfLines={1}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
+        <View style={styles.list}>
+          <Text style={styles.h2}>팀 소식</Text>
+          <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="공지 보기">
+            <Ionicons name="megaphone-outline" size={20} color={colors.textMuted} />
+            <View style={styles.newsBody}>
+              <Text style={styles.small}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
+              <Text style={styles.newsTitle} numberOfLines={2}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
+            {/* 비어 있으면 총무에게 바로 할 일을 보여준다 (팀 화면에 같은 버튼이 있다) */}
+            {!topNotice && isAdmin ? <Text style={styles.join}>공지 쓰기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
           </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.newsRow, styles.newsDivider, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('Team')}
-            accessibilityRole="button"
-            accessibilityLabel="투표 보기"
-          >
-            <IconTile tone="amber" icon="stats-chart-outline" />
-            <View style={styles.rowBody}>
-              <Text style={styles.newsLabel}>
-                {openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}
-              </Text>
-              <Text style={styles.newsTitle} numberOfLines={1}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
+          <View style={styles.ruleSoft} />
+          <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="투표 보기">
+            <Ionicons name="stats-chart-outline" size={20} color={colors.textMuted} />
+            <View style={styles.newsBody}>
+              <Text style={styles.small}>{openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}</Text>
+              <Text style={styles.newsTitle} numberOfLines={2}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
             </View>
-            {openPoll && !myPollAnswered ? (
-              <View style={styles.newsChip}><Text style={styles.newsChipText}>참여하기</Text></View>
-            ) : (
-              <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
-            )}
+            {openPoll && !myPollAnswered ? <Text style={styles.join}>참여하기</Text> : !openPoll && isAdmin ? <Text style={styles.join}>투표 만들기</Text> : <Ionicons name="chevron-forward" size={16} color={colors.textDim} />}
           </Pressable>
-          <Pressable
-            style={({ pressed }) => [styles.newsRow, styles.newsDivider, pressed && styles.pressed]}
-            onPress={() => navigation.navigate('Settlement')}
-            accessibilityRole="button"
-            accessibilityLabel="정산 보기"
-          >
-            <IconTile tone="green" icon="wallet-outline" />
-            <View style={styles.rowBody}>
-              <Text style={styles.newsLabel} numberOfLines={1}>
-                {current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}
-              </Text>
+          <View style={styles.ruleSoft} />
+          <Pressable style={styles.news} onPress={() => navigation.navigate('Settlement')} accessibilityRole="button" accessibilityLabel="정산 보기">
+            <Ionicons name="wallet-outline" size={20} color={colors.textMuted} />
+            <View style={styles.newsBody}>
+              <Text style={styles.small}>{current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}</Text>
               {duesSummary ? (
-                <View style={styles.duesCounts}>
-                  <Text style={[styles.duesCount, { color: tones[statusTone.paid].fg }]}>입금 {duesSummary.paid}</Text>
-                  <Text style={[styles.duesCount, { color: tones[statusTone.unpaid].fg }]}>미납 {duesSummary.unpaid}</Text>
-                  <Text style={[styles.duesCount, { color: tones[statusTone.marked].fg }]}>확인 대기 {duesSummary.marked}</Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+                  <Text style={[styles.newsTitle, { color: tones[statusTone.paid].fg }]}>입금 {duesSummary.paid}</Text>
+                  <Text style={[styles.newsTitle, { color: tones[statusTone.unpaid].fg }]}>미납 {duesSummary.unpaid}</Text>
+                  <Text style={[styles.newsTitle, { color: tones[statusTone.marked].fg }]}>확인 대기 {duesSummary.marked}</Text>
                 </View>
               ) : (
-                <Text style={styles.newsTitle} numberOfLines={1}>진행 중인 정산이 없어요</Text>
+                <Text style={styles.newsTitle}>진행 중인 정산이 없어요</Text>
               )}
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
@@ -536,80 +433,43 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         </View>
 
         {later.length > 0 && (
-          <>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')}>
-                <Text style={styles.sectionLink}>전체보기 ›</Text>
-              </Pressable>
+          <View style={styles.list}>
+            <View style={styles.between}>
+              <Text style={styles.h2}>이후 일정</Text>
+              <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
             </View>
-
-            {later.map((m) => {
-              const d = new Date(m.match_date);
+            {later.map((m, i) => {
+              const at = new Date(m.match_date);
               const cap = m.capacity ?? sportOf(activeTeam.team).capacity;
               const a = resolveCapacity(m.votes, cap, members.length, activeTeam.membershipId).attendCount;
               const badge = resolveBadge({ confirmed: a, capacity: cap, voteDeadline: m.vote_deadline, status: m.status });
-              const chip = { text: badge, ...BADGE_TONE[badge] };
-
               return (
-                <Pressable
-                  key={m.id}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-                  onPress={() => navigation.navigate('Attendance')}
-                >
-                  <View style={styles.rowDate}>
-                    <Text style={styles.rowMon}>{d.getMonth() + 1}월</Text>
-                    <Text style={styles.rowDay}>{d.getDate()}</Text>
-                    <Text style={styles.rowDow}>{d.toLocaleDateString('ko-KR', { weekday: 'short' }).replace('요일', '')}</Text>
-                  </View>
-                  <View style={styles.rowDivider} />
-                  <View style={styles.rowBody}>
-                    <Text style={styles.rowTime}>
-                      {d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}
-                    </Text>
-                    <View style={styles.rowMetaRow}>
-                      <Text style={styles.rowMeta}>
-                        {m.location ?? '장소 미정'}
-                      </Text>
-                      <MatchWeatherText match={m} />
+                <View key={m.id}>
+                  {i > 0 && <View style={styles.rule} />}
+                  <Pressable style={styles.match} onPress={() => navigation.navigate('Attendance')}>
+                    <View style={{ width: 66 }}>
+                      <Text style={styles.day}>{at.getDate()}</Text>
+                      <Text style={[styles.small, { color: colors.textMuted }]}><Text style={{ color: colors.green }}>{at.getMonth() + 1}월</Text> {at.toLocaleDateString('ko-KR', { weekday: 'short' }).replace('요일', '')}</Text>
                     </View>
-                    <ToneChip {...matchTypeChip(m)} />
-                  </View>
-                  <View style={styles.rowRight}>
-                    <Text style={styles.rowCount}>
-                      {a}/{cap}
-                    </Text>
-                    <View style={[styles.rowChip, { backgroundColor: chip.bg }]}>
-                      <Text style={[styles.rowChipText, { color: chip.fg }]}>{chip.text}</Text>
+                    <View style={styles.newsBody}>
+                      <Text style={styles.newsTitle}>{at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}</Text>
+                      <Text style={styles.meta}>{m.location ?? '장소 미정'}</Text>
+                      <View style={styles.line}>
+                        <Text style={[styles.small, { color: tones[matchTypeChip(m).tone].fg }]}>{matchTypeChip(m).label}</Text>
+                        <MatchWeatherText match={m} />
+                      </View>
                     </View>
-                  </View>
-                </Pressable>
+                    <View style={{ alignItems: 'flex-end', gap: 3 }}>
+                      <Text style={styles.count}>{a}/{cap}</Text>
+                      <Text style={[styles.small, { color: BADGE_TONE[badge].fg }]}>{badge}</Text>
+                    </View>
+                  </Pressable>
+                </View>
               );
             })}
-          </>
+          </View>
         )}
       </ScrollView>
-      {next && votingId === next.id && (
-        <Modal visible transparent animationType="fade" onRequestClose={() => setVotingId(null)}>
-          <View style={styles.voteOverlay}>
-            <Pressable scaleOnPress={false} style={StyleSheet.absoluteFill} onPress={() => setVotingId(null)} accessibilityLabel="닫기" />
-            <View style={styles.voteSheet}>
-              <View style={styles.heroTopRow}>
-                <Text style={[styles.emptyTitle, styles.spacer]}>참석 체크</Text>
-                <Pressable onPress={() => setVotingId(null)} accessibilityRole="button" accessibilityLabel="닫기">
-                  <Ionicons name="close" size={22} color={colors.text} />
-                </Pressable>
-              </View>
-              <Text style={styles.heroDate}>{new Date(next.match_date).toLocaleString('ko-KR', {
-                month: 'long', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit',
-              })}</Text>
-              <Text style={styles.heroPlace}>{next.location ?? '장소 미정'}</Text>
-              <Text style={styles.voteStatus}>{voteHint}</Text>
-              {voteRow}
-            </View>
-          </View>
-        </Modal>
-      )}
 
       {!!next && (
         <RosterSheet
@@ -635,176 +495,52 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: size.tabBarClearance, gap: 16 },
-  pressed: { opacity: 0.82 },
-  spacer: { flex: 1 },
-
-  newsCard: { ...glass, ...raised, paddingHorizontal: 16, paddingVertical: 4 },
-  newsRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 },
-  newsDivider: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
-  newsLabel: { color: colors.textDim, fontSize: 11.5, fontWeight: '700' },
-  newsTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
-  newsChip: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8, backgroundColor: colors.greenSoft },
-  newsChipText: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  duesCounts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, rowGap: 2 },
-  duesCount: { fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  voteOverlay: { flex: 1, padding: 20, justifyContent: 'center', backgroundColor: colors.overlay },
-  voteSheet: { ...glass, backgroundColor: colors.modal, padding: 20, gap: 12 },
-  voteStatus: { color: colors.green, fontSize: 14, fontWeight: '700', lineHeight: 20 },
-  hero: {
-    ...glass,
-    borderRadius: radius.hero,
-    borderWidth: 1,
-    borderColor: colors.heroBorder,
-    padding: 18,
-    overflow: 'hidden',
-    gap: 14,
-  },
-  heroTopRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  ddayBadge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.green },
-  ddayText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
-  heroLabel: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  weatherChip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.fillMuted,
-  },
-  weatherText: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-
-  heroMain: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  heroMainLeft: { flex: 1, gap: 5 },
-  heroTime: {
-    color: colors.text,
-    fontSize: 32,
-    fontWeight: '800',
-    letterSpacing: -0.8,
-    fontVariant: ['tabular-nums'],
-  },
-  heroDate: { color: colors.textStrong, fontSize: 17, fontWeight: '600' },
-  heroPlaceRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  heroPlace: { color: colors.textBody, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
-
-  attendHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  attendanceLine: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  attendanceValue: { color: colors.green, fontSize: 44, lineHeight: 48, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  capacityLabel: { color: colors.textBody, fontSize: 14, fontWeight: '700' },
-  attendanceTrack: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
-  attendanceFill: { height: '100%', backgroundColor: colors.green, borderRadius: 3 },
-
-  heroFooter: {
-    gap: 9,
-    paddingTop: 13,
-    borderTopWidth: 1,
-    borderTopColor: alpha(colors.text, 0.07),
-  },
-  heroFooterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' },
-  heroFooterMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  heroFooterPct: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  heroActionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-
-  primaryButton: {
-    minHeight: 44,
-    borderRadius: radius.button,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryButtonText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
-  secondaryButton: {
-    height: 44,
-    borderRadius: radius.button,
-    backgroundColor: colors.fillMuted,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-    flexDirection: 'row',
-    gap: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  secondaryButtonText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
-  duesCard: {
-    ...glass,
-    borderColor: colors.goldLine,
-    padding: 16,
-    gap: 12,
-  },
-  duesHead: { gap: 8 },
-  duesLabel: { color: colors.gold, fontSize: 12, fontWeight: '700' },
-  duesAmount: { flexShrink: 1, color: colors.text, fontSize: 28, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  duesAccount: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'left', lineHeight: 17 },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.button,
-    backgroundColor: alpha(colors.text, 0.07),
-    borderWidth: 1,
-    borderColor: colors.greenLine,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-
-  emptyHero: {
-    ...glass,
-    borderRadius: radius.hero,
-    padding: 20,
-    gap: 6,
-  },
-  emptyTitle: { color: colors.text, fontSize: 20, fontWeight: '800' },
-  emptySubtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19 },
-  // flex: 0 으로 되돌리던 방식은 웹에서 flex-basis 0 이 되어 버튼 높이가 0으로 접혔다
-  emptyButton: { marginTop: 10 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 28 },
   fill: { flex: 1 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  rule: { height: 1, backgroundColor: colors.divider },
+  ruleSoft: { height: 1, backgroundColor: colors.borderSoft },
+  tick: { width: 1, height: 11, backgroundColor: colors.neutralLine, marginHorizontal: 4 },
 
-  tileValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
-  tileUnit: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  poster: { gap: 2 },
+  planet: { position: 'absolute', right: 8, top: 22 },
+  dday: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft, marginRight: 2 },
+  ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 10, fontVariant: ['tabular-nums'] },
+  date: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
+  meta: { color: colors.textBody, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
+  metaStrong: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
+  small: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
 
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
-  sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  card: { padding: 16, gap: 14, ...glass },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.3 },
+  actions: { flexDirection: 'row', gap: 8 },
+  ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
+  ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
+  green: { backgroundColor: colors.green, borderColor: colors.green },
+  icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
+  solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
+  solidText: { color: colors.bgRoot, fontSize: 15.5, fontWeight: '800' },
 
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    ...glass,
-    borderRadius: radius.tile,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-  },
-  rowDate: { width: 44, alignItems: 'center', gap: 1 },
-  rowMon: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  rowDay: {
-    color: colors.text,
-    fontSize: 19,
-    fontWeight: '800',
-    letterSpacing: -0.5,
-    fontVariant: ['tabular-nums'],
-  },
-  rowDow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  rowDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
-  rowBody: { flex: 1, minWidth: 0, gap: 3 },
-  rowTime: {
-    color: colors.textStrong,
-    fontSize: 14,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
-  },
-  rowMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  rowMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600', flexShrink: 1 },
-  rowRight: { alignItems: 'flex-end', gap: 4 },
-  rowCount: {
-    color: colors.text,
-    fontSize: 12.5,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-  rowChip: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  rowChipText: { fontSize: 12, fontWeight: '800' },
+  section: { gap: 12 },
+  big: { color: colors.green, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  bigUnit: { color: colors.textBody, fontSize: 16, fontWeight: '700' },
+  track: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
+  trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
+
+  amount: { color: colors.text, fontSize: 34, lineHeight: 42, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  account: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600', textAlign: 'right' },
+
+  list: { marginTop: 8 },
+  h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, marginBottom: 4 },
+  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 12 },
+  newsBody: { flex: 1, minWidth: 0, gap: 3 },
+  newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  join: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
+  day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rowMeta: { color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
 });

@@ -2,7 +2,8 @@
 // 구장에 직접 예약한 뒤 구장명·대관비·예약번호·예약 링크를 남기면 대관비가 정산으로 이어진다 (bookingStore 참고).
 // 예약·결제는 앱 안에서 하지 않는다 — 예약 링크는 외부 브라우저로 열기만 한다.
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../components/Modal';
 import { Pressable } from '../../components/Pressable';
 import { Text, TextInput } from '../../components/nativeText';
 import { colors, font, radius, size } from '../../theme';

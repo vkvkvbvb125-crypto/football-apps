@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Text } from '../../../components/nativeText';
 import { Pressable } from '../../../components/Pressable';
 import { Ionicons } from '@expo/vector-icons';

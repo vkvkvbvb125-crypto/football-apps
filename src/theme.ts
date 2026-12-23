@@ -21,7 +21,6 @@ export const colors = {
   // 강조
   green: '#57EE9A',
   greenNav: '#61FFAB',
-  greenTimer: '#50D978',
   greenDeep: '#20543E',
   greenTint: 'rgba(87,238,154,0.10)',
   greenTrack: '#173A28',
@@ -120,7 +119,8 @@ export const statusTone = {
 } as const satisfies Record<string, Tone>;
 
 /** 팀원 아바타 색 — 같은 사람은 어느 화면에서나 같은 색 */
-export const avatarPalette = ['#57EE9A', '#60A5FA', '#F5B544', '#C084FC', '#F472B6', '#2DD4BF', '#FB923C', '#A3E635'] as const;
+// DESIGN.md: 아바타는 핫핑크·라벤더·탠저린 없이 초록 계열 + 중립 두 벌만 (이니셜 글자 색)
+export const avatarPalette = ['#57EE9A', '#A6BDB4', '#8FD9B0', '#C9D3CF'] as const;
 export function avatarColor(key: string) {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
@@ -130,18 +130,20 @@ export function avatarColor(key: string) {
 /** 그라데이션 — 배경은 은은하게, 히어로·배너만 딥그린 */
 export const gradients = {
   screen: ['#0B2119', '#050D0B', '#000000'],
-  hero: ['#1E5A3F', '#123425', '#0B1916'],
-  banner: ['#1B4E37', '#0F2A1F', '#0B1916'],
+  // DESIGN.md: 카드에 그라데이션 금지 — 히어로·배너도 평평한 면(세 칸 같은 색)
+  hero: ['#11211D', '#11211D', '#11211D'],
+  banner: ['#11211D', '#11211D', '#11211D'],
   title: ['#E3FFB0', '#57EE9A', '#22C7B8'],
 } as const;
 
+// DESIGN.md 모서리 단계: 6(배지) · 12(버튼·컨트롤) · 16(카드) · 20(히어로) · 999(아바타·탭바 공만)
 export const radius = {
-  tile: 20,
-  card: 22,
-  hero: 28,
-  button: 16,
+  tile: 12,
+  card: 16,
+  hero: 20,
+  button: 12,
   pill: 999,
-  chip: 8,
+  chip: 6,
   tabBar: 12,
   control: 12, // 칩·세그먼트·프리셋 (선택형 컨트롤 한 벌)
 } as const;
@@ -184,8 +186,9 @@ export const font = {
  * 대비(WCAG AA 4.5:1 이상)는 scripts/check-chip-contrast.ts 로 확인한다.
  */
 export const chipTones = {
-  off: { fill: ['#26413A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
-  green: { fill: ['#86F8BB', '#4FE592'], line: '#9AFBC7', text: colors.bgRoot, sub: '#173A28' },
+  // DESIGN.md: 그라데이션 없음 — 위아래 같은 색으로 평평하게
+  off: { fill: ['#1C322A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
+  green: { fill: ['#57EE9A', '#57EE9A'], line: '#57EE9A', text: colors.bgRoot, sub: '#173A28' },
   gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
   // 비선택 칩에서 쓰는 강조 글자 색 (토·일 요일) — 비선택 면에서도 4.5:1 이상
   offAccent: { sat: colors.blueText, sun: '#FFA3A3' },
@@ -193,13 +196,14 @@ export const chipTones = {
 export type ChipTone = Exclude<keyof typeof chipTones, 'off' | 'offAccent'>;
 
 // 그림자: 웹 box-shadow 대신 (iOS/Android 공통으로 쓰려면 이 객체를 spread)
+// DESIGN.md: 스크롤 위 카드는 그림자 없음 — 깊이는 면 밝기 단계 + 1px 선으로만. 그림자는 떠 있는 패널(floating)만.
 export const shadow = {
   card: {
     shadowColor: '#000',
-    shadowOpacity: 0.22,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 0,
   },
   // 떠 있는 패널(알림 패널, 더보기 팝오버)
   floating: {
@@ -216,7 +220,7 @@ export const raised = {
   ...shadow.card,
   borderWidth: 1,
   borderColor: colors.borderSoft,
-  borderTopColor: alpha(colors.text, 0.12),
+  borderTopColor: alpha(colors.text, 0.08),
 } as const;
 
 /** Scrollable surfaces let the screen glow through. Modal backplates stay opaque. */
@@ -224,7 +228,7 @@ export const glass = {
   ...shadow.card,
   backgroundColor: alpha(colors.card, 0.78),
   borderWidth: 1,
-  borderColor: colors.border,
-  borderTopColor: colors.greenLine,
+  borderColor: colors.borderSoft,
+  borderTopColor: alpha(colors.text, 0.08), // 윗변만 아주 옅게 밝힌다 (초록 선 대신)
   borderRadius: radius.card,
 } as const;

@@ -12,6 +12,8 @@ interface Props {
   /** 내가 대기 명단에 있으면 참석 버튼을 대기 색으로 */
   waiting?: boolean;
   disabled?: boolean;
+  /** 홈·매치데이: 더 크게, 참석 버튼을 넓게 */
+  large?: boolean;
   onVote: (status: AttendanceStatus) => void;
 }
 
@@ -21,7 +23,7 @@ const OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'undecided', label: '미정' },
 ];
 
-export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: Props) {
+export function VoteButtons({ myVote, attendLabel, waiting, disabled, large, onVote }: Props) {
   return (
     <View style={styles.row}>
       {OPTIONS.map((o) => {
@@ -37,6 +39,8 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: 
             accessibilityState={{ selected: on, disabled }}
             style={({ pressed }) => [
               styles.pill,
+              large && styles.pillLarge,
+              large && o.status === 'attend' && { flex: 1.7 },
               on && { backgroundColor: tone.bg, borderColor: tone.line },
               on && o.status === 'absent' && styles.absentOn,
               solid && styles.solid,
@@ -44,7 +48,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: 
               pressed && styles.pressed,
             ]}
           >
-            <Text style={[styles.text, on && { color: o.status === 'absent' ? colors.textStrong : tone.fg }, solid && { color: colors.bgRoot }]}>
+            <Text style={[styles.text, large && styles.textLarge, on && { color: o.status === 'absent' ? colors.textStrong : tone.fg }, solid && { color: colors.bgRoot }]}>
               {o.status === 'attend' ? attendLabel : o.label}
             </Text>
           </Pressable>
@@ -67,6 +71,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
+  pillLarge: { minHeight: 52 },
+  textLarge: { fontSize: 15.5 },
   solid: { backgroundColor: colors.green, borderColor: colors.green },
   absentOn: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   disabled: { opacity: 0.6 },

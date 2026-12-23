@@ -1,7 +1,8 @@
 // src/features/attendance/components/RosterSheet.tsx
 // 참석 명단 시트 — 필터(전체/참석/불참/미투표) + 개별 독촉 + 일괄 독촉
 import { useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Chip } from '../../../components/Chip';
 import { Text } from '../../../components/nativeText';

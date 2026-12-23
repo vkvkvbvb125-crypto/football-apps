@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';

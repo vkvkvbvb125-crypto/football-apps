@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable as NativePressable, StyleSheet, type PressableProps } from 'react-native';
-import { reduceMotion } from '../lib/motion';
+import { Animated, Pressable as NativePressable, StyleSheet, type PressableProps } from 'react-native';
+import { reduceMotion, springs } from '../lib/motion';
 import { size } from '../theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(NativePressable);
@@ -13,7 +13,8 @@ type Props = PressableProps & {
 /**
  * 앱의 눌리는 요소 공용 래퍼.
  * - 웹에서도 hitSlop만으론 부족해 최소 터치 영역을 보장한다.
- * - 눌림 반응: 0.97로 줄었다가 복귀(네이티브 드라이버, 90ms/160ms). '동작 줄이기'면 크기 대신 기존 투명도만.
+ * - 눌림 반응: 닿는 즉시 0.97로 줄고 투명도가 낮아졌다가 스프링으로 복귀(네이티브 드라이버, lib/motion springs).
+ *   '동작 줄이기'면 크기 대신 투명도만.
  */
 export function Pressable({ style, scaleOnPress = true, onPressIn, onPressOut, ...props }: Props) {
   const scale = useRef(new Animated.Value(1)).current;
@@ -24,12 +25,7 @@ export function Pressable({ style, scaleOnPress = true, onPressIn, onPressOut, .
     if (!scales) scale.setValue(1);
   }, [scales]);
   const to = (toValue: number) =>
-    Animated.timing(scale, {
-      toValue,
-      duration: toValue < 1 ? 90 : 160,
-      easing: Easing.out(Easing.quad),
-      useNativeDriver: true,
-    }).start();
+    Animated.spring(scale, { toValue, ...(toValue < 1 ? springs.pressIn : springs.pressOut), useNativeDriver: true }).start();
   const own = typeof style === 'function' ? style({ pressed, hovered: false } as never) : style;
   return (
     <AnimatedPressable

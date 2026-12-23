@@ -1,18 +1,20 @@
 // src/navigation/MainTabNavigator.tsx — 글래스 버블 탭바 v3
-// 떠 있는 반투명 알약 바 + 선택 탭 위로 살짝 솟는 유리 버블(Animated로 이동).
-// 라벨 없이 아이콘 5개, 가운데는 행성 링(기능 미정 — 기존 Assignment 탭 유지).
+// 떠 있는 반투명 알약 바 + 선택 탭 뒤 납작한 유리 알약(Animated로 이동).
+// 라벨 없이 아이콘 5개, 가운데는 행성 링 = 매치데이(경기 전·당일·종료 후가 자동으로 바뀌는 경기 하루).
 import { Ionicons } from '@expo/vector-icons';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createRef, useEffect, useRef, useState, type RefObject } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Animated, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
+import { Pressable } from '../components/Pressable';
+import { reduceMotion, springs, useReduceMotion } from '../lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
 import { PlanetStill } from '../components/PlanetStill';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AttendanceScreen } from '../features/attendance/screens/AttendanceScreen';
-import { AssignmentScreen } from '../features/assignment/screens/AssignmentScreen';
+import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
@@ -25,7 +27,7 @@ const BAR_H = 62;
 const BAR_INSET = 18; // 좌우·아래 여백
 const BAR_PAD = 6;
 const BUBBLE_W = 60;
-const BUBBLE_H = 65; // 바보다 3px 높게 — 위로만 살짝 솟는다
+const BUBBLE_H = 46; // 바 안에 납작하게 들어앉는 알약
 const ICON = 24;
 const RING = 48;
 
@@ -33,7 +35,7 @@ type Glyph = 'home-outline' | 'calendar-outline' | 'card-outline' | 'people-outl
 const TABS: Record<string, { label: string; glyph?: Glyph }> = {
   Home: { label: '홈', glyph: 'home-outline' },
   Attendance: { label: '일정', glyph: 'calendar-outline' },
-  Assignment: { label: '경기 운영' },
+  Matchday: { label: '매치데이' },
   Settlement: { label: '정산', glyph: 'card-outline' },
   Team: { label: '팀', glyph: 'people-outline' },
 };
@@ -63,15 +65,18 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
     if (!itemW) return;
     const x = BAR_PAD + state.index * itemW + (itemW - BUBBLE_W) / 2;
     // 처음 자리 잡을 때는 바로, 이후 탭 이동은 스프링으로
-    if (!placed.current) {
+    const still = reduceMotion();
+    if (!placed.current || still) {
       bubbleX.setValue(x);
       placed.current = true;
     } else {
-      Animated.spring(bubbleX, { toValue: x, useNativeDriver: true, damping: 18, stiffness: 190, mass: 0.9 }).start();
+      Animated.spring(bubbleX, { toValue: x, ...springs.toggle, useNativeDriver: true }).start();
     }
-    scales.forEach((v, i) =>
-      Animated.spring(v, { toValue: i === state.index ? 1.12 : 1, useNativeDriver: true, damping: 14, stiffness: 220 }).start()
-    );
+    scales.forEach((v, i) => {
+      const to = i === state.index ? 1.12 : 1;
+      if (still) v.setValue(to);
+      else Animated.spring(v, { toValue: to, ...springs.toggle, useNativeDriver: true }).start();
+    });
   }, [state.index, itemW]);
 
   return (
@@ -158,6 +163,7 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
 
 export function MainTabNavigator() {
   useTeamRealtime();
+  const still = useReduceMotion();
   // 탭 화면마다 BlurTargetView ref 하나 — 바는 지금 보이는 화면의 것을 블러한다 (바는 대상 밖 형제여야 함)
   const targets = useRef<Record<string, RefObject<View | null>>>({}).current;
   const targetFor = (key: string) => (targets[key] ??= createRef<View>());
@@ -171,11 +177,16 @@ export function MainTabNavigator() {
         </BlurTargetView>
       )}
       // 화면이 탭바 뒤로 스크롤되도록 — 각 화면은 contentContainer에 size.tabBarClearance 적용
-      screenOptions={{ headerShown: false, animation: 'fade' }}
+      // 탭 전환: 살짝 옆으로 밀리며 겹쳐 사라지는 전환을 스프링으로. '동작 줄이기'면 짧은 페이드만
+      screenOptions={
+        still
+          ? { headerShown: false, animation: 'fade' }
+          : { headerShown: false, animation: 'shift', transitionSpec: { animation: 'spring', config: springs.tab } }
+      }
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Attendance" component={AttendanceScreen} />
-      <Tab.Screen name="Assignment" component={AssignmentScreen} />
+      <Tab.Screen name="Matchday" component={MatchdayScreen} />
       <Tab.Screen name="Settlement" component={SettlementScreen} />
       <Tab.Screen name="Team" component={TeamHomeScreen} />
     </Tab.Navigator>
@@ -211,7 +222,7 @@ const styles = StyleSheet.create({
   bubble: {
     position: 'absolute',
     left: 0,
-    top: BAR_H - BUBBLE_H, // 위로 3px만 솟고 아래는 바와 맞닿는다
+    top: 7,
     width: BUBBLE_W,
     height: BUBBLE_H,
     borderRadius: BUBBLE_W / 2,

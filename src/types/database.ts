@@ -367,6 +367,54 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['team_assignments']['Insert']>;
         Relationships: [];
       };
+      /** 매치데이 기록 — 20261221000200_matchday_records.sql 적용 전 서버엔 없음 (앱은 기기 안에서만 유지) */
+      match_checkins: {
+        Row: { match_id: string; team_id: string; team_member_id: string; checked_in_at: string };
+        Insert: { match_id: string; team_id: string; team_member_id: string };
+        Update: Partial<Database['public']['Tables']['match_checkins']['Insert']>;
+        Relationships: [];
+      };
+      /** 판(쿼터)별 기록 — 20261220000200_match_records.sql. 쓰기는 record_match_goal·remove_match_goal·end_match_game */
+      match_games: {
+        Row: { id: string; match_id: string; game_no: number; created_by: string | null; created_at: string; ended_at: string | null };
+        Insert: { match_id: string; game_no: number; created_by?: string | null; ended_at?: string | null };
+        Update: Partial<Database['public']['Tables']['match_games']['Insert']>;
+        Relationships: [];
+      };
+      match_game_scores: {
+        Row: { game_id: string; group_label: string; score: number };
+        Insert: { game_id: string; group_label: string; score?: number };
+        Update: Partial<Database['public']['Tables']['match_game_scores']['Insert']>;
+        Relationships: [
+          { foreignKeyName: 'match_game_scores_game_id_fkey'; columns: ['game_id']; isOneToOne: false; referencedRelation: 'match_games'; referencedColumns: ['id'] },
+        ];
+      };
+      match_goals: {
+        Row: {
+          id: string;
+          game_id: string;
+          /** 골이 들어간 쪽: 자체전 'A'~'E', 대외전 'US'/'OPP' */
+          group_label: string;
+          scorer_member_id: string | null;
+          scorer_guest_name: string | null;
+          assist_member_id: string | null;
+          assist_guest_name: string | null;
+          is_own_goal: boolean;
+          minute: number | null;
+          created_at: string;
+        };
+        Insert: { game_id: string; group_label: string };
+        Update: Partial<Database['public']['Tables']['match_goals']['Insert']>;
+        Relationships: [
+          { foreignKeyName: 'match_goals_game_id_fkey'; columns: ['game_id']; isOneToOne: false; referencedRelation: 'match_games'; referencedColumns: ['id'] },
+        ];
+      };
+      match_mvp_votes: {
+        Row: { match_id: string; team_id: string; voter_id: string; candidate_id: string; updated_at: string };
+        Insert: { match_id: string; team_id: string; voter_id: string; candidate_id: string; updated_at?: string };
+        Update: Partial<Database['public']['Tables']['match_mvp_votes']['Insert']>;
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -447,6 +495,15 @@ export interface Database {
       };
     };
     Views: {
+      /** 멤버 누적 기록 — 20261220000200_match_records.sql, checkins·mvps 는 20261221000200 에서 추가 */
+      team_member_records: {
+        Row: {
+          team_member_id: string; team_id: string;
+          goals: number; assists: number; wins: number; draws: number; losses: number; attend_count: number;
+          checkins: number; mvps: number;
+        };
+        Relationships: [];
+      };
       team_member_stats: {
         Row: {
           team_member_id: string;
@@ -464,6 +521,16 @@ export interface Database {
         Args: Record<string, never>;
         Returns: undefined;
       };
+      // 매치데이 득점·쿼터 종료 (20261221000200_matchday_records.sql, 총무 전용)
+      record_match_goal: {
+        Args: {
+          p_id: string; p_match_id: string; p_game_no: number; p_group_label: string;
+          p_scorer_member_id?: string | null; p_assist_member_id?: string | null; p_created_at?: string | null;
+        };
+        Returns: Database['public']['Tables']['match_goals']['Row'];
+      };
+      remove_match_goal: { Args: { p_id: string; p_match_id: string }; Returns: undefined };
+      end_match_game: { Args: { p_match_id: string; p_game_no: number; p_ended_at?: string | null }; Returns: undefined };
       save_match_booking: {
         Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null; p_booking_url?: string | null };
         Returns: { sync: BookingSync; settlement_id: string | null };

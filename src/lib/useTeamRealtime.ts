@@ -11,6 +11,7 @@ import { useAttendanceStore } from '../features/attendance/stores/attendanceStor
 import { useAssignmentStore } from '../features/assignment/stores/assignmentStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useBookingStore } from '../features/booking/bookingStore';
+import { useMatchdayStore } from '../features/matchday/stores/matchdayStore';
 
 export function useTeamRealtime() {
   const teamId = useTeamStore((s) => s.activeTeam?.team.id);
@@ -28,6 +29,12 @@ export function useTeamRealtime() {
     const reloadSettlements = () => later('settlements', () => useSettlementStore.getState().load(teamId, membershipId));
 
     const reloadBookings = () => later('bookings', () => useBookingStore.getState().load(teamId));
+    // 매치데이 기록 — 지금 띄운 경기만. 기기에 보관 중인 기록이 있으면 이때 다시 올린다
+    const reloadMatchday = () =>
+      later('matchday', () => {
+        const { matchId, load } = useMatchdayStore.getState();
+        if (matchId) load(matchId);
+      });
     useBookingStore.getState().load(teamId);
 
     const byTeam = `team_id=eq.${teamId}`;
@@ -45,18 +52,30 @@ export function useTeamRealtime() {
         reloadSettlements();
       })
       .subscribe();
+    // 매치데이 기록 테이블은 따로 구독 — 마이그레이션 전 서버에서 없는 테이블 구독이 실패해도 위 채널(투표·정산)은 살아 있게
+    const matchdayChannel = supabase.channel(`matchday-${teamId}`);
+    ['match_checkins', 'match_mvp_votes'].forEach((table) =>
+      matchdayChannel.on('postgres_changes', { event: '*', schema: 'public', table, filter: byTeam }, reloadMatchday)
+    );
+    // 판·점수·골에는 team_id 가 없다 — RLS 가 내 팀 행만 보내 준다
+    ['match_games', 'match_game_scores', 'match_goals'].forEach((table) =>
+      matchdayChannel.on('postgres_changes', { event: '*', schema: 'public', table }, reloadMatchday)
+    );
+    matchdayChannel.subscribe();
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       reloadMatches();
       reloadSettlements();
       reloadBookings();
+      reloadMatchday();
     });
 
     return () => {
       Object.values(timers).forEach(clearTimeout);
       appState.remove();
       supabase.removeChannel(channel);
+      supabase.removeChannel(matchdayChannel);
     };
   }, [teamId, membershipId]);
 }

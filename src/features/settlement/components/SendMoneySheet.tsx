@@ -5,7 +5,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Linking, Modal, StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text } from '../../../components/nativeText';

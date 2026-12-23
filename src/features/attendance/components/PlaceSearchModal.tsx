@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, Linking, Modal, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, FlatList, Linking, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Chip } from '../../../components/Chip';
 import { Text, TextInput } from '../../../components/nativeText';

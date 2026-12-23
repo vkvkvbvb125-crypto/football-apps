@@ -5,7 +5,8 @@
 // 가장 최근 것만 current로 보인다(나머지는 status='open'인 채로 DB엔 남아있음).
 import { useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { Alert, Modal, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import * as Clipboard from 'expo-clipboard';

@@ -3,7 +3,8 @@
 // (전용 알림함 화면이 생기기 전까지는 여기서 조회/표시/전체 읽음 처리까지 담당).
 import { useEffect, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Modal } from './Modal';
 import { SkeletonCards } from './Skeleton';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
@@ -13,9 +14,13 @@ import { useNotificationsStore } from '../features/notifications/stores/notifica
 
 interface TabHeaderProps {
   title: string;
+  /** 작은 제목 + 팀명 한 줄 (화면 본문이 큰 제목을 가질 때) */
+  compact?: boolean;
+  /** 좌우 여백 — 본문 여백과 맞출 때 */
+  inset?: number;
 }
 
-export function TabHeader({ title }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
@@ -36,9 +41,9 @@ export function TabHeader({ title }: TabHeaderProps) {
   };
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.titleRow}>
-        <Text style={styles.title}>{title}</Text>
+    <View style={[styles.wrap, inset != null && { paddingHorizontal: inset }]}>
+      <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
+        <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
         {!!teamName && (
           <Text style={styles.team}>
             {teamName}
@@ -98,10 +103,12 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  title: { color: colors.text, fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.8 },
+  titleCompact: { fontSize: 17 },
   team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
-  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
     top: 2,

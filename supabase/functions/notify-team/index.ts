@@ -10,7 +10,7 @@ export default {
 
     const { teamId, title, body, excludeUserId, userIds: targetUserIds, screen } = await req.json();
     // 알림을 눌렀을 때 열 탭 (앱 pushTarget.ts 의 PUSH_SCREENS 와 같은 목록)
-    const pushScreen = ['Home', 'Attendance', 'Assignment', 'Settlement', 'Team'].includes(screen) ? screen : undefined;
+    const pushScreen = ['Home', 'Attendance', 'Matchday', 'Assignment', 'Settlement', 'Team'].includes(screen) ? screen : undefined;
     if (typeof teamId !== 'string' || typeof title !== 'string' || typeof body !== 'string' || !title || !body) {
       return Response.json({ error: 'teamId, title, body가 필요합니다.' }, { status: 400 });
     }

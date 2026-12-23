@@ -158,7 +158,7 @@ const openThenSwitch = async () => {
   await act(async () => staleOnPress());
   assert.equal(r.root.findAllByType(BookingSheet).length, 1, '대조: A팀에서는 예약 시트가 열려야 함');
   assert.equal(r.root.findByType(BookingSheet).props.teamId, 'A');
-  await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('명단 보기 ›')).props.onPress());
+  await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('참석 명단 보기')).props.onPress());
   assert.equal(r.root.findByType(RosterSheet).props.visible, true, '대조: A팀에서는 명단 시트가 열려야 함');
 
   await act(async () => useTeamStore.setState({ activeTeam: membership('B') }));
@@ -324,7 +324,7 @@ const switchAndTry = async (r, label, stale) => {
 // ── 5) 지연 콜백: 전환 전에 만들어진 A팀 명단 열기·메뉴 열기 콜백이 전환(초기화) 뒤에 늦게 실행돼도 다시 보이지 않는다 ──
 {
   const r = await renderA();
-  const staleOpenRoster = r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('명단 보기 ›')).props.onPress;
+  const staleOpenRoster = r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('참석 명단 보기')).props.onPress;
   const staleOpenMenu = r.root.find((n) => typeof n.props?.onOpenMenu === 'function').props.onOpenMenu;
   const assertHidden = (label) => {
     assert.equal(r.root.findByType(RosterSheet).props.visible, false, `${label}: A팀 명단이 B팀 화면에 다시 보이면 안 됨`);
@@ -338,7 +338,7 @@ const switchAndTry = async (r, label, stale) => {
   await act(async () => (staleOpenRoster(), staleOpenMenu()));
   assertHidden('지연 콜백 (조회 뒤, A팀 경기 섞여 옴)');
   // 대조: B팀 경기의 명단·메뉴는 열린다
-  await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('명단 보기 ›')).props.onPress());
+  await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('참석 명단 보기')).props.onPress());
   assert.equal(r.root.findByType(RosterSheet).props.visible, true, '대조: B팀 명단은 열려야 함');
   await act(async () => r.root.find((n) => typeof n.props?.onOpenMenu === 'function').props.onOpenMenu());
   assert.equal(menuModal(r).props.visible, true, '대조: B팀 메뉴는 열려야 함');

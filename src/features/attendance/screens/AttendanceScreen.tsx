@@ -432,7 +432,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             </View>
 
             {loading && !loaded ? (
-              <SkeletonCards count={1} tall style={{ marginTop: 12, marginHorizontal: 20 }} />
+              <SkeletonCards count={1} tall style={{ marginTop: 16, marginHorizontal: 24 }} />
             ) : selectedMatch ? (
               (() => {
                 const myVote = selectedMatch.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
@@ -687,7 +687,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
 const styles = StyleSheet.create({
   pressed: { opacity: 0.82 },
-  errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
+  errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4, marginBottom: 16, paddingHorizontal: 24 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },
   retryText: { color: colors.green, fontSize: 13, fontWeight: '700' },
   weatherLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
@@ -697,13 +697,13 @@ const styles = StyleSheet.create({
   // 달력은 카드 없이 배경 위에 — 아래 범례 줄의 1px 선으로만 나눈다 (금융 앱식 평면 차트 영역)
   calendarCard: {},
 
-  detailWrap: { paddingHorizontal: 20, paddingTop: 16, gap: 8 },
+  detailWrap: { paddingHorizontal: 24, paddingTop: 16, gap: 8 },
   // 카드 밖 목록 행 한 줄 (DESIGN.md 목록 행: 오른쪽 끝 chevron)
   rosterLinkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 4 },
   rosterLinkText: { color: colors.textBody, fontSize: 14, fontWeight: '600' },
 
   noMatchHint: {
-    marginHorizontal: 20,
+    marginHorizontal: 24,
     marginTop: 16,
     padding: 16,
     ...glass,
@@ -711,8 +711,8 @@ const styles = StyleSheet.create({
   },
   noMatchHintText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
 
-  scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
-  scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
+  scheduleSection: { paddingHorizontal: 24, paddingTop: 24 },
+  scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 8 },
   scheduleTitle: { color: colors.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
 
@@ -724,8 +724,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderColor: colors.border,
     padding: 24,
-    paddingTop: 12,
-    gap: 10,
+    paddingTop: 16,
+    gap: 8,
   },
   modalHandle: {
     alignSelf: 'center',
@@ -733,7 +733,7 @@ const styles = StyleSheet.create({
     height: 4,
     borderRadius: 2,
     backgroundColor: colors.borderControlStrong,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   modalTitle: { color: colors.text, ...font.sheetTitle, marginBottom: 2 },
   fieldLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
@@ -741,13 +741,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     color: colors.text,
     fontSize: 14,
     backgroundColor: colors.inputBg,
   },
-  modalButtons: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  modalButtons: { flexDirection: 'row', gap: 8, marginTop: 8 },
   modalCancel: {
     flex: 1,
     height: 50,
@@ -779,7 +779,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadow.floating,
   },
-  popoverItem: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 13 },
+  popoverItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 16 },
   popoverText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   popoverDivider: { height: 1, backgroundColor: colors.border },
 });

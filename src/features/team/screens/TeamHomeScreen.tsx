@@ -239,7 +239,7 @@ export function TeamHomeScreen({ navigation }: any) {
           )}
 
           {/* 멤버 */}
-          <View style={[styles.card, { gap: 12 }]}>
+          <View style={[styles.card, { gap: 16 }]}>
             <View style={styles.sectionHead}>
               <View style={{ flexShrink: 1, gap: 2 }}>
                 <Text style={styles.sectionTitle}>멤버</Text>
@@ -297,7 +297,7 @@ export function TeamHomeScreen({ navigation }: any) {
           </View>
 
           {/* 공지사항 */}
-          <View style={[styles.card, { gap: 12 }]}>
+          <View style={[styles.card, { gap: 16 }]}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>공지사항</Text>
               <View style={styles.sectionHeadRight}>
@@ -363,7 +363,7 @@ export function TeamHomeScreen({ navigation }: any) {
           </View>
 
           {/* 투표 */}
-          <View style={[styles.card, { gap: 12 }]}>
+          <View style={[styles.card, { gap: 16 }]}>
             <View style={styles.sectionHead}>
               <Text style={styles.sectionTitle}>투표</Text>
               {isAdmin && (
@@ -475,15 +475,15 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: size.tabBarClearance },
   pressed: { opacity: 0.82 },
 
-  emptyBlock: { gap: 10, alignItems: 'flex-start' },
+  emptyBlock: { gap: 8, alignItems: 'flex-start' },
   emptyHint: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   sortNote: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16 },
   memberRowRule: { borderTopWidth: 1, borderTopColor: colors.divider },
   memberMe: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  banner: { marginHorizontal: 20, marginTop: 8, gap: 16 },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  banner: { marginHorizontal: 24, marginTop: 8, gap: 16 },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   emblem: {
     width: 56,
     height: 56,
@@ -510,11 +510,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bannerBody: { flex: 1, gap: 6 },
+  bannerBody: { flex: 1, gap: 8 },
   teamName: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.8 },
-  bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   roleBadge: {
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: radius.chip,
     backgroundColor: colors.fillMuted,
@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
   roleBadgeText: { color: colors.textStrong, fontSize: 11, fontWeight: '700' },
   bannerMeta: { color: alpha(colors.text, 0.7), fontSize: 12, fontWeight: '600' },
 
-  content: { padding: 20, gap: 16 },
+  content: { padding: 24, gap: 16 },
   card: {
     ...glass,
     ...raised,
@@ -531,9 +531,9 @@ const styles = StyleSheet.create({
 
   groupCard: { paddingVertical: 4 },
   groupLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '600', marginBottom: -8, marginTop: 4 },
-  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
-  groupRule: { height: 1, backgroundColor: colors.divider, marginLeft: 52 },
-  groupBlock: { gap: 10, paddingVertical: 16 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, paddingVertical: 16 },
+  groupRule: { height: 1, backgroundColor: colors.divider, marginLeft: 56 },
+  groupBlock: { gap: 8, paddingVertical: 16 },
   rowIcon: {
     width: 40,
     height: 40,
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
   rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   rowSub: { color: colors.textBody, fontSize: 12, fontWeight: '500' },
 
-  inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 16 },
   label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   inviteCode: {
     color: colors.text,
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
   inviteButtons: { flexDirection: 'row', gap: 8 },
   smallBtn: {
     height: size.touch,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     borderRadius: radius.button,
     backgroundColor: colors.greenFill,
     alignItems: 'center',
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
   smallBtnText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
   smallBtnGhost: {
     height: size.touch,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     borderRadius: radius.button,
     backgroundColor: colors.fillMuted,
     borderWidth: 1,
@@ -578,7 +578,7 @@ const styles = StyleSheet.create({
   hint: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
@@ -588,13 +588,13 @@ const styles = StyleSheet.create({
   noticeRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 9,
-    paddingVertical: 10,
+    gap: 8,
+    paddingVertical: 8,
     borderTopWidth: 1,
     borderTopColor: colors.borderSoft,
   },
   pinBadge: {
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 5,
     backgroundColor: colors.fillMuted,

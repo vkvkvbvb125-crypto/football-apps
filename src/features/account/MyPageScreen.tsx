@@ -96,17 +96,17 @@ export function MyPageScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 20, paddingBottom: 60, gap: 10 },
+  scroll: { padding: 24, paddingBottom: 64, gap: 8 },
   card: { ...glass, paddingHorizontal: 16 },
-  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 18 },
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16 },
   name: { color: colors.text, ...font.section },
   meta: { color: colors.textMuted, ...font.meta },
-  groupLabel: { color: colors.textDim, ...font.label, marginTop: 10, marginLeft: 4 },
-  team: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10 },
+  groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 4 },
+  team: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: colors.divider },
   rowTitle: { color: colors.textStrong, ...font.cardTitle },
   rowSub: { color: colors.textDim, ...font.meta },
-  signOut: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: size.touch, marginTop: 14 },
+  signOut: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: size.touch, marginTop: 16 },
   signOutText: { color: colors.textMuted, ...font.control },
 });

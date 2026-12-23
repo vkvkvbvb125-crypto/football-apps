@@ -29,8 +29,8 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
   const labels = groupLabelsFor(match.team_count);
   const attendees = resolveCapacity(match.votes, match.capacity ?? sportOf(activeTeam?.team).capacity, members.length).attendCount;
   return (
-    <View style={isAdmin ? s.card : { gap: 14 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+    <View style={isAdmin ? s.card : { gap: 16 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.title}>{title}</Text>
           <Text style={s.sub}>참석 {attendees}명 · {labels.length}팀 · 실력 균형 자동 고려</Text>
@@ -42,7 +42,7 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
           </Pressable>
         )}
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, rowGap: 14 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 24, rowGap: 16 }}>
         {labels.map((g, gi) => {
           const tint = GROUP_COLOR[gi % GROUP_COLOR.length];
           const list = mine.filter((a) => a.group_label === g);
@@ -57,7 +57,7 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
                   </Pressable>
                 )}
               </View>
-              {list.length === 0 && <Text style={[s.sub, { color: colors.textFaint, paddingVertical: 14 }]}>비어 있음</Text>}
+              {list.length === 0 && <Text style={[s.sub, { color: colors.textFaint, paddingVertical: 16 }]}>비어 있음</Text>}
               {list.map((a, i) => {
                 const m = members.find((x) => x.id === a.team_member_id);
                 return (
@@ -79,7 +79,7 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
       {/* 안내 두 줄을 한 줄로 — 총무는 이동 방법, 회원은 명단 안내 */}
       {!isAdmin && mine.length > 0 && <Text style={s.sub}>팀별 명단 · 위치는 포지션과 무관해요</Text>}
       {isAdmin && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Text style={[s.sub, { color: colors.textFaint, flex: 1 }]}>이름을 탭하면 다음 팀으로 이동해요</Text>
           {labels.length < 5 && (
             <Pressable onPress={() => addGroup(match.id)} style={({ pressed }) => [s.ghost, s.addGroup, pressed && s.pressed]}>
@@ -95,15 +95,15 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
 
 const s = StyleSheet.create({
   pressed: { opacity: 0.8 },
-  card: { padding: 16, gap: 14, ...glass },
+  card: { padding: 16, gap: 16, ...glass },
   title: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
   sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
-  ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillSubtle },
+  ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillSubtle },
   ghostText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 36, borderBottomWidth: 2 },
   team: { fontSize: 15, fontWeight: '800' },
-  addGroup: { backgroundColor: 'transparent', borderColor: 'transparent', paddingHorizontal: 6 }, // 글자 버튼
-  player: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  addGroup: { backgroundColor: 'transparent', borderColor: 'transparent', paddingHorizontal: 8 }, // 글자 버튼
+  player: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   playerLine: { borderTopWidth: 1, borderTopColor: colors.divider },
   name: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '600' },
 });

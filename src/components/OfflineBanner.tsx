@@ -12,7 +12,7 @@ export function OfflineBanner({ force = false }: { force?: boolean }) {
   const insets = useSafeAreaInsets();
   if (!force && net.isConnected !== false) return null;
   return (
-    <View pointerEvents="none" style={[styles.wrap, { paddingTop: insets.top + 6 }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
+    <View pointerEvents="none" style={[styles.wrap, { paddingTop: insets.top + 8 }]} accessibilityRole="alert" accessibilityLiveRegion="polite">
       <View style={styles.bar}>
         <Ionicons name="cloud-offline-outline" size={16} color={tones.amber.fg} />
         <View style={{ flex: 1 }}>
@@ -25,13 +25,13 @@ export function OfflineBanner({ force = false }: { force?: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 12 },
+  wrap: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 16 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     borderRadius: 12,
     backgroundColor: colors.modalRaised,
     borderWidth: 1,

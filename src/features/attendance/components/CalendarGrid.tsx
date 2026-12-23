@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     color: colors.textBody,
     fontSize: 13,
     fontWeight: '600',
-    marginBottom: 12,
+    marginBottom: 16,
   },
   // 주말: 토 파랑·일 빨강 (CEO 지시 2026-12-23). 대비는 check-chip-contrast
   weekdayTextSunday: {

@@ -88,10 +88,10 @@ export function SettingsScreen({ navigation }: any) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 20, paddingBottom: 60, gap: 10 },
+  scroll: { padding: 24, paddingBottom: 64, gap: 8 },
   card: { ...glass, paddingHorizontal: 16 },
-  groupLabel: { color: colors.textDim, ...font.label, marginTop: 10, marginLeft: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 10 },
+  groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: colors.divider },
   rowTitle: { color: colors.textStrong, ...font.cardTitle },
   rowSub: { color: colors.textDim, ...font.meta },

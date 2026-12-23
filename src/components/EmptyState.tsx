@@ -33,14 +33,14 @@ export function LoadingState() {
 }
 
 const styles = StyleSheet.create({
-  skeleton: { paddingHorizontal: 20, paddingTop: 4 },
-  wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 30, paddingHorizontal: 22, gap: 10 },
+  skeleton: { paddingHorizontal: 24, paddingTop: 4 },
+  wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 24, gap: 8 },
   title: { color: colors.text, ...font.section, textAlign: 'center' },
   subtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19, textAlign: 'center' },
   action: {
     marginTop: 8,
     height: 46,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     borderRadius: radius.button,
     backgroundColor: colors.greenFill,
     alignItems: 'center',

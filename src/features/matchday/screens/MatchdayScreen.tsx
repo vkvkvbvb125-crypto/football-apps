@@ -224,7 +224,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
 
     return (
       <View style={styles.stack}>
-        <View style={{ gap: 12 }}>
+        <View style={{ gap: 16 }}>
           <View style={styles.steps} accessibilityRole="progressbar" accessibilityLabel={`매치데이 단계: ${PHASES.find((p) => p.key === phase)!.label}`}>
             {PHASES.map((p, i) => {
               const at = PHASES.findIndex((x) => x.key === phase);
@@ -268,7 +268,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
               <Text style={[styles.sub, { marginTop: 8 }]}>{match.location ?? '장소 미정'} · <Text style={{ color: tones[matchTypeChip(match).tone].fg }}>{matchTypeChip(match).label}</Text>{weather ? ` · ${weather}` : ''}</Text>
             </View>
             {nowCard}
-            <View style={{ gap: 14 }}>
+            <View style={{ gap: 16 }}>
               <Text style={styles.h2}>참석 현황</Text>
               <View style={styles.baseline}>
                 <Text style={styles.big}>{cap.attendCount}</Text>
@@ -300,7 +300,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             />
             {action !== 'checkin' && nowCard}
             {isAdmin && <GoalPad sides={sides} players={players} opponentName={match.opponent_name} nameOf={nameOf} onGoal={(g) => rec.addGoal({ ...g, quarter })} />}
-            <View style={{ gap: 12 }}>
+            <View style={{ gap: 16 }}>
               <GoalLog sides={sides} goals={goals} isAdmin={!!isAdmin} opponentName={match.opponent_name} nameOf={nameOf} onUndo={rec.removeGoal} />
               {isAdmin && (
                 <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={styles.ghost}><Text style={styles.ghostText}>경기 종료</Text></Pressable>
@@ -405,7 +405,7 @@ function PostMatch(p: PostProps) {
 
   return (
     <>
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 16 }}>
         <View style={styles.final}>
           {p.sides.map((s, i) => (
             <View key={s} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -451,7 +451,7 @@ function PostMatch(p: PostProps) {
         </View>
       </View>
 
-      <View style={{ gap: 14 }}>
+      <View style={{ gap: 16 }}>
         <Text style={styles.h2}>경기 리포트</Text>
         <StatStrip items={[['골', `${total}`], ['저장된 쿼터', `${p.quarters}`], ['체크인', `${p.checkinCount}명`]]} />
         <View>
@@ -474,7 +474,7 @@ function PostMatch(p: PostProps) {
       </View>
 
       {p.records.some((r) => r.goals + r.assists + r.mvps > 0) && (
-        <View style={{ gap: 10 }}>
+        <View style={{ gap: 8 }}>
           <Text style={styles.h2}>팀 누적 기록</Text>
           <View>
             {(['goals', 'assists', 'mvps'] as const).map((k, i) => {
@@ -498,17 +498,17 @@ function PostMatch(p: PostProps) {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance },
+  body: { paddingHorizontal: 24, paddingBottom: size.tabBarClearance },
   stack: { gap: 24 },
   rule: { height: 1, backgroundColor: colors.divider },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  between: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }, // 제목·숫자 글자 아래선 맞춤 (정렬 규칙 3)
+  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   errorText: { color: colors.danger, fontSize: 13, textAlign: 'center' },
   sub: { color: colors.textBody, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  today: { color: colors.green, backgroundColor: colors.greenSoft, borderRadius: radius.chip, paddingHorizontal: 7, paddingVertical: 2, fontWeight: '800' },
+  today: { color: colors.green, backgroundColor: colors.greenSoft, borderRadius: radius.chip, paddingHorizontal: 8, paddingVertical: 2, fontWeight: '800' },
 
-  steps: { flexDirection: 'row', gap: 6 },
-  step: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderTopWidth: 3, paddingTop: 7 },
+  steps: { flexDirection: 'row', gap: 8 },
+  step: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderTopWidth: 3, paddingTop: 8 },
   stepText: { color: colors.textFaint, fontSize: 13, fontWeight: '700' },
 
   planet: { position: 'absolute', right: 10, top: 10 },
@@ -521,14 +521,14 @@ const styles = StyleSheet.create({
   nowTitle: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.6 },
   solid: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
   solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
-  ghost: { height: 50, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
+  ghost: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
 
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: tones.amber.line },
   noticeText: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  noticeAction: { color: tones.amber.fg, fontSize: 13, fontWeight: '800', paddingVertical: 13 },
+  noticeAction: { color: tones.amber.fg, fontSize: 13, fontWeight: '800', paddingVertical: 16 },
 
-  card: { padding: 16, gap: 14, ...glass },
+  card: { padding: 16, gap: 16, ...glass },
   cardTitle: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
   h2: { color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8 },
   count: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 13, backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 16, borderRadius: 13, backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   chipOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
   chipText: { color: colors.textBody, fontSize: 14.5, fontWeight: '700' },
   chipCount: { color: colors.textStrong, fontSize: 14, fontWeight: '800' },
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
   finalNum: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   colon: { color: colors.text, fontSize: 48, lineHeight: 92, fontWeight: '700' },
   result: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
-  rank: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 },
+  rank: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46 },
   rankKey: { width: 40, color: colors.textFaint, fontSize: 13.5, fontWeight: '800' },
   rankName: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
   rankVal: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },

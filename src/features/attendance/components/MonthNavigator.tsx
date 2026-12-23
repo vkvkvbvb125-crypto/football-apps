@@ -33,8 +33,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 20,
-    paddingVertical: 6,
+    gap: 24,
+    paddingVertical: 8,
   },
   label: {
     fontSize: 21,

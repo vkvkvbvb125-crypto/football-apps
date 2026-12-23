@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   dateText: {
     color: colors.placeholder,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   body: {
-    marginTop: 12,
+    marginTop: 16,
     color: colors.textStrong,
     fontSize: 14,
     lineHeight: 21,
@@ -154,9 +154,9 @@ const styles = StyleSheet.create({
   menuOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
   },
   menuOptionText: {
     color: colors.textStrong,

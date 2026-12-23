@@ -125,9 +125,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
   },
   form: {
-    padding: 22,
-    paddingBottom: 36,
-    gap: 12,
+    padding: 24,
+    paddingBottom: 40,
+    gap: 16,
   },
   title: {
     color: colors.text,
@@ -139,8 +139,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderModal,
     borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     color: colors.text,
     backgroundColor: colors.bgScreen,
   },
@@ -165,12 +165,12 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 16,
     marginTop: 8,
   },
   cancelButton: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 16,
     alignItems: 'center',
     backgroundColor: colors.modalRaised,
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 16,
     alignItems: 'center',
     backgroundColor: colors.greenFill,

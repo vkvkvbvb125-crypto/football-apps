@@ -121,8 +121,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderModal,
     borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     backgroundColor: colors.bgScreen,
   },
   fieldText: {
@@ -146,14 +146,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.borderModal,
-    padding: 20,
-    gap: 12,
+    padding: 24,
+    gap: 16,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
   },
   title: {
     color: colors.text,
@@ -163,13 +163,13 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: 12,
     textAlign: 'center',
-    marginTop: -6,
+    marginTop: -8,
   },
   clearRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
   },
   clearText: {
     color: colors.textMuted,
@@ -178,11 +178,11 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 16,
   },
   cancelButton: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 10,
     alignItems: 'center',
     backgroundColor: colors.modalRaised,
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 10,
     alignItems: 'center',
     backgroundColor: colors.greenFill,

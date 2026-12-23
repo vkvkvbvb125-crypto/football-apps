@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
   text: { color: colors.danger, fontSize: 13, textAlign: 'center' },
   button: {
     minHeight: size.touch,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',

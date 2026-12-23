@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
   off: { opacity: 0.6 },
   pressed: { opacity: 0.88 },

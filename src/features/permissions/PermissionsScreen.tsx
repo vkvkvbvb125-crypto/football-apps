@@ -57,7 +57,7 @@ export function PermissionsScreen({ onDone }: { onDone: () => void }) {
           );
         })}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 14 }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <PrimaryButton label="다음" onPress={onDone} />
       </View>
     </ScreenGradient>
@@ -65,11 +65,11 @@ export function PermissionsScreen({ onDone }: { onDone: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  scroll: { padding: 20, paddingTop: 36, gap: 14 },
+  scroll: { padding: 24, paddingTop: 40, gap: 16 },
   title: { color: colors.text, ...font.hero, lineHeight: 34 },
   sub: { color: colors.textMuted, ...font.body, lineHeight: 20, marginBottom: 8 },
-  card: { ...glass, padding: 16, gap: 14 },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  card: { ...glass, padding: 16, gap: 16 },
+  row: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
   body: { flex: 1, gap: 4 },
   cardTitle: { color: colors.text, ...font.cardTitle },
   why: { color: colors.textMuted, ...font.body, lineHeight: 19 },
@@ -82,5 +82,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   allowText: { color: colors.green, ...font.control },
-  footer: { paddingHorizontal: 20, paddingTop: 10 },
+  footer: { paddingHorizontal: 24, paddingTop: 8 },
 });

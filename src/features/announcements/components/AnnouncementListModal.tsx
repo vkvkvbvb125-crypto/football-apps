@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 56,
     paddingBottom: 16,
   },
@@ -84,9 +84,9 @@ const styles = StyleSheet.create({
     ...font.sheetTitle,
   },
   list: {
-    paddingHorizontal: 20,
-    paddingBottom: 100,
-    gap: 12,
+    paddingHorizontal: 24,
+    paddingBottom: 104,
+    gap: 16,
   },
   item: {
     ...glass,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   itemHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
   },
   itemTitle: {
     flex: 1,
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   itemBody: {
-    marginTop: 6,
+    marginTop: 8,
     color: colors.textMuted,
     fontSize: 13,
   },

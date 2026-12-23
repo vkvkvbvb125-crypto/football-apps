@@ -121,7 +121,7 @@ export function MatchDetailCard(p: Props) {
         onFindIndoor={p.onFindIndoor}
       />
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 8 }}>
         {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식) */}
         {/* 참석과 정원은 '10/10' 한 칸으로 합쳤다 */}
         <StatStrip items={[['참석', `${attendCount}/${p.capacity}`], ['불참', `${absentCount}`], ['미응답', `${pendingCount}`], ...(p.deadlineLabel ? [['마감', p.deadlineLabel] as [string, string]] : [])]} />
@@ -157,11 +157,11 @@ const styles = StyleSheet.create({
     ...glass,
     ...raised,
     padding: 16,
-    gap: 12,
+    gap: 16,
     overflow: 'hidden',
   },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   title: {
     color: colors.text,
     fontSize: 17,
@@ -169,16 +169,16 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
   },
-  dday: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
+  dday: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
   ddayText: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
+  placeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
   place: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
 
   pending: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    padding: 12,
+    padding: 16,
     borderRadius: 12,
     backgroundColor: colors.fillMuted,
     borderWidth: 1,
@@ -191,11 +191,11 @@ const styles = StyleSheet.create({
   fillAttend: { backgroundColor: colors.green },
   fillAbsent: { backgroundColor: colors.neutralFill },
 
-  waitBox: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
-  waitHead: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  waitBox: { paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
+  waitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   waitTitle: { color: colors.textStrong, fontSize: 12, fontWeight: '800' },
   waitSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  waitRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 9 },
+  waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 },
   waitPos: {
     width: 20,
     height: 20,

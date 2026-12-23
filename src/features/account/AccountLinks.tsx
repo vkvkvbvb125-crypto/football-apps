@@ -32,7 +32,7 @@ export function AccountLinks() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 16 },
   link: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   danger: { color: colors.danger },
   dot: { color: colors.textDim, fontSize: 12 },

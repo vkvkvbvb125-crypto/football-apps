@@ -119,7 +119,7 @@ export const reelStyles = StyleSheet.create({
   labelRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 60,
+    gap: 64,
     marginBottom: 8,
   },
   label: {
@@ -142,7 +142,7 @@ export const reelStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   pill: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingVertical: 8,
     borderRadius: 12,
   },
@@ -164,7 +164,7 @@ export const reelStyles = StyleSheet.create({
     marginHorizontal: 8,
   },
   caption: {
-    marginTop: 12,
+    marginTop: 16,
     color: colors.green,
     fontSize: 13,
     fontWeight: '700',
@@ -237,8 +237,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderModal,
     borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     backgroundColor: colors.bgScreen,
   },
   fieldText: {
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.borderModal,
-    padding: 20,
+    padding: 24,
     gap: 16,
   },
   title: {
@@ -268,11 +268,11 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 16,
   },
   cancelButton: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 10,
     alignItems: 'center',
     backgroundColor: colors.modalRaised,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   },
   confirmButton: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderRadius: 10,
     alignItems: 'center',
     backgroundColor: colors.greenFill,

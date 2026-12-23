@@ -38,7 +38,7 @@ export function ErrorScreen({ onRetry }: { onRetry: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 10, backgroundColor: colors.bgRoot },
+  root: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8, backgroundColor: colors.bgRoot },
   title: { color: colors.text, ...font.section, marginTop: 8, textAlign: 'center' },
   sub: { color: colors.textMuted, ...font.body, lineHeight: 20, textAlign: 'center' },
   button: { alignSelf: 'stretch', marginTop: 16 },

@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
     paddingVertical: 16,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
@@ -126,6 +126,6 @@ const styles = StyleSheet.create({
   time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   count: { color: colors.textStrong, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
   badgeText: { fontSize: 11, fontWeight: '700' },
 });

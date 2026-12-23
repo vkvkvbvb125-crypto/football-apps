@@ -164,14 +164,14 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
               </Pressable>
             )}
 
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, gap: 6 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1, gap: 8 }}>
                 <Text style={styles.label}>날짜</Text>
                 <View style={styles.readonly}>
                   <Text style={styles.readonlyText}>{dateLabel}</Text>
                 </View>
               </View>
-              <View style={{ flex: 1, gap: 6 }}>
+              <View style={{ flex: 1, gap: 8 }}>
                 <Text style={styles.label}>시간</Text>
                 <View style={styles.readonly}>
                   <Text style={styles.readonlyText}>{time}</Text>
@@ -228,7 +228,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                   </Text>
                 </View>
               ) : (
-                <View style={{ gap: 10 }}>
+                <View style={{ gap: 8 }}>
                   {favorites.length > 0 && (
                     <View style={{ gap: 8 }}>
                       <Text style={styles.hint}>즐겨찾기 구장</Text>
@@ -270,7 +270,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                   )}
 
                   {mode === 'partner' ? (
-                    <View style={{ gap: 9 }}>
+                    <View style={{ gap: 8 }}>
                       {venues.length === 0 ? (
                         <Text style={styles.hint}>등록된 제휴 구장이 없어요 · 지도 검색을 이용해주세요</Text>
                       ) : (
@@ -405,13 +405,13 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderTopLeftRadius: 26,
     borderTopRightRadius: 26,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 26,
-    gap: 14,
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
+    gap: 16,
   },
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, color: colors.text, ...font.sheetTitle },
   close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
 
@@ -422,8 +422,8 @@ const styles = StyleSheet.create({
   defaultBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 13,
+    gap: 8,
+    padding: 16,
     borderRadius: 14,
     backgroundColor: alpha(colors.green, 0.07),
     borderWidth: 1,
@@ -436,7 +436,7 @@ const styles = StyleSheet.create({
 
   readonly: {
     height: 46,
-    paddingHorizontal: 13,
+    paddingHorizontal: 16,
     borderRadius: 12,
     justifyContent: 'center',
     backgroundColor: colors.inputBg,
@@ -447,8 +447,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     color: colors.text,
     fontSize: 14,
     fontWeight: '700',
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 8,
-    padding: 12,
+    padding: 16,
     borderRadius: 12,
     backgroundColor: alpha(colors.gold, 0.07),
     borderWidth: 1,
@@ -476,17 +476,17 @@ const styles = StyleSheet.create({
   warnText: { flex: 1, color: colors.goldText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
 
 
-  venueCard: { padding: 13, borderRadius: 14, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.divider },
+  venueCard: { padding: 16, borderRadius: 14, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.divider },
   venueCardOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
-  venueHead: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  venueHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   venueName: { color: colors.text, fontSize: 13.5, fontWeight: '800' },
-  venueTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5 },
+  venueTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5 },
   venueTagText: { fontSize: 11, fontWeight: '800' },
   venueMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
 
-  slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingTop: 10 },
-  slot: { justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
+  slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8 },
+  slot: { justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
   slotOpen: { backgroundColor: alpha(colors.green, 0.08), borderColor: colors.greenDeep },
   slotClosed: { backgroundColor: alpha(colors.text, 0.03), borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
@@ -497,8 +497,8 @@ const styles = StyleSheet.create({
   repeatRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 11,
-    padding: 13,
+    gap: 8,
+    padding: 16,
     borderRadius: 14,
     backgroundColor: colors.inputBg,
     borderWidth: 1,

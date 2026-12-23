@@ -154,14 +154,15 @@ export const radius = {
   control: 12, // 칩·세그먼트·프리셋 (선택형 컨트롤 한 벌)
 } as const;
 
-export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
+/** 간격은 8dp 격자로만 (정렬 규칙 1) — 여백·간격·마진은 이 값들 중 하나. 칩·배지 안쪽의 4 이하 미세 여백만 예외(docs/screens-20/alignment.md) */
+export const space = { s: 8, m: 16, l: 24, xl: 32, xxl: 40, screen: 24 } as const;
 
 /** 크기: 터치 영역은 최소 44 (iOS HIG / WCAG 2.5.5) */
 export const size = {
   touch: 44,
   control: 48, // 입력칸·주요 버튼 높이
   controlLg: 52, // 화면 하단 주 CTA
-  tabBarClearance: 140, // 탭바 윗변(아래 여백 최대 34 안전영역 + 바 62 = 96)보다 44 위에서 스크롤이 끝나게 — 마지막 항목·버튼이 바·아래 흐림에 안 가림
+  tabBarClearance: 144, // 탭바 윗변(아래 여백 최대 34 안전영역 + 바 62 = 96)보다 48 위에서(8dp 격자) 스크롤이 끝나게 — 마지막 항목·버튼이 바·아래 흐림에 안 가림
 } as const;
 
 export const font = {

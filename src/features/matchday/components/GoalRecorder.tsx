@@ -38,7 +38,7 @@ export function GoalPad({ sides, players, opponentName, nameOf, onGoal }: { side
       <Text style={[s.hint, draft && { color: colors.green }]}>
         {draft ? `${nameOf(draft.scorerId)} 득점 — 도움 선수를 탭하세요 · 같은 선수를 한 번 더 누르면 도움 없음` : '득점자를 탭하세요'}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {sides.map((side) => {
           const list = players.filter((p) => p.side === side);
           return (
@@ -107,15 +107,15 @@ export function GoalLog({ sides, goals, isAdmin, opponentName, nameOf, onUndo }:
 
 const s = StyleSheet.create({
   pressed: { opacity: 0.8 },
-  card: { padding: 14, gap: 12, ...glass },
+  card: { padding: 16, gap: 16, ...glass },
   rule: { height: 1, backgroundColor: colors.divider },
   hint: { color: colors.textMuted, fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: -0.3 },
-  col: { flex: 1, minWidth: 130, gap: 6 },
+  col: { flex: 1, minWidth: 130, gap: 8 },
   team: { fontSize: 14, fontWeight: '800', textAlign: 'center' },
   key: { height: 48, borderRadius: 13, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   keyText: { color: colors.textStrong, fontSize: 15.5, fontWeight: '700' },
-  cancel: { color: colors.textMuted, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 12, textAlign: 'center' },
-  log: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 },
+  cancel: { color: colors.textMuted, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 16, textAlign: 'center' },
+  log: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   q: { width: 24, color: colors.textFaint, fontSize: 13, fontWeight: '800' },
   logText: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
   assist: { color: colors.textMuted, fontSize: 13.5, fontWeight: '600' },

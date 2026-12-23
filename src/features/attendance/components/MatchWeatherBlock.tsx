@@ -121,7 +121,7 @@ export function MatchWeatherBlock({
   const advise = shouldSuggestIndoor({ weather, isOutdoor, daysUntil });
 
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       <View style={[styles.box, highlight && styles.boxAlert]}>
         <View style={[styles.icon, highlight && styles.iconAlert]}>
           <Text style={styles.emoji}>{weather.emoji}</Text>
@@ -182,7 +182,7 @@ export function MatchWeatherBlock({
 
 const styles = StyleSheet.create({
   none: {
-    padding: 13,
+    padding: 16,
     borderRadius: 14,
     backgroundColor: colors.inputBg,
     borderWidth: 1,
@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
   box: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    padding: 13,
+    gap: 16,
+    padding: 16,
     borderRadius: 14,
     backgroundColor: colors.inputBg,
     borderWidth: 1,
@@ -221,14 +221,14 @@ const styles = StyleSheet.create({
   },
   state: { fontSize: 12, fontWeight: '700' },
   meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  note: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  note: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   noteAlert: { backgroundColor: colors.blueSoft },
   noteMuted: { backgroundColor: colors.fillSubtle },
   noteText: { color: colors.textDim, fontSize: 11, fontWeight: '800' },
 
   advice: {
-    gap: 10,
-    padding: 12,
+    gap: 8,
+    padding: 16,
     borderRadius: 14,
     backgroundColor: alpha(colors.blue, 0.06),
     borderWidth: 1,

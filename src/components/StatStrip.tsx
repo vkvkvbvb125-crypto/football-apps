@@ -17,8 +17,8 @@ export function StatStrip({ items }: { items: [label: string, value: string, acc
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider, paddingVertical: 12 },
-  cell: { flex: 1, gap: 4, paddingHorizontal: 12 },
+  row: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider, paddingVertical: 16 },
+  cell: { flex: 1, gap: 4, paddingHorizontal: 16 },
   line: { borderLeftWidth: 1, borderLeftColor: colors.divider },
   label: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
   value: { color: colors.text, fontSize: 22, lineHeight: 28, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },

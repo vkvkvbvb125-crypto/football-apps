@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 56,
     paddingBottom: 16,
   },
@@ -163,22 +163,22 @@ const styles = StyleSheet.create({
   pressedOpacity: {
     opacity: 0.7,
   },
-  search: { marginHorizontal: 20, marginBottom: 12 },
+  search: { marginHorizontal: 24, marginBottom: 16 },
   list: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingBottom: 40,
-    gap: 12,
+    gap: 16,
   },
   item: {
     ...glass,
-    padding: 14,
-    gap: 10,
+    padding: 16,
+    gap: 8,
   },
   selfCard: { borderColor: colors.greenLine },
   itemTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
   avatar: {
     width: 46,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   skillLabel: { color: colors.textMuted, fontSize: 11 },
   skillChip: {
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 14,
     backgroundColor: colors.modalRaised,
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
     gap: 8,
     borderTopWidth: 1,
     borderTopColor: colors.borderModal,
-    paddingTop: 10,
+    paddingTop: 8,
   },
   actionButton: {
     flex: 1,

@@ -39,13 +39,13 @@ const members = NAMES.map((n, i) => ({
   skillTag: (['상', '중', '하'] as const)[i % 3], position: null, displayName: n, avatarUrl: null,
 }));
 const team = { id: 't1', name: 'FC 샘플유나이티드', invite_code: 'SAMPLE-01', home_place_name: null, home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso(now) };
-const team2 = { ...team, id: 't2', name: '샘플 조기축구회', sport: 'soccer' as const };
+const team2 = { ...team, id: 't2', name: '샘플 조기축구회', sport: 'football' as const };
 const memberships = [{ membershipId: 'm1', role: 'admin' as const, team }, { membershipId: 'x2', role: 'member' as const, team: team2 }];
 
-useAuthStore.setState({
-  initialized: true,
-  session: { user: { id: 'u1', email: 'sample@example.com', app_metadata: { provider: 'kakao' }, user_metadata: {} } } as any,
-});
+const sampleSession = { user: { id: 'u1', email: 'sample@example.com', app_metadata: { provider: 'kakao' }, user_metadata: {} } } as any;
+useAuthStore.setState({ initialized: true, session: sampleSession });
+// 서버가 없어 supabase 세션 확인이 세션을 비운다 — 샘플 세션을 다시 넣는다
+useAuthStore.subscribe((s) => { if (!s.session) useAuthStore.setState({ session: sampleSession }); });
 useTeamStore.setState({ memberships, activeTeam: memberships[0], members, loaded: true, loadMembers: noop, loadMemberships: noop });
 useAttendanceStore.setState({ teamId: 't1', matches: [], loaded: true, loadMatches: noop });
 useAssignmentStore.setState({ assignments: [], loaded: true, loadAssignments: noop });

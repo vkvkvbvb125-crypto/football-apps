@@ -412,7 +412,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             <View style={styles.newsBody}>
               <Text style={styles.small}>{current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}</Text>
               {duesSummary ? (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 }}>
                   <Text style={[styles.newsTitle, { color: tones[statusTone.paid].fg }]}>입금 {duesSummary.paid}</Text>
                   <Text style={[styles.newsTitle, { color: tones[statusTone.unpaid].fg }]}>미납 {duesSummary.unpaid}</Text>
                   <Text style={[styles.newsTitle, { color: tones[statusTone.marked].fg }]}>확인 대기 {duesSummary.marked}</Text>
@@ -427,7 +427,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
         {later.length > 0 && (
           <View style={styles.list}>
-            <View style={styles.between}>
+            <View style={[styles.between, styles.alignBase]}>
               <Text style={styles.h2}>이후 일정</Text>
               <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
             </View>
@@ -488,11 +488,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 28 },
+  content: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: size.tabBarClearance, gap: 32 },
   fill: { flex: 1 },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  alignBase: { alignItems: 'baseline' }, // 제목 + 전체보기 링크 — 글자 아래선 맞춤 (정렬 규칙 3)
   rule: { height: 1, backgroundColor: colors.divider },
   ruleSoft: { height: 1, backgroundColor: colors.borderSoft },
   tick: { width: 1, height: 11, backgroundColor: colors.neutralLine, marginHorizontal: 4 },
@@ -501,21 +502,21 @@ const styles = StyleSheet.create({
   planet: { position: 'absolute', right: 8, top: 22 },
   dday: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft, marginRight: 2 },
   ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 10, fontVariant: ['tabular-nums'] },
+  time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
   date: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
   meta: { color: colors.textBody, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
   small: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
 
-  card: { padding: 16, gap: 14, ...glass },
+  card: { padding: 16, gap: 16, ...glass },
   cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.3 },
   actions: { flexDirection: 'row', gap: 8 },
-  ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
+  ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
   icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
   solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
   solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
 
-  section: { gap: 12 },
+  section: { gap: 16 },
   big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
   bigUnit: { color: colors.textBody, fontSize: 16, fontWeight: '700' },
   track: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
@@ -526,7 +527,7 @@ const styles = StyleSheet.create({
 
   list: { marginTop: 8 },
   h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, marginBottom: 4 },
-  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
+  news: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, paddingVertical: 8 },
   // 음악 앱식 정사각 타일 — 목록 행 왼쪽 아이콘 자리 (면 2)
   tile: { width: 44, height: 44, borderRadius: radius.chip + 2, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   newsBody: { flex: 1, minWidth: 0, gap: 3 },

@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.borderModal,
-    padding: 20,
+    padding: 24,
     gap: 8,
   },
   titleRow: {
@@ -159,7 +159,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   mapContainer: {
-    marginTop: 12,
+    marginTop: 16,
     height: 180,
     borderRadius: 12,
     overflow: 'hidden',
@@ -170,13 +170,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   webFallback: {
-    marginTop: 12,
+    marginTop: 16,
     height: 96,
     borderRadius: 12,
     backgroundColor: colors.bgScreen,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 8,
   },
   webFallbackText: {
     color: colors.textMuted,

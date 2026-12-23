@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     ...glass,
     padding: 16,
     borderColor: colors.borderModal,
-    gap: 10,
+    gap: 8,
   },
   pressedOpacity: {
     opacity: 0.7,
@@ -98,8 +98,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderModal,
     backgroundColor: colors.bgScreen,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
     overflow: 'hidden',
   },
   optionSelected: {

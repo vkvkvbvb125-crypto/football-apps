@@ -39,9 +39,9 @@ export function SkeletonCards({ count = 2, tall = false, style }: { count?: numb
 }
 
 const styles = StyleSheet.create({
-  list: { gap: 12 },
-  card: { gap: 10, padding: 18, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
-  tall: { paddingVertical: 22 },
+  list: { gap: 16 },
+  card: { gap: 8, padding: 16, borderRadius: radius.card, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  tall: { paddingVertical: 24 },
   block: { backgroundColor: colors.border },
   pill: { marginTop: 8 },
 });

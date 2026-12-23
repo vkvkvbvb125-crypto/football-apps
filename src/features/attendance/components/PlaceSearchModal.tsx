@@ -308,8 +308,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderModal,
     borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
     backgroundColor: colors.bgScreen,
   },
   fieldText: {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1,
     borderColor: colors.borderModal,
-    padding: 20,
+    padding: 24,
   },
   title: {
     color: colors.text,
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderModal,
     borderRadius: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
     minHeight: 48,
     backgroundColor: colors.bgScreen,
   },
@@ -363,7 +363,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
-    marginTop: 12,
+    marginTop: 16,
   },
   // 4개가 한 줄에 같은 너비로 — 한 세트로 읽히게. 글자를 키우면 잘리지 않고 다음 줄로 넘어간다
   chip: {
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   hintText: {
-    marginTop: 10,
+    marginTop: 8,
     color: colors.textMuted,
     fontSize: 11,
     textAlign: 'center',
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   placeRow: {
-    paddingVertical: 10,
+    paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: colors.modalRaised,
   },
@@ -411,8 +411,8 @@ const styles = StyleSheet.create({
   tagRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 6,
+    gap: 8,
+    marginTop: 8,
   },
   indoorTag: {
     paddingHorizontal: 8,
@@ -431,8 +431,8 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   weatherChip: {
-    marginTop: 10,
-    paddingHorizontal: 12,
+    marginTop: 8,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
     backgroundColor: colors.bgScreen,
@@ -450,7 +450,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   sectionLabel: {
-    marginTop: 12,
+    marginTop: 16,
     color: colors.textMuted,
     fontSize: 11,
     fontWeight: '700',
@@ -475,6 +475,6 @@ const styles = StyleSheet.create({
     color: colors.placeholder,
     fontSize: 13,
     textAlign: 'center',
-    paddingVertical: 20,
+    paddingVertical: 24,
   },
 });

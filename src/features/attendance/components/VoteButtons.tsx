@@ -66,7 +66,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 8,
     backgroundColor: colors.fillSubtle,
     borderWidth: 1,
     borderColor: colors.borderControl,

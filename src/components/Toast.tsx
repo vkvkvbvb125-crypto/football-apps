@@ -84,12 +84,12 @@ const styles = StyleSheet.create({
   toast: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
     maxWidth: 480,
     minHeight: 48,
-    paddingLeft: 18,
+    paddingLeft: 16,
     paddingRight: 8,
-    paddingVertical: 6,
+    paddingVertical: 8,
     borderRadius: radius.pill,
     backgroundColor: colors.cardAlt,
     borderWidth: 1,
@@ -101,6 +101,6 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   message: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
-  action: { paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
+  action: { paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center' },
   actionText: { color: colors.green, fontSize: 14, fontWeight: '800' },
 });

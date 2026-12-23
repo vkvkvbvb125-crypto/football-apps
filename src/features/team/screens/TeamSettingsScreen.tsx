@@ -241,7 +241,7 @@ export function TeamSettingsScreen({ navigation }: any) {
                 <View style={{ flexDirection: 'row', gap: 5 }}>
                   {([3, 2, 1] as const).map((v) => (
                     <Pressable key={v} onPress={() => setLevel(m, v)} style={[styles.lvBtn, m.skillLevel === v && styles.lvBtnOn]}>
-                      <Text style={[styles.lvBtnText, m.skillLevel === v && { color: colors.bgRoot }]}>{SKILL_LABEL[v]}</Text>
+                      <Text style={[styles.lvBtnText, m.skillLevel === v && { color: colors.onGreen }]}>{SKILL_LABEL[v]}</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -371,25 +371,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  lvBtnOn: { backgroundColor: colors.green, borderColor: colors.green },
+  lvBtnOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   lvBtnText: { color: colors.textDim, fontSize: 12, fontWeight: '800' },
 
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
   toggleTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   toggleSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
-  switchOn: { backgroundColor: colors.green },
+  switchOn: { backgroundColor: colors.greenFill },
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.textOff },
-  knobOn: { backgroundColor: colors.bgRoot, marginLeft: 18 },
+  knobOn: { backgroundColor: colors.onGreen, marginLeft: 18 },
 
   saveBtn: {
     height: 52,
     borderRadius: 16,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
   saveError: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
-  saveBtnText: { color: colors.bgRoot, fontSize: 15, fontWeight: '800' },
+  saveBtnText: { color: colors.onGreen, fontSize: 15, fontWeight: '800' },
 });

@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
   segments: { flex: 1, flexDirection: 'row', gap: 5 },
   segment: { height: 4, borderRadius: 2, backgroundColor: colors.border },
   segmentPast: { backgroundColor: colors.greenDeep },
-  segmentNow: { backgroundColor: colors.green },
+  segmentNow: { backgroundColor: colors.greenFill },
   skip: { color: colors.textMuted, ...font.control, paddingHorizontal: 4 },
 
   // 이미지는 남는 공간만 차지하고, 하단 CTA를 절대 밀어내지 않는다

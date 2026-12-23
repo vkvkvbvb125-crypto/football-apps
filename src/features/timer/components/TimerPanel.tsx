@@ -231,7 +231,7 @@ export function TimerPanel({
               style={({ pressed }) => [styles.main, isRunning && styles.mainPause, pressed && styles.pressed]}
               onPress={handleStartPause}
             >
-              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning ? colors.textStrong : colors.bgRoot} />
+              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning ? colors.textStrong : colors.onGreen} />
               <Text style={[styles.mainText, isRunning && { color: colors.textStrong }]}>{isRunning ? '일시정지' : isFresh ? '시작' : '계속'}</Text>
             </Pressable>
             <Pressable style={({ pressed }) => [styles.ghost, pressed && styles.pressed]} onPress={handleAddMinute}>
@@ -277,9 +277,9 @@ const styles = StyleSheet.create({
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
   card: { padding: 12, gap: 8, ...glass },
   row: { flexDirection: 'row', gap: 8 },
-  main: { flex: 1, height: 56, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
+  main: { flex: 1, height: 56, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
   mainPause: { backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
-  mainText: { color: colors.bgRoot, fontSize: 17, fontWeight: '800' },
+  mainText: { color: colors.onGreen, fontSize: 17, fontWeight: '800' },
   ghost: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
   len: { color: colors.textMuted, fontSize: 14, fontWeight: '600', marginLeft: 4 },

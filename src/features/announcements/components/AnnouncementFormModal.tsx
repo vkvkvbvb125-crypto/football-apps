@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 16,
     alignItems: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
   confirmText: {
     color: colors.bgScreen,

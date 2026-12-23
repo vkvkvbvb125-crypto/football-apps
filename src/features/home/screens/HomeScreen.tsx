@@ -347,7 +347,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </Text>
                 <View style={styles.actions}>
                   <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, styles.green, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
-                    <Text style={[styles.ghostText, { color: colors.bgRoot }]}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
+                    <Text style={[styles.ghostText, { color: colors.onGreen }]}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
                   </Pressable>
                   <Pressable style={styles.icon} onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
                     <Ionicons name="people-outline" size={20} color={colors.textStrong} />
@@ -390,7 +390,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </Pressable>
               )}
               <Pressable onPress={handleDuesAction} style={[styles.ghost, styles.fill, !(myShare.markedPaid && !isAdmin) && styles.green]}>
-                <Text style={[styles.ghostText, !(myShare.markedPaid && !isAdmin) && { color: colors.bgRoot }]}>
+                <Text style={[styles.ghostText, !(myShare.markedPaid && !isAdmin) && { color: colors.onGreen }]}>
                   {duesState === 'failed' ? '실패 · 다시 시도' : isAdmin ? '내 몫 입금 확인' : myShare.markedPaid ? '입금 표시 취소' : '입금했어요'}
                 </Text>
               </Pressable>
@@ -523,10 +523,10 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8 },
   ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
-  green: { backgroundColor: colors.green, borderColor: colors.green },
+  green: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
-  solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
-  solidText: { color: colors.bgRoot, fontSize: 15.5, fontWeight: '800' },
+  solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
+  solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
 
   section: { gap: 12 },
   big: { color: colors.green, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },

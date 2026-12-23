@@ -42,9 +42,9 @@ const styles = StyleSheet.create({
     height: 46,
     paddingHorizontal: 20,
     borderRadius: radius.button,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
+  actionText: { color: colors.onGreen, fontSize: 13.5, fontWeight: '800' },
 });

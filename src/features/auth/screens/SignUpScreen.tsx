@@ -229,7 +229,7 @@ function CheckBox({ on, big }: { on: boolean; big?: boolean }) {
         on ? styles.checkOn : styles.checkOff,
       ]}
     >
-      <Ionicons name="checkmark" size={big ? 14 : 13} color={on ? colors.bgRoot : colors.textFaint} />
+      <Ionicons name="checkmark" size={big ? 14 : 13} color={on ? colors.onGreen : colors.textFaint} />
     </View>
   );
 }
@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
   termOptional: { color: colors.textDim, fontWeight: '800' },
 
   check: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
-  checkOn: { backgroundColor: colors.green, borderColor: colors.green },
+  checkOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   checkOff: { backgroundColor: 'transparent', borderColor: colors.border },
 
   errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },

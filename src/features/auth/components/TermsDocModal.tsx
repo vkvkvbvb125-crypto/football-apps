@@ -125,9 +125,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
-  docAgreeText: { color: colors.bgRoot, fontSize: 14, fontWeight: '800' },
+  docAgreeText: { color: colors.onGreen, fontSize: 14, fontWeight: '800' },
 
   pressed: { opacity: 0.75 },
   });

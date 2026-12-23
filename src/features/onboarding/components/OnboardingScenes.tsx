@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Path, RadialGradient, Stop } from 'react-native-svg';
 import { Text } from '../../../components/nativeText';
-import { colors, glass } from '../../../theme';
+import { alpha, colors, glass } from '../../../theme';
 import { NetworkOrb, OrbIntroScene } from './NetworkOrb';
 
 export type SceneKind = 'intro' | 'team' | 'schedule' | 'split' | 'settle';
@@ -138,7 +138,7 @@ export function OnboardingScene({ kind, width, height, active }: SceneProps) {
   return (
     <View style={{ width, height }}>
       {halo}
-      {orb(icon('cash-outline', '#8BF0B0'))}
+      {orb(icon('cash-outline', colors.green))}
       <View style={[styles.abs, styles.card, { left: cx - 1.72 * R, top: cy + 1.25 * R, width: 3.44 * R }]}>
         <Text style={[styles.cardHead, pad, { fontSize: fs }]}>회비</Text>
         {rows.map(([name, amt]) => (
@@ -188,13 +188,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.greenSurface,
     borderWidth: 1,
-    borderColor: 'rgba(74,222,128,0.45)',
-    boxShadow: '0 0 14px rgba(74,222,128,0.35)',
+    borderColor: alpha(colors.green, 0.45),
+    boxShadow: `0 0 14px ${alpha(colors.green, 0.35)}`,
   },
   bubble: {
     ...glass,
     borderRadius: 16,
-    borderColor: 'rgba(74,222,128,0.22)',
+    borderColor: alpha(colors.green, 0.22),
   },
   card: {
     ...glass,

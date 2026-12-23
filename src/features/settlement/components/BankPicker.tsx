@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
   confirmButtonDisabled: {
     opacity: 0.4,

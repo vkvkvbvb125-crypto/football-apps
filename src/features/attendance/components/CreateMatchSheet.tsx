@@ -329,7 +329,7 @@ export function CreateMatchSheet({ visible, onClose, selectedDate, defaults, ven
                                         style={[
                                           styles.slotText,
                                           s.available ? { color: colors.green } : styles.slotTextClosed,
-                                          picked && { color: colors.bgRoot },
+                                          picked && { color: colors.onGreen },
                                         ]}
                                       >
                                         {s.timeRange} {s.available ? '가능' : '마감'}
@@ -489,7 +489,7 @@ const styles = StyleSheet.create({
   slot: { justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, borderWidth: 1 },
   slotOpen: { backgroundColor: alpha(colors.green, 0.08), borderColor: colors.greenDeep },
   slotClosed: { backgroundColor: alpha(colors.text, 0.03), borderColor: colors.divider },
-  slotPicked: { backgroundColor: colors.green, borderColor: colors.green },
+  slotPicked: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   slotText: { fontSize: 11, fontWeight: '800' },
   slotTextClosed: { color: colors.textOff, textDecorationLine: 'line-through' },
 
@@ -510,9 +510,9 @@ const styles = StyleSheet.create({
   repeatSub: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  checkOn: { backgroundColor: colors.green },
+  checkOn: { backgroundColor: colors.greenFill },
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
-  checkMark: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
+  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '800' },
 
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

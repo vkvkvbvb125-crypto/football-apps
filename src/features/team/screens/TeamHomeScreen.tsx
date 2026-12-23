@@ -144,7 +144,7 @@ export function TeamHomeScreen({ navigation }: any) {
               </Pressable>
               {isAdmin && (
                 <View pointerEvents="none" style={styles.emblemEdit}>
-                  <Ionicons name="pencil-outline" size={14} color={colors.bgRoot} />
+                  <Ionicons name="pencil-outline" size={14} color={colors.onGreen} />
                 </View>
               )}
             </View>
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     width: 23,
     height: 23,
     borderRadius: 12,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     borderWidth: 2,
     borderColor: colors.greenSurface,
     alignItems: 'center',
@@ -568,11 +568,11 @@ const styles = StyleSheet.create({
     height: size.touch,
     paddingHorizontal: 18,
     borderRadius: radius.button,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallBtnText: { color: colors.bgRoot, fontSize: 14, fontWeight: '700' },
+  smallBtnText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
   smallBtnGhost: {
     height: size.touch,
     paddingHorizontal: 18,

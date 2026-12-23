@@ -761,9 +761,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
-  modalSubmitText: { color: colors.bgRoot, fontSize: 14, fontWeight: '800' },
+  modalSubmitText: { color: colors.onGreen, fontSize: 14, fontWeight: '800' },
 
   popover: {
     position: 'absolute',

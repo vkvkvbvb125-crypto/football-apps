@@ -6,7 +6,7 @@ import { EmptyState } from '../../../components/EmptyState';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { glass, colors, font } from '../../../theme';
+import { alpha, glass, colors, font } from '../../../theme';
 
 interface AnnouncementListModalProps {
   visible: boolean;
@@ -58,7 +58,7 @@ export function AnnouncementListModal({
 
         {isAdmin && announcements.length > 0 && (
           <Pressable style={styles.fab} onPress={onCreate} accessibilityRole="button" accessibilityLabel="공지 작성">
-            <Ionicons name="add" size={26} color="#0B0F0D" />
+            <Ionicons name="add" size={26} color={colors.onGreen} />
           </Pressable>
         )}
       </View>
@@ -116,9 +116,9 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0px 8px 16px rgba(74,222,128,0.4)',
+    boxShadow: `0px 8px 16px ${alpha(colors.green, 0.4)}`,
   },
 });

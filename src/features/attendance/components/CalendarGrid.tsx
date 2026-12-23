@@ -141,12 +141,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayTextMatch: { fontWeight: '700' },
-  dayTextSelected: { color: colors.bgRoot, fontWeight: '700' },
+  dayTextSelected: { color: colors.onGreen, fontWeight: '700' },
   // 선택일: 초록 원 (DESIGN.md: 빛 번짐 없음)
   dayCircleSelected: {
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     borderWidth: 1,
-    borderColor: colors.green,
+    borderColor: colors.greenFill,
   },
   dayText: {
     color: colors.text,

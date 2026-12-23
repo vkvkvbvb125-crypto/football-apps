@@ -329,7 +329,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
                   {!myShare.paid && (
                     <Pressable onPress={() => setSendOpen(true)} style={({ pressed }) => [styles.sendBtn, pressed && styles.pressed]}>
-                      <Ionicons name="arrow-forward" size={16} color={colors.bgRoot} />
+                      <Ionicons name="arrow-forward" size={16} color={colors.onGreen} />
                       <Text style={styles.sendText}>송금하기</Text>
                     </Pressable>
                   )}
@@ -357,7 +357,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.accountHolder}>예금주 {current.accountHolder}</Text>
                 </View>
                 <View style={[styles.copyBtn, copied && styles.copyBtnDone]}>
-                  <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={14} color={copied ? colors.green : colors.bgRoot} />
+                  <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={14} color={copied ? colors.green : colors.onGreen} />
                   <Text style={[styles.copyText, copied && { color: colors.green }]}>{copied ? '복사됨' : '복사'}</Text>
                 </View>
               </Pressable>
@@ -447,7 +447,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                         {s.amount.toLocaleString()}원
                       </Text>
                       <View style={[styles.check, s.paid ? styles.checkOn : isSelected ? styles.checkSelected : null]}>
-                        {s.paid && <Ionicons name="checkmark" size={14} color={colors.bgRoot} />}
+                        {s.paid && <Ionicons name="checkmark" size={14} color={colors.onGreen} />}
                         {!s.paid && isSelected && <Ionicons name="checkmark" size={14} color={colors.green} />}
                       </View>
                     </Pressable>
@@ -461,7 +461,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                     onPress={() => run(() => completeSettlement(current.id), '정산 완료 처리에 실패했어요')}
                     style={({ pressed }) => [styles.completeBtn, pressed && styles.pressed]}
                   >
-                    <Ionicons name="checkmark-circle" size={16} color={colors.bgRoot} />
+                    <Ionicons name="checkmark-circle" size={16} color={colors.onGreen} />
                     <Text style={styles.completeText}>정산 완료 처리</Text>
                   </Pressable>
                 ) : (
@@ -672,13 +672,13 @@ const styles = StyleSheet.create({
   sendBtn: {
     height: 48,
     borderRadius: 14,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
   },
-  sendText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
+  sendText: { color: colors.onGreen, fontSize: 13.5, fontWeight: '800' },
 
   paidBtn: {
     height: 46,
@@ -713,10 +713,10 @@ const styles = StyleSheet.create({
     minHeight: size.touch,
     paddingHorizontal: 13,
     borderRadius: 11,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
   copyBtnDone: { backgroundColor: colors.greenSurface, borderWidth: 1, borderColor: colors.greenDeep },
-  copyText: { color: colors.bgRoot, fontSize: 12.5, fontWeight: '800' },
+  copyText: { color: colors.onGreen, fontSize: 12.5, fontWeight: '800' },
 
   progressTotal: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   tableHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, paddingRight: 32 },
@@ -733,8 +733,8 @@ const styles = StyleSheet.create({
   },
   filterChipOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   filterText: { color: colors.textBody, fontSize: 12, fontWeight: '800' },
-  bulkBtn: { marginLeft: 'auto', minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.green },
-  bulkText: { color: colors.bgRoot, fontSize: 12, fontWeight: '800' },
+  bulkBtn: { marginLeft: 'auto', minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.greenFill },
+  bulkText: { color: colors.onGreen, fontSize: 12, fontWeight: '800' },
 
   payments: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 2 },
   paymentRow: {
@@ -762,7 +762,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.borderControlStrong,
   },
-  checkOn: { backgroundColor: colors.green, borderColor: colors.green },
+  checkOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   checkSelected: { backgroundColor: alpha(colors.green, 0.3), borderColor: 'transparent' },
 
   completeBtn: {
@@ -772,9 +772,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 7,
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
-  completeText: { color: colors.bgRoot, fontSize: 13.5, fontWeight: '800' },
+  completeText: { color: colors.onGreen, fontSize: 13.5, fontWeight: '800' },
 
   remindBtn: {
     minHeight: 48,
@@ -835,10 +835,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
     marginTop: 4,
   },
-  accountModalNextText: { color: colors.bgRoot, fontSize: 14, fontWeight: '800' },
+  accountModalNextText: { color: colors.onGreen, fontSize: 14, fontWeight: '800' },
   accountModalClose: { marginTop: 8, alignItems: 'center' },
   accountModalCloseText: { color: colors.green, fontSize: 12.5, fontWeight: '700' },
 });

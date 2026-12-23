@@ -147,7 +147,7 @@ export const reelStyles = StyleSheet.create({
     borderRadius: 12,
   },
   pillActive: {
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
   itemText: {
     color: colors.placeholder,
@@ -286,7 +286,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: colors.green,
+    backgroundColor: colors.greenFill,
   },
   confirmText: {
     color: colors.bgScreen,

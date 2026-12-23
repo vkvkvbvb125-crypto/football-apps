@@ -516,8 +516,8 @@ const styles = StyleSheet.create({
 
   nowLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   nowTitle: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.6 },
-  solid: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
-  solidText: { color: colors.bgRoot, fontSize: 15.5, fontWeight: '800' },
+  solid: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
+  solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
   ghost: { height: 50, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
 

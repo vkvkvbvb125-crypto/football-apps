@@ -3,6 +3,7 @@ import { AccessibilityInfo, AppState, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, RadialGradient, Stop } from 'react-native-svg';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { OrbSurface } from './OrbSurface';
+import { alpha, colors } from '../../../theme';
 
 const GREEN = '#4ADE80';
 
@@ -160,6 +161,6 @@ export function OrbIntroScene({ width, height, active }: { width: number; height
 }
 
 const styles = StyleSheet.create({
-  badge: { boxShadow: '0 0 20px rgba(87,238,154,0.42)', position: 'absolute', backgroundColor: 'rgba(2, 22, 11, 0.86)', borderColor: GREEN, borderWidth: 1 },
+  badge: { boxShadow: `0 0 20px ${alpha(colors.green, 0.42)}`, position: 'absolute', backgroundColor: 'rgba(2, 22, 11, 0.86)', borderColor: GREEN, borderWidth: 1 },
   center: { alignItems: 'center', justifyContent: 'center' },
 });

@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from './Modal';
 import { SkeletonCards } from './Skeleton';
+import { ErrorRetry } from './ErrorRetry';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { colors, shadow } from '../theme';
@@ -26,6 +27,7 @@ export function TabHeader({ title, compact, inset, hideTeam }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
+  const error = useNotificationsStore((s) => s.error);
   const load = useNotificationsStore((s) => s.load);
   const markAllRead = useNotificationsStore((s) => s.markAllRead);
   const [panelVisible, setPanelVisible] = useState(false);
@@ -69,8 +71,10 @@ export function TabHeader({ title, compact, inset, hideTeam }: TabHeaderProps) {
             <ScrollView contentContainerStyle={styles.panelList}>
               {loading && notifications.length === 0 ? (
                 <SkeletonCards count={3} />
+              ) : error && notifications.length === 0 ? (
+                <ErrorRetry message="알림을 불러오지 못했어요" onRetry={load} />
               ) : notifications.length === 0 ? (
-                <Text style={styles.emptyText}>알림이 없어요</Text>
+                <Text style={styles.emptyText}>알림이 없어요{'\n'}일정·투표·정산 소식이 오면 여기에 쌓여요</Text>
               ) : (
                 notifications.map((n) => (
                   <View key={n.id} style={styles.item}>

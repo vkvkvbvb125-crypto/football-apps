@@ -8,6 +8,8 @@ import { usePendingInviteStore } from './src/features/team/stores/pendingInviteS
 import { useAuthStore } from './src/features/auth/stores/authStore';
 import { useAppFonts } from './src/lib/fonts';
 import { ToastHost } from './src/components/Toast';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { OfflineBanner } from './src/components/OfflineBanner';
 
 /** 쿼리든 프래그먼트든 상관없이 값을 꺼낸다 — Supabase는 둘 다 쓴다 */
 function paramOf(url: string, key: string) {
@@ -52,7 +54,10 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: '#07100D' }}>
-        <RootNavigator />
+        <ErrorBoundary>
+          <RootNavigator />
+        </ErrorBoundary>
+        <OfflineBanner />
         <ToastHost />
         <StatusBar style="light" />
       </View>

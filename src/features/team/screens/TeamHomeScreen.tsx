@@ -161,6 +161,9 @@ export function TeamHomeScreen({ navigation }: any) {
               </View>
             </View>
 
+            <Pressable onPress={() => navigation.navigate('MyPage')} hitSlop={8} accessibilityRole="button" accessibilityLabel="마이페이지">
+              <Ionicons name="person-circle-outline" size={22} color={alpha(colors.text, 0.75)} />
+            </Pressable>
             <Pressable onPress={() => confirm('로그아웃', '로그아웃할까요?', signOutWithCleanup, '로그아웃')} accessibilityRole="button" accessibilityLabel="로그아웃">
               <Ionicons name="log-out-outline" size={20} color={alpha(colors.text, 0.75)} />
             </Pressable>

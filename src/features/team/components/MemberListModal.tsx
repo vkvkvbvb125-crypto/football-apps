@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from '../../../components/Modal';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
+import { Field } from '../../../components/Field';
+import { EmptyState } from '../../../components/EmptyState';
 import type { SkillTag } from '../../../types/database';
 import type { TeamMemberWithProfile } from '../services/teamService';
 import { colors, glass } from '../../../theme';
@@ -41,6 +44,10 @@ export function MemberListModal({
   onRemove,
 }: MemberListModalProps) {
   const adminCount = members.filter((m) => m.role === 'admin').length;
+  // 07 검색 — 이름으로 거른다 (공백·대소문자 무시)
+  const [query, setQuery] = useState('');
+  const q = query.replace(/\s/g, '').toLowerCase();
+  const shown = q ? members.filter((m) => m.displayName.replace(/\s/g, '').toLowerCase().includes(q)) : members;
 
   const handleRemove = (member: TeamMemberWithProfile) => {
     if (member.role === 'admin' && adminCount <= 1) {
@@ -69,8 +76,19 @@ export function MemberListModal({
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.list}>
-          {members.map((m) => {
+        <Field
+          icon="search"
+          value={query}
+          onChangeText={setQuery}
+          placeholder="이름으로 찾기"
+          accessibilityLabel="멤버 이름으로 찾기"
+          returnKeyType="search"
+          containerStyle={styles.search}
+        />
+
+        <ScrollView contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+          {q && shown.length === 0 && <EmptyState title={`'${query.trim()}' 멤버가 없어요`} subtitle="이름을 다시 확인해 주세요" />}
+          {shown.map((m) => {
             const isSelf = m.id === selfMemberId;
             return (
               <View key={m.id} style={[styles.item, isSelf && styles.selfCard]}>
@@ -145,6 +163,7 @@ const styles = StyleSheet.create({
   pressedOpacity: {
     opacity: 0.7,
   },
+  search: { marginHorizontal: 20, marginBottom: 12 },
   list: {
     paddingHorizontal: 20,
     paddingBottom: 40,

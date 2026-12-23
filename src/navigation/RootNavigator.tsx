@@ -13,6 +13,9 @@ import { useOnboardingStore } from '../features/onboarding/stores/onboardingStor
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
+import { PermissionsScreen } from '../features/permissions/PermissionsScreen';
+import { MyPageScreen } from '../features/account/MyPageScreen';
+import { SettingsScreen } from '../features/account/SettingsScreen';
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { usePushNavigation } from '../features/notifications/usePushNavigation';
@@ -82,6 +85,8 @@ export function RootNavigator() {
   }, [userId]);
 
   const [navReady, setNavReady] = useState(false);
+  // 첫 실행: 온보딩 → 권한 요청(03) → 로그인. 이미 온보딩을 본 기존 사용자에게는 권한 화면을 다시 띄우지 않는다
+  const [introDone, setIntroDone] = useState(false);
   // 앞으로 들어가는 화면(회원가입·비밀번호 찾기·팀 설정)은 옆에서 밀려 들어오고, 상태 전환(로그인↔메인)은 페이드.
   // '동작 줄이기'면 전부 페이드
   const still = useReduceMotion();
@@ -98,9 +103,13 @@ export function RootNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {recoveryMode ? (
           <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
-        ) : !onboardingSeen ? (
+        ) : !onboardingSeen && !introDone ? (
           <Stack.Screen name="Onboarding">
-            {() => <OnboardingScreen onDone={markOnboardingSeen} />}
+            {() => <OnboardingScreen onDone={() => setIntroDone(true)} />}
+          </Stack.Screen>
+        ) : !onboardingSeen ? (
+          <Stack.Screen name="Permissions">
+            {() => <PermissionsScreen onDone={markOnboardingSeen} />}
           </Stack.Screen>
         ) : !session ? (
           <>
@@ -116,6 +125,8 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="Main" component={MainTabNavigator} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
+            <Stack.Screen name="MyPage" options={push} component={MyPageScreen} />
+            <Stack.Screen name="AppSettings" options={push} component={SettingsScreen} />
           </>
         )}
       </Stack.Navigator>

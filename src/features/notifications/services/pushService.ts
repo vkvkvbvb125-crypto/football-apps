@@ -16,26 +16,27 @@ if (Platform.OS !== 'web') {
   });
 }
 
+/** 알림 권한을 확인하고, 아직이면 물어본다. 웹은 푸시 미지원이라 'unsupported' */
+export async function ensureNotificationPermission(): Promise<string> {
+  if (Platform.OS === 'web') return 'unsupported';
+  // Android 13+ 는 채널이 있어야 권한 요청 창이 뜨고, 높은 중요도여야 상단 배너로 보인다.
+  // 서버(notify-team)는 channelId 'default' 로 보낸다.
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', {
+      name: '팀 알림',
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+  }
+  const existing = await Notifications.getPermissionsAsync();
+  if (existing.status === 'granted' || !existing.canAskAgain) return existing.status;
+  return (await Notifications.requestPermissionsAsync()).status;
+}
+
 /** 성공하면 true. 권한 거부·시뮬레이터·네트워크 오류는 false (로그인 흐름을 막지 않는다) */
 export async function registerForPushNotifications(userId: string): Promise<boolean> {
   if (Platform.OS === 'web') return false; // 웹은 푸시 알림 미지원
   try {
-    // Android 13+ 는 채널이 있어야 권한 요청 창이 뜨고, 높은 중요도여야 상단 배너로 보인다.
-    // 서버(notify-team)는 channelId 'default' 로 보낸다.
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: '팀 알림',
-        importance: Notifications.AndroidImportance.HIGH,
-      });
-    }
-
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-    if (finalStatus !== 'granted') return false;
+    if ((await ensureNotificationPermission()) !== 'granted') return false;
 
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) return false;

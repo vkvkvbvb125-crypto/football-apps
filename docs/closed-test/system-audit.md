@@ -102,3 +102,11 @@
 | 웹 캡처 390×844 @2x | `captures/home.png`, `matchday.png`, `schedule.png`, `team.png`, `schedule-weekend-selected.png`, `schedule-before-weekend.png` |
 
 캡처는 `scripts/matchday-preview`(가짜 데이터 진입점, `scripts/` 아래라 앱 번들 `index.ts` 경로에 안 들어감)를 웹으로 내보내 헤드리스 Chromium으로 찍었다. 앱 실제 경로(`src/`)에 목업 데이터·캡처 전용 코드가 없는 것은 병합 diff에서 `mock|preview|sample|demo|예시` 검색으로 확인.
+
+## 배포 결과 (2026-12-23)
+
+- EAS 로그인: `qiawns00` (Owner). production 환경 변수 5개 있음, Android 키스토어는 EAS 원격 자격 증명(default).
+- **빌드 성공**: `eas build -p android --profile production` → AAB, 1.0.0 (versionCode 2, 원격 관리 시작), 커밋 0d88fd8.
+  빌드: https://expo.dev/accounts/qiawns00/projects/futsal-club/builds/fa81ecca-3dbf-4f5a-a505-7166fbeba7aa
+- **Play 제출 안 함.** 이유: (1) 운영 DB에 마이그레이션이 없어 앱 핵심 기능이 동작하지 않는다(P0-1). (2) `eas.json` `submit.production`에 Play 서비스 계정 키·트랙 설정이 없다. (3) 웹 계정 삭제 URL이 없어 데이터 보안 양식을 못 채운다(P0-3).
+- 제출에 필요한 것: P0-1 운영 DB 적용 → Play Console에서 `com.kickday.app` 앱 생성 + 첫 AAB는 Console에서 직접 업로드(API 제출은 첫 업로드 뒤에만 가능) → Google Cloud 서비스 계정 JSON을 `eas credentials`(Android → Google Service Account)에 올리고 `submit.production.android.track: "internal"` 지정 → `eas submit -p android --profile production --latest`.

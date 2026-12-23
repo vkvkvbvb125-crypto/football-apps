@@ -28,8 +28,8 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { LinearGradient } from 'expo-linear-gradient';
-import { glass, colors, radius, alpha, size, gradients, raised } from '../../../theme';
+import { glass, colors, radius, alpha, size, raised } from '../../../theme';
+import { StatStrip } from '../../../components/StatStrip';
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
 import { sportOf } from '../../../lib/sport';
@@ -130,8 +130,8 @@ export function TeamHomeScreen({ navigation }: any) {
     <ScreenGradient>
       <TabHeader title="팀" />
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
-        {/* 팀 배너 */}
-        <LinearGradient colors={gradients.banner} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.banner}>
+        {/* 팀 머리 — 카드 없이 배경 위에, 숫자는 아래 숫자 띠로 (금융 앱식) */}
+        <View style={styles.banner}>
           <View style={styles.bannerRow}>
             <View>
               <Pressable
@@ -157,10 +157,7 @@ export function TeamHomeScreen({ navigation }: any) {
                 <View style={styles.roleBadge}>
                   <Text style={styles.roleBadgeText}>{isAdmin ? '총무' : '일반 멤버'}</Text>
                 </View>
-                <Text style={styles.bannerMeta}>
-                  {sport.label} · 멤버 {members.length}명 · {createdAt.getFullYear()}.
-                  {String(createdAt.getMonth() + 1).padStart(2, '0')} 개설
-                </Text>
+                <Text style={styles.bannerMeta}>{sport.label}</Text>
               </View>
             </View>
 
@@ -168,7 +165,14 @@ export function TeamHomeScreen({ navigation }: any) {
               <Ionicons name="log-out-outline" size={20} color={alpha(colors.text, 0.75)} />
             </Pressable>
           </View>
-        </LinearGradient>
+          <StatStrip
+            items={[
+              ['멤버', `${members.length}명`, true],
+              ['총무', `${members.filter((m) => m.role === 'admin').length}명`],
+              ['개설', `${createdAt.getFullYear()}.${String(createdAt.getMonth() + 1).padStart(2, '0')}`],
+            ]}
+          />
+        </View>
 
         <View style={styles.content}>
           {/* 초대 코드 (총무) — 이 화면의 주 버튼(복사)은 여기 하나 */}
@@ -197,7 +201,8 @@ export function TeamHomeScreen({ navigation }: any) {
             </View>
           )}
 
-          {/* 팀 관리 (총무) — 설정 항목을 카드 하나에 목록 행으로 묶는다 */}
+          {/* 팀 관리 (총무) — 묶음 위 작은 라벨 + 카드 하나에 목록 행 (개발 도구 설정 화면식) */}
+          {isAdmin && <Text style={styles.groupLabel}>팀 관리</Text>}
           {isAdmin && (
             <View style={[styles.card, styles.groupCard]}>
               <Pressable onPress={() => navigation.navigate('TeamSettings')} style={({ pressed }) => [styles.groupRow, pressed && styles.pressed]} accessibilityRole="button">
@@ -485,17 +490,8 @@ const styles = StyleSheet.create({
   memberRowRule: { borderTopWidth: 1, borderTopColor: colors.divider },
   memberMe: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
-  banner: {
-    ...glass,
-    ...raised,
-    marginHorizontal: 20,
-    marginTop: 8,
-    borderRadius: radius.hero,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
-  },
-  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 16 },
+  banner: { marginHorizontal: 20, marginTop: 8, gap: 16 },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   emblem: {
     width: 56,
     height: 56,
@@ -523,7 +519,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bannerBody: { flex: 1, gap: 6 },
-  teamName: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.5 },
+  teamName: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.8 },
   bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   roleBadge: {
     paddingHorizontal: 9,
@@ -542,6 +538,7 @@ const styles = StyleSheet.create({
   },
 
   groupCard: { paddingVertical: 4 },
+  groupLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '600', marginBottom: -8, marginTop: 4 },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
   groupRule: { height: 1, backgroundColor: colors.divider, marginLeft: 52 },
   groupBlock: { gap: 10, paddingVertical: 16 },

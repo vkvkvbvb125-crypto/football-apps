@@ -15,6 +15,17 @@ DESIGN.md 모음(getdesign.md · VoltAgent/awesome-design-md)에서 어두운 �
 
 Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linear 글꼴, 로고, 화면 배치는 가져오지 않았습니다. 강조 색 자리에는 킥데이 초록이 들어갑니다.
 
+## 다크·초록 앱에서 가져온 점 (분야 밖 참고)
+
+스포츠 앱 말고 다크 배경에 초록 강조를 쓰는 다른 분야 앱 네 곳을 봤습니다. 가져온 것은 **배치 규칙**뿐이고, 색·글꼴·로고·화면 구성은 가져오지 않았습니다.
+
+| 앱 (분야) | 가져온 점 | 킥데이 적용 |
+|---|---|---|
+| **Robinhood** (금융) | 가장 중요한 숫자 하나를 카드 없이 아주 크게 두고, 차트 영역도 카드 없이 배경 위에 둔다 | 팀 머리(팀 이름 + 엠블럼)를 카드 밖으로 뺐고, 일정 달력을 카드 없이 배경 위에 둠 |
+| **WHOOP** (운동 기록) | 숫자 띠: 작은 라벨이 위, 큰 숫자가 아래, 칸 사이 1px 선. 지표 서너 개를 한 줄에 | `StatStrip` 새 컴포넌트. 홈 참석 현황, 매치데이 전광판 아래(쿼터·길이·골), 일정 경기 카드(참석·불참·미응답·정원), 팀 머리(멤버·총무·개설) |
+| **Spotify** (음악) | 목록 행 왼쪽 정사각 타일(앨범 자리), 행 높이 56~64의 촘촘한 목록, 섹션 제목 + 오른쪽 "모두 보기" | 홈 팀 소식 아이콘을 44 정사각 타일(면 2 + 1px 선)로, 행 높이 64 |
+| **Supabase** (개발 도구) | 설정 묶음 위 작은 회색 라벨 + 1px 선 카드 하나에 행. 상태는 색 면 대신 글자 밝기로 | 팀 관리 묶음 위 "팀 관리" 라벨. 골드(대기 명단·장소 미정·일시정지·MVP 선두)를 중립 글자·면으로 |
+
 ## 바꾸지 않는 것 (킥데이 고유)
 
 - **색**: 다크 배경 + 초록(`colors.green #57EE9A`). 새 강조 색(핫핑크·라벤더·탠저린·빨강·골드)은 추가하지 않습니다. 밝은 시트·밝은 띠도 쓰지 않습니다.
@@ -89,6 +100,7 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 - **카드**: `glass`(면 1 + 1px `borderSoft` + 모서리 16, 그림자 없음)를 쓰고 안쪽 여백은 16입니다. 누를 수 있는 것만 카드로 감싸고, 읽기만 하는 정보는 카드 없이 배경 위에 둡니다(분리 배치 규칙).
 - **목록 행**: 배경 위에 두고 세로 여백 12~16, 행 사이에 1px `divider`를 넣습니다. 오른쪽 끝에는 값이나 `chevron-forward`(`textFaint`)를 둡니다.
 - **상태 배지** (`ToneChip`, D-day): 옅은 바탕에 같은 색 글자를 쓰고, 모서리 6, 11~12 / 700입니다. 꽉 찬 초록 배지는 쓰지 않습니다(주 버튼과 헷갈림).
+- **숫자 띠** (`StatStrip`): 카드 없이 배경 위, 위아래 1px `divider`, 칸 사이 1px 선. 라벨 12 / 600 `textFaint`가 위, 숫자 22 / 700 `tabular-nums`가 아래. 지금 상태 하나만 초록으로 칠합니다. 한 줄에 3~4칸.
 - **진행 막대**: 트랙은 흰색 10%, 채움은 초록, 높이 6, 끝이 둥급니다.
 - **아바타**: 어두운 원에 이니셜 글자를 놓고, 글자 색은 `avatarPalette`(초록 계열과 중립 4벌)에서 고릅니다. 핫핑크·라벤더·주황은 쓰지 않습니다.
 - **탭바**: 떠 있는 둥근 바에 가운데 행성 구를 둡니다. 그대로 유지합니다.
@@ -112,13 +124,14 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 - 800 이상 굵기를 쓰지 않습니다.
 - 주 버튼을 알약(999) 모양으로 만들지 않습니다(알약은 아바타·탭바 공 전용).
 - 같은 모양의 카드를 세 개 이상 똑같이 나열하지 않습니다.
-- 참고 앱(Linear)의 색·글꼴·화면 배치를 따라 하지 않습니다.
+- 참고 앱(Linear·Robinhood·WHOOP·Spotify·Supabase)의 색·글꼴·화면 배치를 따라 하지 않습니다.
 
 ## 목업 캡처 (전 → 후)
 
 `docs/design/captures/` 폴더. Expo web 390×844, 헤드리스 캡처, 예시 데이터는 `scripts/matchday-preview`.
 
-- 전후 비교(왼쪽 eb094a4, 오른쪽 최종): `home-before-after.png`, `matchday-before-after.png`, `schedule-before-after.png`, `team-before-after.png`
-- 최종 한 화면(390×844): `final/home.png`, `final/matchday.png`, `final/schedule.png`, `final/team.png`
-- 최종 전체 스크롤: `final/*-full.png`
+- 다크·초록 앱 참고판 (왼쪽 63d3343, 오른쪽 이번): `darkgreen/*-before-after.png`, 한 화면 `darkgreen/home.png` · `matchday.png` · `schedule.png` · `team.png`
+- 이전 전후 비교(왼쪽 eb094a4, 오른쪽 63d3343): `home-before-after.png`, `matchday-before-after.png`, `schedule-before-after.png`, `team-before-after.png`
+- 63d3343 한 화면(390×844): `final/home.png`, `final/matchday.png`, `final/schedule.png`, `final/team.png`
+- 63d3343 전체 스크롤: `final/*-full.png`
 - 행성 구 3배 확대(홈 히어로·탭바 가운데): `final/orb-zoom.png`

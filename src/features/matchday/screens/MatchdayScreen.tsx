@@ -24,6 +24,7 @@ import { matchTypeChip } from '../../attendance/components/ScheduleRow';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
 import { GROUP_COLOR, TeamSplitCard } from '../../assignment/components/TeamSplitCard';
 import { TimerPanel } from '../../timer/components/TimerPanel';
+import { StatStrip } from '../../../components/StatStrip';
 import { ddayLabel, useMatchWeather } from '../../home/screens/HomeScreen';
 import { sportOf } from '../../../lib/sport';
 import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
@@ -273,7 +274,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
                 <Text style={styles.unit}>/ {capacity}명 확정</Text>
               </View>
               <View style={styles.track}><View style={[styles.fill, { width: `${Math.min(1, cap.attendCount / Math.max(1, capacity)) * 100}%` }]} /></View>
-              <Stats items={[['대기', `${cap.waitlist.length}명`], ['불참', `${cap.absentCount}명`], ['미응답', `${cap.pendingCount}명`], ['마감', match.vote_deadline ? ddayLabel(match.vote_deadline) : '없음']]} />
+              <StatStrip items={[['대기', `${cap.waitlist.length}명`], ['불참', `${cap.absentCount}명`], ['미응답', `${cap.pendingCount}명`], ['마감', match.vote_deadline ? ddayLabel(match.vote_deadline) : '없음']]} />
               {cap.waitlist.length > 0 && <Text style={[styles.sub, { color: colors.textMuted }]}>대기: {cap.waitlist.map((id, i) => `${i + 1}. ${nameOf(id)}`).join('  ')}</Text>}
             </View>
             {action !== 'vote' && !voteClosed && <View style={styles.card}>{voteUi}</View>}
@@ -364,19 +365,6 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   );
 }
 
-function Stats({ items }: { items: [string, string][] }) {
-  return (
-    <View style={{ flexDirection: 'row' }}>
-      {items.map(([label, value], i) => (
-        <View key={label} style={[styles.stat, i > 0 && styles.statLine]}>
-          <Text style={styles.statValue}>{value}</Text>
-          <Text style={[styles.sub, { color: colors.textFaint }]}>{label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 interface PostProps {
   sides: string[]; score: Record<string, number>; external: boolean; opponentName?: string | null;
   goals: { side: string; scorer_id: string | null; scorer_guest?: string | null; assist_id: string | null; own_goal?: boolean }[];
@@ -445,7 +433,7 @@ function PostMatch(p: PostProps) {
           <Text style={styles.cardTitle}>MVP 투표</Text>
           <Text style={styles.count}>{p.mvpVotes.length}표</Text>
         </View>
-        {winners.length > 0 && <Text style={styles.lead}>🏆 {winners.map(p.nameOf).join(', ')} {winners.length > 1 ? '공동 선두' : '선두'}</Text>}
+        {winners.length > 0 && <Text style={styles.lead}>{winners.map(p.nameOf).join(', ')} {winners.length > 1 ? '공동 선두' : '선두'}</Text>}
         <View style={styles.chips}>
           {p.candidates.map((id) => {
             const on = p.myMvp === id;
@@ -462,7 +450,7 @@ function PostMatch(p: PostProps) {
 
       <View style={{ gap: 14 }}>
         <Text style={styles.h2}>경기 리포트</Text>
-        <Stats items={[['골', `${total}`], ['저장된 쿼터', `${p.quarters}`], ['체크인', `${p.checkinCount}명`]]} />
+        <StatStrip items={[['골', `${total}`], ['저장된 쿼터', `${p.quarters}`], ['체크인', `${p.checkinCount}명`]]} />
         <View>
           {ranked.map(([id, t]) => (
             <View key={id}>
@@ -545,9 +533,6 @@ const styles = StyleSheet.create({
   unit: { color: colors.textMuted, fontSize: 16, fontWeight: '700' },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
-  stat: { flex: 1, alignItems: 'center', gap: 2 },
-  statLine: { borderLeftWidth: 1, borderLeftColor: colors.divider },
-  statValue: { color: colors.textStrong, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 13, backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
@@ -564,5 +549,5 @@ const styles = StyleSheet.create({
   rankKey: { width: 40, color: colors.textFaint, fontSize: 13.5, fontWeight: '800' },
   rankName: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
   rankVal: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
-  lead: { color: colors.gold, fontSize: 15, fontWeight: '800' },
+  lead: { color: colors.textStrong, fontSize: 15, fontWeight: '700' },
 });

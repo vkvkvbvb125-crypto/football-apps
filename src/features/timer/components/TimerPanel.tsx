@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { colors, glass } from '../../../theme';
 import { GoalScore } from '../../matchday/components/GoalScore';
+import { StatStrip } from '../../../components/StatStrip';
 
 function formatTime(totalSeconds: number) {
   const clamped = Math.max(0, totalSeconds);
@@ -213,7 +214,10 @@ export function TimerPanel({
           </>
         )}
         <View style={styles.track}><View style={[styles.fill, { width: `${progress * 100}%` }]} /></View>
-        <Text style={styles.sub}>쿼터 {quarterMinutes}분 · {totalQuarters}쿼터 중 {quarter}번째</Text>
+        {/* 숫자 띠 — 라벨 위·숫자 아래 */}
+        <View style={{ marginTop: 14 }}>
+          <StatStrip items={[['쿼터', `${quarter} / ${totalQuarters}`, true], ['쿼터 길이', `${quarterMinutes}분`], ['골', `${sides.reduce((n, x) => n + x.score, 0)}`]]} />
+        </View>
       </View>
 
       {isAdmin && (
@@ -227,8 +231,8 @@ export function TimerPanel({
               style={({ pressed }) => [styles.main, isRunning && styles.mainPause, pressed && styles.pressed]}
               onPress={handleStartPause}
             >
-              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning ? colors.gold : colors.bgRoot} />
-              <Text style={[styles.mainText, isRunning && { color: colors.gold }]}>{isRunning ? '일시정지' : isFresh ? '시작' : '계속'}</Text>
+              <Ionicons name={isRunning ? 'pause' : 'play'} size={18} color={isRunning ? colors.textStrong : colors.bgRoot} />
+              <Text style={[styles.mainText, isRunning && { color: colors.textStrong }]}>{isRunning ? '일시정지' : isFresh ? '시작' : '계속'}</Text>
             </Pressable>
             <Pressable style={({ pressed }) => [styles.ghost, pressed && styles.pressed]} onPress={handleAddMinute}>
               <Ionicons name="add" size={16} color={colors.textMuted} />
@@ -271,11 +275,10 @@ const styles = StyleSheet.create({
   time: { color: colors.text, fontSize: 50, lineHeight: 58, fontWeight: '800', letterSpacing: -2, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden', marginTop: 4 },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
-  sub: { color: colors.textDim, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 10 },
   card: { padding: 12, gap: 8, ...glass },
   row: { flexDirection: 'row', gap: 8 },
   main: { flex: 1, height: 56, borderRadius: 12, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
-  mainPause: { backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.goldLine },
+  mainPause: { backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
   mainText: { color: colors.bgRoot, fontSize: 17, fontWeight: '800' },
   ghost: { minHeight: 48, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },

@@ -690,11 +690,8 @@ const styles = StyleSheet.create({
   weatherLoadingText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   scroll: { paddingBottom: size.tabBarClearance },
-  calendarCard: {
-    ...glass,
-    borderTopColor: colors.greenDeep,
-    overflow: 'hidden',
-  },
+  // 달력은 카드 없이 배경 위에 — 아래 범례 줄의 1px 선으로만 나눈다 (금융 앱식 평면 차트 영역)
+  calendarCard: {},
 
   detailWrap: { paddingHorizontal: 20, paddingTop: 16, gap: 8 },
   // 카드 밖 목록 행 한 줄 (DESIGN.md 목록 행: 오른쪽 끝 chevron)
@@ -712,7 +709,7 @@ const styles = StyleSheet.create({
 
   scheduleSection: { paddingHorizontal: 20, paddingTop: 22 },
   scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 10 },
-  scheduleTitle: { color: colors.text, fontSize: 18, fontWeight: '800', letterSpacing: -0.2 },
+  scheduleTitle: { color: colors.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
   scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
 
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },

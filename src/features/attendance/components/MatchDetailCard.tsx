@@ -8,8 +8,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha, raised } from '../../../theme';
+import { glass, colors, raised } from '../../../theme';
 import { ToneChip } from '../../../components/ToneChip';
+import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from './VoteButtons';
 import { MatchWeatherBlock, type MatchWeather } from './MatchWeatherBlock';
 import type { CapacityResult } from '../utils/capacity';
@@ -111,16 +112,9 @@ export function MatchDetailCard(p: Props) {
         onFindIndoor={p.onFindIndoor}
       />
 
-      <View style={{ gap: 7 }}>
-        <View style={styles.countRow}>
-          <Text style={styles.confirmed}>참석 {attendCount}명</Text>
-          <Text style={styles.countText}>
-            불참 {absentCount}명 · 미정 및 미응답 {pendingCount}명
-          </Text>
-          <Text style={styles.countMeta}>
-            정원 {p.capacity}명{p.deadlineLabel ? ` · 마감 ${p.deadlineLabel}` : ''}
-          </Text>
-        </View>
+      <View style={{ gap: 10 }}>
+        {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식) */}
+        <StatStrip items={[['참석', `${attendCount}`, true], ['불참', `${absentCount}`], ['미응답', `${pendingCount}`], [p.deadlineLabel ? `정원 · ${p.deadlineLabel}` : '정원', `${p.capacity}`]]} />
         <View style={styles.track}>
           <View style={[styles.fillAttend, { width: `${(attendCount / total) * 100}%` }]} />
           <View style={[styles.fillAbsent, { width: `${(absentCount / total) * 100}%` }]} />
@@ -184,24 +178,20 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: alpha(colors.gold, 0.07),
+    backgroundColor: colors.fillMuted,
     borderWidth: 1,
-    borderColor: alpha(colors.gold, 0.22),
+    borderColor: colors.borderSoft,
   },
-  pendingText: { flex: 1, color: colors.gold, fontSize: 12, fontWeight: '600', lineHeight: 17 },
-  pendingCta: { color: colors.gold, fontSize: 11, fontWeight: '800' },
+  pendingText: { flex: 1, color: colors.textBody, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  pendingCta: { color: colors.green, fontSize: 11, fontWeight: '800' },
 
-  countRow: { flexWrap: 'wrap', gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  confirmed: { color: colors.green, fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  countText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  countMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   track: { flexDirection: 'row', height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
   fillAttend: { backgroundColor: colors.green },
   fillAbsent: { backgroundColor: colors.neutralFill },
 
   waitBox: { paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
   waitHead: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
-  waitTitle: { color: colors.gold, fontSize: 12, fontWeight: '800' },
+  waitTitle: { color: colors.textStrong, fontSize: 12, fontWeight: '800' },
   waitSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   waitRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingTop: 9 },
   waitPos: {
@@ -210,9 +200,9 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.goldSoft,
+    backgroundColor: colors.fillMuted,
   },
-  waitPosText: { color: colors.gold, fontSize: 12, fontWeight: '800' },
+  waitPosText: { color: colors.textStrong, fontSize: 12, fontWeight: '800' },
   waitName: { flex: 1, color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
   waitNote: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 });

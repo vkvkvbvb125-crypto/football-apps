@@ -16,6 +16,7 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, alpha, size, statusTone, tones } from '../../../theme';
 import { AvatarStack } from '../../../components/Avatar';
+import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -329,16 +330,20 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 {attendees.length > 0 && <AvatarStack people={attendees} max={4} size={30} />}
               </View>
               <View style={styles.track}><View style={[styles.trackFill, { width: `${pct * 100}%` }]} /></View>
-              <View style={styles.between}>
-                <Text style={styles.meta}>{isAdmin ? '이번 달 팀 참석률' : '이번 달 내 참석률'} {matchesLoaded && !showError ? `${monthRate}%` : '–'}</Text>
-                <Text style={[styles.metaStrong, { color: colors.green }]}>{Math.round(pct * 100)}% 모집</Text>
-              </View>
+              {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식) */}
+              <StatStrip
+                items={[
+                  ['모집', `${Math.round(pct * 100)}%`, true],
+                  ['미투표', `${pending}명`],
+                  [isAdmin ? '이번 달 팀' : '이번 달 나', matchesLoaded && !showError ? `${monthRate}%` : '–'],
+                ]}
+              />
             </View>
 
             {isAdmin && (
               <View style={styles.card}>
                 <Text style={[styles.cardTitle, { color: colors.textBody }]}>
-                  미투표 {pending}명{next.vote_deadline ? ` · 투표 마감 ${ddayLabel(next.vote_deadline)}` : ''}
+                  참석 투표 관리{next.vote_deadline ? ` · 마감 ${ddayLabel(next.vote_deadline)}` : ''}
                 </Text>
                 <View style={styles.actions}>
                   <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, styles.green, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
@@ -365,8 +370,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         )}
 
         {!!myShare && (
-          <View style={[styles.card, { borderColor: colors.goldLine }]}>
-            <Text style={[styles.cardTitle, { color: colors.gold }]}>
+          <View style={styles.card}>
+            <Text style={[styles.cardTitle, { color: colors.textBody }]}>
               {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
               {current?.memo ? ` · ${current.memo}` : ''}
             </Text>
@@ -396,7 +401,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         <View style={styles.list}>
           <Text style={styles.h2}>팀 소식</Text>
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="공지 보기">
-            <Ionicons name="megaphone-outline" size={20} color={colors.textMuted} />
+            <View style={styles.tile}><Ionicons name="megaphone-outline" size={20} color={colors.textMuted} /></View>
             <View style={styles.newsBody}>
               <Text style={styles.small}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
@@ -406,7 +411,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="투표 보기">
-            <Ionicons name="stats-chart-outline" size={20} color={colors.textMuted} />
+            <View style={styles.tile}><Ionicons name="stats-chart-outline" size={20} color={colors.textMuted} /></View>
             <View style={styles.newsBody}>
               <Text style={styles.small}>{openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
@@ -415,7 +420,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Settlement')} accessibilityRole="button" accessibilityLabel="정산 보기">
-            <Ionicons name="wallet-outline" size={20} color={colors.textMuted} />
+            <View style={styles.tile}><Ionicons name="wallet-outline" size={20} color={colors.textMuted} /></View>
             <View style={styles.newsBody}>
               <Text style={styles.small}>{current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}</Text>
               {duesSummary ? (
@@ -511,7 +516,6 @@ const styles = StyleSheet.create({
   time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 10, fontVariant: ['tabular-nums'] },
   date: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
   meta: { color: colors.textBody, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
-  metaStrong: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   small: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
 
   card: { padding: 16, gap: 14, ...glass },
@@ -535,7 +539,9 @@ const styles = StyleSheet.create({
 
   list: { marginTop: 8 },
   h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, marginBottom: 4 },
-  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 12 },
+  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
+  // 음악 앱식 정사각 타일 — 목록 행 왼쪽 아이콘 자리 (면 2)
+  tile: { width: 44, height: 44, borderRadius: radius.chip + 2, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   newsBody: { flex: 1, minWidth: 0, gap: 3 },
   newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   join: { color: colors.green, fontSize: 14, fontWeight: '800' },

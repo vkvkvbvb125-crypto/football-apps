@@ -16,7 +16,21 @@
 | 총무 계정 삭제 시 팀 이전 | `feature/admin-delete-team-handover` (0c550f4) | |
 | Face ID | `feature/biometric-login` | **넣지 않음** (지시대로) |
 
-넣지 않은 옛/곁가지 브랜치: `design/delivery-clean-mock`(배달 앱식 시안, designmd-mock와 갈래가 다름), `design/home-planet-spin`(대륙 무늬 행성, 최종은 원래 행성 구), `design/type-scale`(글씨 키우기 단독 커밋 — 최종 디자인에 같은 취지가 반영됐는지 디자인 확인 필요), `fix/push-notifications`(아래 4절 참고), `docs/release-checklist`(문서만).
+넣지 않은 옛/곁가지 브랜치: `design/delivery-clean-mock`(배달 앱식 시안, designmd-mock와 갈래가 다름), `design/home-planet-spin`(대륙 무늬 행성, 최종은 원래 행성 구), `fix/push-notifications`(아래 4절 참고), `docs/release-checklist`(문서만).
+
+### design/type-scale (c80d5bf) — 일부만 옮김 (8566b7d)
+
+시험 병합에서 홈·일정·팀·`ScoreboardPanel`(최종 디자인에서 삭제됨) 4곳이 충돌. 최종 디자인(`design/designmd-mock`)이 이 화면들을 DESIGN.md 글씨 단계로 다시 그렸기 때문이다 (탭 머리글 26/700, 굵기 상한 700, 홈 시각 50·참석 수 크게). type-scale 값(머리글 30/800, `font.hero` 34 등)을 넣으면 최종 목업과 달라진다.
+
+| 파일 | 처리 | 이유 |
+|---|---|---|
+| `TabHeader`, `HomeScreen`, `TeamHomeScreen`, `ScheduleRow`, `CalendarGrid`, `MonthNavigator`, `AttendanceScreen` | 안 넣음 | 최종 디자인이 같은 취지(제목·핵심 숫자 키우기)를 자기 값으로 이미 반영. 넣으면 캡처 4장이 목업과 달라짐 |
+| `theme.ts`(`font.hero` 26→34, `brand` 40→48), `LoginScreen`, `OnboardingScreen` | 안 넣음 | DESIGN.md가 `font.hero` = 26으로 정함 |
+| `ScoreboardPanel`, `AssignmentScreen` | 해당 없음 | 통합 브랜치에서 삭제된 파일 |
+| `PendingSettlementCard`, `SettlementScreen` | **넣음** | 최종 디자인이 건드리지 않은 정산 화면 (제목 21, 참석 수 46, 지난 정산 금액 22, 버튼 16) |
+| `PlaceSearchModal` | **목록 행만 넣음** (장소 이름 17, 거리 16) | 시트 제목은 다른 시트와 같게 `font.sheetTitle` 유지 |
+
+넣은 정산 카드는 웹 미리보기에 정산 데이터가 없어 화면으로는 확인 못 함 → 실기기에서 확인 필요.
 
 ## 2. 충돌 해결
 
@@ -26,7 +40,7 @@
 
 ## 3. 운영 DB에 새로 적용해야 할 마이그레이션
 
-**적용하지 않았다.** 운영 DB 상태는 조회 전에는 알 수 없다. 기존 기록(`docs/release-checklist` 브랜치, 각 커밋 메시지)상 운영에는 `20260727`만(또는 옛 landing-v3 계열이) 적용돼 있고 나머지는 "운영 DB 미적용"이다. 아래 15개가 새로 필요하다. 빈 DB 기준 순서대로 모두 적용되는 것은 `check-migration-order`로 확인(16개, 번호 중복 없음).
+**적용하지 않았다.** 운영 DB 상태는 조회 전에는 알 수 없다. 기존 기록(`docs/release-checklist` 브랜치, 각 커밋 메시지)상 운영에는 `20260727`만(또는 옛 landing-v3 계열이) 적용돼 있고 나머지는 "운영 DB 미적용"이다. 아래 16개(변환 초안 포함)가 새로 필요하다. 빈 DB 기준 순서대로 모두 적용되는 것은 `check-migration-order`로 확인(17개, 번호 중복 없음).
 
 | # | 파일 | 내용 | 주의 |
 |---|---|---|---|
@@ -35,7 +49,8 @@
 | 2 | `20261219000100_vote_order_realtime` | 투표 선착순·실시간 | |
 | 3 | `20261219000200_match_booking_settlement` | 예약 기록 → 정산 | |
 | 4 | `20261219000300_team_sport` | 팀 종목, `create_team(이름, 종목)` | 새 앱 팀 만들기에 필수 |
-| 5 | `20261219000400_match_type` | 경기 유형 intra/external | **기존 경기가 있으면 실패**(옛 값 `정기전` 등). 앞에 변환 마이그레이션 필요 |
+| 4.5 | `20261219000350_match_type_legacy_convert` | **신규 변환 초안** — 옛 값 → intra, 기본값 intra | 3-2절. 새 DB에서는 아무것도 안 함 |
+| 5 | `20261219000400_match_type` | 경기 유형 intra/external | 옛 계열에 경기가 1건이라도 있으면 4.5 없이 **실패** |
 | 6 | `20261219000500_booking_link` | 예약 링크·즐겨찾기 구장 | |
 | 7 | `20261220000100_account_deletion` | 앱 내 계정 삭제 | 스토어 정책 필수 |
 | 8 | `20261220000200_match_records` | 경기·점수·득점 기록 | |
@@ -47,7 +62,60 @@
 | 14 | `20261221000100_account_deletion_handover` | **신규(이번 통합)** 총무 삭제 시 팀 이전/삭제 | 13의 동작을 바꿈 |
 | 15 | `20261221000200_matchday_records` | **신규(이번 통합)** 체크인·취소 골·MVP·쿼터 종료 | 8의 표를 그대로 씀. 예전 문서의 "match_goals 이름 충돌·번호 중복" 문제는 이 버전에서 해소 |
 
-적용 전: 운영 DB 조회(`docs/release-checklist` 브랜치 1-2절 SQL)로 옛 계열 여부 확인 → 백업 → 복사본에서 순서대로 연습. 옛 계열이면 변환 마이그레이션부터 만들어야 한다.
+### 3-1. 운영 DB 읽기 전용 점검 — 하지 못함 (2026-12-23)
+
+접속하지 않았다. 이 환경에 쓸 수 있는 읽기 전용 연결이 없다.
+- `.env`, DB 연결 문자열, `supabase` CLI, `psql` 모두 없음
+- 있는 것은 Supabase MCP(`https://mcp.supabase.com/mcp`)뿐인데 `read_only=true` 없이 설정된 **쓰기 가능 연결**이고, 이 세션에서는 인증도 안 돼 있음 → 지시대로 접속하지 않음
+
+그래서 "실제 적용 이력"과 "막는 경기 행 수"는 **아직 모른다.** 대신 아래 읽기 전용 SQL을 CEO가 Supabase SQL Editor(또는 읽기 전용 역할)에서 실행하면 된다. 모두 SELECT다.
+
+```sql
+-- ① CLI 적용 이력 (표가 없으면 null — SQL Editor로만 적용한 DB)
+select to_regclass('supabase_migrations.schema_migrations') as 이력표;
+select version, name from supabase_migrations.schema_migrations order by version; -- 위가 null이면 건너뜀
+
+-- ② 옛 계열인가: 옛 계열에만 있는 것들
+select to_regclass('public.posts') as 옛_게시판,
+       to_regclass('public.match_scores') as 옛_점수표,
+       (select column_default from information_schema.columns
+         where table_schema='public' and table_name='matches' and column_name='match_type') as 경기유형_기본값;
+
+-- ③ 20261219000400 을 막는 경기 행 수 (컬럼이 없으면 이 쿼리는 오류 → 막는 행 0)
+select match_type, count(*) from public.matches
+ where match_type not in ('intra', 'external') group by 1 order by 1;
+
+-- ④ 새 계열 파일이 이미 적용됐는지 (각 파일이 만드는 대표 객체)
+select to_regprocedure('public.create_team(text,text)') is not null as "000300_팀종목",
+       to_regclass('public.match_bookings')          is not null as "000200_예약",
+       to_regclass('public.match_games')             is not null as "20261220000200_경기기록",
+       to_regclass('public.waitlist_promotions')     is not null as "20261220000500_승격",
+       to_regclass('public.match_checkins')          is not null as "20261221000200_매치데이";
+```
+
+### 3-2. 변환 마이그레이션 초안 — `supabase/migrations/20261219000350_match_type_legacy_convert.sql` (적용 안 함)
+
+옛 계열(`feature/landing-v3` `20260806_home_redesign_fields`)은 `matches.match_type`을 `default '정기전'`, `check in ('정기전','친선전','연습')`로 만들었다. 000400은 이 값들 때문에 새 check를 못 만들고, 통과하더라도 `add column if not exists`라 **기본값 `'정기전'`이 남아 이후 일정 만들기가 전부 실패**한다. 초안이 하는 일:
+1. 바꾸기 전 원래 값을 `matches_match_type_legacy(match_id, old_type)`에 보관 (RLS 켬, 클라이언트 접근 없음)
+2. 옛 check 제거 → 옛 값 전부 `intra` (`친선전`도 상대 팀 이름이 없어 external로 못 바꿈 — 필요하면 1의 표로 나중에 재분류)
+3. 기본값 `intra`로 변경
+4. `match_type` 컬럼이 없는 새 DB에서는 아무것도 안 함 (`check-migration-order` 17개 통과)
+
+로컬 리허설(pglite, 운영 미접속): 2026-07-28 기준 schema → 옛 계열 24개 → 옛 값 경기 3건(정기전·친선전·연습) → 현재 계열 16개.
+- 변환 없이: `20261219000400`에서 `check constraint "matches_match_type_check" ... violated` **재현**
+- 변환 넣고: 16개 전부 성공, 3건 모두 `intra`, 보관 표 3건, `match_type` 없이 새 경기 INSERT 성공(기본값 `'intra'`)
+- 옛 계열 표 중 teams·matches·team_members·profiles를 cascade/set null 없이 가리키는 FK 없음 → 계정 삭제가 옛 표 때문에 막히지 않음
+
+### 3-3. 안전한 적용 순서
+
+1. 3-1 ①~④ 실행 → 결과로 판단
+   - ②가 옛 계열 + ③이 0건 이상 → 아래 그대로 (변환 포함). ③이 0건이어도 기본값 때문에 변환은 필요
+   - ②가 옛 계열 아님(`경기유형_기본값` null) → 변환 파일은 자동으로 아무것도 안 하므로 그대로 넣어도 됨
+   - ④에서 이미 있는 것이 있으면 멈추고 그 파일부터 재검토 (부분 적용 DB)
+2. `supabase db dump`로 백업 (역할·스키마·데이터 각각) → 별도 개발 프로젝트에 복원해 아래를 끝까지 연습
+3. 적용(SQL Editor, 순서대로, 한 파일씩): `20261218` → `000100` → `000200` → `000300` → **`000350`(변환)** → `000400` → `000500` → `20261220000100` → `000200` → `000500` → Vault 값 2개 → `000600`~`000900` → `notify-promotion` 배포 → `20261221000100` → `20261221000200`
+4. `20260727`은 **다시 실행하지 않는다**. CLI를 쓸 거면 먼저 `supabase migration repair --status applied`로 이력을 맞춘다 (이력 없이 `db push`하면 `20260727`부터 다시 돈다)
+5. ③ 다시 실행 → 0건, ④ 전부 true 확인 → 새 앱 설치해 실기기 확인
 
 ## 4. 푸시 알림 준비 상태
 
@@ -85,7 +153,7 @@
 ## 7. 남은 문제
 
 - 푸시: 4절 1~3 (google-services.json, FCM 키, 알림 채널 — `fix/push-notifications` 병합 여부 결정)
-- 운영 DB: 상태 조회 후 3절 적용 (경기 유형 변환 마이그레이션이 필요할 수 있음)
-- `design/type-scale` 이 최종 디자인에 이미 반영됐는지 디자인 확인
+- 운영 DB: 읽기 전용 연결이 없어 점검 못 함 → CEO가 3-1 SQL 실행, 결과에 따라 3-3 순서로 적용 (변환 `000350` 포함)
+- 정산 화면 글씨 키우기(type-scale 일부) 실기기 확인
 - Play: 웹 계정 삭제 요청 URL, 심사용 테스트 계정, 카카오·네이버·구글 콘솔에 Play 앱 서명 SHA-1 등록
 - 예전 미병합 버그 수정 브랜치(`fix/realtime`, `fix/error-display`, `fix/settlement-complete`, `fix/queue-team-timer`)가 master에 다른 경로로 들어갔는지 확인 안 함 — 출시 전 점검 권장

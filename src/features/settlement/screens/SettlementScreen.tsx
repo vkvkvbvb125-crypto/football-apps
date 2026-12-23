@@ -790,7 +790,7 @@ const styles = StyleSheet.create({
   remindBtnDone: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
   remindText: { color: tones.red.fg, fontSize: 14, fontWeight: '800' },
 
-  pastTitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '800', marginTop: 4 },
+  pastTitle: { color: colors.textMuted, fontSize: 21, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
   pastCard: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -799,9 +799,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.tile,
     padding: 14,
   },
-  pastLabel: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
+  pastLabel: { color: colors.textStrong, fontSize: 15, fontWeight: '800' },
   pastSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  pastAmount: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  pastAmount: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
 
   input: {
     borderWidth: 1,

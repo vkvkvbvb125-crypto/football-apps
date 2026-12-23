@@ -399,13 +399,14 @@ const styles = StyleSheet.create({
   placeName: {
     flex: 1,
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
   distance: {
     color: colors.green,
-    fontSize: 12,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
   },
   tagRow: {
     flexDirection: 'row',

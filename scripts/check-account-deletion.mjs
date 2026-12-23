@@ -138,9 +138,13 @@ const fill = async (t, members) => {
   const p = (await one(`insert into polls (team_id, author_id, question, options) values ($1, $2, '투표', '["a","b"]'::jsonb) returning id`, [t, members[0]])).id;
   await db.query(`insert into poll_responses (poll_id, team_member_id, option_index) values ($1, $2, 0)`, [p, members[1]]);
   await db.query(`insert into notifications (team_id, user_id, title, body) select $1, user_id, 't', 'b' from team_members where team_id = $1`, [t]);
+  await db.query(`insert into match_checkins (match_id, team_id, team_member_id) values ($1, $2, $3)`, [m, t, members[1]]);
+  await db.query(`insert into match_goal_removals (match_id, goal_id) values ($1, gen_random_uuid())`, [m]);
+  await db.query(`insert into match_mvp_votes (match_id, team_id, voter_id, candidate_id) values ($1, $2, $3, $4)`, [m, t, members[0], members[1]]);
 };
 const TABLES = ['teams', 'team_members', 'matches', 'attendance_votes', 'team_assignments', 'waitlist', 'waitlist_promotions', 'settlements', 'settlement_shares',
-  'match_bookings', 'favorite_venues', 'team_settings', 'match_games', 'match_game_scores', 'match_goals', 'announcements', 'polls', 'poll_responses', 'notifications'];
+  'match_bookings', 'favorite_venues', 'team_settings', 'match_games', 'match_game_scores', 'match_goals', 'announcements', 'polls', 'poll_responses', 'notifications',
+  'match_checkins', 'match_goal_removals', 'match_mvp_votes'];
 const snapshot = async () => {
   const out = {};
   for (const t of [...TABLES, 'profiles', 'auth.users']) out[t] = (await db.query(`select to_jsonb(x) j from ${t} x order by 1`)).rows.map((r) => JSON.stringify(r.j));

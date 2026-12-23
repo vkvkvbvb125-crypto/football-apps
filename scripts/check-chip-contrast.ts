@@ -63,5 +63,13 @@ for (const bg of [colors.bgScreen, colors.card, colors.modal]) {
 for (const bg of [colors.bgScreen, colors.card, colors.modalRaised]) assert.ok(ratio(colors.green, bg) >= 4.5, `강조 초록 글자 대비 < 4.5 (${bg})`);
 const focus = ratio(colors.green, colors.fieldBgFocus);
 assert.ok(focus >= 3, `입력칸 포커스 테두리 대비 ${focus.toFixed(2)} < 3`);
+// 달력 주말 글자(토 파랑·일 빨강)·오늘(초록): 달력이 놓이는 화면 배경·카드 면에서 4.5:1 이상
+for (const [name, fg] of Object.entries({ saturday: colors.saturday, sunday: colors.sunday, today: colors.green })) {
+  for (const bg of [colors.bgRoot, colors.bgScreen, colors.card]) {
+    const r = ratio(fg, bg);
+    rows.push(`달력 ${name} ${bg}: 글자 ${r.toFixed(2)}`);
+    assert.ok(r >= 4.5, `달력 ${name} 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
+  }
+}
 console.log(rows.join('\n'));
 console.log(`선택/비선택 면 대비 ${sel.toFixed(2)} · chip contrast ok`);

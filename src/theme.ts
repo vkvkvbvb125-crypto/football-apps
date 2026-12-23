@@ -81,6 +81,10 @@ export const colors = {
   amber: '#F5B544',
   red: '#FF7A7A',
 
+  // 달력 주말 — 토 파랑·일 빨강. 화면 배경·카드·비선택 칩 면 모두 4.5:1 이상 (check-chip-contrast)
+  saturday: '#6FA8FF',
+  sunday: '#FF7A7A',
+
   // 예외
   kakao: '#FEE500',
   kakaoText: '#3C1E1E',
@@ -194,7 +198,7 @@ export const chipTones = {
   green: { fill: [colors.greenFill, colors.greenFill], line: colors.green, text: colors.onGreen, sub: colors.onGreen },
   gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
   // 비선택 칩에서 쓰는 강조 글자 색 (토·일 요일) — 비선택 면에서도 4.5:1 이상
-  offAccent: { sat: colors.blueText, sun: '#FFA3A3' },
+  offAccent: { sat: colors.saturday, sun: colors.sunday },
 } as const;
 export type ChipTone = Exclude<keyof typeof chipTones, 'off' | 'offAccent'>;
 

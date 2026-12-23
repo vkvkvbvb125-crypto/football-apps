@@ -110,12 +110,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     marginBottom: 12,
   },
-  // DESIGN.md: 강조 색은 초록 하나 — 주말은 빨강·파랑 대신 한 단계 옅은 글자로만 구분
+  // 주말: 토 파랑·일 빨강 (CEO 지시 2026-12-23). 대비는 check-chip-contrast
   weekdayTextSunday: {
-    color: colors.textMuted,
+    color: colors.sunday,
   },
   weekdayTextSaturday: {
-    color: colors.textMuted,
+    color: colors.saturday,
   },
   weekRow: {
     flexDirection: 'row',
@@ -134,7 +134,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayTextMatch: { fontWeight: '700' },
-  dayTextSelected: { color: colors.text, fontWeight: '800' },
+  // 선택일은 초록 원이 표시 — 글자 색은 그대로 둬 토·일·오늘 색이 선택돼도 남는다
+  dayTextSelected: { fontWeight: '800' },
   // 선택일: 초록 테두리 원 — 채운 초록은 화면의 주 버튼(참석)에만 남긴다
   dayCircleSelected: {
     borderWidth: 2,
@@ -145,10 +146,10 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
   dayTextSunday: {
-    color: colors.textMuted,
+    color: colors.sunday,
   },
   dayTextSaturday: {
-    color: colors.textMuted,
+    color: colors.saturday,
   },
   dayTextToday: {
     color: colors.green,

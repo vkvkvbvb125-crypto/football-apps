@@ -5,7 +5,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { alpha, colors } from '../../../theme';
+import { colors } from '../../../theme';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -13,7 +13,6 @@ interface CalendarGridProps {
   year: number;
   month: number; // 0-indexed
   selectedDate: Date | null;
-  showCount?: boolean;
   markedDates: Set<string>; // 'YYYY-MM-DD' keys that have a match
   onSelectDate: (date: Date) => void;
 }
@@ -22,7 +21,7 @@ function dateKey(d: Date) {
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 }
 
-export function CalendarGrid({ year, month, selectedDate, markedDates, showCount, onSelectDate }: CalendarGridProps) {
+export function CalendarGrid({ year, month, selectedDate, markedDates, onSelectDate }: CalendarGridProps) {
   const firstDayOfMonth = new Date(year, month, 1);
   const startWeekday = firstDayOfMonth.getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -33,7 +32,6 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, showCount
   for (let d = 1; d <= daysInMonth; d++) cells.push(new Date(year, month, d));
   while (cells.length % 7 !== 0) cells.push(null);
 
-  const matchDays = cells.filter((day) => day && markedDates.has(dateKey(day))).length;
   const weeks: (Date | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
@@ -90,13 +88,7 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, showCount
         </View>
       ))}
 
-      <View style={styles.legendRow}>
-        <View style={styles.legendItem}>
-          <View style={styles.legendDot} />
-          <Text style={styles.legendText}>경기일</Text>
-          {showCount && <Text style={styles.matchCount}>{month + 1}월 총 {matchDays}일</Text>}
-        </View>
-      </View>
+      {/* '경기일 · 12월 총 N일' 범례 줄은 뺐다 — 점이 이미 경기일이고, 경기 수는 아래 '이후 일정' 머리에 있다. 줄인 높이만큼 투표 버튼이 탭 바 위로 올라온다 */}
     </View>
   );
 }
@@ -104,7 +96,8 @@ export function CalendarGrid({ year, month, selectedDate, markedDates, showCount
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: 4,
-    paddingVertical: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
   },
   weekdayRow: {
     flexDirection: 'row',
@@ -130,23 +123,22 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     alignItems: 'center',
-    minHeight: 50,
+    minHeight: 44,
     justifyContent: 'center',
   },
   dayCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },
   dayTextMatch: { fontWeight: '700' },
-  dayTextSelected: { color: colors.onGreen, fontWeight: '700' },
-  // 선택일: 초록 원 (DESIGN.md: 빛 번짐 없음)
+  dayTextSelected: { color: colors.text, fontWeight: '800' },
+  // 선택일: 초록 테두리 원 — 채운 초록은 화면의 주 버튼(참석)에만 남긴다
   dayCircleSelected: {
-    backgroundColor: colors.greenFill,
-    borderWidth: 1,
-    borderColor: colors.greenFill,
+    borderWidth: 2,
+    borderColor: colors.green,
   },
   dayText: {
     color: colors.text,
@@ -165,36 +157,10 @@ const styles = StyleSheet.create({
   // 경기일: 초록 점 — 선택일 원과 붙지 않게 원 아래 2px 띄운다
   dot: {
     position: 'absolute',
-    bottom: 1,
+    bottom: 0,
     width: 5,
     height: 5,
     borderRadius: 2.5,
     backgroundColor: colors.green,
-  },
-  legendRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 14,
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: alpha(colors.text, 0.06),
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  legendDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.green,
-  },
-  matchCount: { color: colors.textStrong, fontSize: 13, fontWeight: '800', marginLeft: 8 },
-  legendText: {
-    color: colors.textMuted,
-    fontSize: 12,
   },
 });

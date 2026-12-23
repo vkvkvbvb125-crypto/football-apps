@@ -18,9 +18,11 @@ interface TabHeaderProps {
   compact?: boolean;
   /** 좌우 여백 — 본문 여백과 맞출 때 */
   inset?: number;
+  /** 본문이 팀 이름을 큰 제목으로 이미 보여 줄 때(팀 탭) 머리의 팀 이름을 뺀다 */
+  hideTeam?: boolean;
 }
 
-export function TabHeader({ title, compact, inset }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset, hideTeam }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
@@ -44,7 +46,7 @@ export function TabHeader({ title, compact, inset }: TabHeaderProps) {
     <View style={[styles.wrap, inset != null && { paddingHorizontal: inset }]}>
       <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
         <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
-        {!!teamName && (
+        {!!teamName && !hideTeam && (
           <Text style={styles.team}>
             {teamName}
           </Text>

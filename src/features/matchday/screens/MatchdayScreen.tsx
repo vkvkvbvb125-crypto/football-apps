@@ -185,7 +185,8 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
     const actionSub: Record<NextActionKey, string> = {
       vote: match.vote_deadline ? `투표 마감 ${ddayLabel(match.vote_deadline)}` : '정원이 차면 대기로 들어가요',
       split: `확정 ${cap.attendCount}명 · 실력 균형 자동 분배`,
-      checkin: `${timeLabel} 킥오프 · ${match.location ?? '장소 미정'}`,
+      // 시각·장소는 맨 위 한 줄에 이미 있다 — 여기서 다시 말하지 않는다
+      checkin: '구장에 도착하면 눌러 주세요',
       record: isAdmin ? '득점자 → 도움 순서로 두 번 탭' : `${quarter}쿼터 · 실시간 스코어`,
       mvp: '함께 뛴 사람 중 한 명을 골라요',
       settle: `확정 참석 ${cap.attendCount}명 기준으로 나눠요`,
@@ -228,9 +229,9 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             {PHASES.map((p, i) => {
               const at = PHASES.findIndex((x) => x.key === phase);
               return (
-                <View key={p.key} style={[styles.step, { borderTopColor: i <= at ? colors.green : colors.border }]}>
-                  {i < at && <Ionicons name="checkmark" size={14} color={colors.green} />}
-                  <Text style={[styles.stepText, i <= at && { color: i === at ? colors.green : colors.textMuted }]}>{p.label}</Text>
+                <View key={p.key} style={[styles.step, { borderTopColor: i === at ? colors.green : i < at ? colors.neutralLine : colors.border }]}>
+                  {i < at && <Ionicons name="checkmark" size={14} color={colors.textMuted} />}
+                  <Text style={[styles.stepText, i <= at && { color: i === at ? colors.text : colors.textMuted }]}>{p.label}</Text>
                 </View>
               );
             })}
@@ -284,8 +285,10 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
 
         {phase === 'day' && (
           <>
-            {/* 점수·타이머를 맨 위에 — 세 팀 이상이면 시간 아래 점수 줄 */}
+            {/* 킥오프 전 체크인이 지금 할 일이면 그 카드가 맨 위(화면의 주 버튼 하나), 아니면 점수·타이머가 맨 위 */}
+            {action === 'checkin' && nowCard}
             <TimerPanel
+              primary={!btn}
               key={match.id}
               initialQuarterMinutes={match.quarter_minutes}
               quarter={quarter}
@@ -295,7 +298,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
               scoreKey={`${match.id}:${recMine ? rec.available : null}`}
               onEndQuarter={() => rec.endQuarter(quarter)}
             />
-            {nowCard}
+            {action !== 'checkin' && nowCard}
             {isAdmin && <GoalPad sides={sides} players={players} opponentName={match.opponent_name} nameOf={nameOf} onGoal={(g) => rec.addGoal({ ...g, quarter })} />}
             <View style={{ gap: 12 }}>
               <GoalLog sides={sides} goals={goals} isAdmin={!!isAdmin} opponentName={match.opponent_name} nameOf={nameOf} onUndo={rec.removeGoal} />
@@ -528,7 +531,7 @@ const styles = StyleSheet.create({
   card: { padding: 16, gap: 14, ...glass },
   cardTitle: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
   h2: { color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8 },
-  count: { color: colors.green, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  count: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
   big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
   unit: { color: colors.textMuted, fontSize: 16, fontWeight: '700' },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden' },
@@ -538,13 +541,13 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 13, backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   chipOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
   chipText: { color: colors.textBody, fontSize: 14.5, fontWeight: '700' },
-  chipCount: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  chipCount: { color: colors.textStrong, fontSize: 14, fontWeight: '800' },
 
   final: { flexDirection: 'row', justifyContent: 'center' },
   scorer: { color: colors.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 19, maxWidth: 120 },
   finalNum: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   colon: { color: colors.text, fontSize: 48, lineHeight: 92, fontWeight: '700' },
-  result: { color: colors.green, fontSize: 24, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
+  result: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 },
   rankKey: { width: 40, color: colors.textFaint, fontSize: 13.5, fontWeight: '800' },
   rankName: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },

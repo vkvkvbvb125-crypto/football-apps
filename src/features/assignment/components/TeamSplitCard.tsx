@@ -37,7 +37,7 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
         </View>
         {isAdmin && attendees > 0 && (
           <Pressable onPress={() => randomize(match.id)} style={({ pressed }) => [s.ghost, pressed && s.pressed]}>
-            <Ionicons name="shuffle" size={16} color={colors.green} />
+            <Ionicons name="shuffle" size={16} color={colors.textStrong} />
             <Text style={s.ghostText}>{mine.length > 0 ? '다시 분배' : '랜덤 분배'}</Text>
           </Pressable>
         )}
@@ -76,14 +76,15 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
           );
         })}
       </View>
-      {mine.length > 0 && <Text style={s.sub}>팀별 명단 · 위치는 포지션과 무관해요</Text>}
+      {/* 안내 두 줄을 한 줄로 — 총무는 이동 방법, 회원은 명단 안내 */}
+      {!isAdmin && mine.length > 0 && <Text style={s.sub}>팀별 명단 · 위치는 포지션과 무관해요</Text>}
       {isAdmin && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Text style={[s.sub, { color: colors.textFaint, flex: 1 }]}>이름을 탭하면 다음 팀으로 이동해요</Text>
           {labels.length < 5 && (
             <Pressable onPress={() => addGroup(match.id)} style={({ pressed }) => [s.ghost, s.addGroup, pressed && s.pressed]}>
-              <Ionicons name="add" size={16} color={colors.green} />
-              <Text style={s.ghostText}>팀 추가</Text>
+              <Ionicons name="add" size={16} color={colors.textMuted} />
+              <Text style={[s.ghostText, { color: colors.textMuted }]}>팀 추가</Text>
             </Pressable>
           )}
         </View>
@@ -97,11 +98,11 @@ const s = StyleSheet.create({
   card: { padding: 16, gap: 14, ...glass },
   title: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
   sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
-  ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: colors.greenLine, backgroundColor: colors.greenSurface },
-  ghostText: { color: colors.green, fontSize: 13.5, fontWeight: '800' },
+  ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillSubtle },
+  ghostText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 36, borderBottomWidth: 2 },
   team: { fontSize: 15, fontWeight: '800' },
-  addGroup: { backgroundColor: 'transparent', borderColor: colors.greenDeep },
+  addGroup: { backgroundColor: 'transparent', borderColor: 'transparent', paddingHorizontal: 6 }, // 글자 버튼
   player: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   playerLine: { borderTopWidth: 1, borderTopColor: colors.divider },
   name: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '600' },

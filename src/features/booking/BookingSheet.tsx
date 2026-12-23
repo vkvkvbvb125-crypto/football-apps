@@ -377,7 +377,7 @@ const summary = StyleSheet.create({
   },
   title: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   status: { fontSize: 12, fontWeight: '600' },
-  action: { color: colors.green, fontSize: 13, fontWeight: '800' },
+  action: { color: colors.text, fontSize: 13, fontWeight: '800' },
   linkBtn: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
   link: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
 });

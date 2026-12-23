@@ -101,6 +101,15 @@ export function MatchDetailCard(p: Props) {
         </View>
       )}
 
+      {/* 투표 버튼을 머리 바로 아래로 — 이 화면의 주 버튼이 첫 화면에서 탭 바에 가리지 않게 */}
+      <VoteButtons
+        myVote={p.myVote}
+        attendLabel={attendLabel}
+        waiting={myWaitPosition > 0}
+        disabled={p.isLocked}
+        onVote={p.onVote}
+      />
+
       <MatchWeatherBlock
         weather={p.weather}
         daysUntil={p.daysUntil}
@@ -114,20 +123,13 @@ export function MatchDetailCard(p: Props) {
 
       <View style={{ gap: 10 }}>
         {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식) */}
-        <StatStrip items={[['참석', `${attendCount}`, true], ['불참', `${absentCount}`], ['미응답', `${pendingCount}`], [p.deadlineLabel ? `정원 · ${p.deadlineLabel}` : '정원', `${p.capacity}`]]} />
+        {/* 참석과 정원은 '10/10' 한 칸으로 합쳤다 */}
+        <StatStrip items={[['참석', `${attendCount}/${p.capacity}`], ['불참', `${absentCount}`], ['미응답', `${pendingCount}`], ...(p.deadlineLabel ? [['마감', p.deadlineLabel] as [string, string]] : [])]} />
         <View style={styles.track}>
           <View style={[styles.fillAttend, { width: `${(attendCount / total) * 100}%` }]} />
           <View style={[styles.fillAbsent, { width: `${(absentCount / total) * 100}%` }]} />
         </View>
       </View>
-
-      <VoteButtons
-        myVote={p.myVote}
-        attendLabel={attendLabel}
-        waiting={myWaitPosition > 0}
-        disabled={p.isLocked}
-        onVote={p.onVote}
-      />
 
       {p.waitlist.length > 0 && (
         <View style={styles.waitBox}>
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
   },
   pendingText: { flex: 1, color: colors.textBody, fontSize: 12, fontWeight: '600', lineHeight: 17 },
-  pendingCta: { color: colors.green, fontSize: 11, fontWeight: '800' },
+  pendingCta: { color: colors.text, fontSize: 11, fontWeight: '800' },
 
   track: { flexDirection: 'row', height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
   fillAttend: { backgroundColor: colors.green },

@@ -29,7 +29,7 @@ import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weath
 import { RosterSheet, type RosterMember } from '../../attendance/components/RosterSheet';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
-import { BADGE_TONE, matchTypeChip, resolveBadge } from '../../attendance/components/ScheduleRow';
+import { matchTypeChip, resolveBadge } from '../../attendance/components/ScheduleRow';
 import { sportOf } from '../../../lib/sport';
 
 const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
@@ -184,18 +184,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   );
 
   const myWait = nextCap?.myWaitPosition ?? 0;
+  // 고른 답은 버튼 면이 이미 보여 준다 — 제목에서 다시 말하지 않는다 (대기만 버튼으로 안 보여 따로 적는다)
   const voteHint =
-    myWait > 0
-      ? `대기 ${myWait}번 · 참석자가 빠지면 자동으로 참석돼요`
-      : myVote === 'attend'
-      ? '참석으로 투표했어요 · 언제든 변경 가능'
-      : myVote === 'absent'
-        ? '불참으로 투표했어요'
-        : myVote === 'undecided'
-          ? '미정으로 표시했어요'
-          : '아직 투표하지 않았어요';
-  const voteHintColor =
-    myWait > 0 ? tones[statusTone.waiting].fg : myVote ? (myVote === 'absent' ? colors.textBody : tones[statusTone[myVote]].fg) : colors.textBody;
+    myWait > 0 ? `대기 ${myWait}번 · 참석자가 빠지면 자동으로 참석돼요` : myVote ? '내 응답 · 언제든 바꿀 수 있어요' : '내 응답 · 아직 투표하지 않았어요';
+  const voteHintColor = myWait > 0 ? tones[statusTone.waiting].fg : colors.textBody;
 
   // 내 회비: 진행 중인 정산에서 아직 확인 안 된 내 몫 (총무 본인 몫 포함)
   const myShare = current?.shares.find((s) => s.isMe && !s.paid) ?? null;
@@ -330,24 +322,20 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 {attendees.length > 0 && <AvatarStack people={attendees} max={4} size={30} />}
               </View>
               <View style={styles.track}><View style={[styles.trackFill, { width: `${pct * 100}%` }]} /></View>
-              {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식) */}
+              {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식). 모집 %는 위 '10 / 10명'과 같은 정보라 뺐다 */}
               <StatStrip
                 items={[
-                  ['모집', `${Math.round(pct * 100)}%`, true],
                   ['미투표', `${pending}명`],
+                  next.vote_deadline ? ['투표 마감', ddayLabel(next.vote_deadline)] : ['대기', `${nextCap?.waitlist.length ?? 0}명`],
                   [isAdmin ? '이번 달 팀' : '이번 달 나', matchesLoaded && !showError ? `${monthRate}%` : '–'],
                 ]}
               />
-            </View>
-
-            {isAdmin && (
-              <View style={styles.card}>
-                <Text style={[styles.cardTitle, { color: colors.textBody }]}>
-                  참석 투표 관리{next.vote_deadline ? ` · 마감 ${ddayLabel(next.vote_deadline)}` : ''}
-                </Text>
+              {/* 총무 관리 — 참석 현황 바로 아래에 붙여 미투표 숫자와 독촉 버튼을 한 곳에. 주 버튼(내 응답)과 겹치지 않게 테두리 버튼 */}
+              {isAdmin && (
                 <View style={styles.actions}>
-                  <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, styles.green, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
-                    <Text style={[styles.ghostText, { color: colors.onGreen }]}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '독촉 알림 보내기'}</Text>
+                  <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
+                    <Ionicons name="notifications-outline" size={16} color={colors.textStrong} />
+                    <Text style={styles.ghostText}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '미투표 독촉'}</Text>
                   </Pressable>
                   <Pressable style={styles.icon} onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
                     <Ionicons name="people-outline" size={20} color={colors.textStrong} />
@@ -356,8 +344,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                     <Ionicons name="add" size={22} color={colors.textStrong} />
                   </Pressable>
                 </View>
-              </View>
-            )}
+              )}
+            </View>
           </>
         ) : (
           <View style={styles.poster}>
@@ -389,8 +377,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.ghostText}>{duesState === 'copied' ? '복사됐어요' : '계좌 복사'}</Text>
                 </Pressable>
               )}
-              <Pressable onPress={handleDuesAction} style={[styles.ghost, styles.fill, !(myShare.markedPaid && !isAdmin) && styles.green]}>
-                <Text style={[styles.ghostText, !(myShare.markedPaid && !isAdmin) && { color: colors.onGreen }]}>
+              <Pressable onPress={handleDuesAction} style={[styles.ghost, styles.fill]}>
+                <Text style={styles.ghostText}>
                   {duesState === 'failed' ? '실패 · 다시 시도' : isAdmin ? '내 몫 입금 확인' : myShare.markedPaid ? '입금 표시 취소' : '입금했어요'}
                 </Text>
               </Pressable>
@@ -454,7 +442,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Pressable style={styles.match} onPress={() => navigation.navigate('Attendance')}>
                     <View style={{ width: 66 }}>
                       <Text style={styles.day}>{at.getDate()}</Text>
-                      <Text style={[styles.small, { color: colors.textMuted }]}><Text style={{ color: colors.green }}>{at.getMonth() + 1}월</Text> {at.toLocaleDateString('ko-KR', { weekday: 'short' }).replace('요일', '')}</Text>
+                      <Text style={[styles.small, { color: colors.textMuted }]}>{at.getMonth() + 1}월 {at.toLocaleDateString('ko-KR', { weekday: 'short' }).replace('요일', '')}</Text>
                     </View>
                     <View style={styles.newsBody}>
                       <Text style={styles.newsTitle}>{at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}</Text>
@@ -466,7 +454,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                     </View>
                     <View style={{ alignItems: 'flex-end', gap: 3 }}>
                       <Text style={styles.count}>{a}/{cap}</Text>
-                      <Text style={[styles.small, { color: BADGE_TONE[badge].fg }]}>{badge}</Text>
+                      <Text style={styles.small}>{badge}</Text>
                     </View>
                   </Pressable>
                 </View>
@@ -523,13 +511,12 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 8 },
   ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
-  green: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
   solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
   solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
 
   section: { gap: 12 },
-  big: { color: colors.green, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
   bigUnit: { color: colors.textBody, fontSize: 16, fontWeight: '700' },
   track: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
@@ -544,7 +531,8 @@ const styles = StyleSheet.create({
   tile: { width: 44, height: 44, borderRadius: radius.chip + 2, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   newsBody: { flex: 1, minWidth: 0, gap: 3 },
   newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
-  join: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  // 목록 행 안 글자 버튼 — 초록은 주 버튼에만 쓰고 여기는 밝은 흰 글자
+  join: { color: colors.text, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
   match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
   day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },

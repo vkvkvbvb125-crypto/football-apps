@@ -191,6 +191,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     [matches, selectedDate]
   );
 
+  // 위 상세 카드에 나온 경기는 목록에서 뺀다 — 같은 날짜·시간·장소·인원이 한 화면에 두 번 나오지 않게
+  const listMatches = upcomingMatches.filter((m) => m.id !== selectedMatch?.id);
+
   const venueKindOf = (match: MatchWithVotes): 'indoor' | 'outdoor' | 'pending' => {
     if (!match.location) return 'pending';
     return match.place_category?.includes('실내') ? 'indoor' : 'outdoor';
@@ -424,7 +427,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                 month={visibleMonth.month}
                 selectedDate={selectedDate}
                 markedDates={markedDates}
-                showCount={loaded && !error}
                 onSelectDate={setSelectedDate}
               />
             </View>
@@ -498,10 +500,11 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
               </View>
             )}
 
+            {(listMatches.length > 0 || upcomingMatches.length === 0) && (
             <View style={styles.scheduleSection}>
               <View style={styles.scheduleHead}>
-                <Text style={styles.scheduleTitle}>이후 일정</Text>
-                <Text style={styles.scheduleCount}>{upcomingMatches.length}경기</Text>
+                <Text style={styles.scheduleTitle}>{selectedMatch ? '다른 일정' : '이후 일정'}</Text>
+                <Text style={styles.scheduleCount}>{listMatches.length}경기</Text>
               </View>
 
               {upcomingMatches.length === 0 ? (
@@ -512,7 +515,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                   onAction={isAdmin ? handleOpenCreate : () => navigation.navigate('Home')}
                 />
               ) : (
-                upcomingMatches.map((match, i) => {
+                listMatches.map((match, i) => {
                   const cap = resolveCapacity(match.votes, match.capacity, members.length, activeTeam.membershipId);
                   const badge = resolveBadge({
                     confirmed: cap.attendCount,
@@ -551,6 +554,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                 })
               )}
             </View>
+            )}
           </ScrollView>
         </View>
       )}

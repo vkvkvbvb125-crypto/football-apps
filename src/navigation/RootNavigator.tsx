@@ -13,6 +13,7 @@ import { useOnboardingStore } from '../features/onboarding/stores/onboardingStor
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
+import { VenueExploreScreen } from '../features/venues/VenueExploreScreen';
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { usePushNavigation } from '../features/notifications/usePushNavigation';
@@ -116,6 +117,7 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="Main" component={MainTabNavigator} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
+            <Stack.Screen name="VenueExplore" options={push} component={VenueExploreScreen} />
           </>
         )}
       </Stack.Navigator>

@@ -411,6 +411,12 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           )}
 
           <MonthNavigator offset={monthOffset} onChange={setMonthOffset} />
+          <Pressable style={styles.findVenue} onPress={() => navigation.navigate('VenueExplore')} accessibilityRole="button">
+            <Ionicons name="map-outline" size={16} color={colors.green} />
+            <Text style={styles.findVenueText}>풋살장 찾기</Text>
+            <Text style={styles.findVenueSub}>지도로 근처 구장 보기</Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+          </Pressable>
           {!!error && (
             <View style={styles.errorRow}>
               <Text style={styles.errorText}>{error}</Text>
@@ -686,6 +692,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 }
 
 const styles = StyleSheet.create({
+  findVenue: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 8, paddingHorizontal: 14, minHeight: 44, ...glass, borderRadius: 12 },
+  findVenueText: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  findVenueSub: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   pressed: { opacity: 0.82 },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginTop: 4, marginBottom: 12, paddingHorizontal: 20 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },

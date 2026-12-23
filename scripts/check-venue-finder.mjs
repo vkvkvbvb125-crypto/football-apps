@@ -21,7 +21,7 @@ registerHooks({
   },
 });
 
-const { validCoords, distanceKm, formatKm, distanceLabel, sortByDistance, isIndoorPlace, weatherRegion, isForecastRange, weatherKey, resolveLocation } = await import('../src/features/attendance/utils/venueFinder.ts');
+const { validCoords, distanceKm, formatKm, distanceLabel, sortByDistance, isIndoorPlace, weatherRegion, isForecastRange, weatherKey, resolveLocation, fitToBox } = await import('../src/features/attendance/utils/venueFinder.ts');
 const { fetchRegionWeather } = await import('../src/features/attendance/services/weatherService.ts');
 
 // ── 거리 ──
@@ -159,5 +159,20 @@ assert.equal((await resolveLocation(api, { ask: true, cached: gangnam })).kind, 
 api = fakeLoc({ perm: G });
 assert.deepEqual(await resolveLocation(api, { ask: true, cached: gangnam }), { kind: 'ok', coords: gangnam });
 assert.equal(api.calls.gps, 0);
+
+// ── 지도 좌표 변환: 모든 점이 여백 안, 북쪽이 위·동쪽이 오른쪽, 무효 좌표는 null ──
+{
+  const pts = [cityHall, gangnam, { latitude: 37.5445, longitude: 127.0557 }, { latitude: 0, longitude: 0 }];
+  const proj = fitToBox(pts, 390, 600, 40);
+  for (const p of pts.slice(0, 3)) {
+    const { x, y } = proj(p);
+    assert.ok(x >= 40 - 1e-6 && x <= 350 + 1e-6 && y >= 40 - 1e-6 && y <= 560 + 1e-6, `상자 밖: ${x},${y}`);
+  }
+  assert.ok(proj(cityHall).y < proj(gangnam).y, '북쪽(시청)이 위');
+  assert.ok(proj(cityHall).x < proj(gangnam).x, '동쪽(강남)이 오른쪽');
+  assert.equal(proj({ latitude: 0, longitude: 0 }), null);
+  assert.deepEqual(fitToBox([cityHall], 100, 100, 10)(cityHall), { x: 50, y: 50 });
+  assert.equal(fitToBox([], 100, 100, 10)(cityHall), null);
+}
 
 console.log('venue-finder OK');

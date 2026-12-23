@@ -261,6 +261,8 @@ export interface Database {
           max_players: number | null;
           amenities: string[];
           used_by_teams: number;
+          /** 20261224000100_venue_photo.sql — 적용 전 서버엔 없다 */
+          photo_url?: string | null;
           created_at: string;
         };
         Insert: {
@@ -274,6 +276,7 @@ export interface Database {
           max_players?: number | null;
           amenities?: string[];
           used_by_teams?: number;
+          photo_url?: string | null;
         };
         Update: Partial<Database['public']['Tables']['venues']['Insert']>;
         Relationships: [];

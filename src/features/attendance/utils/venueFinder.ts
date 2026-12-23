@@ -134,3 +134,27 @@ export async function resolveLocation(
     clearTimeout(timer);
   }
 }
+
+/**
+ * 지도 화면 좌표 변환 — 주어진 좌표들이 w×h 상자(가장자리 pad 여백) 안에 모두 들어오게 맞춘다.
+ * 경도는 위도 cos 로 줄여 가로·세로 축척을 같게 하고(모양 유지), 남는 쪽은 가운데 정렬. 북쪽이 위.
+ * 무효 좌표는 맞추기에서 빠지고 변환 결과도 null. 점이 하나뿐이면 가운데.
+ */
+export function fitToBox(points: MaybeCoords[], w: number, h: number, pad: number): (c: MaybeCoords) => { x: number; y: number } | null {
+  const valid = points.map(validCoords).filter((c): c is Coords => !!c);
+  if (!valid.length) return () => null;
+  const lats = valid.map((c) => c.latitude);
+  const lons = valid.map((c) => c.longitude);
+  const midLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+  const k = Math.cos((midLat * Math.PI) / 180);
+  const minX = Math.min(...lons) * k, maxX = Math.max(...lons) * k;
+  const minY = Math.min(...lats), maxY = Math.max(...lats);
+  const spanX = maxX - minX, spanY = maxY - minY;
+  const scale = Math.min(spanX ? (w - 2 * pad) / spanX : Infinity, spanY ? (h - 2 * pad) / spanY : Infinity);
+  const s = Number.isFinite(scale) ? scale : 0;
+  const offX = (w - spanX * s) / 2, offY = (h - spanY * s) / 2;
+  return (c) => {
+    const v = validCoords(c);
+    return v ? { x: offX + (v.longitude * k - minX) * s, y: offY + (maxY - v.latitude) * s } : null;
+  };
+}

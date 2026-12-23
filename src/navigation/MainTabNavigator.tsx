@@ -11,7 +11,7 @@ import { Pressable } from '../components/Pressable';
 import { reduceMotion, springs, useReduceMotion } from '../lib/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../components/nativeText';
-import { DotOrb, NAV_DOTS } from '../components/DotOrb';
+import { PlanetStill } from '../components/PlanetStill';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
 import { AttendanceScreen } from '../features/attendance/screens/AttendanceScreen';
 import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
@@ -150,7 +150,7 @@ function GlassTabBar({ state, descriptors, navigation, blurTarget }: BottomTabBa
                 </View>
               ) : (
                 <View style={[styles.ring, focused && styles.ringLit]}>
-                  <DotOrb size={44} dots={NAV_DOTS} active />
+                  <PlanetStill size={34} />
                 </View>
               )}
             </Animated.View>

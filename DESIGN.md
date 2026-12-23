@@ -116,9 +116,9 @@ Linear에서 가져온 것은 **규칙**뿐입니다. 라벤더 강조색, Linea
 
 ## 목업 캡처 (전 → 후)
 
-`docs/design/captures/` 폴더에 화면마다 왼쪽은 지금, 오른쪽은 이 규칙을 적용한 모습입니다(Expo web, 390폭, 헤드리스 캡처).
+`docs/design/captures/` 폴더. Expo web 390×844, 헤드리스 캡처, 예시 데이터는 `scripts/matchday-preview`.
 
-- `home-before-after.png`
-- `matchday-before-after.png`
-- `schedule-before-after.png`
-- `team-before-after.png`
+- 전후 비교(왼쪽 eb094a4, 오른쪽 최종): `home-before-after.png`, `matchday-before-after.png`, `schedule-before-after.png`, `team-before-after.png`
+- 최종 한 화면(390×844): `final/home.png`, `final/matchday.png`, `final/schedule.png`, `final/team.png`
+- 최종 전체 스크롤: `final/*-full.png`
+- 행성 구 3배 확대(홈 히어로·탭바 가운데): `final/orb-zoom.png`

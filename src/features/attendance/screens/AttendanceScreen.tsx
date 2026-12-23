@@ -486,7 +486,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       onPress={() => selectedMatch.team_id === activeTeam.team.id && setBookingMatch(selectedMatch)}
                     />
                     <Pressable onPress={() => isActiveTeamMatch(selectedMatch.id) && setRosterMatch(selectedMatch)} style={styles.rosterLinkRow}>
-                      <Text style={styles.rosterLinkText}>명단 보기 ›</Text>
+                      <Text style={styles.rosterLinkText}>참석 명단 보기</Text>
+                      <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
                     </Pressable>
                   </View>
                 );
@@ -696,8 +697,9 @@ const styles = StyleSheet.create({
   },
 
   detailWrap: { paddingHorizontal: 20, paddingTop: 16, gap: 8 },
-  rosterLinkRow: { justifyContent: 'center', alignSelf: 'flex-end', paddingHorizontal: 2 },
-  rosterLinkText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+  // 카드 밖 목록 행 한 줄 (DESIGN.md 목록 행: 오른쪽 끝 chevron)
+  rosterLinkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 4 },
+  rosterLinkText: { color: colors.textBody, fontSize: 14, fontWeight: '600' },
 
   noMatchHint: {
     marginHorizontal: 20,

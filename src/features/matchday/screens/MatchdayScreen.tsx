@@ -299,7 +299,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             <View style={{ gap: 12 }}>
               <GoalLog sides={sides} goals={goals} isAdmin={!!isAdmin} opponentName={match.opponent_name} nameOf={nameOf} onUndo={rec.removeGoal} />
               {isAdmin && (
-                <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={[styles.ghost, { backgroundColor: colors.green, borderColor: colors.green }]}><Text style={[styles.ghostText, { color: colors.bgRoot }]}>경기 종료</Text></Pressable>
+                <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={styles.ghost}><Text style={styles.ghostText}>경기 종료</Text></Pressable>
               )}
             </View>
             <View style={styles.card}>
@@ -356,7 +356,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
 
   return (
     <ScreenGradient glow>
-      <TabHeader title="매치데이" compact />
+      <TabHeader title="매치데이" />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {body()}
       </ScrollView>

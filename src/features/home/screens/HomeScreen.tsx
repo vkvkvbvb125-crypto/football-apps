@@ -277,7 +277,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   return (
     <ScreenGradient glow>
-      <TabHeader title="홈" compact inset={24} />
+      <TabHeader title="홈" />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         {showLoading ? (
           <SkeletonCards count={2} tall />
@@ -396,7 +396,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         <View style={styles.list}>
           <Text style={styles.h2}>팀 소식</Text>
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="공지 보기">
-            <Ionicons name="megaphone-outline" size={21} color={tones.blue.fg} />
+            <Ionicons name="megaphone-outline" size={20} color={colors.textMuted} />
             <View style={styles.newsBody}>
               <Text style={styles.small}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
@@ -406,7 +406,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="투표 보기">
-            <Ionicons name="stats-chart-outline" size={21} color={tones.amber.fg} />
+            <Ionicons name="stats-chart-outline" size={20} color={colors.textMuted} />
             <View style={styles.newsBody}>
               <Text style={styles.small}>{openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
@@ -415,7 +415,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Settlement')} accessibilityRole="button" accessibilityLabel="정산 보기">
-            <Ionicons name="wallet-outline" size={21} color={tones.green.fg} />
+            <Ionicons name="wallet-outline" size={20} color={colors.textMuted} />
             <View style={styles.newsBody}>
               <Text style={styles.small}>{current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}</Text>
               {duesSummary ? (
@@ -495,7 +495,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 28 },
+  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 28 },
   fill: { flex: 1 },
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
@@ -514,13 +514,13 @@ const styles = StyleSheet.create({
   metaStrong: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
   small: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
 
-  card: { padding: 18, gap: 14, ...glass },
+  card: { padding: 16, gap: 14, ...glass },
   cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.3 },
   actions: { flexDirection: 'row', gap: 8 },
   ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
   green: { backgroundColor: colors.green, borderColor: colors.green },
-  icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.greenLine, backgroundColor: alpha(colors.text, 0.07) },
+  icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
   solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.green },
   solidText: { color: colors.bgRoot, fontSize: 15.5, fontWeight: '800' },
 
@@ -534,7 +534,7 @@ const styles = StyleSheet.create({
   account: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600', textAlign: 'right' },
 
   list: { marginTop: 8 },
-  h2: { color: colors.text, fontSize: 26, lineHeight: 34, fontWeight: '800', letterSpacing: -0.8, marginBottom: 4 },
+  h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, marginBottom: 4 },
   news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 68, paddingVertical: 12 },
   newsBody: { flex: 1, minWidth: 0, gap: 3 },
   newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },

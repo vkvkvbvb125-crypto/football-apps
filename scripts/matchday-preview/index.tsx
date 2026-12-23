@@ -14,6 +14,8 @@ import { useAssignmentStore } from '../../src/features/assignment/stores/assignm
 import { useSettlementStore } from '../../src/features/settlement/stores/settlementStore';
 import { useNotificationsStore } from '../../src/features/notifications/stores/notificationsStore';
 import { useBookingStore } from '../../src/features/booking/bookingStore';
+import { useAnnouncementsStore } from '../../src/features/announcements/stores/announcementsStore';
+import { usePollsStore } from '../../src/features/polls/stores/pollsStore';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
 import { useAppFonts } from '../../src/lib/fonts';
 import { RootNavigator } from '../../src/navigation/RootNavigator';
@@ -41,7 +43,7 @@ const members = NAMES.map((n, i) => ({
   id: `m${i + 1}`, userId: `u${i + 1}`, role: i === 0 ? ('admin' as const) : ('member' as const),
   skillTag: (['상', '중', '하'] as const)[i % 3], position: null, displayName: n, avatarUrl: null,
 }));
-const team = { id: 't1', name: 'FC 킥데이', invite_code: 'X', home_place_name: null, home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso(now) };
+const team = { id: 't1', name: 'FC 성수유나이티드', invite_code: 'SEONG-7Q2M', home_place_name: '성동구 성수동2가', home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso(now) };
 
 const matchDate = autoPost ? now - 5 * H : phase === 'pre' ? kstToday20 + 2 * 24 * H : phase === 'day' ? kstToday20 : kstToday20 - 24 * H;
 const match = {
@@ -56,6 +58,9 @@ const match = {
 };
 // 자동으로 뜬 경기 말고 다음 주 경기 — 팀을 미리 나눠 볼 수 있어야 한다
 const nextWeek = { ...match, id: 'g2', match_date: iso(kstToday20 + 7 * 24 * H), status: 'open' as const, votes: match.votes.map((v) => ({ ...v, match_id: 'g2' })) };
+// 이후 일정을 실제처럼: 일요일 오전 대외전(모집 중)
+const sunday = { ...match, id: 'g3', match_date: iso(kstToday20 + 4 * 24 * H - 11 * H), location: '성수 하이퍼풋살 2구장', match_type: 'external' as const, opponent_name: 'FC 왕십리', capacity: 12, status: 'open' as const,
+  votes: members.slice(0, 7).map((m, i) => ({ id: `s${i}`, match_id: 'g3', team_member_id: m.id, status: 'attend' as const, updated_at: iso(now - i * H) })) };
 const confirmed = match.votes.filter((v) => v.status === 'attend').slice(0, 10).map((v) => v.team_member_id);
 const split = (matchId: string) => confirmed.map((id, i) => ({ id: `${matchId}-${i}`, match_id: matchId, team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) }));
 // 경기 전 총무 화면은 아직 안 나눈 상태, 일반 회원 화면은 나눠 둔 명단을 보는 상태
@@ -70,10 +75,20 @@ const mvpVotes = phase === 'post' ? ['m3', 'm3', 'm3', 'm7', 'm4'].map((c, i) =>
 const memberRecords = members.map((m, i) => ({ team_member_id: m.id, team_id: 't1', goals: [0, 1, 7, 3, 2, 0, 4][i] ?? 0, assists: [0, 0, 3, 0, 5, 2, 1][i] ?? 0, wins: 0, draws: 0, losses: 0, attend_count: 8, checkins: 8, mvps: [0, 0, 3, 1, 0, 0, 1][i] ?? 0 }));
 
 useTeamStore.setState({ activeTeam: { membershipId: 'm1', role, team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
-useAttendanceStore.setState({ teamId: 't1', matches: [match, nextWeek], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
+useAttendanceStore.setState({ teamId: 't1', matches: [match, sunday, nextWeek], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
 useAssignmentStore.setState({ assignments, loaded: true, loadAssignments: noop, randomize: noop });
 useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] });
 useNotificationsStore.setState({ load: noop });
+useAnnouncementsStore.setState({ loaded: true, loadAnnouncements: noop, announcements: [
+  { id: 'a1', team_id: 't1', author_id: 'm1', title: '1월 회비 2만 원 · 25일까지 입금 부탁드려요', body: '구장비 인상분 반영했어요. 계좌는 정산 탭에 있어요.', is_pinned: true, created_at: iso(now - 30 * H), updated_at: iso(now - 30 * H) },
+  { id: 'a2', team_id: 't1', author_id: 'm1', title: '27일 일요일 FC 왕십리 친선전 확정', body: '오전 9시까지 성수 하이퍼풋살 2구장으로 와주세요. 흰 상의 챙기기.', is_pinned: false, created_at: iso(now - 52 * H), updated_at: iso(now - 52 * H) },
+  { id: 'a3', team_id: 't1', author_id: 'm1', title: '새 팀원 서우진 님 환영해요', body: '포지션은 피보, 다음 주부터 같이 뜁니다.', is_pinned: false, created_at: iso(now - 120 * H), updated_at: iso(now - 120 * H) },
+] });
+usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [
+  { id: 'p1', team_id: 't1', author_id: 'm1', question: '연말 회식 언제가 좋을까요?', options: ['12월 27일 (일) 저녁', '12월 30일 (수) 경기 후', '1월 3일 (토) 저녁'], deadline: iso(now + 50 * H), created_at: iso(now - 20 * H),
+    responses: ['m2', 'm3', 'm4', 'm5', 'm6', 'm7', 'm8', 'm9'].map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: [1, 1, 0, 1, 2, 1, 0, 1][i], updated_at: iso(now - i * H) })) },
+] });
+
 useBookingStore.setState({ load: noop });
 // 서버가 거절해 기기에만 남은 기록이 있는 상태: &stuck=1
 const stuck = new URLSearchParams(globalThis.location?.search ?? '').has('stuck')

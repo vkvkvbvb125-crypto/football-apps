@@ -130,18 +130,18 @@ const styles = StyleSheet.create({
   cell: {
     flex: 1,
     alignItems: 'center',
-    minHeight: 48,
+    minHeight: 50,
     justifyContent: 'center',
   },
   dayCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  dayTextMatch: { fontWeight: '800' },
-  dayTextSelected: { color: colors.bgRoot, fontWeight: '800' },
+  dayTextMatch: { fontWeight: '700' },
+  dayTextSelected: { color: colors.bgRoot, fontWeight: '700' },
   // 선택일: 초록 원 (DESIGN.md: 빛 번짐 없음)
   dayCircleSelected: {
     backgroundColor: colors.green,
@@ -162,13 +162,13 @@ const styles = StyleSheet.create({
     color: colors.green,
     fontWeight: '700',
   },
-  // 경기일: 앰버 점
+  // 경기일: 초록 점 — 선택일 원과 붙지 않게 원 아래 2px 띄운다
   dot: {
     position: 'absolute',
-    bottom: 2,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    bottom: 1,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     backgroundColor: colors.green,
   },
   legendRow: {

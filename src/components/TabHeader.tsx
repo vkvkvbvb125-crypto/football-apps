@@ -104,11 +104,11 @@ const styles = StyleSheet.create({
   },
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
   titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.4 },
+  title: { color: colors.text, fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.8 },
   titleCompact: { fontSize: 17 },
   team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
-  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
+  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
     top: 2,

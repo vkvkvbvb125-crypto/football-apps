@@ -171,82 +171,73 @@ export function TeamHomeScreen({ navigation }: any) {
         </LinearGradient>
 
         <View style={styles.content}>
-          {/* 엠블럼 설정 (총무) */}
-          {isAdmin && (
-            <View style={styles.card}>
-              <View style={styles.rowCard}>
-                <View style={styles.rowIcon}>
-                  <Ionicons name="shield-outline" size={16} color={colors.green} />
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle}>팀 엠블럼 설정</Text>
-                  <Text style={styles.rowSub}>앱 로고 대신 우리 팀 엠블럼이 표시돼요</Text>
-                </View>
-                <Pressable onPress={handlePickEmblem} style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}>
-                  <Text style={styles.smallBtnText}>지정</Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
-
-          {/* 초대 코드 (총무) */}
+          {/* 초대 코드 (총무) — 이 화면의 주 버튼(복사)은 여기 하나 */}
           {isAdmin && (
             <View style={styles.card}>
               <View style={styles.inviteRow}>
-                <View style={{ flexGrow: 1, gap: 3 }}>
+                <View style={{ flexGrow: 1, gap: 4 }}>
                   <Text style={styles.label}>초대 코드</Text>
                   <Text style={styles.inviteCode}>{activeTeam.team.invite_code}</Text>
                 </View>
                 <View style={styles.inviteButtons}>
-                  <Pressable
-                    onPress={handleCopyInviteCode}
-                    style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}
-                  >
-                    <Text style={styles.smallBtnText}>{copied ? '복사됨' : '복사'}</Text>
-                  </Pressable>
                   <Pressable
                     onPress={handleShareInvite}
                     style={({ pressed }) => [styles.smallBtnGhost, pressed && styles.pressed]}
                   >
                     <Text style={styles.smallBtnGhostText}>공유</Text>
                   </Pressable>
+                  <Pressable
+                    onPress={handleCopyInviteCode}
+                    style={({ pressed }) => [styles.smallBtn, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.smallBtnText}>{copied ? '복사됨' : '복사'}</Text>
+                  </Pressable>
                 </View>
               </View>
             </View>
           )}
 
-          {/* 팀 설정 (총무) */}
+          {/* 팀 관리 (총무) — 설정 항목을 카드 하나에 목록 행으로 묶는다 */}
           {isAdmin && (
-            <Pressable onPress={() => navigation.navigate('TeamSettings')} style={styles.card}>
-              <View style={styles.rowCard}>
+            <View style={[styles.card, styles.groupCard]}>
+              <Pressable onPress={() => navigation.navigate('TeamSettings')} style={({ pressed }) => [styles.groupRow, pressed && styles.pressed]} accessibilityRole="button">
                 <View style={styles.rowIcon}>
-                  <Ionicons name="settings-outline" size={16} color={colors.green} />
+                  <Ionicons name="settings-outline" size={20} color={colors.textMuted} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.rowTitle}>팀 설정</Text>
                   <Text style={styles.rowSub}>정기모임 · 회비 · 실력 레벨 · 게스트</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={16} color={colors.textMuted} />
+                <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+              </Pressable>
+              <View style={styles.groupRule} />
+              <Pressable onPress={handlePickEmblem} style={({ pressed }) => [styles.groupRow, pressed && styles.pressed]} accessibilityRole="button">
+                <View style={styles.rowIcon}>
+                  <Ionicons name="shield-outline" size={20} color={colors.textMuted} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={styles.rowTitle}>팀 엠블럼</Text>
+                  <Text style={styles.rowSub}>앱 로고 자리에 우리 팀 엠블럼</Text>
+                </View>
+                <Text style={styles.rowValue}>미지정</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+              </Pressable>
+              <View style={styles.groupRule} />
+              <View style={styles.groupBlock}>
+                <Text style={styles.label}>팀 대표 지역</Text>
+                <PlaceSearchModal
+                  value={activeTeam.team.home_place_name ? { name: activeTeam.team.home_place_name } : null}
+                  onSelect={(place: PlaceResult) =>
+                    updateHomeLocation({
+                      placeName: place.name,
+                      address: place.address,
+                      latitude: place.latitude,
+                      longitude: place.longitude,
+                    })
+                  }
+                />
+                <Text style={styles.hint}>경기 없는 날의 예상 날씨를 이 위치 기준으로 보여줘요</Text>
               </View>
-            </Pressable>
-          )}
-
-          {/* 팀 대표 지역 (총무) */}
-          {isAdmin && (
-            <View style={[styles.card, { gap: 10 }]}>
-              <Text style={styles.label}>팀 대표 지역</Text>
-              <PlaceSearchModal
-                value={activeTeam.team.home_place_name ? { name: activeTeam.team.home_place_name } : null}
-                onSelect={(place: PlaceResult) =>
-                  updateHomeLocation({
-                    placeName: place.name,
-                    address: place.address,
-                    latitude: place.latitude,
-                    longitude: place.longitude,
-                  })
-                }
-              />
-              <Text style={styles.hint}>경기 없는 날의 예상 날씨를 이 위치 기준으로 보여줘요</Text>
             </View>
           )}
 
@@ -266,22 +257,24 @@ export function TeamHomeScreen({ navigation }: any) {
             {members.length === 0 ? (
               <Text style={styles.empty}>멤버를 불러오는 중…</Text>
             ) : (
-              <View style={styles.grid}>
-                {sortedMembers.slice(0, GRID_LIMIT).map((m) => {
+              <View>
+                {sortedMembers.slice(0, GRID_LIMIT).map((m, i) => {
                   const isMe = m.id === activeTeam.membershipId;
                   const pos = m.position?.trim();
                   return (
-                    <View key={m.id} style={styles.playerCard}>
+                    <View key={m.id} style={[styles.memberRow, i > 0 && styles.memberRowRule]}>
                       <Avatar id={m.id} name={m.displayName} size={40} />
-                      <Text style={styles.memberName} numberOfLines={2}>
-                        {m.displayName}
-                        {isMe ? ' (나)' : ''}
-                      </Text>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                        <Text style={styles.memberName} numberOfLines={1}>
+                          {m.displayName}
+                          {isMe ? <Text style={styles.memberMe}>  나</Text> : null}
+                        </Text>
+                        <Text style={styles.memberMeta}>{m.skillTag ? `실력 ${m.skillTag}` : '실력 미지정'}</Text>
+                      </View>
                       <View style={styles.chipRow}>
                         {m.role === 'admin' && <ToneChip tone="green" label="총무" />}
                         {!!pos && <ToneChip tone={sport.positionTones[pos] ?? 'neutral'} label={pos} />}
                       </View>
-                      <Text style={styles.memberMeta}>{m.skillTag ? `실력 ${m.skillTag}` : '실력 미지정'}</Text>
                     </View>
                   );
                 })}
@@ -488,19 +481,9 @@ const styles = StyleSheet.create({
   emptyBlock: { gap: 10, alignItems: 'flex-start' },
   emptyHint: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
   sortNote: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  playerCard: {
-    flexGrow: 1,
-    flexBasis: '45%',
-    minWidth: 0,
-    gap: 7,
-    padding: 12,
-    borderRadius: radius.tile - 4,
-    backgroundColor: colors.fillSubtle,
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
-    borderTopColor: alpha(colors.text, 0.1),
-  },
+  memberRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  memberRowRule: { borderTopWidth: 1, borderTopColor: colors.divider },
+  memberMe: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   banner: {
     ...glass,
@@ -540,75 +523,79 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bannerBody: { flex: 1, gap: 6 },
-  teamName: { color: colors.text, fontSize: 23, fontWeight: '800', letterSpacing: -0.4 },
+  teamName: { color: colors.text, fontSize: 22, fontWeight: '700', letterSpacing: -0.5 },
   bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   roleBadge: {
     paddingHorizontal: 9,
     paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: alpha(colors.text, 0.18),
+    borderRadius: radius.chip,
+    backgroundColor: colors.fillMuted,
   },
-  roleBadgeText: { color: colors.text, fontSize: 12, fontWeight: '800' },
+  roleBadgeText: { color: colors.textStrong, fontSize: 11, fontWeight: '700' },
   bannerMeta: { color: alpha(colors.text, 0.7), fontSize: 12, fontWeight: '600' },
 
-  content: { padding: 20, gap: 14 },
+  content: { padding: 20, gap: 16 },
   card: {
     ...glass,
     ...raised,
     padding: 16,
   },
 
-  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  groupCard: { paddingVertical: 4 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 64, paddingVertical: 12 },
+  groupRule: { height: 1, backgroundColor: colors.divider, marginLeft: 52 },
+  groupBlock: { gap: 10, paddingVertical: 16 },
+  rowValue: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   rowIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: colors.greenTint,
+    width: 40,
+    height: 40,
+    borderRadius: radius.tile,
+    backgroundColor: colors.fillMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
+  rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
   rowSub: { color: colors.textBody, fontSize: 12, fontWeight: '500' },
 
   inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 12 },
   label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
   inviteCode: {
     color: colors.text,
-    fontSize: 21,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '700',
     letterSpacing: 1.5,
     fontVariant: ['tabular-nums'],
   },
   inviteButtons: { flexDirection: 'row', gap: 8 },
   smallBtn: {
     height: size.touch,
-    paddingHorizontal: 15,
-    borderRadius: 12,
+    paddingHorizontal: 18,
+    borderRadius: radius.button,
     backgroundColor: colors.green,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallBtnText: { color: colors.bgRoot, fontSize: 12.5, fontWeight: '800' },
+  smallBtnText: { color: colors.bgRoot, fontSize: 14, fontWeight: '700' },
   smallBtnGhost: {
     height: size.touch,
-    paddingHorizontal: 15,
-    borderRadius: 12,
-    backgroundColor: colors.fillSubtle,
+    paddingHorizontal: 18,
+    borderRadius: radius.button,
+    backgroundColor: colors.fillMuted,
     borderWidth: 1,
     borderColor: colors.borderControl,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallBtnGhostText: { color: colors.textStrong, fontSize: 12.5, fontWeight: '800' },
+  smallBtnGhostText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   hint: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
+  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
-  memberName: { color: colors.textStrong, fontSize: 14, fontWeight: '800', lineHeight: 19 },
+  memberName: { color: colors.textStrong, fontSize: 15, fontWeight: '700', lineHeight: 20 },
   memberMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
   noticeRow: {
     flexDirection: 'row',

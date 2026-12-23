@@ -21,7 +21,6 @@ export const colors = {
   // 강조
   green: '#57EE9A',
   greenNav: '#61FFAB',
-  greenTimer: '#50D978',
   greenDeep: '#20543E',
   greenTint: 'rgba(87,238,154,0.10)',
   greenTrack: '#173A28',

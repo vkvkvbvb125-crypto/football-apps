@@ -14,7 +14,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha, raised, tones, type Tone } from '../../../theme';
+import { colors, tones, type Tone } from '../../../theme';
 import { ToneChip } from '../../../components/ToneChip';
 import type { MatchType } from '../../../types/database';
 
@@ -41,14 +41,14 @@ export function resolveBadge(p: {
 
 export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
   '정원 마감': { bg: tones.green.bg, fg: tones.green.fg },
-  '마감 임박': { bg: tones.amber.bg, fg: tones.amber.fg },
+  '마감 임박': { bg: colors.fillMuted, fg: colors.textStrong }, // DESIGN.md: 새 색 대신 밝은 글자
   '투표 마감': { bg: colors.fillSubtle, fg: colors.textMuted },
   '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
 };
 
-/** 자체전/대외전 칩 — 일정·홈이 같은 표기를 쓴다. match_type 이 없으면(마이그레이션 전) 자체전 */
+/** 자체전/대외전 칩 — 일정·홈이 같은 표기를 쓴다. DESIGN.md: 색을 늘리지 않고 글자로 구분(둘 다 중립). match_type 이 없으면(마이그레이션 전) 자체전 */
 export function matchTypeChip(m: { match_type?: MatchType | null; opponent_name?: string | null }): { tone: Tone; label: string } {
-  return m.match_type === 'external' ? { tone: 'blue', label: `대외전 vs ${m.opponent_name ?? ''}`.trim() } : { tone: 'neutral', label: '자체전' };
+  return m.match_type === 'external' ? { tone: 'neutral', label: `대외전 vs ${m.opponent_name ?? ''}`.trim() } : { tone: 'neutral', label: '자체전' };
 }
 
 interface Props {
@@ -80,11 +80,10 @@ export function ScheduleRow({
 }: Props) {
   const tone = BADGE_TONE[badge];
   return (
-    <Pressable onPress={onPress} style={[styles.row, selected && styles.rowOn]}>
-      <View style={[styles.accent, selected && styles.accentOn]} />
+    <Pressable onPress={onPress} style={styles.row} accessibilityState={{ selected }}>
       <View style={styles.dateBlock}>
         <Text style={styles.month}>{monthLabel}</Text>
-        <Text style={styles.day}>{dayLabel}</Text>
+        <Text style={[styles.day, selected && styles.dayOn]}>{dayLabel}</Text>
         <Text style={styles.dow}>{dowLabel}</Text>
       </View>
       <View style={styles.divider} />
@@ -108,29 +107,25 @@ export function ScheduleRow({
 }
 
 const styles = StyleSheet.create({
+  // DESIGN.md 목록 행: 카드 없이 배경 위 + 1px 구분선. 선택된 날만 옅은 면
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-    paddingLeft: 18,
-    marginBottom: 10,
-    ...glass,
-    ...raised,
-    overflow: 'hidden',
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.divider,
   },
-  accent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: alpha(colors.green, 0.55) },
-  accentOn: { backgroundColor: colors.green },
-  rowOn: { backgroundColor: alpha(colors.green, 0.06), borderColor: colors.greenDeep },
+  // 선택된 날은 날짜 숫자만 초록 (선택 상태 = 강조 색)
+  dayOn: { color: colors.green },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
-  month: { color: colors.green, fontSize: 12, fontWeight: '800' },
-  day: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  month: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  day: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
   dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
+  divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.divider },
   time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  count: { color: colors.green, fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  count: { color: colors.textStrong, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 12, fontWeight: '800' },
+  badgeText: { fontSize: 11, fontWeight: '700' },
 });

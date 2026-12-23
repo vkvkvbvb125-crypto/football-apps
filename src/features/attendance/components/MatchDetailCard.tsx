@@ -63,7 +63,6 @@ export function MatchDetailCard(p: Props) {
 
   return (
     <View style={styles.card}>
-      <View style={styles.accent} />
       <View style={styles.head}>
         <View style={{ flex: 1, gap: 5, minWidth: 0 }}>
           <View style={styles.titleRow}>
@@ -162,12 +161,9 @@ const styles = StyleSheet.create({
     ...glass,
     ...raised,
     padding: 16,
-    paddingLeft: 20,
     gap: 12,
     overflow: 'hidden',
   },
-  // 왼쪽 초록 액센트 바
-  accent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, backgroundColor: colors.green },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
   title: {

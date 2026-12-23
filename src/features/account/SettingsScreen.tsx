@@ -59,11 +59,11 @@ export function SettingsScreen({ navigation }: any) {
                 accessibilityLabel={`${p.title} 권한, ${st ? permLabel[st] : '확인 중'}`}
               >
                 <Ionicons name={p.icon} size={20} color={colors.textMuted} />
-                <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>{p.title}</Text>
                   <Text style={styles.rowSub}>{p.sub}</Text>
                 </View>
-                {!!st && <ToneChip tone={st === 'granted' ? 'green' : 'neutral'} label={permLabel[st]} />}
+                {!!st && <View><ToneChip tone={st === 'granted' ? 'green' : 'neutral'} label={permLabel[st]} /></View>}
               </Pressable>
             );
           })}
@@ -90,10 +90,10 @@ export function SettingsScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   scroll: { padding: 24, paddingBottom: 64, gap: 8 },
   card: { ...glass, paddingHorizontal: 16 },
-  groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 4 },
+  groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: colors.divider },
   rowTitle: { color: colors.textStrong, ...font.cardTitle },
   rowSub: { color: colors.textDim, ...font.meta },
-  hint: { color: colors.textFaint, ...font.meta, lineHeight: 17, marginLeft: 4 },
+  hint: { color: colors.textFaint, ...font.meta, lineHeight: 16, marginLeft: 8 },
 });

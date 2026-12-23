@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   sub: { color: colors.textMuted, ...font.body, lineHeight: 20, marginBottom: 8 },
   card: { ...glass, padding: 16, gap: 16 },
   row: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
-  body: { flex: 1, gap: 4 },
+  body: { flex: 1 },
   cardTitle: { color: colors.text, ...font.cardTitle },
   why: { color: colors.textMuted, ...font.body, lineHeight: 19 },
   allow: {

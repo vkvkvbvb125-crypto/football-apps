@@ -17,7 +17,7 @@ export function OfflineBanner({ force = false }: { force?: boolean }) {
         <Ionicons name="cloud-offline-outline" size={16} color={tones.amber.fg} />
         <View style={{ flex: 1 }}>
           <Text style={styles.title}>인터넷 연결이 끊겼어요</Text>
-          <Text style={styles.sub}>보이는 내용은 마지막으로 불러온 것이에요 · 연결되면 다시 불러와 주세요</Text>
+          <Text style={styles.sub}>보이는 내용은 마지막으로 불러온 것이에요</Text>
         </View>
       </View>
     </View>
@@ -38,5 +38,5 @@ const styles = StyleSheet.create({
     borderColor: tones.amber.line,
   },
   title: { color: colors.textStrong, ...font.cardTitle },
-  sub: { color: colors.textMuted, ...font.meta, marginTop: 1 },
+  sub: { color: colors.textMuted, ...font.meta },
 });

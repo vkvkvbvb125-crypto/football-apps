@@ -31,7 +31,7 @@ function Row({ icon, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphM
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]} accessibilityRole="button">
       <Ionicons name={icon} size={20} color={colors.textMuted} />
-      <View style={{ flex: 1, gap: 2 }}>
+      <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
       </View>
@@ -54,7 +54,7 @@ export function MyPageScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={[styles.card, styles.profile]}>
           <Avatar id={me?.id ?? user?.id ?? 'me'} name={name} size={56} />
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flex: 1 }}>
             <Text style={styles.name}>{name}</Text>
             {!!user?.email && <Text style={styles.meta}>{user.email}</Text>}
             {!!provider && <Text style={styles.meta}>{provider}로 로그인</Text>}
@@ -65,12 +65,12 @@ export function MyPageScreen({ navigation }: any) {
         <View style={styles.card}>
           {memberships.map((m, i) => (
             <View key={m.membershipId} style={[styles.team, i > 0 && styles.rule]}>
-              <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle}>{m.team.name}</Text>
                 <Text style={styles.rowSub}>{sportOf(m.team).label}</Text>
               </View>
-              {m.membershipId === activeTeam?.membershipId && <ToneChip tone="green" label="보는 중" />}
-              <ToneChip tone="neutral" label={m.role === 'admin' ? '총무' : '멤버'} />
+              {m.membershipId === activeTeam?.membershipId && <View><ToneChip tone="green" label="보는 중" /></View>}
+              <View><ToneChip tone="neutral" label={m.role === 'admin' ? '총무' : '멤버'} /></View>
             </View>
           ))}
         </View>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16 },
   name: { color: colors.text, ...font.section },
   meta: { color: colors.textMuted, ...font.meta },
-  groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 4 },
+  groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 8 },
   team: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: colors.divider },

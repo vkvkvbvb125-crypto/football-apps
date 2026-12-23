@@ -17,7 +17,7 @@ export function StackHeader({ title, onBack }: { title: string; onBack: () => vo
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 4 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 8 },
   back: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
   title: { color: colors.text, ...font.sheetTitle },
 });

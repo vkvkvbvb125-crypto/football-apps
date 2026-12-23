@@ -56,7 +56,8 @@
           "image": "./assets/android-icon-foreground.png",
           "imageWidth": 200
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "extra": {
       "eas": {

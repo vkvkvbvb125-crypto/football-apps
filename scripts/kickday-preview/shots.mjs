@@ -19,7 +19,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 fs.mkdirSync(out, { recursive: true });
 const report = [];
-const browser = await chromium.launch({ headless: true, executablePath: exe });
+const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--mute-audio'] });
 
 // 렌더된 요소를 재서 기준에서 벗어난 것만 돌려준다: 8 배수 아닌 안쪽 여백·바깥 여백·간격·높이(1px 테두리 제외), 터치 44, 겹침, 잘림, 밑선, 버튼 높이
 function audit() {

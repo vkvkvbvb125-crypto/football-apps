@@ -42,10 +42,12 @@ interface RowProps {
   tile?: boolean;
   /** 오른쪽 값 */
   value?: string;
+  /** 오른쪽에 놓는 상태 칩 등 */
+  right?: ReactNode;
   onPress?: () => void;
 }
 
-export function ListRow({ title, sub, icon, tile = true, value, onPress }: RowProps) {
+export function ListRow({ title, sub, icon, tile = true, value, right, onPress }: RowProps) {
   const body = (
     <>
       {icon && <View style={[styles.square, tile && styles.tile]}><Icon name={icon} size={18} color={tile ? colors.iconTile : colors.text} /></View>}
@@ -54,6 +56,7 @@ export function ListRow({ title, sub, icon, tile = true, value, onPress }: RowPr
         {!!sub && <Text style={styles.sub}>{sub}</Text>}
       </View>
       {!!value && <Text style={styles.value}>{value}</Text>}
+      {!!right && <View>{right}</View>}
       {!!onPress && <Icon name="chevron-right" size={16} color={colors.textBody} />}
     </>
   );

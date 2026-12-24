@@ -1,846 +1,415 @@
-// src/features/settlement/screens/SettlementScreen.tsx — 리디자인 v3
-// 20260727 마이그레이션의 settlements/settlement_shares 스키마 기반.
-// store는 "진행 중인 정산 하나(current)"만 추적한다 — 한 번에 하나씩 정산하는
-// 일반적인 사용 흐름에 맞춘 단순화이며, 여러 경기를 동시에 미정산 상태로 열어두면
-// 가장 최근 것만 current로 보인다(나머지는 status='open'인 채로 DB엔 남아있음).
-import { useEffect, useMemo, useState } from 'react';
+// 정산 탭 — Kickday 시안 45(팀장)·46(팀원)·48(진행 중인 정산 없음). 금액·입금 표시·확인·완료는 settlementStore 가 맡는다.
+import { useEffect, useState, type ReactNode } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { Modal } from '../../../components/Modal';
-import { Pressable } from '../../../components/Pressable';
-import { Text, TextInput } from '../../../components/nativeText';
-import * as Clipboard from 'expo-clipboard';
-import { Ionicons } from '@expo/vector-icons';
-import { ScreenGradient } from '../../../components/ScreenGradient';
-import { EmptyState, LoadingState } from '../../../components/EmptyState';
+import { Image, RefreshControl, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
 import { Appear } from '../../../components/Appear';
-import { TabHeader } from '../../../components/TabHeader';
-import Svg, { Circle } from 'react-native-svg';
-import { glass, colors, radius, font, alpha, size, raised, statusTone, tones } from '../../../theme';
 import { Avatar } from '../../../components/Avatar';
+import { EmptyState, LoadingState } from '../../../components/EmptyState';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { ForestSurface } from '../../../components/ForestSurface';
+import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
+import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { ScreenGradient } from '../../../components/ScreenGradient';
+import { Segmented } from '../../../components/Segmented';
+import { TabHeader } from '../../../components/TabHeader';
+import { showToast } from '../../../components/Toast';
 import { ToneChip } from '../../../components/ToneChip';
-import { useTeamStore } from '../../team/stores/teamStore';
+import { Text } from '../../../components/nativeText';
+import { Icon } from '../../../kickday/Icon';
+import { confirmThen } from '../../../lib/confirm';
+import { errorText, useLock } from '../../../lib/useLock';
+import { colors, font, radius, raised, size } from '../../../theme';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
-import { useSettlementStore } from '../stores/settlementStore';
+import { matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
-import { fetchTeamSettings } from '../../team/services/teamSettingsService';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
-import { showToast } from '../../../components/Toast';
-import { BankPicker } from '../components/BankPicker';
+import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
+import { AccountSheet } from '../components/AccountSheet';
 import { SendMoneySheet } from '../components/SendMoneySheet';
-import { CreateSettlementSheet } from '../components/CreateSettlementSheet';
-import { PendingSettlementCard, SettlementEmpty } from '../components/PendingSettlementCard';
+import { useSettlementStore, type Settlement, type ShareRow } from '../stores/settlementStore';
 
-interface AccountDraft {
-  bankName: string;
-  accountNo: string;
-  accountHolder: string;
-}
-
-const EMPTY_ACCOUNT: AccountDraft = { bankName: '', accountNo: '', accountHolder: '' };
-
-const SHARE_STATUS = {
-  unpaid: { label: '미납', tone: statusTone.unpaid },
-  marked: { label: '확인 대기', tone: statusTone.marked },
-  paid: { label: '입금 완료', tone: statusTone.paid },
-} as const;
-const shareStatus = (s: { paid: boolean; markedPaid: boolean }) => (s.paid ? 'paid' : s.markedPaid ? 'marked' : 'unpaid');
-
-/** 납부율 링 */
-function PaidRing({ rate, size: d = 92 }: { rate: number | null; size?: number }) {
-  const stroke = 9;
-  const r = (d - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const v = Math.max(0, Math.min(100, rate ?? 0));
-  return (
-    <View style={{ width: d, height: d, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={`납부율 ${rate ?? 0}%`}>
-      <Svg width={d} height={d} style={StyleSheet.absoluteFill}>
-        <Circle cx={d / 2} cy={d / 2} r={r} stroke={alpha(colors.text, 0.08)} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={d / 2}
-          cy={d / 2}
-          r={r}
-          stroke={colors.green}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${(c * v) / 100} ${c}`}
-          transform={`rotate(-90 ${d / 2} ${d / 2})`}
-        />
-      </Svg>
-      <Text style={ringStyles.value}>{rate === null ? '—' : `${rate}%`}</Text>
-      <Text style={ringStyles.label}>납부율</Text>
-    </View>
-  );
-}
-
-const ringStyles = StyleSheet.create({
-  value: { color: colors.text, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 24 },
-  label: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
-});
+type Status = 'marked' | 'unpaid' | 'paid';
+const LABEL: Record<Status, string> = { marked: '확인 대기', unpaid: '미납', paid: '완료' };
+const statusOf = (s: ShareRow): Status => (s.paid ? 'paid' : s.markedPaid ? 'marked' : 'unpaid');
+const won = (n: number) => `${n.toLocaleString()}원`;
+const titleOf = (s: Settlement) => s.memo || '구장비 정산';
+const wallet = require('../../../kickday/assets/wallet.png');
 
 export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
-  const members = useTeamStore((s) => s.members);
   const isAdmin = activeTeam?.role === 'admin';
-
   const matches = useAttendanceStore((s) => s.matches);
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
-
-  const pendingMatches = useSettlementStore((s) => s.pendingMatches);
-  const current = useSettlementStore((s) => s.current);
-  const past = useSettlementStore((s) => s.past);
-  const loaded = useSettlementStore((s) => s.loaded);
-  const loading = useSettlementStore((s) => s.loading);
-  const error = useSettlementStore((s) => s.error);
-  const load = useSettlementStore((s) => s.load);
-  const createSettlement = useSettlementStore((s) => s.create);
-  const skipSettlement = useSettlementStore((s) => s.skip);
-  const markPaid = useSettlementStore((s) => s.markPaid);
-  const confirmPaid = useSettlementStore((s) => s.confirmPaid);
-  const completeSettlement = useSettlementStore((s) => s.complete);
-  const bookings = useBookingStore((s) => s.byMatch);
-
-  const [defaultAccount, setDefaultAccount] = useState<AccountDraft | null>(null);
-  const [accountDraft, setAccountDraft] = useState<AccountDraft>(EMPTY_ACCOUNT);
-  const [copied, setCopied] = useState(false);
-  const [sendOpen, setSendOpen] = useState(false);
-  const [createSheetMatchId, setCreateSheetMatchId] = useState<string | null>(null);
-  const [onlyUnpaid, setOnlyUnpaid] = useState(false);
-  const [selectedShareIds, setSelectedShareIds] = useState<Record<string, boolean>>({});
-  const [remindState, setRemindState] = useState<'idle' | 'sent' | 'failed'>('idle');
-  // 계좌가 없을 때 정산 시트보다 먼저 띄우는 계좌 입력 단계 (M5)
-  const [accountStepMatchId, setAccountStepMatchId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { current, others, pendingMatches, loaded, error, load, pick } = useSettlementStore();
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
-    // 팀이 바뀌면 이전 팀 계좌·선택·시트 상태를 먼저 비운다 — 이전 팀 계좌로 정산이 만들어지지 않게 (H-01)
-    setDefaultAccount(null);
-    setAccountDraft(EMPTY_ACCOUNT);
-    setAccountStepMatchId(null);
-    setCreateSheetMatchId(null);
-    setSelectedShareIds({});
-    setSendOpen(false);
     if (!activeTeam) return;
     let stale = false;
     (async () => {
       await loadMatches();
       // 일정 조회 중 팀이 바뀌었으면 이전 팀 정산 조회를 시작하지 않는다 (H-01 보완)
-      if (stale) return;
-      await load(activeTeam.team.id, activeTeam.membershipId);
-      try {
-        const settings = await fetchTeamSettings(activeTeam.team.id);
-        // 늦게 도착한 이전 팀 응답은 버린다
-        if (stale) return;
-        if (settings?.bankName && settings.accountNo && settings.accountHolder) {
-          setDefaultAccount({
-            bankName: settings.bankName,
-            accountNo: settings.accountNo,
-            accountHolder: settings.accountHolder,
-          });
-        }
-      } catch {
-        // 팀 설정을 아직 안 만들었으면 그냥 무시 (계좌 직접 입력으로 폴백)
-      }
+      if (!stale) await load(activeTeam.team.id, activeTeam.membershipId);
     })();
     return () => {
       stale = true;
     };
   }, [activeTeam?.team.id]);
 
-  // 팀 설정에 계좌가 없으면 가장 최근 정산(진행중이든 완료든)의 계좌를 대신 제안한다
-  const latestAccount = useMemo<AccountDraft | null>(() => {
-    if (defaultAccount) return defaultAccount;
-    const latest = current ?? past[0];
-    if (!latest?.bankName || !latest.accountNo || !latest.accountHolder) return null;
-    return { bankName: latest.bankName, accountNo: latest.accountNo, accountHolder: latest.accountHolder };
-  }, [defaultAccount, current, past]);
-
-  const nameFor = (teamMemberId: string | null) => members.find((m) => m.id === teamMemberId)?.displayName ?? '멤버';
-  const isAccountComplete = (a: AccountDraft) => !!a.bankName.trim() && !!a.accountNo.trim() && !!a.accountHolder.trim();
-
-  const copyAccount = async (accountNo: string) => {
-    await Clipboard.setStringAsync(accountNo);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  const toggleSelectShare = (shareId: string) => setSelectedShareIds((prev) => ({ ...prev, [shareId]: !prev[shareId] }));
-
-  // 실패를 화면에 보여준다 (전에는 await 없이 던져서 unhandled rejection 으로 사라짐)
-  const run = async (fn: () => Promise<void>, fallback: string) => {
-    setActionError(null);
-    try {
-      await fn();
-    } catch (e) {
-      setActionError(e instanceof Error && e.message ? e.message : fallback);
-    }
-  };
-
-  // 화면에 보이는 selectedIds(현재 정산의 미확인 몫 ∩ 선택)를 그대로 받아 보낸다 — 표시 인원과 전달 ID가 같은 집합 (H-02)
-  const confirmSelected = async (ids: string[]) => {
-    if (ids.length === 0) return;
-    await run(async () => {
-      await confirmPaid(ids);
-      setSelectedShareIds({});
-    }, '입금 확인에 실패했어요');
-  };
-
-  const [refreshing, setRefreshing] = useState(false);
-  const refresh = async () => {
-    if (!activeTeam) return;
-    setRefreshing(true);
-    await Promise.all([loadMatches(), load(activeTeam.team.id, activeTeam.membershipId)]);
-    setRefreshing(false);
-  };
-
-  const remindUnpaid = async () => {
-    if (!current || !activeTeam) return;
-    const unpaidUserIds = current.shares
-      // "입금했어요"를 이미 누른 사람은 총무 확인만 남았으니 독촉하지 않는다
-      .filter((s) => !s.paid && !s.markedPaid && s.teamMemberId)
-      .map((s) => members.find((m) => m.id === s.teamMemberId)?.userId)
-      .filter((id): id is string => !!id);
-    try {
-      const result = await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds, 'Settlement');
-      setRemindState(result.pushed > 0 ? 'sent' : 'idle');
-      showToast({ message: notifyMessage(result), duration: 4000 });
-    } catch {
-      setRemindState('failed');
-    }
-    setTimeout(() => setRemindState('idle'), 2000);
-  };
-
-  const openCreateSheet = (matchId: string) => {
-    setActionError(null);
-    if (latestAccount || isAccountComplete(accountDraft)) setCreateSheetMatchId(matchId);
-    else setAccountStepMatchId(matchId);
-  };
-
-  const handleSkip = (matchId: string) => {
-    const message = '이 경기는 회비를 걷지 않고 종료할까요? 나중에 다시 정산 만들기로 되돌릴 수 없어요.';
-    const doSkip = () => skipSettlement(matchId);
-    if (Platform.OS === 'web') {
-      if (window.confirm(message)) doSkip();
-      return;
-    }
-    Alert.alert('정산 없이 종료', message, [
-      { text: '취소', style: 'cancel' },
-      { text: '종료하기', style: 'destructive', onPress: doSkip },
-    ]);
-  };
-
-  const createSheetMatch = useMemo(
-    () => (createSheetMatchId ? matches.find((m) => m.id === createSheetMatchId) ?? null : null),
-    [createSheetMatchId, matches]
-  );
-
-  const hasAnySettlement = !!current || past.length > 0 || pendingMatches.length > 0;
-
   if (!activeTeam) {
     return (
       <ScreenGradient>
-        <TabHeader title="정산" />
-        <EmptyState
-          title="팀에 가입하면 정산이 표시돼요"
-          subtitle="먼저 팀을 만들거나 가입해보세요"
-          actionLabel="팀 만들기 / 가입"
-          onAction={() => navigation.navigate('Team')}
-        />
+        <TabHeader title="정산" hideTeam hideBell />
+        <EmptyState large icon="wallet" title="팀에 가입하면 정산이 보여요" subtitle="먼저 팀을 만들거나 가입해 보세요." actionLabel="팀 만들기 / 가입" onAction={() => navigation.navigate('Team')} />
       </ScreenGradient>
     );
   }
 
-  const paidCount = current ? current.shares.filter((s) => s.paid).length : 0;
-  const unpaidShares = current ? current.shares.filter((s) => !s.paid) : [];
-  const markedShares = unpaidShares.filter((s) => s.markedPaid);
-  const remindCount = unpaidShares.filter((s) => !s.markedPaid && s.teamMemberId).length;
-  const collected = current ? current.shares.filter((s) => s.paid).reduce((t, s) => t + s.amount, 0) : 0;
-  const myShare = current?.shares.find((s) => s.isMe);
-  // 미납 → 확인 대기 → 입금 완료 순 (같은 상태 안에서는 기존 순서 유지)
-  const shareRank = (s: { paid: boolean; markedPaid: boolean }) => (s.paid ? 2 : s.markedPaid ? 1 : 0);
-  const visibleShares = current ? [...(isAdmin && onlyUnpaid ? unpaidShares : current.shares)].sort((x, y) => shareRank(x) - shareRank(y)) : [];
-  const selectedIds = unpaidShares.map((s) => s.id).filter((id) => selectedShareIds[id]);
-  const paidRate = current?.shares.length ? Math.round(100 * paidCount / current.shares.length) : null;
-  const allPaid = !!current && current.shares.length > 0 && paidCount === current.shares.length;
+  const reload = () => load(activeTeam.team.id, activeTeam.membershipId);
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.all([loadMatches(), reload()]).catch(() => {});
+    setRefreshing(false);
+  };
+  const toPast = () => navigation.navigate('PastSettlements');
+  const toForm = (matchId?: string) => navigation.navigate('SettlementForm', matchId ? { matchId } : undefined);
+  const pastButton = <PrimaryButton quiet compact label="지난 내역" onPress={toPast} />;
+
+  if (!loaded || (error && !current && pendingMatches.length === 0)) {
+    return (
+      <ScreenGradient>
+        <TabHeader title={isAdmin ? '정산' : '내 정산'} hideTeam hideBell />
+        {!loaded ? <LoadingState /> : <EmptyState large icon="cloud-off" title="정산을 불러오지 못했어요" subtitle="네트워크를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" onAction={reload} />}
+      </ScreenGradient>
+    );
+  }
+
+  // 끝났는데 아직 정산을 안 만든 경기, 펼친 것 말고 진행 중인 정산 — 있을 때만
+  const extra = (
+    <>
+      {isAdmin && pendingMatches.length > 0 && (
+        <>
+          <SectionTitle title="정산할 경기" />
+          <ListGroup>
+            {pendingMatches.map((p) => {
+              const m = matches.find((x) => x.id === p.matchId);
+              const n = m ? settlementTargetIds(m.votes, m.capacity).length : p.attendCount;
+              return <ListRow key={p.matchId} icon="calendar-days" title={p.label} sub={`참석 ${n}명 · ${p.daysSince > 0 ? `${p.daysSince}일 지났어요` : '오늘 끝난 경기'}`} onPress={() => toForm(p.matchId)} />;
+            })}
+          </ListGroup>
+        </>
+      )}
+      {others.length > 0 && (
+        <>
+          <SectionTitle title="다른 진행 중 정산" />
+          <ListGroup>
+            {others.map((s) => {
+              const mine = s.shares.find((x) => x.isMe);
+              const left = s.shares.filter((x) => !x.paid).length;
+              return <ListRow key={s.id} icon="receipt-text" title={titleOf(s)} sub={isAdmin ? `${won(s.totalAmount)} · 확인 전 ${left}명` : mine ? `내 몫 ${won(mine.amount)} · ${LABEL[statusOf(mine)]}` : '내가 낼 금액 없음'} onPress={() => pick(s.id)} />;
+            })}
+          </ListGroup>
+        </>
+      )}
+    </>
+  );
 
   return (
     <ScreenGradient>
-      <TabHeader title="정산" />
-
-      {loading && !loaded ? (
-        <LoadingState />
-      ) : !!error && !hasAnySettlement ? (
-        <EmptyState
-          title="정산 정보를 불러오지 못했어요"
-          subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요"
-          actionLabel="다시 시도"
-          onAction={() => load(activeTeam.team.id, activeTeam.membershipId)}
-        />
-      ) : !hasAnySettlement ? (
-        <SettlementEmpty isAdmin={!!isAdmin} onSchedule={() => navigation.navigate('Attendance')} />
-      ) : (
-        <ScrollView
-          contentContainerStyle={styles.list}
-          showsVerticalScrollIndicator={false}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />}
-        >
-          {!!error && <Text style={styles.errorText}>{error}</Text>}
-          {!!actionError && <Text style={styles.errorText}>{actionError}</Text>}
-
-          {pendingMatches.map((m, i) => (
-            <Appear key={m.matchId} index={i} style={{ gap: 10 }}>
-              <PendingSettlementCard
-                matchLabel={m.label}
-                attendeeCount={m.attendCount}
-                suggestedTotal={bookings[m.matchId]?.fee}
-                daysSince={m.daysSince}
-                isAdmin={!!isAdmin}
-                onCreate={() => openCreateSheet(m.matchId)}
-                onSkip={isAdmin ? () => handleSkip(m.matchId) : undefined}
-              />
-            </Appear>
-          ))}
-
-          {current && (
-            <View style={styles.card}>
-              <View style={styles.cardHead}>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <Text style={styles.cardTitle}>
-                    {current.memo || '이번 정산'}
-                  </Text>
-                  <Text style={styles.cardSub}>
-                    정산 대상 {current.shares.length}명 · 총 {current.totalAmount.toLocaleString()}원
-                  </Text>
-                  <BookingLinkLine fee={bookings[current.matchId]?.fee} linkedFee={current.bookingFee} />
-                </View>
-                <ToneChip tone={allPaid ? 'green' : 'amber'} label={allPaid ? '전원 입금 완료' : '정산 진행 중'} />
-              </View>
-
-              {!isAdmin && myShare && (
-                <View style={styles.myDue}>
-                  <Text style={[styles.myDueLabel, { color: tones[SHARE_STATUS[shareStatus(myShare)].tone].fg }]}>{myShare.paid ? '내 회비 · 입금 완료' : myShare.markedPaid ? '내 회비 · 확인 대기' : '내 회비 · 미납'}</Text>
-                  <View style={styles.myDueRow}>
-                    <Text style={[styles.myDueAmount, myShare.amount >= 100_000_000 && { fontSize: 28 }, myShare.paid && styles.myDuePaid]}>
-                      {myShare.amount.toLocaleString()}
-                    </Text>
-                    <Text style={styles.myDueUnit}>원</Text>
-                  </View>
-
-                  {!myShare.paid && (
-                    <Pressable onPress={() => setSendOpen(true)} style={({ pressed }) => [styles.sendBtn, pressed && styles.pressed]}>
-                      <Ionicons name="arrow-forward" size={16} color={colors.onGreen} />
-                      <Text style={styles.sendText}>송금하기</Text>
-                    </Pressable>
-                  )}
-
-                  <Pressable
-                    onPress={() => run(() => markPaid(myShare.id, !myShare.markedPaid), '입금 표시에 실패했어요')}
-                    style={({ pressed }) => [styles.paidBtn, myShare.markedPaid && styles.paidBtnDone, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.paidText, myShare.markedPaid && { color: colors.green }]}>
-                      {myShare.markedPaid ? '입금했어요 · 총무 확인 대기' : '입금했어요'}
-                    </Text>
-                  </Pressable>
-                </View>
-              )}
-
-              <Pressable
-                onPress={() => current.accountNo && copyAccount(current.accountNo)}
-                style={({ pressed }) => [styles.accountBox, pressed && styles.pressed]}
-              >
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.accountLabel}>입금 계좌</Text>
-                  <Text style={styles.accountText}>
-                    {current.bankName} {current.accountNo}
-                  </Text>
-                  <Text style={styles.accountHolder}>예금주 {current.accountHolder}</Text>
-                </View>
-                <View style={[styles.copyBtn, copied && styles.copyBtnDone]}>
-                  <Ionicons name={copied ? 'checkmark' : 'copy-outline'} size={14} color={copied ? colors.green : colors.onGreen} />
-                  <Text style={[styles.copyText, copied && { color: colors.green }]}>{copied ? '복사됨' : '복사'}</Text>
-                </View>
-              </Pressable>
-
-              <View style={styles.summary}>
-                <PaidRing rate={paidRate} />
-                <View style={styles.summaryBody}>
-                  <Text style={styles.metricLabel}>1인당</Text>
-                  <View style={styles.myDueRow}>
-                    <Text style={[styles.perPerson, current.perPerson >= 10_000_000 && { fontSize: 26 }]} numberOfLines={1} adjustsFontSizeToFit>
-                      {current.perPerson.toLocaleString()}
-                    </Text>
-                    <Text style={styles.myDueUnit}>원</Text>
-                  </View>
-                  <Text style={styles.progressTotal}>
-                    입금 {collected.toLocaleString()}원 / {current.totalAmount.toLocaleString()}원
-                  </Text>
-                </View>
-              </View>
-              <View style={styles.countRow}>
-                {(['unpaid', 'marked', 'paid'] as const).map((k) => {
-                  const n = k === 'paid' ? paidCount : k === 'marked' ? markedShares.length : unpaidShares.length - markedShares.length;
-                  const t = tones[SHARE_STATUS[k].tone];
-                  return (
-                    <View key={k} style={[styles.countBox, { backgroundColor: t.bg, borderColor: t.line }]}>
-                      <Text style={[styles.countNum, { color: t.fg }]}>{n}명</Text>
-                      <Text style={styles.metricLabel}>{SHARE_STATUS[k].label}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-
-              {isAdmin && (
-                <View style={styles.filterRow}>
-                  <Pressable
-                    onPress={() => setOnlyUnpaid((v) => !v)}
-                    style={({ pressed }) => [styles.filterChip, onlyUnpaid && styles.filterChipOn, pressed && styles.pressed]}
-                  >
-                    <Text style={[styles.filterText, onlyUnpaid && { color: colors.green }]}>미확인만 {unpaidShares.length}</Text>
-                  </Pressable>
-                  {markedShares.length > 0 && selectedIds.length === 0 && (
-                    <Pressable
-                      onPress={() => setSelectedShareIds(Object.fromEntries(markedShares.map((s) => [s.id, true])))}
-                      style={({ pressed }) => [styles.filterChip, pressed && styles.pressed]}
-                    >
-                      <Text style={[styles.filterText, { color: colors.gold }]}>입금 표시 {markedShares.length}명 선택</Text>
-                    </Pressable>
-                  )}
-                  {selectedIds.length > 0 && (
-                    <Pressable onPress={() => confirmSelected(selectedIds)} style={({ pressed }) => [styles.bulkBtn, pressed && styles.pressed]}>
-                      <Text style={styles.bulkText}>{selectedIds.length}명 입금 확인</Text>
-                    </Pressable>
-                  )}
-                </View>
-              )}
-
-              <View style={styles.payments}>
-                <View style={styles.tableHeader}>
-                  <Text style={styles.metricLabel}>이름 · 입금 상태</Text>
-                  <Text style={styles.metricLabel}>회비</Text>
-                </View>
-                {visibleShares.map((s) => {
-                  const canToggle = isAdmin ? !s.paid : s.isMe;
-                  const isSelected = !!selectedShareIds[s.id];
-                  const handlePress = () => {
-                    if (!canToggle) return;
-                    // 총무는 자기 몫도 다른 사람처럼 선택→입금 확인. 전에는 본인 행이 markPaid 로만 가서
-                    // 총무가 정산 대상이면 끝까지 확인이 안 돼 '정산 완료'가 영영 안 떴다.
-                    if (isAdmin) toggleSelectShare(s.id);
-                    else run(() => markPaid(s.id, !s.markedPaid), '입금 표시에 실패했어요');
-                  };
-                  const label = s.guestName ?? nameFor(s.teamMemberId);
-                  const st = SHARE_STATUS[shareStatus(s)];
-                  return (
-                    <Pressable
-                      key={s.id}
-                      disabled={!canToggle}
-                      onPress={handlePress}
-                      style={({ pressed }) => [styles.paymentRow, !s.paid && !s.markedPaid && styles.paymentRowUnpaid, pressed && canToggle && styles.pressed]}
-                    >
-                      <Avatar id={s.teamMemberId ?? s.id} name={label} size={30} />
-                      <View style={styles.paymentInfo}>
-                        <Text style={styles.paymentName}>{label}{s.isMe ? ' (나)' : ''}</Text>
-                        <ToneChip tone={st.tone} label={st.label} />
-                      </View>
-                      <Text style={[styles.paymentAmount, { color: s.paid ? colors.green : !s.markedPaid ? tones.red.fg : colors.text }]}>
-                        {s.amount.toLocaleString()}원
-                      </Text>
-                      <View style={[styles.check, s.paid ? styles.checkOn : isSelected ? styles.checkSelected : null]}>
-                        {s.paid && <Ionicons name="checkmark" size={14} color={colors.onGreen} />}
-                        {!s.paid && isSelected && <Ionicons name="checkmark" size={14} color={colors.green} />}
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              {isAdmin &&
-                (allPaid ? (
-                  <Pressable
-                    onPress={() => run(() => completeSettlement(current.id), '정산 완료 처리에 실패했어요')}
-                    style={({ pressed }) => [styles.completeBtn, pressed && styles.pressed]}
-                  >
-                    <Ionicons name="checkmark-circle" size={16} color={colors.onGreen} />
-                    <Text style={styles.completeText}>정산 완료 처리</Text>
-                  </Pressable>
-                ) : (
-                  remindCount > 0 && (
-                    <Pressable onPress={remindUnpaid} style={({ pressed }) => [styles.remindBtn, remindState === 'sent' && styles.remindBtnDone, pressed && styles.pressed]}>
-                      <Ionicons name="notifications-outline" size={16} color={remindState === 'sent' ? colors.green : tones.red.fg} />
-                      <Text style={[styles.remindText, remindState === 'sent' && { color: colors.green }]}>
-                        {remindState === 'sent'
-                          ? '독촉 알림을 보냈어요'
-                          : remindState === 'failed'
-                            ? '알림 전송 실패 · 다시 시도'
-                            : `미납 ${remindCount}명에게 알림 보내기`}
-                      </Text>
-                    </Pressable>
-                  )
-                ))}
-            </View>
-          )}
-
-          {past.length > 0 && (
-            <View style={{ gap: 10 }}>
-              <Text style={styles.pastTitle}>지난 정산</Text>
-              {past.map((s, i) => (
-                <Appear key={s.id} index={i} style={styles.pastCard}>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.pastLabel}>
-                      {s.memo || '정산'}
-                    </Text>
-                    <Text style={styles.pastSub}>
-                      참석 {s.shares.length}명 · 1인당 {s.perPerson.toLocaleString()}원
-                    </Text>
-                  </View>
-                  <Text style={styles.pastAmount}>{s.totalAmount.toLocaleString()}원</Text>
-                </Appear>
-              ))}
-            </View>
-          )}
-        </ScrollView>
-      )}
-
-      <SendMoneySheet
-        visible={sendOpen}
-        onClose={() => setSendOpen(false)}
-        bankName={current?.bankName ?? ''}
-        accountNo={current?.accountNo ?? ''}
-        holder={current?.accountHolder ?? ''}
-        amount={myShare?.amount ?? 0}
-        onCopied={() => setCopied(true)}
+      <TabHeader
+        title={isAdmin || !current ? '정산' : '내 정산'}
+        hideTeam
+        hideBell
+        right={isAdmin && current ? <PrimaryButton quiet compact icon="plus" label="새 정산" onPress={() => toForm()} /> : pastButton}
       />
-
-      <CreateSettlementSheet
-        visible={!!createSheetMatch}
-        onClose={() => setCreateSheetMatchId(null)}
-        matchLabel={
-          createSheetMatch
-            ? `${new Date(createSheetMatch.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}${
-                createSheetMatch.location ? ` · ${createSheetMatch.location}` : ''
-              }`
-            : ''
-        }
-        suggestedTotal={createSheetMatch ? bookings[createSheetMatch.id]?.fee : undefined}
-        attendees={
-          createSheetMatch
-            ? settlementTargetIds(createSheetMatch.votes, createSheetMatch.capacity).map((id) => ({ id, name: nameFor(id) }))
-            : []
-        }
-        account={{
-          bank: (latestAccount ?? accountDraft).bankName,
-          no: (latestAccount ?? accountDraft).accountNo,
-          holder: (latestAccount ?? accountDraft).accountHolder,
-        }}
-        onSubmit={async ({ total, targetIds, memo }) => {
-          if (!createSheetMatch || !activeTeam) return;
-          const account = latestAccount ?? accountDraft;
-          if (!isAccountComplete(account)) {
-            setActionError('입금 계좌(은행·계좌번호·예금주)를 먼저 입력해주세요');
-            return;
-          }
-          // 정원 안 확정 참석자만 — 대기자에게는 정산 요청을 만들지 않는다 (예약 시트 미리보기와 같은 함수)
-          const allAttendeeIds = settlementTargetIds(createSheetMatch.votes, createSheetMatch.capacity);
-          setActionError(null);
-          try {
-            await createSettlement({
-              matchId: createSheetMatch.id,
-              teamId: activeTeam.team.id,
-              totalAmount: total,
-              targets: allAttendeeIds.map((id) => ({ teamMemberId: id })),
-              exemptIds: allAttendeeIds.filter((id) => !targetIds.includes(id)),
-              memo: memo || undefined,
-              account: { bankName: account.bankName, accountNo: account.accountNo, accountHolder: account.accountHolder },
-              createdBy: activeTeam.membershipId,
-            });
-          } catch (e: any) {
-            setActionError(e?.message ? `정산을 만들지 못했어요: ${e.message}` : '정산을 만들지 못했어요. 다시 시도해주세요');
-          }
-        }}
-      />
-
-      {/* 팀 설정에 계좌를 아직 안 넣었을 때만 — 정산 시트를 열기 전에 계좌부터 입력한다.
-          Modal이라 네이티브에서도 다른 시트에 가려지지 않는다 (M5) */}
-      <Modal
-        visible={isAdmin && !!accountStepMatchId}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setAccountStepMatchId(null)}
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />}
       >
-        <View style={styles.accountModalOverlay}>
-          <View style={styles.accountModal}>
-            <Text style={styles.accountModalTitle}>입금 계좌를 먼저 등록해주세요</Text>
-            <Text style={styles.accountModalSub}>팀 탭 → 팀 설정에서 한 번만 등록하면 다음부턴 자동으로 채워져요</Text>
-            <BankPicker value={accountDraft.bankName} onChange={(name) => setAccountDraft((p) => ({ ...p, bankName: name }))} />
-            <TextInput
-              style={styles.input}
-              placeholder="계좌번호"
-              placeholderTextColor={colors.placeholder}
-              keyboardType="number-pad"
-              value={accountDraft.accountNo}
-              onChangeText={(t) => setAccountDraft((p) => ({ ...p, accountNo: t }))}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="예금주"
-              placeholderTextColor={colors.placeholder}
-              value={accountDraft.accountHolder}
-              onChangeText={(t) => setAccountDraft((p) => ({ ...p, accountHolder: t }))}
-            />
-            {!isAccountComplete(accountDraft) && (
-              <Text style={styles.accountModalSub}>은행, 계좌번호, 예금주를 모두 입력해야 다음으로 넘어가요</Text>
-            )}
-            <Pressable
-              disabled={!isAccountComplete(accountDraft)}
-              onPress={() => {
-                setCreateSheetMatchId(accountStepMatchId);
-                setAccountStepMatchId(null);
-              }}
-              style={({ pressed }) => [styles.accountModalNext, !isAccountComplete(accountDraft) && { opacity: 0.4 }, pressed && styles.pressed]}
-            >
-              <Text style={styles.accountModalNextText}>다음 · 정산 만들기</Text>
-            </Pressable>
-            <Pressable onPress={() => setAccountStepMatchId(null)} style={styles.accountModalClose}>
-              <Text style={styles.accountModalCloseText}>취소</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+        {!!error && <ErrorRetry message="새 내용을 불러오지 못했어요" onRetry={reload} />}
+        {!current ? (
+          <None isAdmin={isAdmin} onCreate={() => toForm()} extra={extra} />
+        ) : isAdmin ? (
+          <AdminSettlement key={current.id} s={current} team={activeTeam.team} navigation={navigation} toPast={toPast} extra={extra} />
+        ) : (
+          <MySettlement key={current.id} s={current} navigation={navigation} extra={extra} />
+        )}
+      </ScrollView>
     </ScreenGradient>
   );
 }
 
-/** 진행 중 정산이 예약 기록 대관비와 연결됐는지 한 줄로 */
-function BookingLinkLine({ fee, linkedFee }: { fee?: number; linkedFee: number | null }) {
-  if (fee == null && linkedFee == null) return null;
-  const synced = fee != null && linkedFee === fee;
-  const text = synced
-    ? `대관비 ${fee.toLocaleString()}원 · 예약 기록과 연결됨`
-    : linkedFee == null
-      ? `예약 기록 대관비 ${fee!.toLocaleString()}원 · 이 정산과는 연결 안 됨`
-      : `예약 기록 대관비가 ${fee?.toLocaleString() ?? '-'}원으로 바뀜 · 입금이 시작돼 정산은 ${linkedFee.toLocaleString()}원 그대로`;
+/** 저장 한 번(job 이 문구를 돌려주면 그것으로 알린다) — 두 번 누름은 한 번만 가고, 팀을 바꾼 뒤 끝난 저장의 안내는 새 팀 화면에 띄우지 않는다 */
+function useAct() {
+  const lock = useLock();
+  const act = (key: string, job: () => Promise<string | void>, done: string, failed: string, onFail?: (message: string) => void) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
+    return lock.run(key, async () => {
+      try {
+        const message = (await job()) || done;
+        if (isActiveTeam(teamId)) showToast({ message, duration: 3500 });
+      } catch (e) {
+        if (!isActiveTeam(teamId)) return;
+        const message = errorText(e, failed);
+        if (onFail) onFail(message);
+        else showToast({ message, duration: 3500 });
+      }
+    });
+  };
+  return { busy: lock.busy, act };
+}
+
+const accountOf = (s: Settlement) => (s.accountNo ? { bankName: s.bankName ?? '', accountNo: s.accountNo, accountHolder: s.accountHolder ?? '' } : null);
+
+function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement; team: { id: string; name: string }; navigation: BottomTabScreenProps<any>['navigation']; toPast: () => void; extra: ReactNode }) {
+  const members = useTeamStore((x) => x.members);
+  const fee = useBookingStore((x) => x.byMatch[s.matchId]?.fee);
+  const confirmPaid = useSettlementStore((x) => x.confirmPaid);
+  const complete = useSettlementStore((x) => x.complete);
+  const { busy, act } = useAct();
+  const [filter, setFilter] = useState<Status | null>(null);
+  const [account, setAccount] = useState(false);
+  const [reminded, setReminded] = useState(false);
+
+  const by: Record<Status, ShareRow[]> = { marked: [], unpaid: [], paid: [] };
+  for (const x of s.shares) by[statusOf(x)].push(x);
+  const tab = filter ?? (by.marked.length ? 'marked' : by.unpaid.length ? 'unpaid' : 'paid');
+  const collected = by.paid.reduce((t, x) => t + x.amount, 0);
+  const percent = s.shares.length ? Math.floor((100 * by.paid.length) / s.shares.length) : 0;
+  const allPaid = s.shares.length > 0 && by.paid.length === s.shares.length;
+  const nameOf = (x: ShareRow) => x.guestName ?? members.find((m) => m.id === x.teamMemberId)?.displayName ?? x.name;
+  // 게스트는 앱 계정이 없어 알림을 받을 수 없다
+  const remindIds = by.unpaid.map((x) => members.find((m) => m.id === x.teamMemberId)?.userId).filter((id): id is string => !!id);
+
+  const confirm = (x: ShareRow) => {
+    const save = () => act(x.id, () => confirmPaid([x.id]), `${nameOf(x)}님 입금을 확인했어요`, '입금 확인을 저장하지 못했어요. 다시 눌러 주세요');
+    if (x.markedPaid) return void save();
+    // 되돌리는 기능이 없어서, 보냈다고 알리지 않은 사람은 한 번 더 묻는다
+    confirmThen('납부 처리', `${nameOf(x)}님은 아직 송금했다고 알리지 않았어요. ${won(x.amount)}을 받은 것으로 처리할까요?`, '납부 처리', save);
+  };
+  const confirmAll = () => {
+    const ids = by.marked.map((x) => x.id);
+    confirmThen('모두 입금 확인', `${ids.length}명이 보낸 ${won(by.marked.reduce((t, x) => t + x.amount, 0))}을 모두 받았나요?`, '모두 확인', () => void act('all', () => confirmPaid(ids), `${ids.length}명 입금을 확인했어요`, '입금 확인을 저장하지 못했어요. 다시 눌러 주세요'));
+  };
+  const remind = () =>
+    act('remind', async () => {
+      const result = await notifyTeam(team.id, `${team.name} 정산`, `${titleOf(s)}를 아직 보내지 않으셨어요`, undefined, remindIds, 'Settlement');
+      setReminded(result.pushed > 0);
+      return notifyMessage(result); // 몇 명에게 갔는지 그대로 알린다
+    }, '', '알림을 보내지 못했어요. 다시 눌러 주세요');
+
   return (
-    <View style={styles.linkRow}>
-      <Ionicons name={synced ? 'link' : 'alert-circle-outline'} size={14} color={synced ? colors.green : colors.gold} />
-      <Text style={[styles.linkText, { color: synced ? colors.green : colors.gold }]}>{text}</Text>
-    </View>
+    <>
+      <Appear index={0}>
+        <ForestSurface kind="bill">
+          <Image source={wallet} accessible={false} resizeMode="contain" style={styles.walletCorner as ImageStyle} />
+          <Text style={[styles.billTitle, styles.billNarrow]}>{titleOf(s)}</Text>
+          <Text style={styles.money}>{won(collected)}</Text>
+          <Text style={styles.dim}>총 {won(s.totalAmount)} 중 입금 확인</Text>
+          <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.shares.length, now: by.paid.length }}>
+            <View style={[styles.fill, { width: `${percent}%` }]} />
+          </View>
+          <View style={styles.between}>
+            <Text style={styles.small}>{by.paid.length}명 완료 · 전체 {s.shares.length}명</Text>
+            <Text style={styles.percent}>{percent}%</Text>
+          </View>
+        </ForestSurface>
+        <BookingLine fee={fee} s={s} />
+        {accountOf(s) && (
+          <Pressable onPress={() => setAccount(true)} accessibilityRole="button" scaleOnPress={false} style={styles.account}>
+            <Icon name="landmark" size={18} color={colors.text} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.rowTitle}>정산 계좌</Text>
+              <Text style={styles.small}>{s.bankName} · {s.accountHolder}</Text>
+            </View>
+            <Icon name="chevron-right" size={16} color={colors.text} />
+          </Pressable>
+        )}
+      </Appear>
+      <Appear index={1}>
+        <SectionTitle title="납부 현황" action="지난 내역" onAction={toPast} />
+        <Segmented options={(['marked', 'unpaid', 'paid'] as const).map((k) => ({ key: k, label: `${LABEL[k]} ${by[k].length}` }))} value={tab} onChange={setFilter} accessibilityLabel="납부 현황" />
+        <View style={styles.list}>
+          {by[tab].length === 0 && <Text style={styles.none}>{allPaid ? '모두 납부했어요.' : '해당하는 팀원이 없어요.'}</Text>}
+          {by[tab].map((x, i) => (
+            <View key={x.id} style={[styles.payer, i > 0 && styles.line]}>
+              <Avatar id={x.teamMemberId ?? x.id} name={nameOf(x)} size={32} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.rowTitle} numberOfLines={1}>{nameOf(x)}{x.isMe ? ' (나)' : ''}</Text>
+                <Text style={styles.sub}>{won(x.amount)}</Text>
+              </View>
+              {tab === 'paid' ? (
+                <View style={styles.done}><Icon name="check" size={16} color={colors.green} /><Text style={styles.doneText}>완료</Text></View>
+              ) : (
+                <PrimaryButton
+                  compact
+                  quiet={tab === 'unpaid'}
+                  label={tab === 'marked' ? '입금 확인' : '납부 처리'}
+                  accessibilityLabel={`${nameOf(x)} ${tab === 'marked' ? '입금 확인' : '납부 처리'}`}
+                  loading={busy(x.id) || (tab === 'marked' && busy('all'))}
+                  loadingLabel="저장 중"
+                  onPress={() => confirm(x)}
+                />
+              )}
+            </View>
+          ))}
+          {tab === 'marked' && by.marked.length > 1 && (
+            <Pressable onPress={confirmAll} disabled={busy('all')} accessibilityRole="button" style={styles.all}>
+              <Icon name="check-check" size={16} color={colors.green} />
+              <Text style={styles.allText}>{by.marked.length}명 모두 입금 확인</Text>
+            </Pressable>
+          )}
+        </View>
+      </Appear>
+      {extra}
+      <View style={styles.space} />
+      {allPaid ? (
+        <PrimaryButton label="정산 완료" icon="check-check" loading={busy('complete')} loadingLabel="저장하는 중" onPress={() => act('complete', () => complete(s.id), '정산을 완료했어요. 지난 내역에서 볼 수 있어요', '완료하지 못했어요. 다시 눌러 주세요')} />
+      ) : remindIds.length > 0 ? (
+        <PrimaryButton quiet icon="bell" label={reminded ? '미납자에게 알림을 보냈어요' : `미납 ${remindIds.length}명에게만 알림 보내기`} done={reminded} disabled={reminded} loading={busy('remind')} loadingLabel="보내는 중" onPress={remind} />
+      ) : (
+        <Text style={styles.status}>{by.unpaid.length ? '남은 미납자는 앱 알림을 받을 수 없어요.' : '미납자가 없어요. 입금만 확인해 주세요.'}</Text>
+      )}
+      <AccountSheet visible={account} onClose={() => setAccount(false)} account={accountOf(s)} onChange={() => { setAccount(false); navigation.navigate('SettlementAccount'); }} />
+    </>
+  );
+}
+
+/** 예약 기록의 구장비와 정산 금액이 어긋날 때만 알린다 */
+function BookingLine({ fee, s }: { fee?: number; s: Settlement }) {
+  if (fee === undefined || s.bookingFee === fee) return null;
+  return (
+    <Text style={styles.warn}>
+      {s.bookingFee === null
+        ? `예약 기록의 구장비 ${won(fee)}은 이 정산과 연결되지 않았어요.`
+        : `예약 기록의 구장비가 ${won(fee)}으로 바뀌었어요. 입금이 시작돼 정산은 ${won(s.bookingFee)} 그대로예요.`}
+    </Text>
+  );
+}
+
+function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: BottomTabScreenProps<any>['navigation']; extra: ReactNode }) {
+  const match = useAttendanceStore((x) => x.matches.find((m) => m.id === s.matchId));
+  const markPaid = useSettlementStore((x) => x.markPaid);
+  const { busy, act } = useAct();
+  const [sheet, setSheet] = useState<'send' | 'account' | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const mine = s.shares.find((x) => x.isMe);
+  const status = mine && statusOf(mine);
+  // 계좌는 이번에 낼 사람에게만 보인다
+  const account = mine ? accountOf(s) : null;
+  const mark = (on: boolean) =>
+    mine && act('mark', async () => { await markPaid(mine.id, on); setSheet(null); }, on ? '팀장에게 송금했다고 알렸어요' : '송금 표시를 취소했어요', '저장하지 못했어요. 다시 눌러 주세요', on ? setSendError : undefined);
+
+  return (
+    <>
+      <Appear index={0}>
+        <ForestSurface kind="bill">
+          <View style={styles.billHead}>
+            <Text style={[styles.billTitle, { flexShrink: 1 }]}>{titleOf(s)}</Text>
+            {status && <View><ToneChip tone={status === 'paid' ? 'green' : 'amber'} label={{ unpaid: '입금 전', marked: '확인 대기', paid: '납부 완료' }[status]} /></View>}
+          </View>
+          <Text style={styles.price}>{won(mine?.amount ?? 0)}</Text>
+          <Text style={[styles.dim, { marginTop: 8 }]}>총 {won(s.totalAmount)} · {s.shares.length}명 균등 분할</Text>
+          <View style={styles.hr} />
+          {status === 'unpaid' ? (
+            <PrimaryButton label="송금 방법 보기" icon="arrow-up-right" onPress={() => { setSendError(null); setSheet('send'); }} />
+          ) : (
+            <Text style={styles.result}>{status === 'paid' ? '입금이 확인됐어요.' : status === 'marked' ? '팀장의 입금 확인을 기다려 주세요.' : '이번 정산에서는 낼 금액이 없어요.'}</Text>
+          )}
+          {status === 'marked' && (
+            <Pressable onPress={() => mark(false)} disabled={busy('mark')} accessibilityRole="button" style={styles.undo}><Text style={styles.undoText}>아직 안 보냈어요</Text></Pressable>
+          )}
+        </ForestSurface>
+      </Appear>
+      <Appear index={1}>
+        {account && (
+          <>
+            <SectionTitle title="입금 계좌" />
+            <ListGroup>
+              <ListRow icon="landmark" title={`${account.bankName} · ${account.accountHolder}`} sub={account.accountNo} onPress={() => setSheet('account')} />
+            </ListGroup>
+          </>
+        )}
+        <SectionTitle title="정산 내역" />
+        <ListGroup>
+          {match && <ListRow icon="calendar-days" title={`${matchWhen(match.match_date).monthDay} ${match.match_type === 'external' ? '대외전' : '자체전'}`} sub={match.location || '장소 미정'} onPress={() => navigation.navigate('MatchDetail', { matchId: match.id })} />}
+          <ListRow icon="users" title={`참석자 ${s.shares.length}명`} value={`1인당 ${won(s.perPerson)}`} />
+        </ListGroup>
+        {status === 'unpaid' && <Text style={styles.hint}>송금 후 입금 사실을 알려 주세요. 팀장이 확인하면 납부 완료로 바뀌어요.</Text>}
+      </Appear>
+      {extra}
+      <SendMoneySheet visible={sheet === 'send' && status === 'unpaid'} onClose={() => setSheet(null)} account={account} amount={mine?.amount ?? 0} saving={busy('mark')} error={sendError} onSent={() => { setSendError(null); void mark(true); }} />
+      <AccountSheet visible={sheet === 'account' && !!account} onClose={() => setSheet(null)} account={account} />
+    </>
+  );
+}
+
+function None({ isAdmin, onCreate, extra }: { isAdmin: boolean; onCreate: () => void; extra: ReactNode }) {
+  return (
+    <>
+      <View style={styles.scene}>
+        <EmptyState
+          large
+          art={<Image source={wallet} accessible={false} resizeMode="contain" style={styles.walletBig as ImageStyle} />}
+          title="진행 중인 정산이 없어요"
+          subtitle={isAdmin ? '경기가 끝나면 참석 명단을 불러와\n구장비를 나눌 수 있어요.' : '팀장이 정산을 만들면\n내가 낼 금액과 계좌가 여기에 보여요.'}
+          actionLabel={isAdmin ? '정산 만들기' : undefined}
+          actionIcon="plus"
+          onAction={onCreate}
+        />
+      </View>
+      {extra}
+      <SectionTitle title="정산하는 방법" />
+      <ListGroup>
+        <ListRow icon="users" title="참석자 확인" sub="경기 명단에서 정산 대상을 확인해요." />
+        <ListRow icon="calculator" title="구장비 입력" sub="1인당 금액을 자동으로 계산해요." />
+        <ListRow icon="check-check" title="입금 확인" sub="미납자에게만 알림을 보낼 수 있어요." />
+      </ListGroup>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  linkText: { flexShrink: 1, fontSize: 12, fontWeight: '700' },
-  list: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance, gap: 14 },
-  pressed: { opacity: 0.82 },
-  errorText: { color: colors.danger, textAlign: 'center', marginBottom: 8 },
+  content: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 16 },
+  // 시안 45·46 금액 카드
+  walletCorner: { position: 'absolute', right: 11, top: 10, width: '23%', height: 78, transform: [{ rotate: '6deg' }] },
+  billHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  billTitle: { color: colors.textBody, fontSize: 15, lineHeight: 24, fontWeight: '700', letterSpacing: -0.5 },
+  billNarrow: { maxWidth: '72%' },
+  money: { color: colors.text, fontSize: 27, lineHeight: 40, fontWeight: '800', letterSpacing: -1.5, ...font.num },
+  price: { marginTop: 16, color: colors.text, fontSize: 32, lineHeight: 40, fontWeight: '800', letterSpacing: -1.6, ...font.num },
+  dim: { color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24 },
+  track: { height: 8, marginTop: 16, marginBottom: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.13)' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  small: { color: colors.textBody, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4, ...font.num },
+  percent: { color: colors.green, fontSize: 14, lineHeight: 24, fontWeight: '700', ...font.num },
+  hr: { height: 1, marginVertical: 16, backgroundColor: 'rgba(255,255,255,0.09)' },
+  result: { color: colors.text, fontSize: 15, lineHeight: 24, fontWeight: '700', letterSpacing: -0.5 },
+  undo: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
+  undoText: { color: colors.textBody, ...font.sub, lineHeight: 24, fontWeight: '700', textDecorationLine: 'underline' },
 
-  card: {
-    overflow: 'hidden',
-    ...glass,
-    ...raised,
-    borderTopColor: colors.greenDeep,
-    borderRadius: radius.hero,
-    padding: 18,
-    gap: 14,
-  },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
-  cardTitle: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
-  cardSub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  summaryBody: { flex: 1, gap: 2, minWidth: 0 },
-  perPerson: { flexShrink: 1, color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -1.2, lineHeight: 40, fontVariant: ['tabular-nums'] },
-  countRow: { flexDirection: 'row', gap: 8 },
-  countBox: { flex: 1, gap: 2, paddingVertical: 10, paddingHorizontal: 10, borderRadius: 14, borderWidth: 1 },
-  countNum: { fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  account: { ...raised, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, marginTop: 8, paddingVertical: 8, paddingHorizontal: 16, borderRadius: 16, backgroundColor: colors.card },
+  rowTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
+  sub: { color: colors.textMuted, ...font.sub, ...font.num, lineHeight: 16 },
+  warn: { marginTop: 8, color: colors.gold, ...font.sub, lineHeight: 24 },
 
-  myDue: { gap: 10 },
-  myDueLabel: { color: colors.textStrong, fontSize: 15, fontWeight: '700' },
-  myDueRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 4 },
-  myDueAmount: {
-    color: colors.text,
-    flexShrink: 1,
-    fontSize: 38,
-    fontWeight: '800',
-    letterSpacing: -1.4,
-    lineHeight: 42,
-    fontVariant: ['tabular-nums'],
-  },
-  myDuePaid: { color: colors.green },
-  myDueUnit: { color: colors.textMuted, fontSize: 15, fontWeight: '700', paddingBottom: 4 },
+  list: { marginTop: 8 },
+  payer: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 72 },
+  line: { borderTopWidth: 1, borderTopColor: colors.border },
+  done: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  doneText: { color: colors.green, ...font.cardTitle, lineHeight: 24 },
+  all: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48 },
+  allText: { color: colors.green, ...font.sub, lineHeight: 24, fontWeight: '700' },
+  none: { marginVertical: 24, color: colors.textMuted, ...font.body, lineHeight: 24, textAlign: 'center' },
+  space: { flexGrow: 1, minHeight: 16 },
+  status: { color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
+  hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
 
-  sendBtn: {
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: colors.greenFill,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-  },
-  sendText: { color: colors.onGreen, fontSize: 13.5, fontWeight: '800' },
-
-  paidBtn: {
-    height: 46,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.fillMuted,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-  },
-  paidBtnDone: { backgroundColor: alpha(colors.green, 0.12), borderColor: colors.greenDeep },
-  paidText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
-
-  accountBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 13,
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.borderSoft,
-  },
-  accountLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  accountText: { color: colors.textStrong, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  accountHolder: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  copyBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    minHeight: size.touch,
-    paddingHorizontal: 13,
-    borderRadius: 11,
-    backgroundColor: colors.greenFill,
-  },
-  copyBtnDone: { backgroundColor: colors.greenSurface, borderWidth: 1, borderColor: colors.greenDeep },
-  copyText: { color: colors.onGreen, fontSize: 12.5, fontWeight: '800' },
-
-  progressTotal: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
-  tableHeader: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, paddingRight: 32 },
-  metricLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  filterRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 8 },
-  filterChip: {
-    minHeight: size.touch,
-    justifyContent: 'center',
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: colors.fillSubtle,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-  },
-  filterChipOn: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  filterText: { color: colors.textBody, fontSize: 12, fontWeight: '800' },
-  bulkBtn: { marginLeft: 'auto', minHeight: size.touch, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, backgroundColor: colors.greenFill },
-  bulkText: { color: colors.onGreen, fontSize: 12, fontWeight: '800' },
-
-  payments: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 2 },
-  paymentRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 11,
-    paddingHorizontal: 8,
-    marginHorizontal: -8,
-    borderRadius: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderSoft,
-  },
-  // 미납은 붉은 톤으로 먼저 보이게
-  paymentRowUnpaid: { backgroundColor: alpha(colors.red, 0.07), borderBottomColor: alpha(colors.red, 0.16) },
-  paymentInfo: { flex: 1, gap: 4 },
-  paymentName: { color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  paymentAmount: { maxWidth: '46%', textAlign: 'right', color: colors.textStrong, fontSize: 15, fontWeight: '600', fontVariant: ['tabular-nums'] },
-  check: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.5,
-    borderColor: colors.borderControlStrong,
-  },
-  checkOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
-  checkSelected: { backgroundColor: alpha(colors.green, 0.3), borderColor: 'transparent' },
-
-  completeBtn: {
-    height: 48,
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 7,
-    backgroundColor: colors.greenFill,
-  },
-  completeText: { color: colors.onGreen, fontSize: 13.5, fontWeight: '800' },
-
-  remindBtn: {
-    minHeight: 48,
-    borderRadius: 14,
-    flexDirection: 'row',
-    gap: 7,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: tones.red.bg,
-    borderWidth: 1,
-    borderColor: tones.red.line,
-  },
-  remindBtnDone: { backgroundColor: colors.greenTint, borderColor: colors.greenDeep },
-  remindText: { color: tones.red.fg, fontSize: 14, fontWeight: '800' },
-
-  pastTitle: { color: colors.textMuted, fontSize: 21, fontWeight: '800', letterSpacing: -0.4, marginTop: 4 },
-  pastCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    ...glass,
-    borderRadius: radius.tile,
-    padding: 14,
-  },
-  pastLabel: { color: colors.textStrong, fontSize: 15, fontWeight: '800' },
-  pastSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  pastAmount: { color: colors.text, fontSize: 22, fontWeight: '800', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
-
-  input: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    color: colors.text,
-    fontSize: 14,
-    backgroundColor: colors.inputBg,
-  },
-
-  accountModalOverlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'flex-end',
-  },
-  accountModal: {
-    backgroundColor: colors.card,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    padding: 20,
-    gap: 10,
-  },
-  accountModalTitle: { color: colors.text, ...font.sheetTitle },
-  accountModalSub: { color: colors.textMuted, fontSize: 12, fontWeight: '600', marginBottom: 4 },
-  accountModalNext: {
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.greenFill,
-    marginTop: 4,
-  },
-  accountModalNextText: { color: colors.onGreen, fontSize: 14, fontWeight: '800' },
-  accountModalClose: { marginTop: 8, alignItems: 'center' },
-  accountModalCloseText: { color: colors.green, fontSize: 12.5, fontWeight: '700' },
+  scene: { marginHorizontal: -16 },
+  walletBig: { width: 144, height: 144, marginBottom: 16 },
 });

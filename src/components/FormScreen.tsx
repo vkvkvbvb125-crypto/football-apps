@@ -7,6 +7,7 @@ import { Pressable } from './Pressable';
 import { PrimaryButton } from './PrimaryButton';
 import { StackHeader } from './StackHeader';
 import { Text } from './nativeText';
+import type { IconName } from '../kickday/Icon';
 import { colors, font, size } from '../theme';
 
 interface Props {
@@ -15,6 +16,7 @@ interface Props {
   leave: 'cancel' | 'back';
   onLeave: () => void;
   submitLabel: string;
+  submitIcon?: IconName;
   submitting?: boolean;
   onSubmit: () => void;
   /** 저장 버튼 아래 작은 안내 */
@@ -22,7 +24,7 @@ interface Props {
   children: ReactNode;
 }
 
-export function FormScreen({ title, leave, onLeave, submitLabel, submitting, onSubmit, note, children }: Props) {
+export function FormScreen({ title, leave, onLeave, submitLabel, submitIcon, submitting, onSubmit, note, children }: Props) {
   const scroll = useRef<ScrollView>(null);
   const body = useRef<View>(null);
   const height = useRef(0);
@@ -54,7 +56,7 @@ export function FormScreen({ title, leave, onLeave, submitLabel, submitting, onS
           <View ref={body} collapsable={false} style={styles.body}>{children}</View>
         </ScrollView>
         <View style={styles.footer}>
-          <PrimaryButton label={submitLabel} loading={submitting} loadingLabel="저장하는 중" onPress={onSubmit} />
+          <PrimaryButton label={submitLabel} icon={submitIcon} loading={submitting} loadingLabel="저장하는 중" onPress={onSubmit} />
           {!!note && <Text style={styles.note}>{note}</Text>}
         </View>
       </KeyboardAvoidingView>

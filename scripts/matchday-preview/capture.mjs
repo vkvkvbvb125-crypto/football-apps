@@ -19,7 +19,7 @@ await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
 fs.mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ headless: true, executablePath: exe });
+const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--mute-audio'] });
 for (const phase of (process.env.PHASES ?? 'pre,day,post,autopost').split(',')) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
   // 미리보기는 서버가 없다 — 바깥 요청(날씨·실시간 등)은 바로 끊는다

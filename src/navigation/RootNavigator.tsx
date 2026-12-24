@@ -17,6 +17,9 @@ import { MatchDetailScreen } from '../features/attendance/screens/MatchDetailScr
 import { MatchFormScreen } from '../features/attendance/screens/MatchFormScreen';
 import { BookingScreen } from '../features/booking/BookingScreen';
 import { HiringScreen } from '../features/open/OpenScreens';
+import { SettlementFormScreen } from '../features/settlement/screens/SettlementFormScreen';
+import { SettlementAccountScreen } from '../features/settlement/screens/SettlementAccountScreen';
+import { PastSettlementsScreen } from '../features/settlement/screens/PastSettlementsScreen';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
@@ -129,6 +132,9 @@ export function RootNavigator() {
             <Stack.Screen name="MatchDetail" options={push} component={MatchDetailScreen} />
             <Stack.Screen name="MatchForm" options={push} component={MatchFormScreen} />
             <Stack.Screen name="Booking" options={push} component={BookingScreen} />
+            <Stack.Screen name="SettlementForm" options={push} component={SettlementFormScreen} />
+            <Stack.Screen name="SettlementAccount" options={push} component={SettlementAccountScreen} />
+            <Stack.Screen name="PastSettlements" options={push} component={PastSettlementsScreen} />
             <Stack.Screen name="Hiring" options={push} component={HiringScreen} />
           </>
         )}

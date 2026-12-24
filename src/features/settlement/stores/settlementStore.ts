@@ -2,6 +2,7 @@
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
+import { fetchTeamSettings, upsertTeamSettings } from '../../team/services/teamSettingsService';
 import { isActiveTeam, onTeamSwitch } from '../../team/stores/teamStore';
 
 export interface ShareRow {
@@ -35,6 +36,12 @@ export interface Settlement {
   shares: ShareRow[];
 }
 
+export interface Account {
+  bankName: string;
+  accountNo: string;
+  accountHolder: string;
+}
+
 export interface PendingMatch {
   matchId: string;
   label: string;
@@ -46,7 +53,11 @@ interface State {
   /** 아직 정산이 없는 종료 경기 (미등록 카드용) */
   pendingMatches: PendingMatch[];
   current: Settlement | null;
+  /** 화면에 펼친 것 말고 아직 끝나지 않은 정산 — 새 정산을 만들어도 앞 정산이 사라지지 않게 */
+  others: Settlement[];
   past: Settlement[];
+  /** 팀에 등록한 입금 계좌. undefined = 아직 못 읽음, null = 등록 안 함 */
+  account: Account | null | undefined;
   loading: boolean;
   loaded: boolean;
   error: string | null;
@@ -68,6 +79,16 @@ interface State {
   /** 총무: 입금 확인 (여러 명 한 번에) */
   confirmPaid: (shareIds: string[]) => Promise<void>;
   complete: (settlementId: string) => Promise<void>;
+  /** 다른 진행 중 정산을 펼친다 */
+  pick: (settlementId: string) => void;
+  loadAccount: (teamId: string) => Promise<void>;
+  /** 팀 설정의 계좌만 바꾼다 — 이미 만든 정산의 계좌는 그대로 */
+  saveAccount: (teamId: string, account: Account) => Promise<void>;
+}
+
+/** 탭바 정산 숫자 — 팀장은 팀 전체 미납 몫, 팀원은 자기가 아직 안 낸 몫만 */
+export function dueCount(s: Pick<State, 'current' | 'others'>, isAdmin: boolean) {
+  return (s.current ? [s.current, ...s.others] : []).flatMap((x) => x.shares).filter((x) => !x.paid && !x.markedPaid && (isAdmin || x.isMe)).length;
 }
 
 /** 10원 단위 올림 + 차액 — utils/split.ts 에 있다 (순수 함수라 scripts/check-booking-split.ts 로 점검) */
@@ -119,11 +140,19 @@ const SELECT = `
 // 마지막 load 요청만 반영한다 — 팀을 바꾼 뒤 늦게 도착한 이전 팀 응답이 새 팀 정산(계좌 포함)을 덮어쓰지 않게 (H-01)
 let loadSeq = 0;
 let loadedTeamId: string | null = null;
+let accountSeq = 0;
+
+const patchShares = (ids: string[], patch: Partial<ShareRow>) => (s: State) => {
+  const fix = (x: Settlement) => ({ ...x, shares: x.shares.map((r) => (ids.includes(r.id) ? { ...r, ...patch } : r)) });
+  return { current: s.current && fix(s.current), others: s.others.map(fix) };
+};
 
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
   current: null,
+  others: [],
   past: [],
+  account: undefined,
   loading: false,
   loaded: false,
   error: null,
@@ -132,7 +161,7 @@ export const useSettlementStore = create<State>((set, get) => ({
     if (!isActiveTeam(teamId)) return;
     const seq = ++loadSeq;
     // 다른 팀으로 바뀌면 이전 팀 정산(계좌)을 즉시 비운다
-    if (loadedTeamId !== teamId) set({ current: null, past: [], pendingMatches: [], loaded: false });
+    if (loadedTeamId !== teamId) set({ current: null, others: [], past: [], pendingMatches: [], loaded: false });
     loadedTeamId = teamId;
     set({ loading: true, error: null });
     try {
@@ -144,7 +173,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       if (error) throw error;
 
       const mapped = (settlements ?? []).map((s) => mapSettlement(s, myMemberId));
-      const current = mapped.find((s) => s.status === 'open') ?? null;
+      const open = mapped.filter((s) => s.status === 'open');
       const past = mapped.filter((s) => s.status === 'done');
 
       // 정산이 없는 종료 경기 = 미등록 카드
@@ -174,7 +203,8 @@ export const useSettlementStore = create<State>((set, get) => ({
         });
 
       if (seq !== loadSeq || !isActiveTeam(teamId)) return;
-      set({ current, past, pendingMatches, loaded: true });
+      const current = open.find((s) => s.id === get().current?.id) ?? open[0] ?? null;
+      set({ current, others: open.filter((s) => s !== current), past, pendingMatches, loaded: true });
     } catch (e: any) {
       if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
@@ -187,7 +217,7 @@ export const useSettlementStore = create<State>((set, get) => ({
     // settlements + settlement_shares를 create_settlement RPC 한 트랜잭션으로 만든다.
     // 1인당 금액(10원 올림)·차액은 서버가 splitAmount와 같은 규칙으로 계산한다.
     const targets = input.targets.filter((t) => !t.teamMemberId || !input.exemptIds.includes(t.teamMemberId));
-    const { error } = await supabase.rpc('create_settlement', {
+    const { data: newId, error } = await supabase.rpc('create_settlement', {
       p_match_id: input.matchId,
       p_total_amount: input.totalAmount,
       p_targets: targets.map((t) =>
@@ -198,11 +228,17 @@ export const useSettlementStore = create<State>((set, get) => ({
       p_account_no: input.account.accountNo,
       p_account_holder: input.account.accountHolder,
     });
+    // 응답을 못 받고 다시 눌렀거나 다른 팀장이 먼저 만들었다 (match_id 는 하나뿐) — 새로 만들지 않고 있는 것을 보여 준다
+    if (error?.code === '23505') {
+      await get().load(input.teamId, input.createdBy);
+      throw new Error('이미 만든 정산이 있어요. 정산 화면에서 확인해 주세요');
+    }
     if (error) throw error;
 
     // 응답 사이 팀이 바뀌었으면 새 팀 정산을 다시 읽지 않는다 (load 도 활성 팀만 반영)
     if (!isActiveTeam(input.teamId)) return;
     await get().load(input.teamId, input.createdBy);
+    if (isActiveTeam(input.teamId)) get().pick(newId as string);
   },
 
   async skip(matchId) {
@@ -230,16 +266,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       .select('id');
     if (error) throw error;
     assertUpdated(data, 1);
-    set((s) =>
-      s.current
-        ? {
-            current: {
-              ...s.current,
-              shares: s.current.shares.map((r) => (r.id === shareId ? { ...r, markedPaid: on } : r)),
-            },
-          }
-        : {}
-    );
+    set(patchShares([shareId], { markedPaid: on }));
   },
 
   async confirmPaid(shareIds) {
@@ -251,16 +278,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       .select('id');
     if (error) throw error;
     assertUpdated(data, shareIds.length);
-    set((s) =>
-      s.current
-        ? {
-            current: {
-              ...s.current,
-              shares: s.current.shares.map((r) => (shareIds.includes(r.id) ? { ...r, paid: true } : r)),
-            },
-          }
-        : {}
-    );
+    set(patchShares(shareIds, { paid: true }));
   },
 
   async complete(settlementId) {
@@ -272,17 +290,51 @@ export const useSettlementStore = create<State>((set, get) => ({
     if (error) throw error;
     assertUpdated(data, 1);
     // 응답 사이 팀이 바뀌어 current 가 다른 정산이면 새 팀 상태를 건드리지 않는다 (H-01 보완)
-    set((s) =>
-      s.current?.id === settlementId
-        ? { current: null, past: [{ ...s.current, status: 'done' }, ...s.past] }
-        : {}
-    );
+    set((s) => {
+      const open = s.current ? [s.current, ...s.others] : [];
+      const done = open.find((x) => x.id === settlementId);
+      if (!done) return {};
+      const [current = null, ...others] = open.filter((x) => x !== done);
+      return { current, others, past: [{ ...done, status: 'done' as const }, ...s.past] };
+    });
+  },
+
+  pick(settlementId) {
+    const { current, others } = get();
+    const next = others.find((x) => x.id === settlementId);
+    if (current && next) set({ current: next, others: [current, ...others.filter((x) => x !== next)] });
+  },
+
+  async loadAccount(teamId) {
+    const seq = ++accountSeq;
+    let account: Account | null = null;
+    try {
+      const t = await fetchTeamSettings(teamId);
+      if (t?.bankName && t.accountNo && t.accountHolder) account = { bankName: t.bankName, accountNo: t.accountNo, accountHolder: t.accountHolder };
+    } catch {
+      // 못 읽으면 등록 안 한 것처럼 — 화면이 지난 정산 계좌를 대신 제안한다
+    }
+    if (seq === accountSeq && isActiveTeam(teamId)) set({ account });
+  },
+
+  async saveAccount(teamId, account) {
+    await upsertTeamSettings(teamId, account);
+    accountSeq++; // 저장 전에 떠난 조회가 옛 계좌를 되살리지 않게
+    if (isActiveTeam(teamId)) set({ account });
   },
 }));
+
+/** 새 정산에 쓸 계좌 — 팀에 등록한 것, 없으면 가장 최근 정산의 것 */
+export function nextAccount(s: Pick<State, 'account' | 'current' | 'past'>): Account | null | undefined {
+  if (s.account !== null) return s.account;
+  const last = s.current ?? s.past[0];
+  return last?.bankName && last.accountNo && last.accountHolder ? { bankName: last.bankName, accountNo: last.accountNo, accountHolder: last.accountHolder } : null;
+}
 
 // 새 팀 화면이 불러오기를 시작하기 전에도 이전 팀 계좌·금액이 보이지 않게
 onTeamSwitch(() => {
   loadSeq++;
   loadedTeamId = null;
-  useSettlementStore.setState({ current: null, past: [], pendingMatches: [], loaded: false, loading: false, error: null });
+  accountSeq++;
+  useSettlementStore.setState({ current: null, others: [], account: undefined, past: [], pendingMatches: [], loaded: false, loading: false, error: null });
 });

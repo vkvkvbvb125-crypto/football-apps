@@ -22,11 +22,14 @@ interface Props {
   accessibilityLabel?: string;
   /** 머리 줄에 놓는 작은 버튼(.action.compact) — 높이 44 */
   compact?: boolean;
+  /** 보조 버튼(.action) — 한 단계 밝은 회색 면 */
+  quiet?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function PrimaryButton({ label, icon, onPress, disabled = false, loading = false, loadingLabel, done = false, accessibilityLabel, compact, style }: Props) {
+export function PrimaryButton({ label, icon, onPress, disabled = false, loading = false, loadingLabel, done = false, accessibilityLabel, compact, quiet, style }: Props) {
   const { blocked, dimmed, text, busy, done: showDone } = buttonState({ label, disabled, loading, loadingLabel, done });
+  const ink = quiet ? colors.text : colors.onGreen;
   return (
     <Pressable
       accessibilityRole="button"
@@ -34,13 +37,13 @@ export function PrimaryButton({ label, icon, onPress, disabled = false, loading 
       accessibilityState={{ disabled: blocked, busy }}
       disabled={blocked}
       onPress={onPress}
-      style={({ pressed }) => [styles.btn, compact && styles.compact, dimmed && styles.off, pressed && !blocked && styles.pressed, style]}
+      style={({ pressed }) => [styles.btn, compact && styles.compact, quiet && styles.quiet, dimmed && styles.off, pressed && !blocked && styles.pressed, style]}
     >
       <View style={styles.row}>
-        {busy && <ActivityIndicator size="small" color={colors.onGreen} />}
-        {!busy && !showDone && icon && <Icon name={icon} size={18} color={colors.onGreen} />}
-        {showDone && <Ionicons name="checkmark-circle" size={20} color={colors.onGreen} />}
-        <Text style={[styles.label, compact && styles.compactLabel, { color: colors.onGreen }]}>{text}</Text>
+        {busy && <ActivityIndicator size="small" color={ink} />}
+        {!busy && !showDone && icon && <Icon name={icon} size={18} color={ink} />}
+        {showDone && <Ionicons name="checkmark-circle" size={20} color={ink} />}
+        <Text style={[styles.label, compact && styles.compactLabel, { color: ink }]}>{text}</Text>
       </View>
     </Pressable>
   );
@@ -56,6 +59,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   compact: { minHeight: size.touch, borderRadius: 10, paddingHorizontal: 12 },
+  quiet: { backgroundColor: colors.modalRaised },
   off: { opacity: 0.6 },
   pressed: { opacity: 0.88 },
   // 큰 글꼴: 문구가 줄바꿈되며 버튼이 늘어난다(잘리지 않게 flexShrink, 높이는 minHeight만)

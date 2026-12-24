@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 import {
   castPollVote as castPollVoteRequest,
   createPoll as createPollRequest,
@@ -30,11 +30,11 @@ export const usePollsStore = create<PollsState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const polls = await fetchPolls(activeTeam.team.id);
-      set({ polls, loaded: true });
+      if (isActiveTeam(activeTeam.team.id)) set({ polls, loaded: true });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '투표를 불러오지 못했습니다.', loaded: true });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표를 불러오지 못했습니다.', loaded: true });
     } finally {
-      set({ loading: false });
+      if (isActiveTeam(activeTeam.team.id)) set({ loading: false });
     }
   },
   createPoll: async (input) => {
@@ -43,18 +43,19 @@ export const usePollsStore = create<PollsState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await createPollRequest({ ...input, teamId: activeTeam.team.id, authorId: activeTeam.membershipId });
-      await get().loadPolls();
+      if (isActiveTeam(activeTeam.team.id)) await get().loadPolls();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '투표 생성에 실패했습니다.', loading: false });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표 생성에 실패했습니다.', loading: false });
     }
   },
   deletePoll: async (id) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     set({ loading: true, error: null });
     try {
       await deletePollRequest(id);
-      await get().loadPolls();
+      if (isActiveTeam(teamId)) await get().loadPolls();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '투표 삭제에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '투표 삭제에 실패했습니다.', loading: false });
     }
   },
   vote: async (pollId, optionIndex) => {
@@ -62,9 +63,12 @@ export const usePollsStore = create<PollsState>((set, get) => ({
     if (!activeTeam) return;
     try {
       await castPollVoteRequest(pollId, activeTeam.membershipId, optionIndex);
-      await get().loadPolls();
+      if (isActiveTeam(activeTeam.team.id)) await get().loadPolls();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표에 실패했습니다.' });
     }
   },
 }));
+
+// 이전 팀 자료가 새 팀 화면에 남지 않게
+onTeamSwitch(() => usePollsStore.setState({ polls: [], loaded: false, loading: false, error: null }));

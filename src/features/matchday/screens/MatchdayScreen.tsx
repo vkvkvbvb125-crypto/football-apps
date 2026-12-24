@@ -174,7 +174,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
           title="예정된 경기가 없어요"
           subtitle={isAdmin ? '경기를 만들면 여기서 경기 하루를 이어서 진행해요' : '총무가 경기를 만들면 여기에 보여드릴게요'}
           actionLabel={isAdmin ? '경기 만들기' : '일정 보기'}
-          onAction={() => navigation.navigate('Attendance', isAdmin ? { openCreate: true } : undefined)}
+          onAction={() => navigation.navigate(isAdmin ? 'MatchForm' : 'Attendance')}
         />
       );
 

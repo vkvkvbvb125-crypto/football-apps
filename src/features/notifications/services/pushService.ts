@@ -2,6 +2,8 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from '../../../lib/supabase';
+import { showToast } from '../../../components/Toast';
+import { allNotified, notifyMessage, toNotifyResult, type NotifyResult } from '../utils/notifyResult';
 import type { PushScreen } from '../utils/pushTarget';
 
 // 앱이 켜져 있을 때 온 푸시도 배너·목록·소리로 보여 준다. 핸들러가 없으면 포그라운드 알림은 조용히 버려진다.
@@ -63,6 +65,7 @@ export function subscribeToPushEvents(onEvent: () => void) {
   };
 }
 
+/** 결과는 notifyMessage 로 사실대로 알린다. 알림함에도 남기지 못했으면 던진다 */
 export async function notifyTeam(
   teamId: string,
   title: string,
@@ -72,11 +75,24 @@ export async function notifyTeam(
   userIds?: string[],
   /** 알림을 눌렀을 때 열 탭 */
   screen?: PushScreen
-) {
-  const { error } = await supabase.functions.invoke('notify-team', {
+): Promise<NotifyResult> {
+  const asked = userIds ? userIds.filter((id) => id !== excludeUserId).length : null;
+  if (asked === 0) return { total: 0, pushed: 0 }; // 빈 목록을 보내면 서버가 팀 전체로 읽는다
+  const { data, error } = await supabase.functions.invoke('notify-team', {
     body: { teamId, title, body, excludeUserId, userIds, screen },
   });
-  if (error) throw error;
+  if (!error) return toNotifyResult(data, asked);
+  // 502 = 앱 알림함에는 남겼고 푸시만 실패
+  const reply = error.context instanceof Response ? await error.context.json().catch(() => null) : null;
+  if (typeof reply?.sentInApp === 'number') return toNotifyResult(reply, asked);
+  throw error;
+}
+
+/** 저장에 딸려 가는 알림 — 기다리지 않고, 다 가지 못했을 때만 토스트로 알린다 (저장은 이미 성공) */
+export function notifyTeamOrTell(...args: Parameters<typeof notifyTeam>) {
+  notifyTeam(...args)
+    .then((r) => allNotified(r) || showToast({ message: notifyMessage(r), duration: 4000 }))
+    .catch(() => showToast({ message: '저장했지만 팀원에게 알림은 보내지 못했어요', duration: 4000 }));
 }
 
 /** 참석 취소·멤버 내보내기 뒤 호출. 그 팀의 미발송 승격을 서버 기록(waitlist_promotions)으로만 골라 한 번만 보낸다. */

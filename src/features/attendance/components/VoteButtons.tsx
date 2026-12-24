@@ -14,6 +14,8 @@ interface Props {
   /** 내가 대기 명단에 있으면 참석 버튼을 대기 색으로 */
   waiting?: boolean;
   disabled?: boolean;
+  /** 빗금 카드(.banner) 위에서는 비선택 버튼이 불투명한 면이다 (시안 28) */
+  solid?: boolean;
   onVote: (status: AttendanceStatus) => void;
 }
 
@@ -23,9 +25,9 @@ const OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'absent', label: '불참' },
 ];
 
-export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: Props) {
+export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onVote }: Props) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, solid && styles.rowSolid]}>
       {OPTIONS.map((o) => {
         const on = myVote === o.status;
         const wait = on && o.status === 'attend' && waiting;
@@ -39,7 +41,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: 
             accessibilityRole="button"
             aria-selected={on}
             accessibilityState={{ selected: on, disabled }}
-            style={[styles.btn, o.status === 'attend' && styles.first, main && styles.main, wait && styles.wait, disabled && !on && styles.disabled]}
+            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, wait && styles.wait, disabled && !on && styles.disabled]}
           >
             {on && !wait && <Icon name="check" size={16} color={ink} strokeWidth={2.6} />}
             <Text style={[styles.text, { color: ink }]}>{o.status === 'attend' ? attendLabel : o.label}</Text>
@@ -51,8 +53,10 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: 
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  btn: { flex: 1, minHeight: size.control, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
+  row: { flexDirection: 'row', gap: 6 }, // .hero .buttons
+  rowSolid: { gap: 8 },
+  btn: { flex: 1, minHeight: 46, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
+  solid: { minHeight: size.control, backgroundColor: colors.modalRaised },
   first: { flex: 1.15 },
   main: { backgroundColor: colors.greenFill },
   wait: { backgroundColor: colors.goldSoft },

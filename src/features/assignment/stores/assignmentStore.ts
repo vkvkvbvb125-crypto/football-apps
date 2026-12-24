@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { updateMatchTeamCount } from '../../attendance/services/attendanceService';
-import { useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 import { resolveCapacity } from '../../attendance/utils/capacity';
 import { SKILL_BUCKET_ORDER, shuffle, splitTeams } from '../utils/splitTeams';
 import { fetchAssignments, groupLabelsFor, saveAssignments, updateAssignment } from '../services/assignmentService';
@@ -28,18 +28,20 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   loading: false,
   error: null,
   loadAssignments: async () => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const matchIds = useAttendanceStore.getState().matches.map((m) => m.id);
     set({ loading: true, error: null });
     try {
       const assignments = await fetchAssignments(matchIds);
-      set({ assignments, loaded: true });
+      if (isActiveTeam(teamId)) set({ assignments, loaded: true });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀분배를 불러오지 못했습니다.', loaded: true });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '팀분배를 불러오지 못했습니다.', loaded: true });
     } finally {
-      set({ loading: false });
+      if (isActiveTeam(teamId)) set({ loading: false });
     }
   },
   randomize: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     const members = useTeamStore.getState().members;
     // 정원을 넘겨 대기 중인 사람은 팀에 넣지 않는다 (일정·홈과 같은 정원 규칙)
@@ -66,12 +68,13 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await saveAssignments(matchId, assignments);
-      await get().loadAssignments();
+      if (isActiveTeam(teamId)) await get().loadAssignments();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀분배에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '팀분배에 실패했습니다.', loading: false });
     }
   },
   moveMember: async (matchId, teamMemberId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     const labels = groupLabelsFor(match?.team_count ?? 2);
     const current = get().assignments.find((a) => a.match_id === matchId && a.team_member_id === teamMemberId);
@@ -79,22 +82,24 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
     const nextLabel = labels[(currentIndex + 1) % labels.length];
     try {
       await updateAssignment(matchId, teamMemberId, nextLabel);
-      await get().loadAssignments();
+      if (isActiveTeam(teamId)) await get().loadAssignments();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '조정에 실패했습니다.' });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '조정에 실패했습니다.' });
     }
   },
   addGroup: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     if (!match || match.team_count >= 5) return;
     try {
       await updateMatchTeamCount(matchId, match.team_count + 1);
-      await useAttendanceStore.getState().loadMatches();
+      if (isActiveTeam(teamId)) await useAttendanceStore.getState().loadMatches();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀 추가에 실패했습니다.' });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '팀 추가에 실패했습니다.' });
     }
   },
   removeLastGroup: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     if (!match || match.team_count <= 2) return;
     const labels = groupLabelsFor(match.team_count);
@@ -110,10 +115,13 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
         await updateAssignment(matchId, a.team_member_id, prevLabel);
       }
       await updateMatchTeamCount(matchId, match.team_count - 1);
-      await useAttendanceStore.getState().loadMatches();
-      await get().loadAssignments();
+      if (isActiveTeam(teamId)) await useAttendanceStore.getState().loadMatches();
+      if (isActiveTeam(teamId)) await get().loadAssignments();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀 삭제에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '팀 삭제에 실패했습니다.', loading: false });
     }
   },
 }));
+
+// 이전 팀 편성이 새 팀 화면에 남지 않게
+onTeamSwitch(() => useAssignmentStore.setState({ assignments: [], loaded: false, loading: false, error: null }));

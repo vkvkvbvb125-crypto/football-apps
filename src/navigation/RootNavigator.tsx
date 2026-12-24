@@ -13,6 +13,9 @@ import { useOnboardingStore } from '../features/onboarding/stores/onboardingStor
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import { RosterScreen } from '../features/attendance/screens/RosterScreen';
+import { MatchDetailScreen } from '../features/attendance/screens/MatchDetailScreen';
+import { MatchFormScreen } from '../features/attendance/screens/MatchFormScreen';
+import { BookingScreen } from '../features/booking/BookingScreen';
 import { HiringScreen } from '../features/open/OpenScreens';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
@@ -47,7 +50,6 @@ export function RootNavigator() {
   const recoveryMode = useAuthStore((s) => s.recoveryMode);
 
   const teamLoaded = useTeamStore((s) => s.loaded);
-  const teamLoading = useTeamStore((s) => s.loading);
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const loadMemberships = useTeamStore((s) => s.loadMemberships);
   const resetTeam = useTeamStore((s) => s.reset);
@@ -67,6 +69,11 @@ export function RootNavigator() {
   const userId = session?.user.id;
   useEffect(() => {
     if (userId) {
+      // 로그아웃 없이 계정이 바로 바뀌면 이전 사용자의 팀부터 비운다
+      if (signedInUserRef.current && signedInUserRef.current !== userId) {
+        resetTeam();
+        clearSessionData();
+      }
       signedInUserRef.current = userId;
       loadMemberships();
       registerForPushNotifications(userId);
@@ -89,7 +96,7 @@ export function RootNavigator() {
   const still = useReduceMotion();
   const push = { animation: still ? 'fade' : 'ios_from_right' } as const;
   // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
-  usePushNavigation(navRef, navReady, teamLoaded && !teamLoading ? activeTeam?.team.id : null);
+  usePushNavigation(navRef, navReady, teamLoaded ? activeTeam?.team.id : null);
 
   if (!authInitialized || !onboardingLoaded) {
     return <LoadingScreen />;
@@ -110,7 +117,7 @@ export function RootNavigator() {
             <Stack.Screen name="SignUp" options={push} component={SignUpScreen} />
             <Stack.Screen name="ForgotPassword" options={push} component={ForgotPasswordScreen} />
           </>
-        ) : !teamLoaded || teamLoading ? (
+        ) : !teamLoaded ? ( // 처음 한 번만. 다시 불러올 때도 화면을 내리면 보던 곳을 잃고 홈부터 다시 열린다
           <Stack.Screen name="TeamLoading" component={LoadingScreen} />
         ) : !activeTeam ? (
           <Stack.Screen name="TeamOnboarding" component={TeamStartScreen} />
@@ -119,6 +126,9 @@ export function RootNavigator() {
             <Stack.Screen name="Main" component={MainTabNavigator} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
             <Stack.Screen name="Roster" options={push} component={RosterScreen} />
+            <Stack.Screen name="MatchDetail" options={push} component={MatchDetailScreen} />
+            <Stack.Screen name="MatchForm" options={push} component={MatchFormScreen} />
+            <Stack.Screen name="Booking" options={push} component={BookingScreen} />
             <Stack.Screen name="Hiring" options={push} component={HiringScreen} />
           </>
         )}

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
-import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyTeamOrTell } from '../../notifications/services/pushService';
 import {
   createAnnouncement as createAnnouncementRequest,
   deleteAnnouncement as deleteAnnouncementRequest,
@@ -33,11 +33,11 @@ export const useAnnouncementsStore = create<AnnouncementsState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const announcements = await fetchAnnouncements(activeTeam.team.id);
-      set({ announcements, loaded: true });
+      if (isActiveTeam(activeTeam.team.id)) set({ announcements, loaded: true });
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '공지사항을 불러오지 못했습니다.', loaded: true });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '공지사항을 불러오지 못했습니다.', loaded: true });
     } finally {
-      set({ loading: false });
+      if (isActiveTeam(activeTeam.team.id)) set({ loading: false });
     }
   },
   createAnnouncement: async (input) => {
@@ -46,32 +46,35 @@ export const useAnnouncementsStore = create<AnnouncementsState>((set, get) => ({
     set({ loading: true, error: null });
     try {
       await createAnnouncementRequest({ ...input, teamId: activeTeam.team.id, authorId: activeTeam.membershipId });
-      await get().loadAnnouncements();
+      if (isActiveTeam(activeTeam.team.id)) await get().loadAnnouncements();
 
       const myUserId = useAuthStore.getState().session?.user.id;
-      notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 공지사항`, input.title, myUserId, undefined, 'Team').catch(() => {
-        // 알림 전송 실패는 조용히 무시 (공지 작성 자체는 이미 성공)
-      });
+      notifyTeamOrTell(activeTeam.team.id, `${activeTeam.team.name} 공지사항`, input.title, myUserId, undefined, 'Team');
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '공지사항 작성에 실패했습니다.', loading: false });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '공지사항 작성에 실패했습니다.', loading: false });
     }
   },
   updateAnnouncement: async (id, input) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     set({ loading: true, error: null });
     try {
       await updateAnnouncementRequest(id, input);
-      await get().loadAnnouncements();
+      if (isActiveTeam(teamId)) await get().loadAnnouncements();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '공지사항 수정에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '공지사항 수정에 실패했습니다.', loading: false });
     }
   },
   deleteAnnouncement: async (id) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     set({ loading: true, error: null });
     try {
       await deleteAnnouncementRequest(id);
-      await get().loadAnnouncements();
+      if (isActiveTeam(teamId)) await get().loadAnnouncements();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '공지사항 삭제에 실패했습니다.', loading: false });
+      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '공지사항 삭제에 실패했습니다.', loading: false });
     }
   },
 }));
+
+// 이전 팀 자료가 새 팀 화면에 남지 않게
+onTeamSwitch(() => useAnnouncementsStore.setState({ announcements: [], loaded: false, loading: false, error: null }));

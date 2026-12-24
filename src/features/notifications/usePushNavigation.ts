@@ -28,6 +28,7 @@ export function usePushNavigation(
     const screen = pushTarget(pending, activeTeamId);
     setPending(null);
     Notifications.clearLastNotificationResponse(); // 다시 열 때 같은 알림으로 또 이동하지 않게
-    if (screen) navRef.navigate('Main', { screen });
+    // pop: 상세 같은 화면이 위에 떠 있으면 닫고 돌아간다 (안 그러면 Main 이 하나 더 쌓인다)
+    if (screen) navRef.navigate('Main', { screen }, { pop: true });
   }, [pending, navReady, activeTeamId]);
 }

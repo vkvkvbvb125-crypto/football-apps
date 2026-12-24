@@ -1,131 +1,90 @@
-// src/features/attendance/components/ScheduleRow.tsx
-// "이후 일정" 목록의 한 줄 — 날짜 블록 + 장소/날씨 + 참석 수 + 상태 배지
-//
-// 배지 규칙 (한 곳에서만 정의한다):
-//   정원 마감 : confirmed >= capacity
-//   마감 임박 : 남은 자리 <= 2  (정원까지 2자리 이하)
-//   투표 마감 : vote_deadline 지남 또는 status !== 'open'
-//   모집중    : 그 외
-//
-// capacity는 matches 테이블에 컬럼이 없으므로 아래 순서로 결정한다:
-//   1) match.capacity (컬럼을 추가했다면)
-//   2) venue.capacity (제휴구장 정원)
-//   3) DEFAULT_CAPACITY (팀 설정값 없을 때의 최종 폴백)
+// 경기 한 줄(gameLine) — 날짜 칸 + 시각·유형·장소 + 내 상태 칩·참석 수. 월간 일정(27)과 홈 '이후 일정'이 같이 쓴다.
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, tones, type Tone } from '../../../theme';
-import { ToneChip } from '../../../components/ToneChip';
+import { colors, font, type Tone } from '../../../theme';
 import type { MatchType } from '../../../types/database';
+import type { MatchWithVotes } from '../services/attendanceService';
+import { resolveCapacity } from '../utils/capacity';
+import { isVoteClosed, matchWhen } from '../utils/matchWhen';
 
-export const DEFAULT_CAPACITY = 12;
-
-export type MatchBadge = '정원 마감' | '마감 임박' | '투표 마감' | '모집중';
-
-export function resolveCapacityValue(match: { capacity?: number | null; venue_capacity?: number | null }): number {
-  return match.capacity ?? match.venue_capacity ?? DEFAULT_CAPACITY;
-}
-
-export function resolveBadge(p: {
-  confirmed: number;
-  capacity: number;
-  voteDeadline?: string | null;
-  status?: string | null;
-}): MatchBadge {
-  const closed = p.status !== 'open' || (p.voteDeadline ? new Date(p.voteDeadline) < new Date() : false);
-  if (closed) return '투표 마감';
-  if (p.confirmed >= p.capacity) return '정원 마감';
-  if (p.capacity - p.confirmed <= 2) return '마감 임박';
-  return '모집중';
-}
-
-export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
-  '정원 마감': { bg: colors.fillMuted, fg: colors.textStrong }, // 초록은 주 버튼·선택일에만 — 상태는 흰·회색 위계로
-  '마감 임박': { bg: colors.fillMuted, fg: colors.textStrong }, // DESIGN.md: 새 색 대신 밝은 글자
-  '투표 마감': { bg: colors.fillSubtle, fg: colors.textMuted },
-  '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
-};
-
-/** 자체전/대외전 칩 — 일정·홈이 같은 표기를 쓴다. DESIGN.md: 색을 늘리지 않고 글자로 구분(둘 다 중립). match_type 이 없으면(마이그레이션 전) 자체전 */
+/** 자체전/대외전 표기 — 어느 화면이나 같은 말. match_type 이 없으면(마이그레이션 전) 자체전 */
 export function matchTypeChip(m: { match_type?: MatchType | null; opponent_name?: string | null }): { tone: Tone; label: string } {
   return m.match_type === 'external' ? { tone: 'neutral', label: `대외전 vs ${m.opponent_name ?? ''}`.trim() } : { tone: 'neutral', label: '자체전' };
 }
 
-interface Props {
-  monthLabel: string; // "8월"
-  dayLabel: string; // "4"
-  dowLabel: string; // "화"
-  timeLabel: string; // "20:00"
-  subLabel: string; // "풋살장 C구장 · 맑음 27°" / "장소 미정 · 투표 먼저 진행"
-  confirmed: number;
-  capacity: number;
-  badge: MatchBadge;
-  typeChip: { tone: Tone; label: string };
-  selected?: boolean;
-  onPress?: () => void;
+type ChipLook = 'yes' | 'wait' | 'no' | 'plain';
+
+/** 내 응답이 먼저, 없으면 자리·마감 상태 (web/prototype.js gameLine 순서 + 대기·투표 마감) */
+export function matchStatus(match: MatchWithVotes, memberCount: number, myId: string): { label: string; look: ChipLook; confirmed: number } {
+  const cap = resolveCapacity(match.votes, match.capacity, memberCount, myId);
+  const mine = match.votes.find((v) => v.team_member_id === myId)?.status;
+  const of = (label: string, look: ChipLook) => ({ label, look, confirmed: cap.attendCount });
+  if (cap.myWaitPosition > 0) return of(`대기 ${cap.myWaitPosition}번`, 'wait');
+  if (mine === 'attend') return of('참석', 'yes');
+  if (mine === 'undecided') return of('보류', 'wait');
+  if (mine === 'absent') return of('불참', 'no');
+  if (isVoteClosed(match)) return of('투표 마감', 'plain');
+  return cap.isFull ? of('정원 마감', 'plain') : of('투표하기', 'wait');
 }
 
-export function ScheduleRow({
-  monthLabel,
-  dayLabel,
-  dowLabel,
-  timeLabel,
-  subLabel,
-  confirmed,
-  capacity,
-  badge,
-  typeChip,
-  selected,
-  onPress,
-}: Props) {
-  const tone = BADGE_TONE[badge];
+interface Props {
+  match: MatchWithVotes;
+  memberCount: number;
+  myId: string;
+  /** 다른 달 경기도 섞이는 목록이면 날짜를 '1/2' 처럼 */
+  showMonth?: boolean;
+  onPress: () => void;
+}
+
+export function ScheduleRow({ match, memberCount, myId, showMonth, onPress }: Props) {
+  const when = matchWhen(match.match_date);
+  const status = matchStatus(match, memberCount, myId);
+  const type = matchTypeChip(match).label;
+  const place = match.location || '장소 미정';
   return (
-    <Pressable onPress={onPress} style={styles.row} accessibilityState={{ selected }}>
-      <View style={styles.dateBlock}>
-        <Text style={styles.month}>{monthLabel}</Text>
-        <Text style={[styles.day, selected && styles.dayOn]}>{dayLabel}</Text>
-        <Text style={styles.dow}>{dowLabel}</Text>
+    <Pressable
+      onPress={onPress}
+      scaleOnPress={false}
+      style={styles.row}
+      accessibilityRole="button"
+      accessibilityLabel={`${when.date} ${when.time}, ${type}, ${place}, ${status.label}, 참석 ${status.confirmed}명, 정원 ${match.capacity}명`}
+    >
+      <View style={styles.date}>
+        <Text style={styles.day}>{showMonth ? `${when.month}/` : ''}{when.day}</Text>
+        <Text style={styles.weekday}>{when.weekday}요일</Text>
       </View>
-      <View style={styles.divider} />
-      <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
-        <Text style={styles.time}>{timeLabel}</Text>
-        <Text style={styles.sub}>
-          {subLabel}
-        </Text>
-        <ToneChip tone={typeChip.tone} label={typeChip.label} />
+      <View style={styles.body}>
+        <Text style={styles.time}>{when.time}<Text style={styles.type}>{'  '}{type}</Text></Text>
+        <Text style={styles.place}>{place}</Text>
       </View>
-      <View style={{ alignItems: 'flex-end', gap: 4 }}>
-        <Text style={styles.count}>
-          참석 {confirmed}/{capacity}명
-        </Text>
-        <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-          <Text style={[styles.badgeText, { color: tone.fg }]}>{badge}</Text>
-        </View>
+      <View style={styles.right}>
+        <View style={[styles.chip, { backgroundColor: LOOK[status.look][0] }]}><Text style={[styles.chipText, { color: LOOK[status.look][1] }]}>{status.label}</Text></View>
+        <Text style={styles.count}>{status.confirmed} / {match.capacity}명</Text>
       </View>
     </Pressable>
   );
 }
 
+// .chip.yes / .wait / .no / 기본
+const LOOK: Record<ChipLook, [string, string]> = {
+  yes: [colors.greenSurface, colors.green],
+  wait: ['#3A2F21', '#FFCD87'],
+  no: ['#462B2E', '#FFACA7'],
+  plain: [colors.modalRaised, colors.textBody],
+};
+
 const styles = StyleSheet.create({
-  // DESIGN.md 목록 행: 카드 없이 배경 위 + 1px 구분선. 선택된 날만 옅은 면
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
-  },
-  // 선택된 날은 날짜 숫자만 초록 (선택 상태 = 강조 색)
-  dayOn: { color: colors.green },
-  dateBlock: { width: 42, alignItems: 'center', gap: 1 },
-  month: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  day: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
-  divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.divider },
-  time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  count: { color: colors.textStrong, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingVertical: 8 },
+  date: { minWidth: 48, minHeight: 48, paddingHorizontal: 8, borderRadius: 11, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  day: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4, ...font.num },
+  weekday: { color: colors.textMuted, fontSize: 11, lineHeight: 16, fontWeight: '500' },
+  body: { flex: 1, minWidth: 0 },
+  time: { color: colors.text, fontSize: 14, lineHeight: 24, fontWeight: '700', ...font.num },
+  type: { color: colors.textMuted, fontSize: 12, fontWeight: '500', letterSpacing: -0.4 },
+  place: { color: colors.textMuted, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4 },
+  right: { alignItems: 'flex-end' },
+  chip: { borderRadius: 8, paddingHorizontal: 8 },
+  chipText: { fontSize: 12, lineHeight: 24, fontWeight: '700', letterSpacing: -0.4 },
+  count: { color: colors.textMuted, fontSize: 12, lineHeight: 24, fontWeight: '500', ...font.num },
 });

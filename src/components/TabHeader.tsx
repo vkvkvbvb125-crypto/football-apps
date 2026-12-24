@@ -26,13 +26,15 @@ interface TabHeaderProps {
   brand?: boolean;
   /** 로고 머리 오른쪽에 팀 이름을 보이고, 누르면 부른다 (시안 23·24) */
   onTeamPress?: () => void;
+  /** 이 화면은 벨을 두지 않는다 (시안 27) */
+  hideBell?: boolean;
   /** 벨 왼쪽에 놓는 화면 동작 버튼 */
   right?: ReactNode;
   /** 알림 목록을 화면에서도 열 수 있게 할 때 [열림, 바꾸기] */
   panel?: [boolean, (open: boolean) => void];
 }
 
-export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, right, panel }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, hideBell, right, panel }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
@@ -50,12 +52,19 @@ export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress,
   // 벨이든 화면의 '전체 보기'든 열리는 순간 새로 불러오고 읽음으로 바꾼다
   useEffect(() => {
     if (!panelVisible) return;
-    load();
     markAllRead();
+    // 목록이 아직 없을 때 열었거나 새 알림이 더 왔으면, 보여 준 뒤 그것까지 읽음으로 (그 사이 닫았으면 안 본 것이다)
+    let open = true;
+    load().then(() => {
+      if (open) markAllRead();
+    });
+    return () => {
+      open = false;
+    };
   }, [panelVisible]);
 
   return (
-    <View style={[styles.wrap, inset != null && { paddingHorizontal: inset }]}>
+    <View style={[styles.wrap, brand && styles.wrapBrand, inset != null && { paddingHorizontal: inset }]}>
       {brand ? (
         <View style={styles.titleRow}>
           <KickdayLogo />
@@ -74,9 +83,9 @@ export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress,
         </Pressable>
       )}
       {right}
-      <IconButton icon="bell" label={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : '알림'} onPress={() => setPanelVisible(true)}>
+      {!hideBell && <IconButton icon="bell" label={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : '알림'} onPress={() => setPanelVisible(true)}>
         {unreadCount > 0 && <View style={styles.dot} />}
-      </IconButton>
+      </IconButton>}
 
       <Modal visible={panelVisible} transparent animationType="fade" onRequestClose={() => setPanelVisible(false)}>
         <Pressable scaleOnPress={false} style={styles.overlay} onPress={() => setPanelVisible(false)}>
@@ -113,6 +122,7 @@ export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress,
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 72, paddingHorizontal: size.inset },
+  wrapBrand: { minHeight: 68 }, // .framehead
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
   titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { color: colors.text, ...font.screenTitle },

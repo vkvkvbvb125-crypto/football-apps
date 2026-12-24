@@ -2,7 +2,7 @@
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
-import { useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, onTeamSwitch } from '../../team/stores/teamStore';
 
 export interface ShareRow {
   id: string;
@@ -119,8 +119,6 @@ const SELECT = `
 // 마지막 load 요청만 반영한다 — 팀을 바꾼 뒤 늦게 도착한 이전 팀 응답이 새 팀 정산(계좌 포함)을 덮어쓰지 않게 (H-01)
 let loadSeq = 0;
 let loadedTeamId: string | null = null;
-// 요청을 보낸 팀이 지금 활성 팀인지 — 이전 팀 화면 effect·create 후속 load 가 늦게 와도 새 팀 상태를 건드리지 않게 (H-01 보완)
-const isActiveTeam = (teamId: string) => useTeamStore.getState().activeTeam?.team.id === teamId;
 
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
@@ -281,3 +279,10 @@ export const useSettlementStore = create<State>((set, get) => ({
     );
   },
 }));
+
+// 새 팀 화면이 불러오기를 시작하기 전에도 이전 팀 계좌·금액이 보이지 않게
+onTeamSwitch(() => {
+  loadSeq++;
+  loadedTeamId = null;
+  useSettlementStore.setState({ current: null, past: [], pendingMatches: [], loaded: false, loading: false, error: null });
+});

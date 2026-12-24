@@ -26,6 +26,8 @@ import { useSettlementStore } from '../stores/settlementStore';
 import { useBookingStore } from '../../booking/bookingStore';
 import { fetchTeamSettings } from '../../team/services/teamSettingsService';
 import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyMessage } from '../../notifications/utils/notifyResult';
+import { showToast } from '../../../components/Toast';
 import { BankPicker } from '../components/BankPicker';
 import { SendMoneySheet } from '../components/SendMoneySheet';
 import { CreateSettlementSheet } from '../components/CreateSettlementSheet';
@@ -201,10 +203,10 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       .filter((s) => !s.paid && !s.markedPaid && s.teamMemberId)
       .map((s) => members.find((m) => m.id === s.teamMemberId)?.userId)
       .filter((id): id is string => !!id);
-    if (unpaidUserIds.length === 0) return;
     try {
-      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds, 'Settlement');
-      setRemindState('sent');
+      const result = await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 회비 독촉`, '아직 회비를 입금하지 않으셨어요', undefined, unpaidUserIds, 'Settlement');
+      setRemindState(result.pushed > 0 ? 'sent' : 'idle');
+      showToast({ message: notifyMessage(result), duration: 4000 });
     } catch {
       setRemindState('failed');
     }

@@ -27,7 +27,6 @@ import { TabHeader } from '../../../components/TabHeader';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
-import type { PlaceResult } from '../../attendance/services/placeService';
 import { glass, colors, radius, alpha, size, raised } from '../../../theme';
 import { StatStrip } from '../../../components/StatStrip';
 import { Avatar } from '../../../components/Avatar';
@@ -234,12 +233,12 @@ export function TeamHomeScreen({ navigation, route }: any) {
                 <Text style={styles.label}>팀 대표 지역</Text>
                 <PlaceSearchModal
                   value={activeTeam.team.home_place_name ? { name: activeTeam.team.home_place_name } : null}
-                  onSelect={(place: PlaceResult) =>
+                  onSelect={(place) =>
                     updateHomeLocation({
                       placeName: place.name,
-                      address: place.address,
-                      latitude: place.latitude,
-                      longitude: place.longitude,
+                      address: place.address ?? '',
+                      latitude: place.latitude!, // 저장 구장·최근 구장 없이 열어 모두 검색 결과(좌표 있음)다
+                      longitude: place.longitude!,
                     })
                   }
                 />

@@ -32,7 +32,8 @@ export default {
       return Response.json({ error: '이 팀의 멤버가 아닙니다.' }, { status: 403 });
     }
     // 팀 전체 알림·특정 인원 알림 모두 총무만 (일반 멤버가 팀 전체에 임의 푸시를 보내지 못하게)
-    const hasTargets = Array.isArray(targetUserIds) && targetUserIds.length > 0;
+    // 빈 목록은 '받을 사람 없음'이다 — 팀 전체로 읽지 않는다
+    const hasTargets = Array.isArray(targetUserIds);
     if (caller.role !== 'admin') {
       return Response.json({ error: '총무만 팀 알림을 보낼 수 있습니다.' }, { status: 403 });
     }
@@ -59,8 +60,9 @@ export default {
       }
       userIds = (members ?? []).map((m) => m.user_id).filter((id) => id !== excludeUserId);
     }
+    // recipients = 앱 알림함에 남긴 사람 수, sent = 푸시를 보내려 한 기기 수, result = 기기별 결과
     if (userIds.length === 0) {
-      return Response.json({ sent: 0 });
+      return Response.json({ sent: 0, recipients: 0 });
     }
 
     const { error: notifError } = await ctx.supabaseAdmin
@@ -80,7 +82,7 @@ export default {
 
     const tokens = (profiles ?? []).map((p) => p.push_token).filter((t): t is string => !!t);
     if (tokens.length === 0) {
-      return Response.json({ sent: 0 });
+      return Response.json({ sent: 0, recipients: userIds.length });
     }
 
     // channelId: 앱이 만드는 Android 채널(높은 중요도) — 없으면 기본 채널로 가서 배너가 안 뜰 수 있다
@@ -97,6 +99,6 @@ export default {
       return Response.json({ error: '푸시 전송 실패', sentInApp: userIds.length, result: pushJson }, { status: 502 });
     }
 
-    return Response.json({ sent: tokens.length, result: pushJson });
+    return Response.json({ sent: tokens.length, recipients: userIds.length, result: pushJson });
   }),
 };

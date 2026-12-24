@@ -64,11 +64,21 @@ const other = (await make('남', '남의 팀', rid))[0].id; // 같은 번호라�
 assert.notEqual(other, first);
 for (const who of ['팀장', '남', '로그인안함']) assert.match(String(await as(who, `select * from team_create_requests`)), /permission denied/);
 assert.match(String(await make('로그인안함', 'x', id())), /permission denied/);
-await db.query(`insert into team_members (team_id, user_id, role) values ($1, $2, 'admin')`, [first, U.팀원]);
+// 다시 부를 때 지금 팀장이 아니면 초대 코드를 주지 않는다: 팀장 → 팀원 → 내보내짐 → 팀 삭제, 그리고 남이 같은 번호
+const again = async (who, r = rid) => { const x = await as(who, `select id, invite_code from create_team(p_name => '새 팀', p_sport => 'football', p_request_id => '${r}')`); return typeof x === 'string' ? x : x[0]; };
+const secret = (await one(`select invite_code from teams where id = $1`, [first])).invite_code;
+const role = (who, to) => db.query(`insert into team_members (team_id, user_id, role) values ($1, $2, $3) on conflict (team_id, user_id) do update set role = excluded.role`, [first, U[who], to]);
+assert.deepEqual(await again('팀장'), { id: first, invite_code: secret });
+await role('팀원', 'admin'); await role('팀장', 'member');
+assert.deepEqual(await again('팀장'), { id: first, invite_code: null }, '팀장에서 내려온 사람이 초대 코드를 받음');
+await role('팀장', 'admin'); assert.equal((await again('팀장')).invite_code, secret, '다시 팀장이 되면 받는다');
 await db.query(`delete from team_members where team_id = $1 and user_id = $2`, [first, U.팀장]);
-assert.match(String(await make('팀장', '새 팀', rid)), /이미 처리한 요청/, '빠진 팀의 초대 코드를 받음');
+assert.match(String(await again('팀장')), /지금은 팀원이 아니에요/, '내보내진 사람이 초대 코드를 받음');
+const theirs = await again('남'); assert.ok(theirs.id === other && theirs.invite_code !== secret);
+const mate = await again('팀원'); assert.ok(mate.id !== first && mate.invite_code !== secret, '지금 팀장이라도 남의 번호로는 새 팀이 생긴다');
+assert.equal((await one(`select invite_code from teams where id = $1`, [first])).invite_code, secret, '답에서만 비우고 저장된 코드는 그대로');
 await db.query(`delete from teams where id = $1`, [first]);
-assert.notEqual((await make('팀장', '새 팀', rid))[0].id, first, '지운 팀의 번호가 남아 막힘');
+const fresh = await again('팀장'); assert.ok(fresh.id !== first && fresh.invite_code !== secret, '지운 팀의 번호가 남아 막힘');
 await db.exec(draft('04-admin-only-columns.sql')); // 04 와 함께 써도 된다
 assert.equal((await make('팀장', '함께', id())).length, 1);
 await db.exec(draft('07-create-team-request-rollback.sql')); await db.exec(draft('07-create-team-request-rollback.sql'));

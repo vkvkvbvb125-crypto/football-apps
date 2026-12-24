@@ -325,5 +325,22 @@ for (const role of ['member', 'admin']) {
   assert.ok(shows(r, '아직 올라온 공지가 없어요') && !has(r, '첫 공지 쓰기') && !shows(r, '팀 투표'));
   await close(r);
 }
+// ── 팀 만들기: 답이 늦는 사이 팀장에서 내려왔다(서버 안 07 은 이때 초대 코드를 비운다) — 만들었다고 하거나 팀장만 여는 팀 설정으로 보내지 않는다 ──
+{
+  const { TeamStartScreen } = await import('../src/features/team/screens/TeamStartScreen.tsx');
+  for (const [role, words] of [['admin', '팀을 만들었어요'], ['member', '팀을 열었어요. 지금은 팀원이에요']]) {
+    pending.length = 0;
+    let r;
+    await act(async () => { r = create(React.createElement(React.Fragment, null, React.createElement(TeamStartScreen, { navigation: nav, route: { name: 'JoinTeam' } }), React.createElement(ToastHost))); });
+    await act(async () => { r.root.findAll((n) => n.type === 'Pressable' && /만들/.test(n.props.accessibilityLabel ?? '')).at(0).props.onPress(); await flush(); });
+    await act(async () => { r.root.findAll((n) => n.type === 'TextInput').at(0).props.onChangeText('새 팀'); });
+    await press(r, '팀 만들기');
+    await answer('createTeam', '새 팀', 'resolve', 'N');
+    await act(async () => { const q = pending.findLast((x) => x.kind === 'fetchMyMemberships'); q.resolve([membership('N', role)]); for (let i = 0; i < 6; i++) await flush(); });
+    assert.ok(shows(r, words), `${role}: ${texts(r).join(' ')}`);
+    assert.equal(shows(r, '팀 설정에서'), false);
+    await close(r);
+  }
+}
 console.log('check-team-screens OK');
 process.exit(0);

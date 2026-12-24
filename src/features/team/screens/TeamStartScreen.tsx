@@ -75,7 +75,10 @@ export function TeamStartScreen({ navigation, route }: any) {
           if (picked && picked !== 'new') done = saved ? '팀을 열었어요' : '팀을 열었어요. 활동 지역은 저장하지 못했으니 팀 설정에서 골라 주세요';
           else done = saved ? '팀을 만들었어요' : '팀을 만들었어요. 활동 지역은 저장하지 못했으니 팀 설정에서 다시 골라 주세요';
         } else if (await store.joinTeam(code)) done = '이미 들어가 있는 팀이에요';
-        const team = useTeamStore.getState().activeTeam?.team.name;
+        const now = useTeamStore.getState().activeTeam;
+        const team = now?.team.name;
+        // 답이 늦는 사이 팀장에서 내려왔다 — 지역은 팀장만 정하므로 팀 설정으로 보내지 않는다
+        if (way === 'create' && now?.role === 'member') done = '팀을 열었어요. 지금은 팀원이에요';
         if (pushed) navigation.popTo('Main', { screen: 'Home' });
         if (team) showToast({ message: `${done} · ${team}` });
       } catch (e) {

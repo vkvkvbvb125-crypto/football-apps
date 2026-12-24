@@ -29,12 +29,15 @@ begin
   if p_request_id is not null then
     -- 같은 사람의 같은 번호를 한 줄로 — 첫 요청이 아직 끝나지 않았어도 기다렸다가 그 팀을 돌려준다
     perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text || p_request_id::text, 0));
-    -- 남의 번호로는 찾지 않는다. 그 뒤 팀에서 빠졌으면 초대 코드가 든 팀 정보를 주지 않고 거절한다
+    -- 남의 번호로는 찾지 않는다. 답에 초대 코드가 들어 있어 지금 역할을 다시 본다: 팀장만 코드를 받고, 팀원은 코드 없이, 빠진 사람은 거절
     select t.* into new_team from team_create_requests r join teams t on t.id = r.team_id
     where r.user_id = auth.uid() and r.request_id = p_request_id;
     if found then
       if not is_team_member(new_team.id) then
-        raise exception '이미 처리한 요청입니다.' using errcode = '42501';
+        raise exception '전에 만든 팀인데 지금은 팀원이 아니에요. 새로 만들려면 다시 눌러 주세요.' using errcode = '42501';
+      end if;
+      if not is_team_admin(new_team.id) then
+        new_team.invite_code := null;
       end if;
       return new_team;
     end if;

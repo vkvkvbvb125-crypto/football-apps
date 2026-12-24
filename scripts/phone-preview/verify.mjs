@@ -195,7 +195,7 @@ const groups = {
   '내정보': ['?role=admin', async ({ p, t, btn, tap, see, tab, step, ctx }) => {
     await tab('내 정보');
     await step('계정 삭제 시트 → 취소', async () => { await tap('계정 삭제'); await see('계정을 삭제할까요?'); await see('킥데이 FC', false); await p.waitForTimeout(500); await tap('취소'); });
-    await step('약관 → 새 창으로 kickday.app', async () => { await ctx.route(/kickday\.app/, (r) => r.abort()); const w = ctx.waitForEvent('page'); await tap('이용약관'); await w; });
+    await step('약관 → 새 창으로 kickday.app', async () => { await ctx.route(/kickday\.app/, (r) => r.abort()); await Promise.all([ctx.waitForEvent('page'), tap('이용약관')]); });
     await step('로그아웃 → 로그인 화면', async () => { await p.waitForTimeout(400); await tap('로그아웃'); await see('비밀번호 찾기'); });
     await step('간편 로그인은 안내만', async () => { await tap('간편 로그인'); await p.waitForTimeout(500); await tap('카카오'); await p.waitForTimeout(700); await see(/실패|준비|환경변수/); });
     await step('이메일 로그인 → 홈', async () => { await tap('이메일로 로그인'); await p.waitForTimeout(500); await p.getByPlaceholder('이메일').fill('a@example.com'); await p.getByPlaceholder('비밀번호').fill('preview123'); await p.getByPlaceholder('비밀번호').press('Enter'); await p.waitForTimeout(600); if (!(await t('경기 찾기').count())) await tap('로그인'); await see('경기 찾기'); });

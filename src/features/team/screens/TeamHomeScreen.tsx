@@ -74,7 +74,7 @@ export function TeamHomeScreen({ navigation }: any) {
               <View style={styles.row}>
                 <View style={styles.grow}>
                   <Text style={styles.about}>초대 코드</Text>
-                  <Text style={styles.code}>{team.invite_code}</Text>
+                  <Text style={styles.code}>{team.invite_code ?? '불러오지 못했어요'}</Text>
                 </View>
                 <PrimaryButton compact icon="user-plus" label="팀원 초대" onPress={() => setInviting(true)} />
               </View>

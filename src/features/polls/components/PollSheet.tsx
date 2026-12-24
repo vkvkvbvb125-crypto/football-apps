@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Sheet } from '../../../components/Sheet';
-import { showToast } from '../../../components/Toast';
+import { showToast, tell } from '../../../components/Toast';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
@@ -48,10 +48,10 @@ function Body({ poll, onClose }: { poll: PollWithResponses; onClose: () => void 
       try {
         await job();
         if (!isActiveTeam(teamId)) return;
-        onClose();
+        if (lock.alive()) onClose(); // 그새 닫고 다른 투표를 열었으면 그것을 닫지 않게
         showToast({ message: done });
       } catch (e) {
-        if (isActiveTeam(teamId)) setError(errorText(e, failed));
+        if (isActiveTeam(teamId)) (lock.alive() ? setError : tell)(errorText(e, failed));
       }
     });
   };

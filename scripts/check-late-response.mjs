@@ -19,7 +19,7 @@ const user = { id: 'u1' };
 globalThis.__auth = { getState: () => ({ session: { user } }) };
 const service = (names) => ({ shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(names.map((n) => `export const ${n} = (key) => globalThis.__wait(${JSON.stringify(n)}, key);`).join('\n'))}` });
 const STUBS = [
-  [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],
+  [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'fetchRemovalImpact', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],
   [/announcementsService$/, ['createAnnouncement', 'deleteAnnouncement', 'fetchAnnouncements', 'updateAnnouncement']],
   [/pollsService$/, ['castPollVote', 'createPoll', 'deletePoll', 'fetchPolls']],
   [/notificationsService$/, ['fetchNotifications', 'markAllNotificationsRead']],
@@ -67,7 +67,7 @@ for (const [name, store, load, fetch, keyOf, field, write] of [
   ['팀 편성', useAssignmentStore, () => useAssignmentStore.getState().loadAssignments(), 'fetchAssignments', team, 'assignments', ['saveAssignments', () => useAssignmentStore.getState().moveMember('x', 'y')]],
 ]) {
   const enter = (id) => { go(id); useAttendanceStore.setState({ teamId: id, matches: [{ id: team(id), team_id: id, votes: [], team_count: 2 }] }); };
-  const row = (id) => [{ id: `row${id}`, match_id: team(id) }];
+  const row = (id) => [{ id: `m-${id}`, role: 'admin', match_id: team(id) }]; // 멤버 조회에는 늘 내 행이 들어 있다
   const seed = async () => {
     enter('A');
     load();

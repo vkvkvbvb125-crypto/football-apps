@@ -158,6 +158,8 @@ const tables: Record<string, any[]> = {
   polls: usePollsStore.getState().polls.map(({ responses, ...p }) => p),
   poll_responses: usePollsStore.getState().polls.flatMap((p) => p.responses),
   team_settings: settingsAre === 'none' ? [] : [{ team_id: 't1', default_weekdays: [5], default_time: '20:00:00', default_capacity: 12 }],
+  // &owes — 내보내려는 멤버(m3)에게 끝나지 않은 정산이 있다
+  settlement_shares: params.has('owes') ? [{ team_member_id: 'm3', exempt: false, confirmed_at: null, settlements: { status: 'open' } }] : [],
   teams: [team], team_members: members.map((m) => ({ id: m.id })),
 };
 const realFrom = supabase.from.bind(supabase);

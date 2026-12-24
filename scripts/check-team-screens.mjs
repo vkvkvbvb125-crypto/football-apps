@@ -2,7 +2,7 @@
 // 저장 버튼마다 두 번 누름 = 요청 1회 / 느린 응답 = 성공 표시 없음 / 실패·0행 = 안내하고 그대로, 다시 누르면 됨 / 저장 중 팀 전환 = 새 팀 화면에 안내·자료 없음, 잠금 풀림.
 // 권한: 팀원에게 관리 기능이 보이지 않는다. 마지막 팀장 보호, 되돌릴 수 없는 일은 확인을 거친다.
 import assert from 'node:assert/strict';
-import { React, act, alerts, button, create, flush, nav, navs, notices, pending, shows, take, texts } from './screen-harness.mjs';
+import { React, act, alerts, appState, button, create, flush, nav, navs, notices, pending, shows, take, texts } from './screen-harness.mjs';
 
 nav.setParams = (p) => navs.push(['setParams', p]);
 const { TeamHomeScreen } = await import('../src/features/team/screens/TeamHomeScreen.tsx');
@@ -59,7 +59,7 @@ const cases = [
   { name: '정기 경기', Screen: TeamSettingsScreen, prepare: async (r) => { await loadSettings(r); await press(r, '정기 경기'); await press(r, '일요일'); await press(r, '이대로 정하기'); }, label: '변경 사항 저장', kind: 'upsert:team_settings', key: '?', ok: { error: null }, bad: { error: { message: 'x' } }, done: '팀 설정을 저장했어요', sent: (q) => assert.deepEqual([q.row.default_weekdays, q.row.default_time, q.row.default_capacity, q.row.account_no], [[5, 6], '20:00', 12, undefined]), saved: () => assert.deepEqual(navs, [['goBack']]), kept: () => assert.deepEqual(navs, []) },
   { name: '활동 지역', Screen: RegionScreen, prepare: async (r) => { await type(r, '활동 지역', '성동구'); await act(async () => { await new Promise((ok) => setTimeout(ok, 380)); }); await answer('searchPlaces', '성동구', 'resolve', [{ address: '서울 성동구 왕십리로 1', latitude: 1, longitude: 2 }]); }, label: '서울 성동구', kind: 'updateTeamHomeLocation', key: 'A', done: '활동 지역을 서울 성동구로 바꿨어요', saved: () => { assert.equal(useTeamStore.getState().activeTeam.team.home_place_name, '서울 성동구'); assert.deepEqual(navs, [['goBack']]); }, kept: () => assert.equal(useTeamStore.getState().activeTeam.team.home_place_name, 'A지역') },
   { name: '팀장 지정', Screen: MembersScreen, prepare: (r) => press(r, '팀원3, 멤버'), label: '팀장으로 지정', ask: true, kind: 'updateMemberRole', key: 'm3', done: '팀원3님을 팀장으로 지정했어요', saved: () => assert.equal(useTeamStore.getState().members[2].role, 'admin'), kept: () => assert.equal(useTeamStore.getState().members[2].role, 'member') },
-  { name: '내보내기', Screen: MembersScreen, prepare: (r) => press(r, '팀원3, 멤버'), label: '팀에서 내보내기', ask: true, kind: 'removeMember', key: 'm3', done: '팀원3님을 내보냈어요', saved: () => assert.equal(useTeamStore.getState().members.length, 2), kept: () => assert.equal(useTeamStore.getState().members.length, 3) },
+  { name: '내보내기', Screen: MembersScreen, prepare: (r) => press(r, '팀원3, 멤버'), label: '팀에서 내보내기', ask: true, impact: true, kind: 'removeMember', key: 'm3', done: '팀원3님을 내보냈어요', saved: () => assert.equal(useTeamStore.getState().members.length, 2), kept: () => assert.equal(useTeamStore.getState().members.length, 3) },
   { name: '공지 등록', Screen: AnnouncementsScreen, prepare: async (r) => { await press(r, '공지 작성'); await type(r, '제목', ' 준비물 '); await type(r, '내용', '흰 옷'); await press(r, '상단에 고정'); }, label: '공지 등록', kind: 'insert:announcements', key: '?', ok: { error: null }, bad: { error: { message: 'x' } }, done: '공지를 올렸어요', reload: ['from:announcements', 'A'], sent: (q) => assert.deepEqual([q.row.title, q.row.body, q.row.is_pinned, q.row.team_id], ['준비물', '흰 옷', true, 'A']), saved: () => assert.equal(notices.length, 1, '팀 알림은 저장된 뒤 한 번'), kept: () => assert.equal(notices.length, 0) },
   { name: '공지 삭제', Screen: AnnouncementScreen, params: { id: '2' }, prepare: (r) => press(r, '공지 수정'), label: '공지 삭제', ask: true, kind: 'delete:announcements', key: '2', ok: { data: [{ id: '2' }], error: null }, bad: { data: null, error: { message: 'x' } }, zero: true, done: '공지를 삭제했어요', saved: () => assert.deepEqual(navs, [['goBack']]), kept: () => assert.equal(useAnnouncementsStore.getState().announcements.length, 2) },
   { name: '투표 만들기', Screen: AnnouncementsScreen, prepare: async (r) => { await press(r, '투표 만들기'); await type(r, '질문', '언제?'); await type(r, '선택지 1', '토'); await type(r, '선택지 2', '일'); }, label: '투표 만들기', kind: 'insert:polls', key: '?', ok: { error: null }, bad: { error: { message: 'x' } }, done: '투표를 만들었어요', reload: ['from:polls', 'A'], sent: (q) => assert.deepEqual([q.row.question, q.row.options, q.row.deadline], ['언제?', ['토', '일'], null]), saved() {}, kept() {} },
@@ -68,7 +68,7 @@ const cases = [
 for (const c of cases) {
   const service = !c.kind.includes(':'); // 서비스 가짜는 던지고, supabase 가짜는 { error } 를 돌려준다
   const start = async () => { const r = await open(c.Screen, c.role ?? 'admin', { params: c.params }); await c.prepare(r); return r; };
-  const go = async (r) => { await twice(r, c.label); if (c.ask) { assert.equal(count(c.kind), 0, `${c.name}: 확인 전에 저장`); await yes(); if (alerts.length) await yes(); } };
+  const go = async (r) => { await twice(r, c.label); if (c.impact) { assert.equal(count('fetchRemovalImpact'), 1); await answer('fetchRemovalImpact', c.key, 'resolve', { unsettled: 0, settled: 2 }); } if (c.ask) { assert.equal(count(c.kind), 0, `${c.name}: 확인 전에 저장`); await yes(); if (alerts.length) await yes(); } if (c.impact) await answer('fetchRemovalImpact', c.key, 'resolve', { unsettled: 0, settled: 2 }); };
   const fail = (value) => answer(c.kind, c.key, service ? 'reject' : 'resolve', service ? new Error('connection reset') : value);
   let r = await start();
   await go(r);
@@ -158,6 +158,25 @@ for (const c of cases) {
   assert.equal(errorText(new Error('정산은 그 팀 총무만 만들 수 있습니다.'), ''), '정산은 그 팀 팀장만 만들 수 있습니다.');
 }
 
+// ── 내보내기: 정산이 남았으면 막고, 무엇이 지워지는지 사실대로 알린다 ──
+{
+  const r = await open(MembersScreen, 'admin');
+  await press(r, '팀원3, 멤버');
+  await press(r, '팀에서 내보내기');
+  await answer('fetchRemovalImpact', 'm3', 'resolve', { unsettled: 2, settled: 1 });
+  assert.ok(shows(r, '아직 끝나지 않은 정산이 2건') && alerts.length === 0 && count('removeMember') === 0, '미납이 있는데 내보내기로 넘어감');
+  await press(r, '팀에서 내보내기');
+  await answer('fetchRemovalImpact', 'm3', 'reject', { message: 'fetch failed' });
+  assert.ok(shows(r, '확인하지 못해 내보내지 않았어요') && alerts.length === 0);
+  await press(r, '팀에서 내보내기');
+  await answer('fetchRemovalImpact', 'm3', 'resolve', { unsettled: 0, settled: 1 });
+  assert.ok(/납부 기록 1건/.test(alerts[0].message) && /이름 없이/.test(alerts[0].message) && /걷은 금액도/.test(alerts[0].message));
+  await yes(); // 확인 창을 띄운 사이 새 정산이 생겼다
+  await answer('fetchRemovalImpact', 'm3', 'resolve', { unsettled: 1, settled: 1 });
+  assert.ok(count('removeMember') === 0 && shows(r, '아직 끝나지 않은 정산이 1건') && useTeamStore.getState().members.length === 3);
+  await close(r);
+}
+
 // ── 권한: 팀원에게는 관리 기능이 없다. 팀장에게는 있다(대조) ──
 for (const role of ['member', 'admin']) {
   const admin = role === 'admin';
@@ -197,6 +216,42 @@ for (const role of ['member', 'admin']) {
   await press(r, '되돌리기');
   assert.equal(row().length, 1, '되돌리기가 안 됨');
   await close(r);
+  assert.equal(count('delete:polls'), 0, '되돌린 투표를 지움');
+  // 되돌리기 시간 안에 떠나면: 화면 벗어남·팀 전환·앱이 뒤로 감 = 바로 한 번 지운다. 실패하면 알리고 목록에 남는다
+  const swipeOut = () => act(async () => row()[0].props.onAccessibilityAction({ nativeEvent: { actionName: 'delete' } }));
+  const toast = await open(ToastHost, 'admin');
+  const leave = {
+    '화면 벗어남': () => close(r),
+    '팀 전환': () => act(async () => { useTeamStore.setState({ activeTeam: membership('B', 'admin') }); await flush(); }),
+    '앱이 뒤로 감': () => act(async () => { appState('background'); await flush(); }),
+  };
+  for (const [how, go] of Object.entries(leave)) for (const reply of [{ data: [{ id: 'p' }], error: null }, { data: null, error: { message: 'x' } }, { data: [], error: null }]) {
+    r = await open(AnnouncementsScreen, 'admin');
+    await swipeOut();
+    await act(async () => appState('inactive')); // 알림 센터를 잠깐 내린 것은 떠난 것이 아니다
+    assert.equal(count('delete:polls'), 0);
+    await go();
+    assert.ok(count('delete:polls') === 1 && !shows(toast, '되돌리기'), `${how}: 삭제가 나가지 않거나 누를 수 없는 되돌리기가 남음`);
+    await answer('delete:polls', 'p', 'resolve', reply);
+    const ok = !!reply.data?.length;
+    assert.equal(texts(toast).some((t) => /못했어요|권한이 없/.test(t)), !ok, `${how}: 실패 안내가 다름 — ${texts(toast)}`);
+    if (how !== '팀 전환') assert.equal(usePollsStore.getState().polls.length, ok ? 0 : 1, `${how}: 목록이 사실과 다름`);
+    if (how === '앱이 뒤로 감') assert.equal(row().length, ok ? 0 : 1, '실패했는데 목록에 되돌아오지 않음');
+    await act(async () => hideToast());
+    if (how !== '화면 벗어남') await close(r);
+    assert.equal(count('delete:polls'), 0, `${how}: 두 번 지움`);
+  }
+  // 시트의 삭제 버튼: 확인을 거치고, 응답 전에 시트를 닫아도 실패를 알린다
+  r = await open(AnnouncementsScreen, 'admin');
+  await press(r, '질문p');
+  await press(r, '투표 삭제');
+  assert.deepEqual([alerts.length, count('delete:polls')], [1, 0], '확인 없이 지움');
+  await yes();
+  await press(r, '질문p 닫기');
+  await answer('delete:polls', 'p', 'resolve', { data: null, error: { message: 'x' } });
+  assert.ok(shows(r, '삭제하지 못했어요') && row().length === 1, '시트를 닫은 뒤 온 실패가 사라짐');
+  await close(r);
+  await close(toast);
   r = await open(AnnouncementsScreen, 'member');
   assert.equal(row().length, 0, '팀원이 투표를 밀어서 지울 수 있음');
   await close(r);

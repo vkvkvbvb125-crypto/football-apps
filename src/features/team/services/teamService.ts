@@ -9,33 +9,55 @@ type TeamRow = Database['public']['Tables']['teams']['Row'];
 export interface TeamMembership {
   membershipId: string;
   role: TeamMemberRow['role'];
-  team: TeamRow;
+  team: Team;
+}
+/** 초대 코드는 팀장일 때만 들어 있다 */
+export type Team = Omit<TeamRow, 'invite_code'> & { invite_code?: string };
+
+// '*' 로 묻지 않는다 — 초대 코드(teams.invite_code)와 실력(team_members.skill_tag·skill_level)은 팀장만 받는다
+const TEAM_COLUMNS = 'id, name, sport, home_place_name, home_address, home_latitude, home_longitude, created_by, created_at';
+const MEMBER_COLUMNS = 'id, team_id, user_id, role, position, joined_at';
+/** 서버가 칸 읽기를 막았다 — docs/server-approval/04 를 적용한 뒤에는 팀장 전용 함수로 받는다 */
+const denied = (error: { code?: string } | null) => error?.code === '42501';
+
+/** 내가 팀장인 팀들의 초대 코드. 못 읽어도 팀 화면은 열려야 하므로 던지지 않는다 */
+async function fetchInviteCodes(teamIds: string[]): Promise<Map<string, string>> {
+  if (teamIds.length === 0) return new Map();
+  const { data, error } = await supabase.from('teams').select('id, invite_code').in('id', teamIds);
+  if (!denied(error)) return new Map((data ?? []).map((t) => [t.id, t.invite_code]));
+  const { data: codes } = await supabase.rpc('team_invite_codes');
+  return new Map((codes ?? []).map((t) => [t.team_id, t.invite_code]));
 }
 
 export async function fetchMyMemberships(): Promise<TeamMembership[]> {
   // RLS(team_members_select)는 "내 팀의 모든 멤버"를 보여주므로 반드시 내 user_id로 거른다.
   // 거르지 않으면 가장 먼저 가입한 사람(보통 팀장)의 행이 내 멤버십으로 잡혀 일반 멤버가 팀장으로 보인다.
-  const { data: auth } = await supabase.auth.getSession();
+  const { data: auth, error: authError } = await supabase.auth.getSession();
+  if (authError) throw authError; // 연결이 끊겨 로그인을 확인 못 한 것을 '팀 없음'으로 알지 않게
   const userId = auth.session?.user.id;
   if (!userId) return [];
   const { data: memberships, error } = await supabase
     .from('team_members')
-    .select('*')
+    .select(MEMBER_COLUMNS)
     .eq('user_id', userId)
     .order('joined_at', { ascending: true });
   if (error) throw error;
   if (!memberships || memberships.length === 0) return [];
 
   const teamIds = memberships.map((m) => m.team_id);
-  const { data: teams, error: teamsError } = await supabase.from('teams').select('*').in('id', teamIds);
+  const codesAsked = fetchInviteCodes(memberships.filter((m) => m.role === 'admin').map((m) => m.team_id));
+  let { data: teams, error: teamsError } = await supabase.from('teams').select(TEAM_COLUMNS).in('id', teamIds);
+  // 종목 칸(20261219000300)이 아직 없는 서버
+  if (teamsError?.code === '42703') ({ data: teams, error: teamsError } = await supabase.from('teams').select(TEAM_COLUMNS.replace(' sport,', '') as typeof TEAM_COLUMNS).in('id', teamIds));
   if (teamsError) throw teamsError;
+  const codes = await codesAsked;
 
   const teamsById = new Map((teams ?? []).map((t) => [t.id, t]));
   return memberships
-    .map((m) => {
+    .map((m): TeamMembership | null => {
       const team = teamsById.get(m.team_id);
       if (!team) return null;
-      return { membershipId: m.id, role: m.role, team };
+      return { membershipId: m.id, role: m.role, team: { ...team, invite_code: codes.get(team.id) } };
     })
     .filter((m): m is TeamMembership => m !== null);
 }
@@ -92,8 +114,24 @@ export async function updateTeamName(teamId: string, name: string) {
   await changedRows(supabase.from('teams').update({ name }).eq('id', teamId).select('id'));
 }
 
-export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithProfile[]> {
-  const { data: members, error } = await supabase.from('team_members').select('*').eq('team_id', teamId);
+/** 팀원별 실력 — 팀장만 부른다 */
+async function fetchSkills(teamId: string): Promise<Map<string, TeamMemberRow['skill_tag']>> {
+  const { data, error } = await supabase.from('team_members').select('id, skill_tag').eq('team_id', teamId);
+  if (!denied(error)) {
+    if (error) throw error;
+    return new Map((data ?? []).map((m) => [m.id, m.skill_tag]));
+  }
+  const { data: skills, error: skillError } = await supabase.rpc('team_member_skills', { p_team_id: teamId });
+  if (skillError) throw skillError;
+  return new Map((skills ?? []).map((m) => [m.team_member_id, m.skill_tag]));
+}
+
+/** asAdmin 일 때만 실력을 함께 묻는다 */
+export async function fetchTeamMembers(teamId: string, asAdmin: boolean): Promise<TeamMemberWithProfile[]> {
+  const [{ data: members, error }, skills] = await Promise.all([
+    supabase.from('team_members').select(MEMBER_COLUMNS).eq('team_id', teamId),
+    asAdmin ? fetchSkills(teamId) : null,
+  ]);
   if (error) throw error;
   if (!members || members.length === 0) return [];
 
@@ -111,7 +149,7 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithPr
       id: m.id,
       userId: m.user_id,
       role: m.role,
-      skillTag: m.skill_tag,
+      skillTag: skills?.get(m.id) ?? null,
       position: m.position ?? null,
       displayName: profile?.display_name ?? '멤버',
       avatarUrl: profile?.avatar_url ?? null,
@@ -125,6 +163,18 @@ export async function updateMemberSkillTag(teamMemberId: string, skillTag: TeamM
 
 export async function updateMemberRole(teamMemberId: string, role: TeamMemberRow['role']) {
   await changedRows(supabase.from('team_members').update({ role }).eq('id', teamMemberId).select('id'));
+}
+
+/**
+ * 내보내면 이 사람의 정산 납부 행도 함께 지워진다(settlement_shares.team_member_id on delete cascade).
+ * unsettled = 진행 중 정산에서 아직 입금 확인이 안 된 몫, settled = 함께 지워질 나머지 납부 기록
+ */
+export async function fetchRemovalImpact(teamMemberId: string) {
+  const { data, error } = await supabase.from('settlement_shares').select('exempt, confirmed_at, settlements ( status )' as '*').eq('team_member_id', teamMemberId);
+  if (error) throw error;
+  const rows = (data ?? []) as unknown as { exempt: boolean; confirmed_at: string | null; settlements: { status: string } | null }[];
+  const unsettled = rows.filter((r) => r.settlements?.status === 'open' && !r.confirmed_at && !r.exempt).length;
+  return { unsettled, settled: rows.length - unsettled };
 }
 
 export async function removeMember(teamMemberId: string) {

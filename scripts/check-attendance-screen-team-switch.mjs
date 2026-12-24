@@ -148,7 +148,7 @@ for (const outcome of ['실패', '성공']) for (const [name, Screen] of SCREENS
 }
 
 // ── 4) 명단을 연 채 팀 전환: 늦게 온 A팀 멤버가 B팀 명단에 나오지 않는다 (응답 순서 두 가지) ──
-const person = (t, n) => ({ id: `m-${t}${n}`, userId: `u-${t}${n}`, role: 'member', skillTag: null, position: null, displayName: `${t}팀원${n}`, avatarUrl: null });
+const person = (t, n) => ({ id: n === 1 ? `m-${t}` : `m-${t}${n}`, userId: `u-${t}${n}`, role: n === 1 ? 'admin' : 'member', skillTag: null, position: null, displayName: `${t}팀원${n}`, avatarUrl: null });
 for (const order of ['A팀 응답이 먼저', 'A팀 응답이 나중']) {
   pending.length = 0;
   await loadTeam('A', [matchA]);

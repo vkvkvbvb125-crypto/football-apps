@@ -253,21 +253,21 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <EmptyState
                 large
                 art={<Image source={art.venue} accessible={false} resizeMode="contain" style={styles.emptyArt as ImageStyle} />}
-                title={matches.length === 0 ? '첫 경기를 잡아 볼까요?' : '다음 경기를 잡아 볼까요?'}
+                title={!isAdmin ? '아직 잡힌 경기가 없어요' : matches.length === 0 ? '첫 경기를 잡아 볼까요?' : '다음 경기를 잡아 볼까요?'}
                 subtitle={isAdmin ? '시간만 정해도 참석 투표를 시작할 수 있어요.\n구장은 나중에 골라도 돼요.' : '팀장이 경기를 만들면\n여기서 바로 참석 투표를 할 수 있어요.'}
                 actionLabel={isAdmin ? '경기 만들기' : undefined}
                 actionIcon="plus"
                 onAction={() => navigation.navigate('MatchForm')}
               />
             </Appear>
-            <Appear index={1}>
+            {isAdmin && <Appear index={1}>
               <SectionTitle title="팀 준비" />
               <ListGroup>
                 <ListRow icon="user-plus" title="팀원 초대" sub="초대 코드를 전달해 보세요." onPress={() => navigation.navigate('Team')} />
-                {isAdmin && <ListRow icon="shield" title="팀 설정" sub="팀 이름과 지역을 확인해 보세요." onPress={() => navigation.navigate('TeamSettings')} />}
-                {isAdmin && <ListRow icon="calendar-days" title="정기 경기" sub="매주 같은 시간에 반복해요." onPress={() => navigation.navigate('MatchForm', { repeat: true })} />}
+                <ListRow icon="shield" title="팀 설정" sub="팀 이름과 지역을 확인해 보세요." onPress={() => navigation.navigate('TeamSettings')} />
+                <ListRow icon="calendar-days" title="정기 경기" sub="매주 같은 시간에 반복해요." onPress={() => navigation.navigate('MatchForm', { repeat: true })} />
               </ListGroup>
-            </Appear>
+            </Appear>}
           </>
         )}
 

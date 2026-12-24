@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
 import { fetchTeamAccount, missingTable, upsertTeamSettings } from '../../team/services/teamSettingsService';
-import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, isTeamAdmin, onRoleChange, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 
 export interface ShareRow {
   id: string;
@@ -348,6 +348,7 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async loadAccount(teamId) {
+    if (!isTeamAdmin(teamId)) return;
     const seq = ++accountSeq;
     let account: Account | null = null;
     try {
@@ -355,13 +356,13 @@ export const useSettlementStore = create<State>((set, get) => ({
     } catch {
       // 못 읽으면 등록 안 한 것처럼 — 화면이 지난 정산 계좌를 대신 제안한다
     }
-    if (seq === accountSeq && isActiveTeam(teamId)) set({ account });
+    if (seq === accountSeq && isTeamAdmin(teamId)) set({ account });
   },
 
   async saveAccount(teamId, account) {
     await upsertTeamSettings(teamId, account);
     // 그새 팀을 바꿨으면 새 팀이 떠나보낸 조회까지 취소하지 않는다 — 취소하면 새 팀 계좌 화면이 로딩에서 멈춘다
-    if (!isActiveTeam(teamId)) return;
+    if (!isTeamAdmin(teamId)) return;
     accountSeq++; // 저장 전에 떠난 조회가 옛 계좌를 되살리지 않게
     set({ account });
   },
@@ -375,9 +376,16 @@ export function nextAccount(s: Pick<State, 'account' | 'current' | 'past'>): Acc
 }
 
 // 새 팀 화면이 불러오기를 시작하기 전에도 이전 팀 계좌·금액이 보이지 않게
-onTeamSwitch(() => {
+const clear = () => {
   loadSeq++;
   loadedTeamId = null;
   accountSeq++;
   useSettlementStore.setState({ current: null, others: [], account: undefined, past: [], pendingMatches: [], loaded: false, loading: false, error: null });
+};
+onTeamSwitch(clear);
+// 팀장이 팀원이 되면 계좌와 남의 납부 상태를 지우고(가고 있던 조회도 버리고) 새 역할이 볼 수 있는 것만 다시 읽는다
+onRoleChange(() => {
+  clear();
+  const { team, membershipId } = useTeamStore.getState().activeTeam!;
+  void useSettlementStore.getState().load(team.id, membershipId);
 });

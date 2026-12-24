@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { DarkTheme, NavigationContainer, StackActions, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
 import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '../features/auth/screens/ResetPasswordScreen';
-import { useTeamStore } from '../features/team/stores/teamStore';
+import { onAccessLost, useTeamStore } from '../features/team/stores/teamStore';
 import { TeamStartScreen } from '../features/team/screens/TeamStartScreen';
 import { useOnboardingStore } from '../features/onboarding/stores/onboardingStore';
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
@@ -32,6 +32,7 @@ import { clearSessionData } from '../lib/sessionCleanup';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { colors } from '../theme';
 import { useReduceMotion } from '../lib/motion';
+import { showToast } from '../components/Toast';
 
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
@@ -96,6 +97,12 @@ export function RootNavigator() {
     if (!userId) return;
     return subscribeToPushEvents(() => useNotificationsStore.getState().load());
   }, [userId]);
+
+  // 다른 기기에서 팀장이 아니게 되거나 내보내지면 열려 있던 관리 화면을 닫고 알린다
+  useEffect(() => onAccessLost((name, removed) => {
+    if (navRef.current?.getRootState()?.index) navRef.current.dispatch(StackActions.popToTop());
+    showToast({ message: removed ? `${name}에서 나오게 됐어요` : '이제 팀장이 아니에요. 관리 화면을 닫았어요', duration: 3500 });
+  }), []);
 
   const [navReady, setNavReady] = useState(false);
   // 앞으로 들어가는 화면(회원가입·비밀번호 찾기·팀 설정)은 옆에서 밀려 들어오고, 상태 전환(로그인↔메인)은 페이드.

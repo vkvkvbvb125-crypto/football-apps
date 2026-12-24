@@ -1,4 +1,4 @@
-import { useReducer, useRef } from 'react';
+import { useEffect, useReducer, useRef } from 'react';
 
 /**
  * 저장 중 두 번 누름 막기 — 화면이 다시 그려지기 전에 눌린 두 번째도 막도록 ref 로 잡는다.
@@ -7,7 +7,14 @@ import { useReducer, useRef } from 'react';
 export function useLock() {
   const held = useRef(new Set<string>()).current;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   return {
+    /** 화면(시트)이 아직 떠 있는가 — 응답이 오기 전에 닫았으면 안에 적은 오류를 아무도 못 본다 */
+    alive: () => alive.current,
     busy: (key: string) => held.has(key),
     run: async (key: string, job: () => Promise<void>) => {
       if (held.has(key)) return;

@@ -6,18 +6,19 @@ import { create } from 'zustand';
 
 const server = { cap: 1000, tables: {}, asks: [], broken: null, onPage: null };
 const from = (table) => {
-  const q = { hits: [], after: null, size: Infinity };
+  const q = { hits: [], after: null, size: Infinity, key: 'id' };
   const run = async () => {
     server.asks.push(table);
+    assert.equal(q.gt ?? q.key, q.key, '이어 읽는 칸과 정렬 칸이 다름');
     const mine = (server.tables[table] ?? []).filter((r) => q.hits.every((h) => h(r)));
-    const asked = mine.filter((r) => !q.after || r.id > q.after).sort((a, b) => (a.id < b.id ? -1 : 1));
+    const asked = mine.filter((r) => !q.after || r[q.key] > q.after).sort((a, b) => (a[q.key] < b[q.key] ? -1 : 1));
     if (server.broken?.(table, q)) return { data: null, error: { message: 'network' }, count: null };
     const data = asked.slice(0, Math.min(q.size, server.cap)); // 잘려도 오류는 없다
     server.onPage?.(table);
     return { data, error: null, count: q.count ? asked.length : null };
   };
   const b = {
-    select: (_c, o) => ((q.count = o?.count === 'exact'), b), order: () => b, limit: (n) => ((q.size = n), b), gt: (_k, v) => ((q.after = v), b),
+    select: (_c, o) => ((q.count = o?.count === 'exact'), b), order: (k) => ((q.key = k), b), limit: (n) => ((q.size = n), b), gt: (k, v) => ((q.gt = k), (q.after = v), b),
     eq: (k, v) => (k.includes('.') || q.hits.push((r) => r[k] === v), b), in: (k, v) => (assert.ok(v.length <= 40, `주소에 id ${v.length}개`), q.hits.push((r) => v.includes(r[k])), b), lt: (k, v) => (q.hits.push((r) => r[k] < v), b),
     then: (ok, no) => run().then(ok, no),
   };
@@ -43,6 +44,9 @@ const { fetchMatches } = await import('../src/features/attendance/services/atten
 const { fetchAssignments } = await import('../src/features/assignment/services/assignmentService.ts');
 const { useSettlementStore } = await import('../src/features/settlement/stores/settlementStore.ts');
 const { fetchRemovalImpact } = await import('../src/features/team/services/teamService.ts');
+const { useBookingStore } = await import('../src/features/booking/bookingStore.ts');
+const { costOf, costRows } = await import('../src/features/settlement/utils/costs.ts');
+const { headCount } = await import('../src/features/settlement/utils/split.ts');
 const { readAll } = await import('../src/lib/readAll.ts');
 
 // 경기 1300개(매일 하나), 경기마다 12명 참석 = 투표 15600줄. 나는 모든 경기에 나와 한 골 한 도움씩
@@ -58,6 +62,9 @@ server.tables = {
   settlements: Array.from({ length: N }, (_, i) => ({ id: id('s', i), match_id: id('g', i), team_id: 'A', total_amount: 1000, per_person: 100, surplus: 0, status: 'done', account_no: 'x', created_at: day(mix(i)), settlement_shares: [] })),
   settlement_shares: Array.from({ length: N }, (_, i) => ({ id: id('x', i), team_member_id: 'm3', settlements: { status: i === N - 1 ? 'open' : 'done' } })),
 };
+// 앞의 1300경기는 정산이 끝났고, 뒤의 1300경기는 구장비만 적은 다음 경기다
+server.tables.later = Array.from({ length: N }, (_, i) => ({ ...server.tables.matches[i], id: id('n', i), match_date: new Date(Date.now() + (i + 1) * 86400_000).toISOString(), status: 'scheduled' }));
+server.tables.match_bookings = [...server.tables.matches, ...server.tables.later].map((m) => ({ match_id: m.id, team_id: 'A', fee: 700 }));
 const mine = { team: { id: 'A', name: 'A', sport: 'futsal' }, membershipId: 'm1', role: 'admin' };
 useTeamStore.setState({ memberships: [mine], activeTeam: mine, loaded: true });
 const records = () => useRecordsStore.getState();
@@ -75,6 +82,14 @@ for (const cap of [1000, 700]) { // 서버 상한이 우리가 묻는 크기보�
   const { past, error } = useSettlementStore.getState();
   assert.deepEqual([error, past.length, past.reduce((n, s) => n + s.totalAmount, 0)], [null, N, N * 1000], '지난 정산 합계가 빠짐');
   assert.ok(past.every((s, i) => i === 0 || s.createdAt <= past[i - 1].createdAt));
+  // 85·86: 구장비 기록 2600줄을 끝까지 읽고, 정산에서 온 줄의 합계·건수·1인 금액이 정산 탭(47)과 같다
+  await useBookingStore.getState().load('A');
+  const { byMatch, error: feeError } = useBookingStore.getState();
+  assert.deepEqual([feeError, Object.keys(byMatch).length], [null, 2 * N], '구장비 기록이 빠짐');
+  const rows86 = costRows([...matches, ...server.tables.later], past, [], byMatch);
+  const sum = (state) => rows86.filter((r) => r.state === state).reduce((n, r) => [n[0] + 1, n[1] + r.amount], [0, 0]);
+  assert.deepEqual([sum('done'), sum('expected'), rows86.length], [[N, past.reduce((n, s) => n + s.totalAmount, 0)], [N, N * 700], 2 * N], '비용 내역 합계가 정산 탭과 다름');
+  for (const s of past) { const c = costOf(matches.find((m) => m.id === s.matchId), s, 1); assert.deepEqual([c.total, c.people, c.perPerson], [s.totalAmount, headCount(s), s.perPerson]); }
   assert.deepEqual(await fetchRemovalImpact('m3'), { open: 1, past: N - 1 }, '상한 뒤에 있는 진행 중 정산을 못 봄');
 }
 

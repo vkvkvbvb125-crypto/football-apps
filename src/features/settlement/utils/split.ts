@@ -11,6 +11,10 @@ export function splitAmount(total: number, count: number) {
   return { perPerson, surplus: perPerson * count - total };
 }
 
+/** 정산을 나눈 인원 — 팀원은 자기 행만 받으므로 걷는 돈 ÷ 1인당으로 센다 */
+export const headCount = (s: { totalAmount: number; surplus: number; perPerson: number; shares: unknown[] }) =>
+  s.perPerson > 0 ? Math.round((s.totalAmount + s.surplus) / s.perPerson) : s.shares.length;
+
 /** 예약 링크는 외부 브라우저로만 연다 — http/https 만 허용 (javascript:, intent: 등 차단). DB check 와 같은 규칙 */
 export function isHttpUrl(text: string) {
   const s = text.trim();

@@ -11,6 +11,8 @@ import { AttendanceScreen } from '../features/attendance/screens/AttendanceScree
 import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
+import { ClubScreen } from '../features/team/screens/ClubScreen';
+import { CostsScreen } from '../features/settlement/screens/CostsScreen';
 import { DiscoverScreen } from '../features/open/OpenScreens';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { dueCount, useSettlementStore } from '../features/settlement/stores/settlementStore';
@@ -31,8 +33,10 @@ const BAR: Record<KickTab, { route: string; icon: IconName }> = {
   '내 정보': { route: 'Profile', icon: 'user-round' },
 };
 
+// 팀장은 관리 화면이 탭의 첫 화면이다: 팀=82, 정산=85·86. 팀원은 54·46
+const ADMIN: Record<string, string> = { Team: 'Club', Settlement: 'Costs' };
 // 탭바에 없는 화면에서 켜 둘 탭 (web/prototype.js: calendar→경기, match→팀)
-const PARENT: Record<string, string> = { Attendance: 'Discover', Matchday: 'Team' };
+const PARENT: Record<string, string> = { Attendance: 'Discover', Matchday: 'Team', Club: 'Team', Costs: 'Settlement' };
 
 function KickdayTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
@@ -50,7 +54,8 @@ function KickdayTabBar({ state, navigation }: BottomTabBarProps) {
         const showBadge = route === 'Settlement' && unpaid > 0;
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: target.key, canPreventDefault: true });
-          if (current !== route && !event.defaultPrevented) navigation.navigate(route, target.params);
+          const first = (isAdmin && ADMIN[route]) || route;
+          if (current !== first && !event.defaultPrevented) navigation.navigate(first, state.routes.find((r) => r.name === first)?.params);
         };
         return (
           <Pressable
@@ -96,6 +101,8 @@ export function MainTabNavigator() {
       <Tab.Screen name="Settlement" component={SettlementScreen} />
       <Tab.Screen name="Profile" component={ProfileScreen} />
       <Tab.Screen name="Matchday" component={MatchdayScreen} />
+      <Tab.Screen name="Club" component={ClubScreen} />
+      <Tab.Screen name="Costs" component={CostsScreen} />
     </Tab.Navigator>
   );
 }

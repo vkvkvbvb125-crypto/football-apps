@@ -53,7 +53,7 @@ export function TeamHomeScreen({ navigation }: any) {
   const about = [teamRegion(team), members.length > 0 && `${isAdmin ? '멤버 ' : ''}${members.length}명`].filter(Boolean).join(' · ');
   const who = (
     <View style={styles.row}>
-      <TeamCrest name={team.name} />
+      <TeamCrest name={team.name} onForest={!isAdmin} />
       <View style={styles.grow}>
         <Text style={styles.teamName}>{team.name}</Text>
         {!!about && <Text style={[styles.about, !isAdmin && { color: colors.textBody }]}>{about}</Text>}
@@ -64,7 +64,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
   return (
     <ScreenGradient>
-      <TabHeader title={isAdmin ? '팀' : '우리 팀'} hideTeam hideBell right={<PrimaryButton compact quiet icon={isAdmin ? 'circle-user-round' : undefined} label="내 정보" onPress={() => navigation.navigate('MyPage')} />} />
+      <TabHeader title={isAdmin ? '팀 정보' : '우리 팀'} onBack={isAdmin ? () => navigation.navigate('Club') : undefined} hideTeam hideBell right={<PrimaryButton compact quiet icon={isAdmin ? 'circle-user-round' : undefined} label="내 정보" onPress={() => navigation.navigate('MyPage')} />} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Appear index={0}>
           {isAdmin ? (

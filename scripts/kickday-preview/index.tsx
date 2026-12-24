@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
@@ -14,7 +14,9 @@ import { MatchDetailScreen } from '../../src/features/attendance/screens/MatchDe
 import { MatchFormScreen } from '../../src/features/attendance/screens/MatchFormScreen';
 import { BookingScreen } from '../../src/features/booking/BookingScreen';
 import { useBookingStore } from '../../src/features/booking/bookingStore';
-import { HiringScreen } from '../../src/features/open/OpenScreens';
+import { ApplicationsScreen } from '../../src/features/recruit/ApplicationsScreen';
+import { HiringScreen } from '../../src/features/recruit/HiringScreen';
+import { recruiting } from '../../src/features/recruit/recruitService';
 import { SettlementFormScreen } from '../../src/features/settlement/screens/SettlementFormScreen';
 import { SettlementAccountScreen } from '../../src/features/settlement/screens/SettlementAccountScreen';
 import { PastSettlementsScreen } from '../../src/features/settlement/screens/PastSettlementsScreen';
@@ -185,7 +187,7 @@ if (settle === 'surplus') Object.assign(dues, { totalAmount: 123456, perPerson: 
 const finished = settle === 'pending' || settle === 'two';
 useSettlementStore.setState({
   current: settle === 'none' || settle === 'pending' ? null : settle === 'allpaid' ? { ...dues, shares: dues.shares.map((x) => ({ ...x, paid: true })) } : dues,
-  others: settle === 'two' ? [{ ...dues, id: 's2', memo: '12월 12일 구장비' }] : [],
+  others: settle === 'two' ? [{ ...dues, id: 's2', matchId: 'h1', memo: '12월 12일 구장비' }] : [],
   past: settle === 'none' || settle === 'pending' ? [] : pastDues,
   pendingMatches: finished ? [{ matchId: 'g0', label: '12월 19일 (토) · 잠실 풋살파크 A구장', attendCount: 10, daysSince: 4 }] : [],
   account: params.has('noaccount') ? null : bank, loadAccount: noop,
@@ -314,6 +316,16 @@ if (day) {
   useTimerStore.setState({ load: noop, set, answer: (k: string) => set(k, paused), clocks: { [key]: none || day !== 'live' ? null : (paused as never) }, interrupted: params.has('saved') ? { [key]: paused as never } : {} });
 }
 
+// &recruit=many|none|error — 모집·가입 신청 서버가 생긴 뒤의 모습. 없으면 지금 앱 그대로(준비 중)
+const recruit = params.get('recruit');
+if (recruit) {
+  let waiting = recruit === 'none' ? [] : [['김서진', 'FW'], ['박지호', 'GK'], ['유하린', 'DF']].map(([name, position], i) => ({ id: `r${i}`, name, position, note: '주말 저녁' }));
+  const late = async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); };
+  Object.assign(recruiting, { ready: true, post: async () => null, publish: late,
+    requests: async () => { if (recruit === 'error') throw new Error('network'); return waiting; },
+    decide: async (id: string) => { await late(); waiting = waiting.filter((r) => r.id !== id); return 'done' as const; } });
+}
+
 const Stack = createNativeStackNavigator();
 function Preview() {
   useAppFonts();
@@ -343,6 +355,7 @@ function Preview() {
             <Stack.Screen name="PastSettlements" component={PastSettlementsScreen} />
             <Stack.Screen name="JoinTeam" component={TeamStartScreen} />
             <Stack.Screen name="Hiring" component={HiringScreen} />
+            <Stack.Screen name="Applications" component={ApplicationsScreen} />
           </Stack.Navigator>
         </NavigationContainer>
         <ToastHost />

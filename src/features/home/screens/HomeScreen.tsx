@@ -180,7 +180,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const topNotice = announcements[0] ?? null;
 
   const banner: { icon: IconName; title: string; sub: string; go: () => void } | null = isAdmin
-    ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '우리 팀에 딱 맞는 플레이어를 찾을 수 있어요.', go: () => navigation.navigate('Hiring') }
+    ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '모집 글을 써서 초대 링크와 함께 보내요.', go: () => navigation.navigate('Hiring') }
     : topNotice
       ? { icon: 'megaphone', title: topNotice.title, sub: '팀 공지 확인하기', go: () => navigation.navigate('Announcement', { id: topNotice.id }) }
       : myShare
@@ -345,8 +345,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               {(
                 [
                   ['search', '경기 찾기', () => navigation.navigate('Discover')],
-                  ['users', '팀 관리', () => navigation.navigate('Team')],
-                  ['circle-dollar-sign', '정산', () => navigation.navigate('Settlement')],
+                  ['users', '팀 관리', () => navigation.navigate(isAdmin ? 'Club' : 'Team')],
+                  ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement')],
                   ['calendar-days', '일정', () => navigation.navigate('Attendance')],
                 ] as [IconName, string, () => void][]
               ).map(([icon, label, go]) => (

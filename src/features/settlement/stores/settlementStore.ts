@@ -54,6 +54,8 @@ export interface PendingMatch {
 interface State {
   /** 아직 정산이 없는 종료 경기 (미등록 카드용) */
   pendingMatches: PendingMatch[];
+  /** '정산 없이 끝내기'한 경기 — 비용 내역(86)에서 뺀다 */
+  skipped: string[];
   current: Settlement | null;
   /** 화면에 펼친 것 말고 아직 끝나지 않은 정산 — 새 정산을 만들어도 앞 정산이 사라지지 않게 */
   others: Settlement[];
@@ -96,7 +98,7 @@ export function dueCount(s: Pick<State, 'current' | 'others'>, isAdmin: boolean)
 }
 
 /** 10원 단위 올림 + 차액 — utils/split.ts 에 있다 (순수 함수라 scripts/check-booking-split.ts 로 점검) */
-export { splitAmount } from '../utils/split';
+export { headCount, splitAmount } from '../utils/split';
 
 const mapShare = (r: any, myMemberId: string): ShareRow => ({
   id: r.id,
@@ -146,10 +148,6 @@ const MEMBER_SELECT = `
   settlement_shares ( id, team_member_id, guest_name, amount, exempt, marked_paid_at, confirmed_at )
 `;
 
-/** 정산을 나눈 인원 — 팀원은 자기 행만 받으므로 걷는 돈 ÷ 1인당으로 센다 */
-export const headCount = (s: Pick<Settlement, 'totalAmount' | 'surplus' | 'perPerson' | 'shares'>) =>
-  s.perPerson > 0 ? Math.round((s.totalAmount + s.surplus) / s.perPerson) : s.shares.length;
-
 /** 정산 계좌를 붙인다. 계좌만 따로 둔 표(settlement_accounts)를 먼저 보고, 아직 없는 서버면 정산 행에서 읽는다 */
 async function withAccounts(rows: any[], wanted: any[]) {
   const ids = wanted.filter((s) => !s.account_no).map((s) => s.id);
@@ -175,6 +173,7 @@ const patchShares = (ids: string[], patch: Partial<ShareRow>) => (s: State) => {
 
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
+  skipped: [],
   current: null,
   others: [],
   past: [],
@@ -187,7 +186,7 @@ export const useSettlementStore = create<State>((set, get) => ({
     if (!isActiveTeam(teamId)) return;
     const seq = ++loadSeq;
     // 다른 팀으로 바뀌면 이전 팀 정산(계좌)을 즉시 비운다
-    if (loadedTeamId !== teamId) set({ current: null, others: [], past: [], pendingMatches: [], loaded: false });
+    if (loadedTeamId !== teamId) set({ current: null, others: [], past: [], pendingMatches: [], skipped: [], loaded: false });
     loadedTeamId = teamId;
     set({ loading: true, error: null });
     try {
@@ -237,7 +236,7 @@ export const useSettlementStore = create<State>((set, get) => ({
 
       if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       const current = open.find((s) => s.id === get().current?.id) ?? open[0] ?? null;
-      set({ current, others: open.filter((s) => s !== current), past, pendingMatches, loaded: true });
+      set({ current, others: open.filter((s) => s !== current), past, pendingMatches, skipped: mapped.filter((s) => s.status === 'skipped').map((s) => s.matchId), loaded: true });
     } catch (e: any) {
       if (seq !== loadSeq || !isActiveTeam(teamId)) return;
       set({ error: e.message ?? '정산을 불러오지 못했어요', loaded: true });
@@ -288,7 +287,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       .from('settlements')
       .insert({ match_id: matchId, team_id: match.team_id, total_amount: 0, per_person: 0, status: 'skipped' });
     if (error) throw error;
-    set((s) => ({ pendingMatches: s.pendingMatches.filter((m) => m.matchId !== matchId) }));
+    set((s) => ({ pendingMatches: s.pendingMatches.filter((m) => m.matchId !== matchId), skipped: [...s.skipped, matchId] }));
   },
 
   async markPaid(shareId, on) {
@@ -382,7 +381,7 @@ const clear = () => {
   loadSeq++;
   loadedTeamId = null;
   accountSeq++;
-  useSettlementStore.setState({ current: null, others: [], account: undefined, past: [], pendingMatches: [], loaded: false, loading: false, error: null });
+  useSettlementStore.setState({ current: null, others: [], account: undefined, past: [], pendingMatches: [], skipped: [], loaded: false, loading: false, error: null });
 };
 onTeamSwitch(clear);
 // 팀장이 팀원이 되면 계좌와 남의 납부 상태를 지우고(가고 있던 조회도 버리고) 새 역할이 볼 수 있는 것만 다시 읽는다

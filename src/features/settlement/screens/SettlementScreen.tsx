@@ -86,7 +86,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   if (!loaded || (error && !current && pendingMatches.length === 0)) {
     return (
       <ScreenGradient>
-        <TabHeader title={isAdmin ? '정산' : '내 정산'} hideTeam hideBell />
+        <TabHeader title={isAdmin ? '정산' : '내 정산'} hideTeam hideBell onBack={isAdmin ? () => navigation.navigate('Costs') : undefined} />
         {!loaded ? <LoadingState /> : <EmptyState large icon="cloud-off" title="정산을 불러오지 못했어요" subtitle="네트워크를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" onAction={reload} />}
       </ScreenGradient>
     );
@@ -126,6 +126,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
     <ScreenGradient>
       <TabHeader
         title={isAdmin || !current ? '정산' : '내 정산'}
+        onBack={isAdmin ? () => navigation.navigate('Costs') : undefined}
         hideTeam
         hideBell
         right={isAdmin && current ? <PrimaryButton quiet compact icon="plus" label="새 정산" onPress={() => toForm()} /> : pastButton}

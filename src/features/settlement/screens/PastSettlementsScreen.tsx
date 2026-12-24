@@ -11,7 +11,9 @@ import { Text } from '../../../components/nativeText';
 import { colors, font, size } from '../../../theme';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useTeamStore } from '../../team/stores/teamStore';
-import { headCount, useSettlementStore, type Settlement } from '../stores/settlementStore';
+import { headCount, useSettlementStore } from '../stores/settlementStore';
+import { byMonth, dateOf } from '../utils/costs';
+import type { Settlement } from '../stores/settlementStore';
 
 export function PastSettlementsScreen({ navigation }: NativeStackScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -20,14 +22,8 @@ export function PastSettlementsScreen({ navigation }: NativeStackScreenProps<any
 
   // 경기 날짜, 지워진 경기면 정산을 만든 날짜
   const rows = past
-    .map((s) => ({ s, date: new Date(matches.find((m) => m.id === s.matchId)?.match_date ?? s.createdAt) }))
+    .map((s) => ({ s, date: dateOf(s, matches) }))
     .sort((a, b) => b.date.getTime() - a.date.getTime());
-  const thisYear = new Date().getFullYear();
-  const months = new Map<string, Settlement[]>();
-  for (const { s, date } of rows) {
-    const key = `${date.getFullYear() === thisYear ? '' : `${date.getFullYear()}년 `}${date.getMonth() + 1}월`;
-    months.set(key, [...(months.get(key) ?? []), s]);
-  }
   const halves = new Set(rows.map(({ date }) => `${date.getFullYear()}년 ${date.getMonth() < 6 ? '상' : '하'}반기`));
   const total = past.reduce((t, s) => t + s.totalAmount, 0);
 
@@ -47,8 +43,8 @@ export function PastSettlementsScreen({ navigation }: NativeStackScreenProps<any
             <Text style={styles.price}>{total.toLocaleString()}원</Text>
             <Text style={styles.kicker}>완료된 정산 {past.length}건</Text>
           </ForestSurface>
-          {[...months].map(([month, list]) => (
-            <ListSection key={month} month={month} list={list} />
+          {byMonth(rows).map(([month, list]) => (
+            <ListSection key={month} month={month} list={list.map((x) => x.s)} />
           ))}
         </ScrollView>
       )}

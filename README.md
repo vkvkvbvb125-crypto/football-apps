@@ -24,7 +24,7 @@ React Native(Expo SDK 57) + Supabase 기반이고, 모든 데이터는 `team_id`
 | 정산 탭 | 정산 생성, 송금(은행 선택) | `src/features/settlement` |
 | 팀 탭 | 팀 홈, 멤버 목록, 공지, 설문, 초대 링크 | `src/features/team`, `src/features/announcements`, `src/features/polls` |
 | 팀 설정 | 팀 설정 화면 (`team_settings` 테이블) | `src/features/team/screens/TeamSettingsScreen.tsx` |
-| 네이버·구글 로그인 | 네이버는 카카오와 같은 구조(`naver-login`)지만 비공개 테스트에서는 버튼을 숨김(`authService.ts`의 `SHOW_NAVER`), 구글은 Supabase 내장 provider. 키가 없거나 서버에서 꺼져 있으면 버튼이 보이지 않음 | `src/features/auth`, `supabase/functions/naver-login` |
+| 네이버·구글 로그인 | 네이버는 카카오와 같은 구조(`naver-login`), 구글은 Supabase 내장 provider. 키가 없거나 서버에서 꺼져 있으면 버튼이 보이지 않음 | `src/features/auth`, `supabase/functions/naver-login` |
 | 푸시 알림 | Expo 푸시 토큰을 `profiles.push_token`에 저장, `notify-team` Edge Function으로 팀원에게 발송 | `src/features/notifications`, `supabase/functions/notify-team` |
 
 ## 시작하기
@@ -110,7 +110,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase 프로젝트 설정 > API | `src/lib/supabase.ts` |
 | `EXPO_PUBLIC_KAKAO_REST_API_KEY` | Kakao Developers > 앱 키 > REST API 키 | 카카오 로그인 (`authService.ts`) |
 | `EXPO_PUBLIC_KAKAO_MAPS_JS_KEY` | Kakao Developers > 앱 키 > JavaScript 키 | 구장 찾기 지도 (`VenueMap.tsx`) |
-| `EXPO_PUBLIC_NAVER_CLIENT_ID` | 네이버 개발자센터 > 내 애플리케이션 > Client ID | 네이버 로그인 (`authService.ts`). `SHOW_NAVER`도 켜야 버튼이 보임 |
+| `EXPO_PUBLIC_NAVER_CLIENT_ID` | 네이버 개발자센터 > 내 애플리케이션 > Client ID | 네이버 로그인 (`authService.ts`). 없으면 버튼이 숨음 |
 | `GOOGLE_SERVICES_JSON` | Firebase > 프로젝트 설정 > `google-services.json` 파일 | Android 푸시. EAS에 파일로 넣는다(`app.config.js`). 내 컴퓨터에서는 저장소 폴더에 `google-services.json`을 둔다(커밋하지 않음) |
 
 ### 5. 앱 실행

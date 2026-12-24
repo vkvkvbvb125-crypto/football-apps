@@ -2,7 +2,9 @@
 
 브랜치 `feature/launch-connect-prep`. 배포, 서버 변경, 콘솔·EAS 값 변경은 하지 않았고 실제 알림도 보내지 않았다.
 
-## 1. 네이버 버튼 숨김
+## 1. 네이버 버튼 숨김 — 철회됨
+
+> 2026-12-25에 CEO가 이 결정을 거두었다. `SHOW_NAVER`를 없앴고 지금은 카카오·네이버·Google이 모두 보인다. 아래와 '간편 로그인 후' 캡처는 숨겼던 때의 기록이다.
 
 - **켜고 끄는 곳은 하나다:** `src/features/auth/services/authService.ts:206`의 `SHOW_NAVER`. 지금은 `false`. `true`로 바꾸고 새로 빌드하면 돌아온다. 로그인 코드와 EAS 값은 그대로 있다.
 - 간편 로그인: 카카오와 Google만 보인다. 안내 문구도 보이는 버튼만 말한다(`SocialLoginScreen.tsx:30`).

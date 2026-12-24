@@ -30,12 +30,12 @@
 | 2 | Firebase 비밀 키가 EAS에 있는지 | **필수** (푸시) | 완료(옛 기록). 지금도 있는지 확인 필요 |
 | 3 | Supabase 돌아올 주소와 인증 메일 | **필수** (로그인) | 확인 필요 |
 | 4 | 카카오 콘솔 | **필수** (카카오를 켤 때) | 확인 필요 |
-| 5 | 네이버 | 건너뜀 | 버튼을 숨김. 10번으로 옮김 |
+| 5 | 네이버 콘솔 | **필수** | 앱 ID와 돌아올 주소는 완료. 테스터 등록과 비밀 값은 확인 필요 |
 | 6 | 구글 콘솔 | **필수** (구글을 켤 때) | 켜져 있음. 세부는 확인 필요 |
 | 7 | 서버 작업 승인 | **필수** | 승인 대기 |
 | 8 | 빌드 번호 확인 → 새 빌드 → Play에 올리기 | **필수** | 할 일 |
 | 9 | 휴대폰으로 확인 | **필수** | 할 일 |
-| 10 | 네이버 로그인 켜기와 검수, 구글 브랜드 확인 | 나중 (정식 출시 전) | 할 일 |
+| 10 | 네이버 검수, 구글 브랜드 확인 | 나중 (정식 출시 전) | 할 일 |
 | 11 | Play 앱 서명 키 지문 | 나중 (지금은 쓸 곳 없음) | 첫 업로드 뒤에 나옴 |
 | 12 | iOS | 나중 | 하지 않음 |
 
@@ -120,9 +120,22 @@ https://kickday.app/auth/kakao
 
 문서: [카카오 로그인 설정](https://developers.kakao.com/docs/latest/ko/kakaologin/prerequisite) · [앱 설정](https://developers.kakao.com/docs/latest/ko/app-setting/app)
 
-## 5. 네이버 — 지금은 건너뛴다
+## 5. 네이버 콘솔 — 필수 · 테스터 등록과 비밀 값은 확인 필요
 
-비공개 테스트에서는 네이버 버튼을 숨긴다(CEO 결정 2026-12-25). 콘솔과 EAS에서 할 일이 없다. 이미 넣은 값은 지우지 않는다. 다시 켤 때는 10번을 본다.
+https://developers.naver.com → **Application → 내 애플리케이션** → 킥데이 앱
+
+1. **API 설정** 탭
+   - 서비스 URL: `https://kickday.app`
+   - 네이버 로그인 Callback URL: `https://kickday.app/auth/naver` (이 페이지는 이미 열린다)
+   - 제공 정보는 **별명**과 **프로필 사진**만 고른다.
+2. **멤버관리** 탭 → 테스터의 네이버 ID를 넣는다. **검수 전에는 등록자, 관리자, 여기 넣은 테스터만 로그인된다.**
+3. **Client ID**(공개): EAS `production`에 `EXPO_PUBLIC_NAVER_CLIENT_ID`가 **이미 있다(완료, 이름으로 확인).**
+4. https://supabase.com/dashboard/project/_/functions/secrets 에 `NAVER_CLIENT_ID`(같은 값)와 `NAVER_CLIENT_SECRET`(**비밀**)이 있는지 보고, 없으면 넣는다.
+5. 버튼은 앱에 보인다. 콘솔을 끝내기 전에 누르면 로그인되지 않는 사람이 있으니, 2번(테스터 등록)을 테스트 시작 전에 끝낸다.
+
+**이미 확인한 것(2026-12-25):** 앱의 Client ID로 네이버 로그인 화면이 열리고, Callback URL `https://kickday.app/auth/naver`가 등록되어 있다. 다른 주소로 열면 네이버가 오류를 낸다. 실제 계정으로 끝까지 로그인해 보지는 않았다.
+
+문서: [네이버 로그인 검수](https://developers.naver.com/docs/login/verify/verify.md) · [애플리케이션 등록](https://developers.naver.com/docs/common/openapiguide/appregister.md)
 
 ## 6. 구글 콘솔 — 구글을 켤 때 필수 · 켜져 있음, 세부 확인 필요
 
@@ -143,7 +156,7 @@ CEO가 콘솔에서 직접 누르지 않는다. **"승인"이라고만 답하면
 | --- | --- | --- |
 | 7-1 | `kickday.app`에 카카오 돌아오기 페이지 올리기. **지금 사이트와 합친 뒤에 올려야 한다.** 이 브랜치의 `web/`에는 카카오 페이지 하나뿐이라 그대로 올리면 나머지 페이지가 사라진다 | 카카오 로그인이 앱으로 돌아오지 않는다 |
 | 7-2 | 운영 DB 상태 확인 → 백업 → 기존 마이그레이션 적용 ([순서](../closed-test/integration-report.md)) | 새 앱의 팀 만들기, 매치데이, 계정 삭제가 안 된다. 대기자 승격 알림도 안 간다 |
-| 7-3 | `notify-team`, `kakao-login` 새 버전 배포 (`naver-login`은 네이버를 켤 때) | 보낸 사람 수가 틀릴 수 있고 앱을 지운 휴대폰에도 계속 보낸다 |
+| 7-3 | `notify-team`, `kakao-login`, `naver-login` 새 버전 배포 | 보낸 사람 수가 틀릴 수 있고 앱을 지운 휴대폰에도 계속 보낸다 |
 | 7-4 | `notify-promotion` 배포 (7-2 뒤). 지금 서버에 없다 | 대기하다 참석이 확정된 사람이 알림을 못 받는다 |
 | 7-5 | [10번 SQL](../server-approval/10-realtime-more-tables.sql) — 공지, 투표, 알림함 실시간 (7-2 뒤) | 새 공지가 앱을 나갔다 와야 보인다. **나중에 해도 된다** |
 | 7-6 | [11번 SQL](../server-approval/11-push-token-owner.sql) — 휴대폰 한 대에 알림 계정 하나 (7-2 뒤) | 같은 휴대폰을 쓴 앞사람의 알림이 계속 올 수 있다 |
@@ -172,7 +185,7 @@ CEO가 콘솔에서 직접 누르지 않는다. **"승인"이라고만 답하면
 
 Play에서 받은 앱으로, 휴대폰 두 대와 계정 두 개를 쓴다.
 
-- [ ] 간편 로그인에 카카오와 Google만 보인다. 각각 로그인하고 앱으로 돌아온다
+- [ ] 간편 로그인에 카카오, 네이버, Google이 순서대로 보인다. 각각 로그인하고 앱으로 돌아온다
 - [ ] 로그인 창을 닫으면 "취소했어요"가 나온다
 - [ ] 알림을 허용한 뒤 다른 휴대폰에서 공지를 올리면 알림이 온다. 앱을 보고 있을 때와 닫았을 때 모두
 - [ ] 알림을 누르면 공지사항 화면이 열린다
@@ -186,26 +199,7 @@ Play에서 받은 앱으로, 휴대폰 두 대와 계정 두 개를 쓴다.
 ## 나중에 할 것
 
 **10. 정식 출시 전**
-
-**10-1. 네이버 로그인 켜기**
-
-https://developers.naver.com → **Application → 내 애플리케이션** → 킥데이 앱
-
-1. **API 설정** 탭
-   - 서비스 URL: `https://kickday.app`
-   - 네이버 로그인 Callback URL: `https://kickday.app/auth/naver` (이 페이지는 이미 열린다)
-   - 제공 정보는 **별명**과 **프로필 사진**만 고른다.
-2. **멤버관리** 탭 → 테스터의 네이버 ID를 넣는다. **검수 전에는 등록자, 관리자, 여기 넣은 테스터만 로그인된다.**
-3. **Client ID**(공개): EAS `production`에 `EXPO_PUBLIC_NAVER_CLIENT_ID`가 **이미 있다(완료, 이름으로 확인).**
-4. https://supabase.com/dashboard/project/_/functions/secrets 에 `NAVER_CLIENT_ID`(같은 값)와 `NAVER_CLIENT_SECRET`(**비밀**)이 있는지 보고, 없으면 넣는다.
-
-5. 작업자에게 "네이버 켜기"라고 알려 준다. 코드 한 곳(`src/features/auth/services/authService.ts`의 `SHOW_NAVER`)을 바꿔 새로 빌드한다. 콘솔만 바꿔서는 버튼이 나오지 않는다.
-6. 테스터로 로그인되는 것을 확인하고 화면을 찍어 아래 검수를 요청한다.
-
-문서: [네이버 로그인 검수](https://developers.naver.com/docs/login/verify/verify.md) · [애플리케이션 등록](https://developers.naver.com/docs/common/openapiguide/appregister.md)
-
-**10-2. 검수와 브랜드 확인**
-- **네이버 검수:** **네이버 로그인 검수 상태** 탭 → 검수 요청. 영업일 2~3일. 로그인 전 과정 화면, 로고, 이름이 필요하다. 10-1이 끝나야 화면을 찍을 수 있다.
+- **네이버 검수:** **네이버 로그인 검수 상태** 탭 → 검수 요청. 영업일 2~3일. 로그인 전 과정 화면, 로고, 이름이 필요하다. 9번이 끝나야 화면을 찍을 수 있다.
 - **구글 브랜드 확인:** https://console.cloud.google.com/auth/branding . 로그인 화면에 앱 이름과 로고를 보이려면 필요하다. 며칠 걸린다.
 
 **11. Play 앱 서명 키 지문**

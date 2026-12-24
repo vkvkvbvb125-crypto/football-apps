@@ -160,7 +160,7 @@
 9. **주차 안내(90)**: 주차 정보를 담을 곳이 없어 항상 '구장에 문의'로 보인다. 필요하면 `matches.parking_note text null`(팀장이 경기 만들 때 입력).
 10. **팀 전환(23·24 머리의 팀 이름 ⌄ → myteams)**: 여러 팀을 오가는 화면이 없어 지금은 팀 탭으로 간다.
 11. **유니폼 안내(28)**: 담을 곳이 없어 줄을 숨겼다. 필요하면 `matches.uniform_note text null`.
-12. **예약 상태·예약자(31)**: `match_bookings`에는 기록이 있느냐 없느냐뿐이라 '예약 전/예약 완료'만 보여 준다. '확인 필요'와 예약자를 쓰려면 `match_bookings.status text check (status in ('before','done','check')) default 'done'`, `booker_name text null`과 `save_match_booking` 인자 추가.
+12. **예약 상태·예약자(31)**: `match_bookings`에는 기록이 있느냐 없느냐뿐이라 '기록 전/기록 있음'만 보여 준다(2026-12-25에 '예약 완료'에서 바꿈, `docs/venue-booking`). '확인 필요'와 예약자를 쓰려면 `match_bookings.status text check (status in ('before','done','check')) default 'done'`, `booker_name text null`과 `save_match_booking` 인자 추가.
 13. **우천 결정(28)**: 저장할 곳이 없어 알림만 보내고 앱을 켜 둔 동안만 기억한다. 필요하면 `matches.weather_decision text null`.
 14. **구장 바닥·주차(37)**: 장소 검색 결과에 없다. 유형은 검색 분류(풋살장·실내)까지만 보인다.
 15. **반복 경기 묶음(30)**: 반복으로 만든 경기들을 잇는 값이 없어 '이후 경기 모두 수정·취소'를 할 수 없다. 필요하면 `matches.series_id uuid null`.

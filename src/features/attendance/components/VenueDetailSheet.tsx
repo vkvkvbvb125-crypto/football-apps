@@ -7,11 +7,12 @@ import { Sheet } from '../../../components/Sheet';
 import { Text } from '../../../components/nativeText';
 import { sportOf } from '../../../lib/sport';
 import { colors, font } from '../../../theme';
+import { VenueBookingAction } from '../../booking/VenueBookingAction';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { isIndoorPlace } from '../utils/venueFinder';
 import type { VenuePick } from './PlaceSearchModal';
 
-export function VenueDetailSheet({ venue, visible, onClose, onSelect }: { venue: VenuePick; visible: boolean; onClose: () => void; onSelect: () => void }) {
+export function VenueDetailSheet({ venue, visible, onClose, onSelect, onBooked }: { venue: VenuePick; visible: boolean; onClose: () => void; onSelect: () => void; /** 예약 페이지를 연 뒤 */ onBooked: () => void }) {
   const side = useTeamStore((s) => sportOf(s.activeTeam?.team).playersPerSide);
   // 카카오 분류의 마지막 마디('스포츠,레저 > 풋살장' → '풋살장')
   const kind = venue.category?.split('>').pop()?.trim();
@@ -30,6 +31,7 @@ export function VenueDetailSheet({ venue, visible, onClose, onSelect }: { venue:
         {fee != null && <ListRow icon="wallet" tile={false} title="저장한 대관비" value={`${fee.toLocaleString()}원`} />}
         <ListRow icon="car" tile={false} title="주차 안내" value="구장에 문의" />
       </ListGroup>
+      <VenueBookingAction quiet venue={venue} visible={visible} onOpened={onBooked} />
       <PrimaryButton label="이 구장으로 선택" onPress={onSelect} style={styles.ok} />
     </Sheet>
   );

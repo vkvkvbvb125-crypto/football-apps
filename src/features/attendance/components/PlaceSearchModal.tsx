@@ -33,6 +33,8 @@ export interface VenuePick {
   address: string | null;
   latitude: number | null;
   longitude: number | null;
+  /** 카카오 장소 번호 — 검색 결과에서 고른 구장만 안다 */
+  placeId?: string;
   /** 팀이 저장한 구장이면 그 기록 (대관비·예약 링크) */
   favorite?: FavoriteVenue;
 }
@@ -54,6 +56,8 @@ interface PickerProps {
   visible: boolean;
   onClose: () => void;
   onSelect: (v: VenuePick) => void;
+  /** 구장 정보에서 예약 페이지를 열었다 — 그 구장을 고른 것으로 보고 onSelect 뒤에 부른다 */
+  onBooked?: (v: VenuePick) => void;
   favorites?: FavoriteVenue[];
   recent?: VenuePick[];
   /** 제휴 구장 (자료가 없으면 빈 목록) */
@@ -62,7 +66,7 @@ interface PickerProps {
   onUndecided?: () => void;
 }
 
-export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, recent = NONE, partners = NONE, onUndecided }: PickerProps) {
+export function VenuePicker({ visible, onClose, onSelect, onBooked, favorites = NONE, recent = NONE, partners = NONE, onUndecided }: PickerProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -168,7 +172,7 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
       const names = new Set(out.keys());
       for (const p of sortByDistance(results, coords)) {
         // 이름만 같은 다른 구장이 있어 검색 결과끼리는 카카오 장소 번호로 가른다
-        if (!names.has(p.name)) out.set(p.id, { name: p.name, category: p.category || null, address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, isIndoorPlace(p) && '실내', distanceLabel(p.distanceKm)].filter(Boolean).join(' · ') });
+        if (!names.has(p.name)) out.set(p.id, { placeId: p.id, name: p.name, category: p.category || null, address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, isIndoorPlace(p) && '실내', distanceLabel(p.distanceKm)].filter(Boolean).join(' · ') });
       }
     }
     return [...out.values()];
@@ -288,7 +292,7 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
         )}
         </KeyboardAvoidingView>
       </SafeAreaView>
-      {detail && <VenueDetailSheet venue={detail} visible={detailOpen} onClose={() => setDetailOpen(false)} onSelect={() => pick(detail)} />}
+      {detail && <VenueDetailSheet venue={detail} visible={detailOpen} onClose={() => setDetailOpen(false)} onSelect={() => pick(detail)} onBooked={() => { pick(detail); onBooked?.(detail); }} />}
     </Modal>
   );
 }

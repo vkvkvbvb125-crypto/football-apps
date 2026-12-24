@@ -732,6 +732,39 @@ const tests = {
     assert.deepEqual(referers, [`${origin}/`], `${JSON.stringify(referers)} 지도는 한 번만, 등록할 도메인으로 부른다`);
     return `핀 ${boxes.length}개 겹침 0, 지도 불러오기 1번`;
   },
+  // 밖으로 나가는 주소는 미리보기가 열지 않고 적어만 둔다 — 진짜 예약 사이트에 닿지 않는다
+  async '구장 예약: 나갔다 돌아와 기록'() {
+    const page = await open('role=admin&tab=Attendance&geo&book');
+    const seen = (text) => page.getByText(text).locator('visible=true').first().waitFor({ timeout: 4000 });
+    const press = async (name) => { await page.getByRole('button', { name }).locator('visible=true').last().click(); await page.waitForTimeout(600); };
+    const opened = () => page.evaluate(() => globalThis.opened);
+    await page.evaluate(() => globalThis.go('MatchDetail', { matchId: 'g1' }));
+    await page.waitForTimeout(600);
+    await press(/^구장 정보/);
+    await press('예약하러 가기');
+    assert.deepEqual(await opened(), ['https://booking.example.com/jamsil-a']);
+    await seen(/예약했다면 구장비를 확인하고/);
+    assert.equal(await page.getByLabel('예약 링크').inputValue(), 'https://booking.example.com/jamsil-a');
+    await page.evaluate(() => globalThis.nav.goBack()); // 예약하지 않고 나감
+    await seen('예약했다면 눌러서 기록해 주세요');
+    await press(/^구장 예약/);
+    await press('기록 저장');
+    await seen(/대관비 150,000원/);
+    // 경기 만들기에서 다녀오면 만든 뒤 안내에서 그 경기의 기록으로
+    const form = await open('role=admin&tab=Attendance&geo&book');
+    const tap = async (name) => { await form.getByRole('button', { name }).locator('visible=true').last().click(); await form.waitForTimeout(600); };
+    await form.evaluate(() => globalThis.go('MatchForm', {}));
+    await form.waitForTimeout(600);
+    await tap('구장 찾기');
+    await tap(/^잠실 풋살파크 A구장/);
+    await tap('예약하러 가기');
+    assert.equal(await form.getByLabel('구장명 또는 주소').inputValue(), '잠실 풋살파크 A구장');
+    await tap(/경기 만들고/);
+    await tap('예약 기록하기');
+    await form.getByText('기록 전', { exact: true }).locator('visible=true').waitFor({ timeout: 4000 });
+    assert.equal(await form.getByLabel('구장비 (원)').inputValue(), '150000');
+    return '상세 → 예약 → 기록 → 연결, 만들기 → 예약 → 기록';
+  },
 };
 const names = Object.keys(tests).filter((n) => n.includes(only));
 const results = await Promise.allSettled(names.map((n) => tests[n]()));

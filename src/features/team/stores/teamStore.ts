@@ -1,4 +1,5 @@
 import { errorText } from '../../../lib/useLock';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { notifyPromotion } from '../../notifications/services/pushService';
 import {
@@ -17,6 +18,7 @@ import {
   type TeamMemberWithProfile,
 } from '../services/teamService';
 import { keepScheduleIf } from '../../../lib/savedSchedule';
+import { clearInvite } from './pendingInviteStore';
 import type { SkillTag } from '../../../types/database';
 import type { Sport } from '../../../lib/sport';
 
@@ -35,8 +37,12 @@ interface TeamState {
   loadMembers: () => Promise<void>;
   /** 내보내면 함께 지워지는 납부 기록 수. 아직 끝나지 않은 몫이 있으면 던진다 */
   checkRemoval: (teamMemberId: string) => Promise<number>;
-  createTeam: (name: string, sport: Sport) => Promise<void>;
-  joinTeam: (inviteCode: string) => Promise<void>;
+  /** 팀을 만들고 그 팀으로 들어간다. 팀은 만들었는데 활동 지역을 저장하지 못했으면 false. 실패하면 던진다 */
+  createTeam: (name: string, sport: Sport, region?: TeamHomeLocation) => Promise<boolean>;
+  /** 초대 코드로 들어가고 그 팀을 연다. 이미 들어가 있던 팀이면 true. 실패하면 던진다 */
+  joinTeam: (inviteCode: string) => Promise<boolean>;
+  /** 내 팀 가운데 다른 팀을 연다 */
+  openTeam: (teamId: string) => void;
   updateHomeLocation: (location: TeamHomeLocation) => Promise<void>;
   renameTeam: (teamId: string, name: string) => Promise<void>;
   updateMemberSkillTag: (teamMemberId: string, skillTag: SkillTag | null) => Promise<void>;
@@ -63,6 +69,16 @@ export const onAccessLost = (fn: (teamName: string, removed: boolean) => void) =
 const isSameTeam = (a: TeamMembership, b: TeamMembership | null) => a.team.id === b?.team.id;
 // 마지막에 부른 내 팀 목록 조회만 쓴다 — 로그아웃(reset) 뒤 늦게 온 이전 사용자의 팀이 되살아나지 않게
 let membershipSeq = 0;
+/** 마지막으로 연 팀 — 다시 켜도 그 팀부터. 내 팀 목록에 있을 때만 쓰므로 다른 계정에는 영향이 없다 */
+const LAST_KEY = 'kickday.team';
+let last: Promise<string | null> | null = null;
+const lastTeam = () => (last ??= AsyncStorage.getItem(LAST_KEY).catch(() => null));
+const remember = (teamId: string) => {
+  last = Promise.resolve(teamId);
+  void AsyncStorage.setItem(LAST_KEY, teamId).catch(() => {});
+};
+/** 답을 못 받은 팀 만들기 — 이미 만들어졌을 수 있어, 다시 누르면 먼저 확인한다. before 는 그 전부터 있던 내 팀 */
+let unsure: { before: string[] } | null = null;
 
 // 마지막 팀장 보호 — 앱에서 먼저 막고, 다른 팀장이 동시에 빠진 경우는 서버 트리거가 LAST_ADMIN:<팀이름> 으로 막는다
 const lastAdminMessage = '마지막 팀장은 내보내거나 팀원으로 바꿀 수 없어요. 먼저 다른 팀장을 지정해 주세요.';
@@ -98,6 +114,14 @@ async function readMembers(recheck: boolean): Promise<void> {
   }
 }
 
+/** 방금 만들거나 들어간 팀을 연다. 목록을 못 읽으면 연결된 뒤 다시 읽을 때 이 팀이 열린다 */
+async function enter(teamId: string) {
+  remember(teamId);
+  clearInvite(); // 다 쓴 초대. 팀을 열기 전에 지워야 앱에 들어서자마자 참여 화면이 또 뜨지 않는다
+  await useTeamStore.getState().loadMemberships();
+  useTeamStore.getState().openTeam(teamId);
+}
+
 export const useTeamStore = create<TeamState>((set, get) => ({
   memberships: [],
   activeTeam: null,
@@ -111,10 +135,10 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     const seq = ++membershipSeq;
     set({ loading: true, error: null });
     try {
-      const memberships = await fetchMyMemberships();
+      const [memberships, wanted] = await Promise.all([fetchMyMemberships(), lastTeam()]);
       if (seq !== membershipSeq) return;
       const current = memberships.find((m) => isActiveTeam(m.team.id)); // 다시 읽어도 보던 팀 그대로
-      set({ memberships, activeTeam: current ?? memberships[0] ?? null, loaded: true, membershipsFailed: false });
+      set({ memberships, activeTeam: current ?? memberships.find((m) => m.team.id === wanted) ?? memberships[0] ?? null, loaded: true, membershipsFailed: false });
       void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId && m.membershipId === s.membershipId)); // 나간 팀의 일정은 기기에서도 지운다
       void readMembers(false); // 방금 읽은 역할이니 명단과 달라도 되묻지 않는다
     } catch (err) {
@@ -130,26 +154,44 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     if (open > 0) throw new Error(`진행 중인 정산 ${open}건에 이 멤버의 납부 기록이 있어요. 지금 내보내면 그 기록이 사라져요. 정산을 먼저 완료한 뒤 내보내 주세요.`);
     return past;
   },
-  createTeam: async (name, sport) => {
-    set({ loading: true, error: null });
-    try {
-      await createTeamRequest(name, sport);
-      await get().loadMemberships();
-    } catch (err) {
-      set({ error: errorText(err, '팀 생성에 실패했습니다.'), loading: false });
+  createTeam: async (name, sport, region) => {
+    const before = unsure?.before ?? get().memberships.map((m) => m.team.id);
+    const made = async () => (await fetchMyMemberships()).find((m) => m.role === 'admin' && !before.includes(m.team.id))?.team;
+    const lost = new Error('연결이 끊겨 팀이 만들어졌는지 확인하지 못했어요. 연결되면 다시 눌러 주세요. 두 번 만들어지지 않게 먼저 확인할게요');
+    let id: string | undefined;
+    if (unsure) {
+      const team = await made().catch(() => { throw lost; });
+      if (team && team.name !== name) await updateTeamNameRequest(team.id, name).catch(() => {}); // 그 사이 이름을 고쳐 적었다
+      id = team?.id;
     }
+    if (!id) {
+      try {
+        id = await createTeamRequest(name, sport);
+      } catch (err) {
+        const { code, message = '' } = err as { code?: string; message?: string };
+        if (code || /[가-힣]/.test(message)) throw err; // 서버가 거절했거나 보내지 않았다 — 만들어지지 않았다
+        unsure = { before };
+        id = (await made().catch(() => undefined))?.id;
+        if (!id) throw lost;
+      }
+    }
+    unsure = null;
+    const saved = !region || (await updateTeamHomeLocationRequest(id, region).then(() => true, () => false));
+    await enter(id);
+    return saved;
   },
   joinTeam: async (inviteCode) => {
-    set({ loading: true, error: null });
-    try {
-      await joinTeamByInviteRequest(inviteCode);
-      await get().loadMemberships();
-    } catch (err) {
-      set({
-        error: errorText(err, '팀 가입에 실패했습니다. 초대코드를 확인하세요.'),
-        loading: false,
-      });
-    }
+    const id = await joinTeamByInviteRequest(inviteCode);
+    const already = get().memberships.some((m) => m.team.id === id);
+    await enter(id);
+    return already;
+  },
+  openTeam: (teamId) => {
+    const next = get().memberships.find((m) => m.team.id === teamId);
+    if (!next || isActiveTeam(teamId)) return;
+    remember(teamId);
+    set({ activeTeam: next });
+    void readMembers(true);
   },
   // 아래 쓰기들은 실패하면 던진다 — 화면이 useLock·errorText 로 알린다. 성공하면 다시 읽기를 기다리지 않고 바로 화면에 반영한다
   updateHomeLocation: async (location) => {
@@ -181,6 +223,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   },
   reset: () => {
     membershipSeq++;
+    unsure = null;
     set({ memberships: [], activeTeam: null, members: [], membersFailed: false, membershipsFailed: false, loaded: false, loading: false, error: null });
   },
 }));

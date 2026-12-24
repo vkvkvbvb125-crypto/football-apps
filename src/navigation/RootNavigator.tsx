@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { AppState } from 'react-native';
 import { DarkTheme, NavigationContainer, StackActions, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
+import { EmailLoginScreen } from '../features/auth/screens/EmailLoginScreen';
+import { SocialLoginScreen } from '../features/auth/screens/SocialLoginScreen';
 import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
 import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '../features/auth/screens/ResetPasswordScreen';
@@ -11,6 +13,8 @@ import { onAccessLost, useTeamStore } from '../features/team/stores/teamStore';
 import { TeamStartScreen } from '../features/team/screens/TeamStartScreen';
 import { useOnboardingStore } from '../features/onboarding/stores/onboardingStore';
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
+import { PermissionsScreen } from '../features/onboarding/screens/PermissionsScreen';
+import { clearInvite, usePendingInvite } from '../features/team/stores/pendingInviteStore';
 import { MainTabNavigator } from './MainTabNavigator';
 import { RosterScreen } from '../features/attendance/screens/RosterScreen';
 import { MatchDetailScreen } from '../features/attendance/screens/MatchDetailScreen';
@@ -37,11 +41,11 @@ import { SavedScheduleScreen } from '../features/offline/SavedScheduleScreen';
 import { reconnect } from '../features/offline/reconnect';
 import { probe, useOnline } from '../lib/online';
 import { clearSchedule, keepScheduleIf } from '../lib/savedSchedule';
-import { clearSessionData } from '../lib/sessionCleanup';
-import { ScreenBackground } from '../components/ScreenBackground';
+import '../lib/sessionCleanup'; // 계정이 바뀌는 순간 이전 사람의 자료를 비우는 구독
+import { LoadingScreen } from '../components/LoadingScreen';
 import { colors } from '../theme';
 import { useReduceMotion } from '../lib/motion';
-import { showToast } from '../components/Toast';
+import { showToast, tell } from '../components/Toast';
 
 const SLOW_MS = 5000;
 const Stack = createNativeStackNavigator();
@@ -52,23 +56,17 @@ const navTheme = {
   colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot },
 };
 
-function LoadingScreen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgScreen }}>
-      <ScreenBackground />
-      <ActivityIndicator size="large" color={colors.green} />
-    </View>
-  );
-}
-
 // 저장된 일정은 teamId 를 받는 화면이라 라우트용으로 감싼다
 const SavedSchedule = () => <SavedScheduleScreen />;
+const LinkChecking = () => <LoadingScreen label="재설정 링크를 확인하고 있어요" />;
+const TeamLoading = () => <LoadingScreen label="팀 일정을 불러오고 있어요" />;
 
 export function RootNavigator() {
   const session = useAuthStore((s) => s.session);
   const authInitialized = useAuthStore((s) => s.initialized);
   // 비밀번호 재설정 링크로 세션이 선 상태 — 새 비밀번호를 정할 때까지 재설정 화면을 붙잡아 둔다
-  const recoveryMode = useAuthStore((s) => s.recoveryMode);
+  const recovery = useAuthStore((s) => s.recovery);
+  const notice = useAuthStore((s) => s.notice);
   const unreachable = useAuthStore((s) => s.unreachable);
   const online = useOnline((s) => s.online);
 
@@ -76,37 +74,30 @@ export function RootNavigator() {
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const membershipsFailed = useTeamStore((s) => s.membershipsFailed);
   const loadMemberships = useTeamStore((s) => s.loadMemberships);
-  const resetTeam = useTeamStore((s) => s.reset);
 
   const onboardingLoaded = useOnboardingStore((s) => s.loaded);
   const onboardingSeen = useOnboardingStore((s) => s.seen);
   const checkOnboardingSeen = useOnboardingStore((s) => s.checkSeen);
   const markOnboardingSeen = useOnboardingStore((s) => s.markSeen);
+  const askPermissions = useOnboardingStore((s) => s.askPermissions);
+  const invite = usePendingInvite();
 
   useEffect(() => {
     checkOnboardingSeen();
   }, []);
 
-  // 로그인돼 있던 사용자가 있었는지 — 앱 시작 직후(세션 확인 전 null)에는 정리하지 않게
-  const signedInUserRef = useRef<string | null>(null);
   // 세션 객체가 아니라 user id 가 바뀔 때만 (토큰 갱신마다 다시 부르지 않게)
   const userId = session?.user.id;
   useEffect(() => {
-    if (userId) {
-      // 로그아웃 없이 계정이 바로 바뀌면 이전 사용자의 팀부터 비운다
-      if (signedInUserRef.current && signedInUserRef.current !== userId) {
-        resetTeam();
-        clearSessionData();
-      }
-      signedInUserRef.current = userId;
-      void keepScheduleIf((s) => s.userId === userId); // 다른 계정이 남긴 일정은 지운다
-      loadMemberships();
-      registerForPushNotifications(userId);
-    } else {
-      resetTeam();
-      if (signedInUserRef.current) clearSessionData(); // 로그아웃·계정 삭제 직후
-      signedInUserRef.current = null;
-    }
+    if (!userId) return;
+    void keepScheduleIf((s) => s.userId === userId); // 다른 계정이 남긴 일정은 지운다
+    loadMemberships();
+    // 이미 허용한 알림만 조용히 등록한다. 기기 설정에서 켜고 돌아오면 그때 등록한다
+    let done = false;
+    const register = async () => { if (!done) done = await registerForPushNotifications(userId); };
+    void register();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') void register(); });
+    return () => sub.remove();
   }, [userId]);
 
   // 로그인 확인이나 팀 목록부터 막혔다 — 로그인 화면이나 '팀 만들기'로 보내지 않고 연결 오류(71)를 보여 준다
@@ -148,7 +139,19 @@ export function RootNavigator() {
   const still = useReduceMotion();
   const push = { animation: still ? 'fade' : 'ios_from_right' } as const;
   // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
-  usePushNavigation(navRef, navReady, teamLoaded ? activeTeam?.team.id : null);
+  const inApp = !!session && !recovery && onboardingSeen && !askPermissions && !stuck && teamLoaded && !!activeTeam;
+  usePushNavigation(navRef, navReady, inApp ? activeTeam.team.id : null);
+
+  // 이미 팀이 있는 사람이 초대 링크를 눌렀다 — 코드를 채운 팀 참여 화면을 연다 (팀이 없으면 첫 화면이 곧 그 화면이다)
+  useEffect(() => {
+    if (inApp && invite && navReady && navRef.current?.getCurrentRoute()?.name !== 'JoinTeam') navRef.current?.navigate('JoinTeam');
+  }, [inApp, invite, navReady]);
+  // 로그인한 채로 만료된 메일 링크를 눌렀다 — 보여 줄 로그인 화면이 없으니 잠깐 알린다
+  useEffect(() => {
+    if (!inApp || !notice) return;
+    tell(notice);
+    useAuthStore.setState({ notice: null });
+  }, [inApp, notice]);
 
   if ((!authInitialized && !stuck) || !onboardingLoaded) {
     return <LoadingScreen />;
@@ -157,12 +160,12 @@ export function RootNavigator() {
   return (
     <NavigationContainer ref={navRef} theme={navTheme} onReady={() => setNavReady(true)}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
-        {recoveryMode ? (
+        {recovery === 'checking' ? (
+          <Stack.Screen name="LinkChecking" component={LinkChecking} />
+        ) : recovery ? (
           <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
         ) : !onboardingSeen ? (
-          <Stack.Screen name="Onboarding">
-            {() => <OnboardingScreen onDone={markOnboardingSeen} />}
-          </Stack.Screen>
+          <Stack.Screen name="Onboarding">{() => <OnboardingScreen onDone={markOnboardingSeen} />}</Stack.Screen>
         ) : stuck ? (
           <>
             <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
@@ -171,11 +174,15 @@ export function RootNavigator() {
         ) : !session ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
+            <Stack.Screen name="EmailLogin" options={push} component={EmailLoginScreen} />
+            <Stack.Screen name="SocialLogin" options={push} component={SocialLoginScreen} />
             <Stack.Screen name="SignUp" options={push} component={SignUpScreen} />
             <Stack.Screen name="ForgotPassword" options={push} component={ForgotPasswordScreen} />
           </>
+        ) : askPermissions ? (
+          <Stack.Screen name="Permissions" component={PermissionsScreen} />
         ) : !teamLoaded ? ( // 처음 한 번만. 다시 불러올 때도 화면을 내리면 보던 곳을 잃고 홈부터 다시 열린다
-          <Stack.Screen name="TeamLoading" component={LoadingScreen} />
+          <Stack.Screen name="TeamLoading" component={TeamLoading} />
         ) : !activeTeam ? (
           <Stack.Screen name="TeamOnboarding" component={TeamStartScreen} />
         ) : (
@@ -183,6 +190,7 @@ export function RootNavigator() {
             <Stack.Screen name="Main" component={MainTabNavigator} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
             <Stack.Screen name="Members" options={push} component={MembersScreen} />
+            <Stack.Screen name="JoinTeam" options={push} component={TeamStartScreen} listeners={{ beforeRemove: clearInvite }} />
             <Stack.Screen name="Region" options={push} component={RegionScreen} />
             <Stack.Screen name="Announcements" options={push} component={AnnouncementsScreen} />
             <Stack.Screen name="Announcement" options={push} component={AnnouncementScreen} />

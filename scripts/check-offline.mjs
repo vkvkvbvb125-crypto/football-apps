@@ -14,7 +14,7 @@ const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts'
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
 const { voteWithToast } = await import('../src/features/attendance/voteToast.ts');
 const { errorText } = await import('../src/lib/useLock.ts');
-const { clearSessionData } = await import('../src/lib/sessionCleanup.ts');
+await import('../src/lib/sessionCleanup.ts');
 const { SavedScheduleScreen } = await import('../src/features/offline/SavedScheduleScreen.tsx');
 const { ConnectionErrorScreen } = await import('../src/features/offline/ConnectionErrorScreen.tsx');
 const { RootNavigator } = await import('../src/navigation/RootNavigator.tsx');
@@ -142,8 +142,9 @@ assert.ok(!has(), '다른 계정이 앞사람의 일정을 볼 수 있음');
 // 로그아웃 직전에 떠난 저장이 뒤늦게 끝나도 되살아나지 않는다
 const slow = globalThis.__storage.setItem;
 globalThis.__storage.setItem = async (...a) => { await new Promise((r) => setTimeout(r, 20)); return slow(...a); };
+auth.setState({ session: { user: { id: 'u1' } }, unreachable: false });
 void S.saveSchedule(disk);
-clearSessionData();
+auth.setState({ session: null });
 await new Promise((r) => setTimeout(r, 60));
 globalThis.__storage.setItem = slow;
 assert.ok(!has(), '로그아웃 뒤 일정이 되살아남');

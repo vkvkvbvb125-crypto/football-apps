@@ -1,104 +1,45 @@
-// src/features/auth/screens/ResetPasswordScreen.tsx
-// 메일의 재설정 링크로 들어왔을 때 새 비밀번호를 정하는 화면.
-//
-// 이 시점엔 이미 세션이 서 있다(링크의 토큰으로 로그인된 상태). 그래서 평소 규칙대로면
-// 곧장 홈으로 들어가 버리는데, authStore.recoveryMode가 그걸 붙잡아 이 화면을 먼저 보여준다.
-import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '../../../components/nativeText';
-import { Field } from '../../../components/Field';
-import { PrimaryButton } from '../../../components/PrimaryButton';
+// 비밀번호 재설정 (시안 16). 메일 링크로 이미 로그인된 상태지만, 다 바꿀 때까지 authStore.recovery 가 이 화면을 붙잡는다 — 중간에 앱이 꺼져도 다시 여기서 시작한다.
+import { useRef, useState } from 'react';
+import { StyleSheet, View, type TextInput } from 'react-native';
+import { FormScreen } from '../../../components/FormScreen';
+import { Lead } from '../../../components/Lead';
+import { StatusNote } from '../../../components/StatusNote';
+import { confirmThen } from '../../../lib/confirm';
+import { errorText, useLock } from '../../../lib/useLock';
+import { FieldError, PasswordField } from '../components/AuthFields';
+import { isValidPassword } from '../password';
 import { useAuthStore } from '../stores/authStore';
-import { isValidPassword, MIN_PASSWORD } from '../password';
-import { PasswordChecklist } from '../components/PasswordChecklist';
-import { colors, radius } from '../../../theme';
-import { ScreenBackground } from '../../../components/ScreenBackground';
 
 export function ResetPasswordScreen() {
-  const updatePassword = useAuthStore((s) => s.updatePassword);
-  const signingIn = useAuthStore((s) => s.signingIn);
-  const error = useAuthStore((s) => s.error);
-  const insets = useSafeAreaInsets();
-
   const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [again, setAgain] = useState('');
+  const [tried, setTried] = useState(false);
+  const [error, setError] = useState('');
+  const againRef = useRef<TextInput>(null);
+  const lock = useLock();
+  const same = password === again;
 
-  const mismatch = confirm.length > 0 && password !== confirm;
-  const canSubmit = isValidPassword(password) && password === confirm && !signingIn;
+  const submit = () => {
+    setTried(true);
+    if (!isValidPassword(password) || !same) return;
+    void lock.run('save', async () => {
+      setError('');
+      await useAuthStore.getState().finishRecovery(password).catch((e) => setError(errorText(e, '비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요')));
+    });
+  };
+  const leave = () => confirmThen('재설정 그만두기', '비밀번호를 바꾸지 않고 로그인 화면으로 갈까요? 받은 링크는 다시 쓸 수 없어요.', '그만두기', () => void lock.run('save', useAuthStore.getState().signOut));
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior="padding">
-            <ScreenBackground />
-      <ScrollView
-        contentContainerStyle={[styles.body, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 24 }]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <Text style={styles.title}>새 비밀번호 설정</Text>
-        <Text style={styles.desc}>앞으로 이 비밀번호로 로그인하게 됩니다.</Text>
-
-        <View style={styles.form}>
-          <Field
-            value={password}
-            onChangeText={setPassword}
-            placeholder={`새 비밀번호 (${MIN_PASSWORD}자 이상)`}
-            placeholderTextColor={colors.placeholder}
-            secureTextEntry
-            autoCapitalize="none"
-            accessibilityLabel="새 비밀번호"
-          />
-          {password.length > 0 && <PasswordChecklist value={password} />}
-
-          <Field
-            value={confirm}
-            onChangeText={setConfirm}
-            placeholder="새 비밀번호 확인"
-            placeholderTextColor={colors.placeholder}
-            secureTextEntry
-            autoCapitalize="none"
-            accessibilityLabel="새 비밀번호 확인"
-            error={mismatch}
-            returnKeyType="done"
-            onSubmitEditing={() => canSubmit && updatePassword(password)}
-          />
-          {mismatch && <Text style={styles.fieldHint}>두 비밀번호가 서로 달라요</Text>}
-
-          {!!error && <Text style={styles.errorText}>{error}</Text>}
-
-        </View>
-      </ScrollView>
-
-      {/*
-        ⚠ **버튼은 ScrollView 밖, KAV 안이다. 다섯 폼이 같은 기준이다.**
-
-        창이 키보드 위로 줄면 그 마지막 형제가 키보드 바로 위에 선다
-        (3ccf014에서 behavior="padding"으로 창이 실제로 줄게 됐다).
-
-        ⚠ **글꼴 배율 200%가 이 기준을 강제했다.** 배율 1.0에서는 ScrollView 안에서도
-          통과하던 화면들이(Login +44 · Forgot +228) 200% · 1080x1920에서 잘려
-          각각 15px·9px만 보였다(2026-09-19 실측). 배율은 사용자가 접근성 설정으로
-          올리므로 **우리가 안 건드려도 일어난다.**
-        ⚠ 이 화면은 그 측정을 못 했다 — 재설정 링크가 있어야 닿는다. 같은 구조로
-          맞춰 두고, 착지 페이지가 생기면 그때 잰다(⑸ 기기 확인 목록).
-      */}
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
-        <PrimaryButton label="비밀번호 변경" loading={signingIn} loadingLabel="저장 중…" disabled={!canSubmit} onPress={() => updatePassword(password)} />
-      </View>
-    </KeyboardAvoidingView>
+    <FormScreen title="비밀번호 재설정" leave="back" onLeave={leave} submitLabel="변경하고 로그인하기" submitting={lock.busy('save')} submittingLabel="바꾸는 중" onSubmit={submit} error={error}>
+      <Lead icon="key-round" title="새 비밀번호를 정해 주세요" />
+      <PasswordField label="새 비밀번호" fresh value={password} onChangeText={(t) => { setPassword(t); setError(''); }} error={tried && !isValidPassword(password)} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => againRef.current?.focus()} />
+      {tried && !isValidPassword(password) && <FieldError>위 조건을 모두 맞춰 주세요</FieldError>}
+      <PasswordField ref={againRef} label="새 비밀번호 확인" value={again} onChangeText={setAgain} error={!!again && !same && (tried || again.length >= password.length)} autoComplete="new-password" textContentType="newPassword" returnKeyType="done" onSubmitEditing={submit} />
+      {!!again && !same && (tried || again.length >= password.length) && <FieldError>두 비밀번호가 서로 달라요</FieldError>}
+      {tried && !again && <FieldError>확인을 위해 한 번 더 적어 주세요</FieldError>}
+      {isValidPassword(password) && same && <View style={styles.ok}><StatusNote text="비밀번호가 일치해요" /></View>}
+    </FormScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bgRoot },
-
-  body: { paddingHorizontal: 24, gap: 8 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
-  desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 12 },
-
-  form: { gap: 10 },
-  fieldHint: { color: colors.gold, fontSize: 11, fontWeight: '600' },
-  errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
-
-  /* 버튼이 ScrollView 밖으로 나가면서 생긴 바. 스크롤 내용과 붙지 않게 위를 띄운다 */
-  footer: { paddingHorizontal: 24, paddingTop: 12 },
-  });
+const styles = StyleSheet.create({ ok: { marginTop: 16 } });

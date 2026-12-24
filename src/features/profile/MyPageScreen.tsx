@@ -1,5 +1,5 @@
 // 마이페이지 (시안 65) — 내 정보(87)의 '프로필과 팀 설정', 팀 탭의 '내 정보'에서 들어온다.
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, ClipPath, Defs, G, Path } from 'react-native-svg';
@@ -8,7 +8,10 @@ import { ForestSurface } from '../../components/ForestSurface';
 import { IconButton } from '../../components/IconButton';
 import { ListGroup, ListRow, SectionTitle } from '../../components/ListGroup';
 import { Pressable } from '../../components/Pressable';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { Sheet } from '../../components/Sheet';
 import { StackHeader } from '../../components/StackHeader';
+import { showToast } from '../../components/Toast';
 import { ToneChip } from '../../components/ToneChip';
 import { Text } from '../../components/nativeText';
 import { signOutWithCleanup } from '../../lib/sessionCleanup';
@@ -38,7 +41,8 @@ function Bubble({ name }: { name: string }) {
 
 export function MyPageScreen({ navigation }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
-  const teams = useTeamStore((s) => s.memberships.length);
+  const teams = useTeamStore((s) => s.memberships);
+  const [choosing, setChoosing] = useState(false);
   const me = useTeamStore((s) => s.members.find((m) => m.id === s.activeTeam?.membershipId));
   const email = useAuthStore((s) => s.session?.user.email);
   const lock = useLock();
@@ -46,6 +50,15 @@ export function MyPageScreen({ navigation }: any) {
   const isAdmin = activeTeam.role === 'admin';
   const name = me?.displayName ?? '내 계정';
   const tab = (screen: string) => navigation.popTo('Main', { screen });
+  /** 고른 팀을 열고 팀 탭으로 */
+  const open = (id: string, name: string) => {
+    setChoosing(false);
+    if (id !== activeTeam.team.id) {
+      useTeamStore.getState().openTeam(id);
+      showToast({ message: `팀을 바꿨어요 · ${name}` });
+    }
+    tab('Team');
+  };
   const settings = () => navigation.navigate('AppSettings');
 
   return (
@@ -65,7 +78,7 @@ export function MyPageScreen({ navigation }: any) {
 
         <SectionTitle title="나의 활동" />
         <ListGroup>
-          <ListRow icon="shield" title="내 팀" sub={`${teams}개 팀에 참여 중`} onPress={() => tab('Team')} />
+          <ListRow icon="shield" title="내 팀" sub={`${teams.length}개 팀에 참여 중`} onPress={() => setChoosing(true)} />
           <ListRow icon="calendar-days" title="참석 일정" onPress={() => tab('Attendance')} />
           <ListRow icon="wallet" title="정산 내역" onPress={() => navigation.navigate('PastSettlements')} />
         </ListGroup>
@@ -82,6 +95,15 @@ export function MyPageScreen({ navigation }: any) {
           <Text style={styles.outText}>{lock.busy('out') ? '로그아웃하는 중' : '로그아웃'}</Text>
         </Pressable>
       </ScrollView>
+      <Sheet visible={choosing} onClose={() => setChoosing(false)} title="내 팀">
+        <ListGroup plain>
+          {teams.map(({ team, role }) => {
+            const now = team.id === activeTeam.team.id;
+            return <ListRow key={team.id} icon="shield" title={team.name} sub={role === 'admin' ? '팀장' : '팀원'} right={now && <ToneChip tone="green" label="보는 중" />} onPress={() => open(team.id, team.name)} />;
+          })}
+        </ListGroup>
+        <PrimaryButton quiet icon="plus" label="다른 팀 만들기 · 참여하기" onPress={() => { setChoosing(false); navigation.navigate('JoinTeam'); }} style={styles.more} />
+      </Sheet>
     </SafeAreaView>
   );
 }
@@ -97,6 +119,7 @@ const styles = StyleSheet.create({
   rule: { height: 1, marginTop: 16, marginBottom: 14, backgroundColor: '#FFFFFF17' },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 24 },
   team: { flex: 1, color: colors.text, ...font.cardTitle, fontSize: 15, lineHeight: 24 },
+  more: { marginTop: 16 },
   grow: { flex: 1, minHeight: 16 },
   out: { minHeight: size.touch, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
   outText: { color: colors.textMuted, ...font.sub, lineHeight: 24 },

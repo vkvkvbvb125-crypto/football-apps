@@ -15,7 +15,7 @@ const { nextDay, regularLabel } = await import('../src/features/team/components/
 const { ToastHost, hideToast, showToast } = await import('../src/components/Toast.tsx');
 const { PAST_SETTLEMENT_NOTE } = await import('../src/features/settlement/utils/leaving.ts');
 const { UNDO_MS, useHidden } = await import('../src/lib/deferredDelete.ts');
-const { clearSessionData } = await import('../src/lib/sessionCleanup.ts');
+await import('../src/lib/sessionCleanup.ts');
 const { errorText } = await import('../src/lib/useLock.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const { useAnnouncementsStore } = await import('../src/features/announcements/stores/announcementsStore.ts');
@@ -280,7 +280,7 @@ for (const role of ['member', 'admin']) {
   }
   r = await open(AnnouncementsScreen, 'admin');
   await swipeOut();
-  await act(async () => { clearSessionData(); await flush(); });
+  await act(async () => { const { session } = globalThis.__auth.getState(); globalThis.__auth.setState({ session: null }); globalThis.__auth.setState({ session }); await flush(); });
   assert.ok(count('delete:polls') === 0 && !shows(toast, '되돌리기') && useHidden.getState().ids.length === 0, '로그아웃된 뒤 다른 계정으로 지울 수 있음');
   await close(r);
   // 시트의 삭제 버튼: 확인을 거치고, 응답 전에 시트를 닫아도 실패를 알린다

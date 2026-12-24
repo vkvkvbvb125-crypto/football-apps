@@ -3,6 +3,7 @@
 // 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
+import { prepareStart } from './start';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
@@ -18,6 +19,7 @@ import { SettlementFormScreen } from '../../src/features/settlement/screens/Sett
 import { SettlementAccountScreen } from '../../src/features/settlement/screens/SettlementAccountScreen';
 import { PastSettlementsScreen } from '../../src/features/settlement/screens/PastSettlementsScreen';
 import { TeamSettingsScreen } from '../../src/features/team/screens/TeamSettingsScreen';
+import { TeamStartScreen } from '../../src/features/team/screens/TeamStartScreen';
 import { MembersScreen } from '../../src/features/team/screens/MembersScreen';
 import { RegionScreen } from '../../src/features/team/screens/RegionScreen';
 import { AnnouncementsScreen } from '../../src/features/announcements/screens/AnnouncementsScreen';
@@ -122,9 +124,11 @@ if (params.has('geo')) {
 const mine = { membershipId: 'm1', role, team };
 const second = { membershipId: 'z1', role: planIs === 'mixed' ? ('admin' as const) : ('member' as const), team: { ...team, id: 't2', name: '왕십리 유나이티드' } };
 useTeamStore.setState({ activeTeam: mine, memberships: planIs === 'alone' ? [mine] : [mine, second], members, loaded: true, loadMembers: noop, loadMemberships: noop });
+// 시작할 때 로그인 확인이 '없음'으로 끝나면 계정이 바뀐 것으로 보고 자료를 비운다(sessionCleanup) — 기기에 남은 로그인을 흉내 낸다. 브라우저를 닫으면 사라진다
+if (!params.has('start')) localStorage.setItem('sb-127-auth-token', JSON.stringify({ access_token: 'a.b.c', refresh_token: 'r', token_type: 'bearer', expires_in: 9e8, expires_at: 4e9, user: { id: 'u1', email: 'kickday@example.com' } }));
 const session = { user: { id: 'u1', email: 'kickday@example.com' } } as never;
 useAuthStore.setState({ session, initialized: true });
-useAuthStore.subscribe((s) => { if (s.session !== session) useAuthStore.setState({ session }); }); // 시작 때 '로그인 없음'으로 덮이지 않게
+if (!params.has('start')) useAuthStore.subscribe((s) => { if (s.session !== session) useAuthStore.setState({ session }); }); // 시작 때 '로그인 없음'으로 덮이지 않게
 useAttendanceStore.setState({ teamId: 't1', matches: [past, roomy, later, filled], loaded: true, loadMatches: noop,
   createMatch: async (input: unknown) => addMatches([input]), createMatches: async (inputs: unknown[]) => addMatches(inputs),
   updateMatch: async (id: string, input: unknown) => (useAttendanceStore.setState((s) => ({ matches: s.matches.map((m) => (m.id === id ? { ...m, ...toRow(input) } : m)) })), true),
@@ -337,6 +341,7 @@ function Preview() {
             <Stack.Screen name="SettlementForm" component={SettlementFormScreen} />
             <Stack.Screen name="SettlementAccount" component={SettlementAccountScreen} />
             <Stack.Screen name="PastSettlements" component={PastSettlementsScreen} />
+            <Stack.Screen name="JoinTeam" component={TeamStartScreen} />
             <Stack.Screen name="Hiring" component={HiringScreen} />
           </Stack.Navigator>
         </NavigationContainer>
@@ -345,4 +350,4 @@ function Preview() {
     </SafeAreaProvider>
   );
 }
-registerRootComponent(Preview);
+registerRootComponent(params.has('start') ? prepareStart(params, mine, members) : Preview);

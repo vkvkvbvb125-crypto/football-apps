@@ -3,6 +3,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { supabase } from '../../../lib/supabase';
 import { showToast } from '../../../components/Toast';
+import { pushChannel, readPermission } from '../../../lib/permissions';
 import { allNotified, notifyMessage, toNotifyResult, type NotifyResult } from '../utils/notifyResult';
 import type { PushScreen } from '../utils/pushTarget';
 
@@ -18,27 +19,11 @@ if (Platform.OS !== 'web') {
   });
 }
 
-/** 성공하면 true. 권한 거부·시뮬레이터·네트워크 오류는 false (로그인 흐름을 막지 않는다) */
+/** 이 기기를 푸시 받을 곳으로 등록한다. 이미 허용한 경우에만 — 권한 창은 권한 안내(시안 9)와 설정에서만 띄운다. 등록했으면 true */
 export async function registerForPushNotifications(userId: string): Promise<boolean> {
-  if (Platform.OS === 'web') return false; // 웹은 푸시 알림 미지원
+  if ((await readPermission('notifications')) !== 'on') return false; // 웹도 여기서 끝난다
   try {
-    // Android 13+ 는 채널이 있어야 권한 요청 창이 뜨고, 높은 중요도여야 상단 배너로 보인다.
-    // 서버(notify-team)는 channelId 'default' 로 보낸다.
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: '팀 알림',
-        importance: Notifications.AndroidImportance.HIGH,
-      });
-    }
-
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-    if (finalStatus !== 'granted') return false;
-
+    await pushChannel();
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     if (!projectId) return false;
 

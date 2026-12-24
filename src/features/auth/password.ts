@@ -9,8 +9,6 @@
 export interface PasswordCheck {
   /** 화면에 그대로 나가는 문구 */
   label: string;
-  /** 예시가 필요한 항목만 (특수문자처럼 뭘 말하는지 모를 수 있는 것) */
-  example?: string;
   ok: boolean;
 }
 
@@ -26,7 +24,7 @@ export function passwordChecks(value: string): PasswordCheck[] {
   return [
     { label: `${MIN_PASSWORD}자 이상`, ok: value.length >= MIN_PASSWORD },
     { label: '숫자 1개 이상', ok: /[0-9]/.test(value) },
-    { label: '특수문자 1개 이상', example: '$, !, @, %, &', ok: /[^A-Za-z0-9]/.test(value) },
+    { label: '특수문자(!, @ 등) 1개 이상', ok: /[^A-Za-z0-9]/.test(value) },
     // 앞뒤 공백은 눈에 안 보인다. 복사해 붙일 때 딸려 들어와서 "분명히 맞게 쳤는데
     // 로그인이 안 되는" 원인이 된다.
     { label: '앞뒤 공백 없음', ok: value.length > 0 && value === value.trim() },

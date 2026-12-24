@@ -22,11 +22,11 @@ const browser = await chromium.launch({ headless: true, executablePath: exe, arg
 async function open(query, reducedMotion = 'no-preference') {
   const page = await browser.newPage({ viewport: { width: 360, height: 756 }, reducedMotion, hasTouch: true, isMobile: true, timezoneId: 'Asia/Seoul' });
   await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
-  await page.addInitScript(() => { const T = Date; const off = new T('2026-12-24T10:00:00+09:00') - T.now(); globalThis.Date = class extends T { constructor(...a) { a.length ? super(...a) : super(T.now() + off); } static now() { return T.now() + off; } }; });
+  await page.addInitScript(() => { const T = Date; const off = new T(new URLSearchParams(location.search).get('now') ?? '2026-12-24T10:00:00+09:00') - T.now(); globalThis.Date = class extends T { constructor(...a) { a.length ? super(...a) : super(T.now() + off); } static now() { return T.now() + off; } }; });
   page.setDefaultTimeout(8000);
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort());
   await page.goto(`${origin}/?${query}`);
-  await page.locator('[role=tablist]').first().waitFor({ timeout: 15000 });
+  await page.locator('[role=tablist],[role=button]').locator('visible=true').first().waitFor({ timeout: 15000 });
   await page.waitForTimeout(900);
   return page;
 }
@@ -233,26 +233,34 @@ const tests = {
   },
   async '키보드가 올라와도 입력칸·저장 버튼이 보임'() {
     const seen = [];
-    for (const [query, taps, fields, submit] of [
+    const cases = [
       ['role=admin&tab=Attendance', ['경기 만들기'], ['구장명 또는 주소'], '경기 만들고 알림 보내기'],
       ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '경기 수정'], ['구장명 또는 주소', '쿼터 시간 (분)'], '수정하고 알림 보내기'],
       ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '구장 예약 기록'], ['구장비 (원)', '메모', '예약번호', '예약 링크'], '기록 저장'],
       ['role=admin&tab=Settlement&settle=pending', ['정산 만들기'], ['정산 이름', '총 금액 (원)'], '정산 요청하기'],
       ['role=admin&tab=Team', ['팀 설정'], ['팀 이름'], '변경 사항 저장'],
       ['role=admin&tab=Settlement&settle=pending', ['정산 만들기', /^입금 계좌/], ['계좌번호', '예금주'], '계좌 저장하고 돌아가기'],
-    ]) for (const field of fields) {
+      ['start=login', ['이메일로 로그인'], ['이메일', '비밀번호'], '로그인'],
+      ['start=login', ['이메일 회원가입'], ['이름', '이메일', '비밀번호'], '가입하고 시작하기'],
+      ['start=login', ['비밀번호 찾기'], ['이메일'], '재설정 링크 받기'],
+      ['start=recover', [], ['새 비밀번호', '새 비밀번호 확인'], '변경하고 로그인하기'],
+      ['start=team', [/팀 만들기/], ['팀 이름'], '팀 만들기'],
+      ['start=team', [/팀 참여하기/], ['초대 코드'], '이 팀에 참여하기'],
+    ].flatMap(([query, taps, fields, submit]) => fields.map((field) => [query, taps, field, submit]));
+    const one = async ([query, taps, field, submit]) => {
       const page = await open(query);
-      for (const t of taps) { await page.getByRole('button', { name: t }).last().click(); await page.waitForTimeout(700); }
+      for (const t of taps) { await page.getByRole(query === 'start=team' ? 'radio' : 'button', { name: t }).last().click(); await page.waitForTimeout(700); }
       await page.getByRole('textbox', { name: field, exact: true }).click();
       await page.setViewportSize({ width: 360, height: 420 }); // 안드로이드 키보드(약 336)가 화면을 줄인 모양
       await page.waitForTimeout(900);
       const input = await page.getByRole('textbox', { name: field, exact: true }).boundingBox();
-      const button = await page.getByRole('button', { name: submit }).boundingBox();
+      const button = await page.getByRole('button', { name: submit, exact: true }).last().boundingBox();
       assert.ok(input.y >= 72 && input.y + input.height <= button.y, `${field} 가림 ${input.y}~${input.y + input.height}, 버튼 ${button.y}`);
       assert.ok(button.y + button.height <= 420, `${submit} 가림`);
       seen.push(`${field} ${Math.round(input.y)}`);
       await page.close();
-    }
+    };
+    for (let i = 0; i < cases.length; i += 5) await Promise.all(cases.slice(i, i + 5).map(one)); // 다섯 화면씩 함께
     return seen.join(', ');
   },
   async '정산: 만들기 → 입금 확인 → 완료, 화면 금액이 이어짐'() {
@@ -479,10 +487,128 @@ const tests = {
     await page.getByRole('button', { name: '시작 시간, 20:01' }).waitFor({ timeout: 3000 });
     return '분 휠 한 칸 → 20:01, 칸에 반영';
   },
+  async '소개: 버튼·밀기·건너뛰기, 다시 열면 안 나옴'() {
+    const page = await open('start=fresh');
+    await page.getByRole('button', { name: '시작하기' }).click();
+    await page.getByText('01 / 06').waitFor();
+    const drag = async (from, to) => { await page.mouse.move(from, 300); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(from + ((to - from) * i) / 8, 300); await page.mouse.up(); await page.waitForTimeout(400); };
+    await drag(300, 100);
+    await page.getByText('02 / 06').waitFor();
+    await drag(100, 300);
+    await page.getByText('01 / 06').waitFor();
+    await page.getByRole('button', { name: '다음' }).click();
+    const seen = (await track(page, '팀을 만들고 초대 코드를 공유하면\n팀원들이 바로 참여할 수 있어요.', 400)).map((f) => f[1]);
+    assert.ok(seen.some((o) => o < 1) && seen.at(-1) === 1, `나타나는 움직임 ${range(seen)}`);
+    await page.getByRole('button', { name: '건너뛰기' }).click();
+    await page.getByRole('button', { name: '이메일로 로그인' }).waitFor();
+    await page.goto(page.url().replace('fresh', 'login'));
+    await page.getByRole('button', { name: '이메일로 로그인' }).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('futsalclub:onboarding_seen')), 'true');
+    const calm = await open('start=fresh', 'reduce');
+    await calm.getByRole('button', { name: '시작하기' }).click();
+    const still = (await track(calm, '01 / 06', 200)).map((f) => f[1]);
+    assert.ok(still.every((o) => o === 1), '동작 줄이기인데 움직임');
+    return `장 투명도 ${range(seen)}, 동작 줄이기 ${range(still)}`;
+  },
+  async '권한: 화면만으로는 안 묻고, 거절해도 들어감'() {
+    const page = await open('start=perm&deny');
+    const calls = () => page.evaluate(() => globalThis.calls);
+    await page.waitForTimeout(500);
+    assert.deepEqual(await calls(), {}, '누르기 전에 물었다');
+    await page.getByRole('button', { name: '킥데이 시작하기' }).click();
+    await page.getByText('알림 없이 시작해요. 내 정보의 설정에서 다시 켤 수 있어요').waitFor();
+    assert.deepEqual(await calls(), { 'ask-notifications': 1 }, '켜지 않은 위치까지 물었다');
+    await page.getByText('어떻게 시작할까요?').waitFor();
+    const skip = await open('start=perm');
+    await skip.getByRole('button', { name: '건너뛰기' }).click();
+    await skip.getByText('어떻게 시작할까요?').waitFor();
+    assert.deepEqual(await skip.evaluate(() => globalThis.calls), {});
+    return '누른 뒤 알림만 한 번, 거절·건너뛰기 모두 앱으로';
+  },
+  async '로그인·가입·재설정: 두 번 눌러도 한 번, 실패해도 적은 값 유지'() {
+    const twice = async (page, name) => { await page.getByRole('button', { name, exact: true }).last().evaluate((b) => { b.click(); b.click(); }); await page.waitForTimeout(900); };
+    const count = (page) => page.evaluate(() => globalThis.calls);
+    const fill = (page, label, text) => page.getByRole('textbox', { name: label, exact: true }).last().fill(text);
+    const a = await open('start=login&auth=wrong');
+    await a.getByRole('button', { name: '이메일로 로그인' }).click();
+    await fill(a, '이메일', 'kickday@example.com'); await fill(a, '비밀번호', 'abcd1234!');
+    await twice(a, '로그인');
+    assert.deepEqual(await count(a), { signIn: 1 });
+    await a.getByText('이메일 또는 비밀번호가 맞지 않아요').waitFor();
+    assert.equal(await a.getByRole('textbox', { name: '비밀번호', exact: true }).inputValue(), 'abcd1234!');
+    await a.getByRole('button', { name: '이메일로 회원가입' }).click();
+    assert.equal(await a.getByRole('textbox', { name: '이메일', exact: true }).last().inputValue(), 'kickday@example.com', '적은 이메일이 회원가입으로 이어지지 않음');
+    assert.ok(!(await a.evaluate(() => JSON.stringify(localStorage))).includes('abcd1234'), '비밀번호가 기기에 남음');
+    const b = await open('start=login&auth=offline');
+    await b.getByRole('button', { name: '이메일 회원가입' }).click();
+    await fill(b, '이름', '김범준'); await fill(b, '이메일', 'kickday@example.com'); await fill(b, '비밀번호', 'abcd1234!');
+    await twice(b, '가입하고 시작하기');
+    await b.getByText('필수 항목에 동의해야 가입할 수 있어요').waitFor();
+    assert.deepEqual(await count(b), {}, '동의 없이 가입을 보냄');
+    await b.getByRole('switch', { name: '모두 동의' }).click();
+    await twice(b, '가입하고 시작하기');
+    assert.deepEqual(await count(b), { signUp: 1 });
+    await b.getByText(/인터넷에 연결되지 않았어요/).waitFor();
+    assert.equal(await b.getByRole('textbox', { name: '이름', exact: true }).inputValue(), '김범준');
+    const c = await open('start=recover');
+    await fill(c, '새 비밀번호', 'abcd1234!'); await fill(c, '새 비밀번호 확인', 'abcd1234!');
+    await twice(c, '변경하고 로그인하기');
+    assert.deepEqual(await count(c), { update: 1 });
+    await c.getByText('어떻게 시작할까요?').waitFor(); // 정상 화면으로
+    return '로그인·가입·재설정 요청 1번씩';
+  },
+  async '팀 만들기·초대: 두 번 눌러도 한 팀, 초대가 로그인 뒤까지 이어짐'() {
+    const page = await open('start=team');
+    await page.getByRole('radio', { name: /팀 만들기/ }).click();
+    await page.getByRole('textbox', { name: '팀 이름' }).fill('킥데이 FC');
+    await page.getByRole('button', { name: '팀 만들기', exact: true }).evaluate((b) => { b.click(); b.click(); });
+    await page.locator('[role=tablist]').locator('visible=true').first().waitFor();
+    assert.equal(await page.evaluate(() => globalThis.calls.create_team), 1);
+    const inv = await open('start=login&link=' + encodeURIComponent('kickday://join?code=abcd1234efgh'));
+    await inv.getByRole('button', { name: '이메일로 로그인' }).click();
+    await inv.getByRole('textbox', { name: '이메일', exact: true }).fill('kickday@example.com');
+    await inv.getByRole('textbox', { name: '비밀번호', exact: true }).fill('abcd1234!');
+    await inv.getByRole('button', { name: '로그인', exact: true }).click();
+    await inv.getByRole('textbox', { name: '초대 코드' }).waitFor();
+    assert.equal(await inv.getByRole('textbox', { name: '초대 코드' }).inputValue(), 'abcd1234efgh');
+    assert.equal(await inv.evaluate(() => globalThis.calls.join_team_by_invite), undefined, '누르기 전에 저절로 가입함');
+    await inv.getByRole('button', { name: '이 팀에 참여하기' }).evaluate((b) => { b.click(); b.click(); });
+    await inv.locator('[role=tablist]').locator('visible=true').first().waitFor();
+    assert.equal(await inv.evaluate(() => globalThis.calls.join_team_by_invite), 1);
+    assert.equal(await inv.evaluate(() => localStorage.getItem('kickday.invite')), null, '쓴 초대가 남음');
+    return '팀 1개, 초대 코드 유지 → 참여 1번 → 지움';
+  },
+  async '단계가 바뀌면 맨 위로, 같은 단계에서는 그대로'() {
+    const top = (page) => page.evaluate(() => Math.max(...[...document.querySelectorAll('div')].filter((d) => getComputedStyle(d).overflowY === 'auto' && d.clientWidth && d.scrollHeight > d.clientHeight + 1).map((d) => d.scrollTop), 0));
+    const down = (page, y) => page.evaluate((y) => { for (const d of document.querySelectorAll('div')) if (getComputedStyle(d).overflowY === 'auto' && d.clientWidth) d.scrollTop = y; }, y);
+    const page = await open('role=admin&day=pre&now=2026-12-26T19:30:00%2B09:00&tab=Matchday');
+    await down(page, 400);
+    const before = await top(page);
+    assert.ok(before > 100, `내려가지 않음 ${before}`);
+    await page.getByRole('button', { name: /타이머 없이 기록/ }).click(); // '경기 시작'은 누르지 않는다
+    await page.waitForTimeout(500);
+    const live = await top(page);
+    assert.equal(live, 0, '기록 화면이 내려간 채 열림');
+    await down(page, 200);
+    const at = await top(page);
+    await page.getByRole('button', { name: /득점/ }).first().evaluate((b) => b.click()); // 눌러 보려고 화면을 끌어오지 않게
+    await page.waitForTimeout(500);
+    await page.getByRole('dialog').or(page.getByRole('button', { name: /닫기/ })).last().waitFor();
+    await page.getByRole('button', { name: /^닫기$|닫기$/ }).last().click();
+    await page.waitForTimeout(500);
+    assert.equal(await top(page), at, '같은 단계인데 위치가 바뀜');
+    const money = await open('role=admin&settle=two&tab=Settlement');
+    await down(money, 900);
+    const low = await top(money);
+    await money.getByRole('button', { name: /12월 12일 구장비/ }).evaluate((b) => b.click());
+    await money.waitForTimeout(400);
+    assert.ok(low > 100 && (await top(money)) === 0, `다른 정산이 내려간 채 열림 ${low}`);
+    return `편성 ${before} → 기록 ${live}, 득점 창 앞뒤 ${at} 유지`;
+  },
 };
 const names = Object.keys(tests).filter((n) => n.includes(only));
 const results = await Promise.allSettled(names.map((n) => tests[n]()));
-results.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'PASS' : 'FAIL', names[i], '·', r.value ?? r.reason.message.split('\n')[0]));
+results.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'PASS' : 'FAIL', names[i], '·', r.value ?? `${r.reason.message.split('\n')[0]} ${r.reason.stack.match(/motion\.mjs:\d+/g)?.[0] ?? ''}`));
 await browser.close();
 server.close();
 process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;

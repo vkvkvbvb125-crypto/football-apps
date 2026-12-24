@@ -1,5 +1,5 @@
 // 정산 탭 — Kickday 시안 45(팀장)·46(팀원)·48(진행 중인 정산 없음). 금액·입금 표시·확인·완료는 settlementStore 가 맡는다.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Image, RefreshControl, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
 import { Appear } from '../../../components/Appear';
@@ -19,6 +19,7 @@ import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
 import { errorText, useLock } from '../../../lib/useLock';
+import { useTopOnChange } from '../../../lib/useTopOnChange';
 import { colors, font, radius, raised, size } from '../../../theme';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
@@ -58,6 +59,10 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       stale = true;
     };
   }, [activeTeam?.team.id, isAdmin]); // 역할이 바뀌면 볼 수 있는 자료도 바뀐다
+
+  // 아래쪽 '다른 진행 중 정산'을 누르거나 정산을 끝내면 내용이 통째로 바뀐다
+  const scroll = useRef<ScrollView>(null);
+  useTopOnChange(current?.id ?? '', scroll);
 
   if (!activeTeam) {
     return (
@@ -126,6 +131,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
         right={isAdmin && current ? <PrimaryButton quiet compact icon="plus" label="새 정산" onPress={() => toForm()} /> : pastButton}
       />
       <ScrollView
+        ref={scroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />}

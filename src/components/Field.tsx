@@ -1,15 +1,15 @@
 // 입력칸 한 벌 — 아이콘(선택) + 입력 + 오른쪽 버튼(선택). 포커스되면 테두리가 초록으로 바뀐다.
 // error면 테두리가 오류색이 되고, 오류가 새로 생길 때 한 번 가볍게 흔들린다('동작 줄이기'면 색만).
 import { useEffect, useRef, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
 import { Animated, Easing, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Pressable } from './Pressable';
 import { Text, TextInput } from './nativeText';
+import { Icon, type IconName } from '../kickday/Icon';
 import { reduceMotion } from '../lib/motion';
 import { colors, font, radius, size } from '../theme';
 
 type Props = React.ComponentProps<typeof TextInput> & {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: IconName;
   right?: React.ReactNode;
   containerStyle?: StyleProp<ViewStyle>;
   /** 이 칸과 관련된 오류가 있다 (문구는 화면이 따로 보여준다) */
@@ -37,7 +37,7 @@ export function Field({ icon, right, containerStyle, style, onFocus, onBlur, err
         { transform: [{ translateX: shake }] },
       ]}
     >
-      {icon && <Ionicons name={icon} size={18} color={error ? colors.danger : focused ? colors.green : colors.textMuted} />}
+      {icon && <Icon name={icon} size={20} color={error ? colors.danger : focused ? colors.green : colors.textBody} />}
       <TextInput
         style={[styles.input, input.multiline && styles.areaInput, styles.noOutline, style]}
         placeholderTextColor={colors.placeholder}

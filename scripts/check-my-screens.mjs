@@ -52,7 +52,11 @@ assert.ok(shows(r, '3 : 2'));
 await act(async () => as('admin', [team('B', 'member')]));
 r = await show(MyPageScreen);
 assert.ok(shows(r, 'me@example.com') && shows(r, '2개 팀에 참여 중'));
-for (const [label, to] of [['내 팀', ['Main', { screen: 'Team' }]], ['참석 일정', ['Main', { screen: 'Attendance' }]], ['정산 내역', ['PastSettlements']], ['앱 설정', ['AppSettings']], ['팀 설정', ['TeamSettings']]]) assert.deepEqual(await press(r, label), to, label);
+for (const [label, to] of [['참석 일정', ['Main', { screen: 'Attendance' }]], ['정산 내역', ['PastSettlements']], ['앱 설정', ['AppSettings']], ['팀 설정', ['TeamSettings']]]) assert.deepEqual(await press(r, label), to, label);
+// 내 팀: 눌러서 고른 팀을 연다. 다른 팀 만들기·참여하기로도 간다
+await press(r, '내 팀');
+assert.ok(shows(r, '보는 중'));
+assert.deepEqual(await press(r, '다른 팀 만들기 · 참여하기'), ['JoinTeam']);
 await act(async () => as('member'));
 assert.ok(!shows(r, '팀 설정') && shows(r, '팀원'));
 

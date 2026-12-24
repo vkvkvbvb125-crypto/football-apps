@@ -31,6 +31,8 @@ export interface OpenMatch {
   hostName: string;
   hostSeats: number;
   mine: Mine;
+  /** 주최 팀 번호 — 그 팀의 팀장에게만 온다. 지금도 팀장인지 내 팀 목록과 맞춰 본다 */
+  hostTeamId: string | null;
   /** 내 대기 순번(1부터). 대기가 아니면 0 */
   waitPosition: number;
   liked: boolean;

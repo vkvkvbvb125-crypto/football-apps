@@ -137,6 +137,112 @@ await close(r);
 for (const [mine, manage] of [['none', false], ['joined', false], ['host', true]]) { reset({ mine }); r = await open(OpenMatchScreen, { params: { id: 'g' } }); assert.equal(/모집 마감/.test(all(r)), manage, mine); if (manage) { await press(r, '경기 취소'); assert.equal(did('setStatus'), 0); assert.equal(alerts.length, 1); await press(r, '김○○ 승인', 2); assert.equal(did('decide'), 1); } await close(r); }
 for (const o of [{ status: 'cancelled' }, { start: hour(-48) }]) { reset({ mine: 'joined', ...o }); r = await open(OpenMatchScreen, { params: { id: 'g' } }); assert.doesNotMatch(labels(r).join(), /참석|신청 취소|보내기/); await close(r); }
 
+// ── 묶음 9 검수 1: 권한이 바뀌면 받아 둔 이름·신청자·채팅을 바로 비운다 ──
+const NAMES = [{ id: 'p1', name: '김민준', position: 'FW', state: 'joined', me: false }, { id: 'p2', name: '최예준', position: null, state: 'requested', me: false }, { id: 'p3', name: '한지우', position: null, state: 'waiting', me: false }];
+const SECRET = /김민준|최예준|한지우|안녕|승인|거절|확인할 신청/;
+const never = () => new Promise(() => {});
+const { people, messages } = openMatches;
+/** 이름을 받아 보고 있는 상태에서 시작해, 그 뒤의 조회는 next 로 답한다 */
+const watching = async (mine, tabName) => {
+  reset({ mine });
+  Object.assign(openMatches, { people: async () => NAMES, messages, list: async () => list });
+  const r = await open(OpenMatchScreen, { params: { id: 'g' } });
+  if (tabName) await tab(r, tabName);
+  assert.match(all(r), SECRET, '대조: 처음에는 보여야 함');
+  return r;
+};
+const later = (next) => Object.assign(openMatches, { people: next, messages: next, list: next });
+let changed;
+openMatches.watch = (_, fn) => { changed = fn; return () => {}; };
+const failing = async () => { throw new Error('network'); };
+const cancel = async (r) => { await press(r, '참석 취소'); await act(async () => { alerts.at(-1).buttons.at(-1).onPress(); for (let i = 0; i < 4; i++) await flush(); }); };
+const demote = (role) => act(async () => { useTeamStore.setState({ activeTeam: membership(role ?? 'member'), memberships: role ? [membership(role)] : [] }); await flush(); });
+for (const [how, next] of [['실패', failing], ['늦음', never]]) {
+  for (const where of [undefined, '채팅']) {
+    let r = await watching('joined', where);
+    later(next);
+    if (where) await tab(r, '참여자'); // 취소 버튼은 채팅 칸에 없다
+    await cancel(r);
+    if (where) await tab(r, where);
+    assert.equal(did('leave'), 1);
+    assert.doesNotMatch(all(r), SECRET, `참석 취소 뒤 새 조회 ${how}: 옛 ${where ?? '명단'}이 남음`);
+    assert.equal(useOpenMatchStore.getState().list[0].mine, 'none', '스토어에 확정으로 남음');
+    await close(r);
+    r = await watching('host', where);
+    later(next);
+    await demote('member');
+    assert.doesNotMatch(all(r), SECRET, `팀장이 아니게 된 뒤 새 조회 ${how}: 옛 ${where ?? '명단'}이 남음`);
+    assert.equal(useOpenMatchStore.getState().list[0].mine, 'none', '스토어에 주최 팀장으로 남음');
+    await close(r);
+  }
+}
+{ // 신고 시트에 남은 이름·글도 함께 닫힌다
+  const r = await watching('host', '채팅');
+  await press(r, '김민준, 안녕');
+  later(never);
+  await demote('member');
+  assert.doesNotMatch(all(r), SECRET, '신고 시트에 옛 메시지가 남음');
+  await close(r);
+}
+for (const [why, role] of [['팀원이 됨', 'member'], ['내보내짐', null]]) { // 바뀌기 전에 보낸 요청의 늦은 답
+  const r = await watching('host');
+  const wait = [];
+  const hold = (answer) => () => new Promise((ok) => wait.push(() => ok(answer)));
+  Object.assign(openMatches, { people: hold(NAMES), messages: hold([]), list: hold([game({ mine: 'host' })]) });
+  void useOpenMatchStore.getState().load();
+  await press(r, '최예준 승인'); // 처리 뒤 새로 읽기가 떠 있는 사이
+  await demote(role);
+  await act(async () => { for (const answer of wait) answer(); for (let i = 0; i < 4; i++) await flush(); });
+  assert.ok(wait.length >= 3 && shows(r, '저녁 풋살'));
+  assert.doesNotMatch(all(r).replace('최예준님의 참석을 확정했어요', ''), /최예준|한지우|승인|거절/, `${why}: 늦은 답이 명단을 되살림`);
+  assert.notEqual(useOpenMatchStore.getState().list?.[0]?.mine, 'host', `${why}: 늦은 목록이 팀장 표시를 되살림`);
+  await close(r);
+}
+{ // 확인 창을 띄운 사이 팀장이 아니게 되면 거절·경기 취소를 보내지 않는다. 서버가 먼저 안 경우도 비운다
+  const r = await watching('host');
+  await press(r, '최예준 거절');
+  const go = alerts.at(-1).buttons.at(-1).onPress;
+  await press(r, '경기 취소');
+  const stop = alerts.at(-1).buttons.at(-1).onPress;
+  await demote('member');
+  await act(async () => { go(); stop(); await flush(); });
+  assert.deepEqual([did('decide'), did('setStatus')], [0, 0], '팀장이 아닌데 처리를 보냄');
+  await close(r);
+  const s = await watching('host');
+  later(failing);
+  reply.decide = Object.assign(new Error('팀장만 처리할 수 있어요.'), { code: '42501' });
+  await press(s, '최예준 승인');
+  assert.doesNotMatch(all(s), SECRET, '서버가 팀장이 아니라고 했는데 명단이 남음');
+  await close(s);
+  for (const how of ['보내기', '새로 읽기']) { // 글을 보내거나 읽다가 알게 된 경우
+    const t = await watching('joined', '채팅');
+    reply.send = Object.assign(new Error('참석이 확정된 사람만 쓸 수 있어요.'), { code: '42501' });
+    later(async () => { throw reply.send; });
+    if (how === '새로 읽기') { await act(async () => { changed(); for (let i = 0; i < 4; i++) await flush(); }); }
+    else { await act(async () => box(t).onChangeText('안부')); await press(t, '보내기'); }
+    assert.doesNotMatch(all(t), SECRET, `${how}에서 거절됐는데 채팅이 남음`);
+    await close(t);
+  }
+}
+{ // 다른 팀의 팀장인 것만으로는 관리할 수 없다
+  reset({ mine: 'host', hostTeamId: 'B' });
+  Object.assign(openMatches, { people: async () => NAMES, messages, list: async () => list });
+  const r = await open(OpenMatchScreen, { params: { id: 'g' } });
+  assert.doesNotMatch(all(r), /최예준|한지우|승인|거절|모집 마감/, '주최 팀의 팀장이 아닌데 신청자가 보임');
+  await close(r);
+}
+{ // 확정될 때는 보던 명단을 비우지 않는다
+  reset(); Object.assign(openMatches, { people: async () => NAMES.slice(0, 1), list: async () => list });
+  const r = await open(OpenMatchScreen, { params: { id: 'g' } });
+  openMatches.people = never;
+  list = [game({ mine: 'joined' })];
+  await act(async () => { await useOpenMatchStore.getState().load(); await flush(); });
+  assert.ok(shows(r, '김민준'));
+  await close(r);
+}
+Object.assign(openMatches, { people, messages, list: async () => list });
+// ── 묶음 9 검수 1 끝 ──
+
 // 하트: 실패하면 되돌아온다
 reset();
 r = await open(DiscoverScreen);

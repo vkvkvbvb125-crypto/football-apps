@@ -5,7 +5,7 @@ import type { OpenMatch } from '../src/features/discover/openMatchService.ts';
 
 const now = Date.parse('2026-12-24T10:00:00+09:00');
 const hour = (n: number) => new Date(now + n * 3600_000).toISOString();
-const m = (o: Partial<OpenMatch> = {}): OpenMatch => ({ id: 'a', title: '저녁 풋살', start: hour(9), place: '잠실 A구장', region: '서울', size: 5, count: 8, capacity: 10, fee: 10000, meetBefore: 10, note: null, approval: false, status: 'open', hostName: 'FC 서울', hostSeats: 5, mine: 'none', waitPosition: 0, liked: false, ...o });
+const m = (o: Partial<OpenMatch> = {}): OpenMatch => ({ id: 'a', title: '저녁 풋살', start: hour(9), place: '잠실 A구장', region: '서울', size: 5, count: 8, capacity: 10, fee: 10000, meetBefore: 10, note: null, approval: false, status: 'open', hostName: 'FC 서울', hostSeats: 5, mine: 'none', hostTeamId: null, waitPosition: 0, liked: false, ...o });
 const see = (o: Partial<OpenMatch>) => { const a = actionOf(m(o), now); return [ticketOf(m(o), now).label, a.do, a.label, isOpen(m(o), now)]; };
 
 assert.deepEqual(see({}), ['모집중', 'join', '참석하기', true]);

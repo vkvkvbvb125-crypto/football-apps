@@ -357,7 +357,7 @@ if (openIs) {
     game('o3', '28T21:00', '월요 야간 매치', '하남 스타풋살', '경기', 7, 6, 11000, { liked: true, approval: true }), game('o4', '31T20:00', '연말 친선전', '길동 풋살센터', '서울', 10, 5, 0),
     game('o5', '30T20:00', '수요 풋살', '성수 하이파이브', '서울', 8, 5, 10000, { mine: 'requested', approval: true }), game('o6', '29T20:00', '화요 풋살', '뚝섬 풋살장', '서울', 6, 5, 10000, { status: 'closed' }),
     game('o7', '27T10:00', '일요 아침 풋살', '판교 풋살장', '경기', 6, 5, 10000, { status: 'cancelled', liked: true }), game('o8', '20T20:00', '지난 일요 풋살', '천호 풋살존 B구장', '서울', 10, 5, 12000, { mine: 'joined' }),
-    game('o9', '27T21:00', '킥데이 공개 경기', '잠실 풋살파크 B구장', '서울', 8, 5, 10000, { mine: 'host', approval: true, hostName: '킥데이 FC', hostSeats: 6 })];
+    game('o9', '27T21:00', '킥데이 공개 경기', '잠실 풋살파크 B구장', '서울', 8, 5, 10000, { mine: 'host', hostTeamId: 't1', approval: true, hostName: '킥데이 FC', hostSeats: 6 })];
   const at = (id: string) => games.find((g) => g.id === id)!;
   const put = (id: string, change: object) => { games = games.map((g) => (g.id === id ? { ...g, ...change } : g)); };
   const guest = (id: string, i: number, state = 'joined') => ({ id: `${id}p${i}`, name: !['joined', 'host'].includes(at(id).mine) ? `${NAMES[i][0]}○○` : NAMES[i], position: (['FW', 'MF', 'DF', 'GK', null] as const)[i % 5], state, me: false });
@@ -370,7 +370,7 @@ if (openIs) {
     leave: async (id: string) => { await wait(); const g = at(id); put(id, { mine: 'none', waitPosition: 0, count: g.count - (g.mine === 'joined' ? 1 : 0) }); },
     like: async (id: string, liked: boolean) => { await wait(); put(id, { liked }); }, setStatus: async (id: string, status: string) => { await wait(); put(id, { status }); },
     decide: async (id: string, person: string, ok: boolean) => { await wait(); asks = asks.filter((i) => `${id}p${i + 5}` !== person); if (ok) put(id, { count: at(id).count + 1 }); return 'done'; },
-    publish: async (_: string, d: object) => { await wait(); games = [...games, { ...at('o1'), ...d, id: 'new', count: (d as { hostSeats: number }).hostSeats, mine: 'host', hostName: '킥데이 FC', liked: false } as never]; return 'new'; },
+    publish: async (_: string, d: object) => { await wait(); games = [...games, { ...at('o1'), ...d, id: 'new', count: (d as { hostSeats: number }).hostSeats, mine: 'host', hostTeamId: 't1', hostName: '킥데이 FC', liked: false } as never]; return 'new'; },
     messages: async () => { if (params.get('chat') === 'error') throw new Error('network'); return talk; },
     send: async (_: string, body: string) => { await wait(); talk = [...talk, { id: `t${talk.length}`, from: 'me', name: '김범준', body, at: new Date().toISOString(), mine: true }]; }, report: wait, block: wait });
 }

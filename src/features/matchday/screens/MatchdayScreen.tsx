@@ -46,7 +46,7 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   const assignments = useAssignmentStore((s) => s.assignments);
   const lineupLoaded = useAssignmentStore((s) => s.loaded);
   const loadAssignments = useAssignmentStore((s) => s.loadAssignments);
-  const { current, others, past, load: loadSettlements } = useSettlementStore();
+  const { current, others, past, load: loadSettlements, pick: pickSettlement } = useSettlementStore();
   const clocks = useTimerStore((s) => s.clocks);
   const setClock = useTimerStore((s) => s.set);
   const rec = useMatchdayStore();
@@ -261,7 +261,13 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   );
 
   if (phase === 'post') {
-    const settled = [current, ...others, ...past].some((s) => s?.matchId === match.id);
+    const settlement = [current, ...others, ...past].find((s) => s?.matchId === match.id);
+    const settle = () => {
+      if (!settlement) return navigation.navigate('SettlementForm', { matchId: match.id });
+      if (settlement.status === 'done') return navigation.navigate('PastSettlements');
+      pickSettlement(settlement.id); // 진행 중인 정산이 여럿이면 이 경기 것을 펼친다
+      navigation.navigate('Settlement');
+    };
     return frame(fixing ? '점수 수정' : '경기 결과', <PrimaryButton quiet compact label="일정 보기" onPress={() => navigation.navigate('Attendance')} />, (
       <>
         {notice}
@@ -269,10 +275,10 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
           <ScoreFix v={view} onDone={() => setFixing(false)} />
         ) : (
           <ResultPanel
-            v={view} match={match} isAdmin={isAdmin} me={me} confirmed={confirmed} sideOf={sideOf} settled={settled}
+            v={view} match={match} isAdmin={isAdmin} me={me} confirmed={confirmed} sideOf={sideOf} settled={!!settlement}
             onFix={() => setFixing(true)}
             onFinish={() => setFinishing(true)}
-            onSettle={() => (settled ? navigation.navigate('Settlement') : navigation.navigate('SettlementForm', { matchId: match.id }))}
+            onSettle={settle}
           />
         )}
       </>

@@ -39,6 +39,18 @@ const rows = costRows([...games, game('skip', -4)], [settled('s1', 'last'), sett
 assert.deepEqual(rows.map((r) => [r.key, r.state, r.amount]), [['next', 'expected', 7], ['s1', 'open', 120000], ['old', 'before', 1], ['s2', 'done', 50000]]);
 assert.deepEqual(byMonth(rows, new Date(NOW)).map(([m, list]) => [m, list.length]), [['12월', 3], ['2025년 11월', 1]]);
 
+// 시작 시각 전에 끝낸 경기: 다음 경기가 아니라 정산할 경기다. 시작 전이고 안 끝난 경기는 그대로 예상. 정산하면 그 정산과 같은 숫자
+{
+  const early = { ...game('early', 0.2), status: 'completed' };
+  const list = [game('last', -3), early, game('next', 2)];
+  const state = (s: any[], skipped: string[] = []) => costRows(list, s, skipped, { early: { fee: 100000 }, next: { fee: 7 } }, NOW).find((r) => r.key === 'early' || r.settlement?.matchId === 'early')?.state;
+  assert.equal(pick(['early'], [], list), 'early', '일찍 끝낸 경기가 이번 경기가 아님');
+  assert.equal(pick([], [], list), 'next', '정산을 끝낸 경기가 아직 다음 경기로 남음');
+  assert.equal(pick([], [], [early]), null);
+  assert.deepEqual([state([]), state([settled('s', 'early')]), state([settled('s', 'early', { status: 'done' })]), state([], ['early'])], ['before', 'open', 'done', undefined]);
+  assert.equal(costRows([game('soon', 0.2)], [], [], { soon: { fee: 1 } }, NOW)[0].state, 'expected');
+}
+
 // 내역 제목: 같은 날짜는 한 번만. 지은 이름은 그대로, 다른 날짜거나 날짜인지 애매하면 둘 다
 const day = new Date(2026, 10, 20);
 for (const name of ['11월 20일 구장비', '11월20일 구장비', '구장비 (11월 20일)', '2026년 11월 20일 정산', '2026-11-20', '2026.11.20 구장비', '11/20 구장비', '11.20']) assert.equal(datedTitle(day, name), name);

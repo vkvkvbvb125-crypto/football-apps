@@ -21,6 +21,7 @@ import type { MatchWithVotes } from '../../attendance/services/attendanceService
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { daysUntil, matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
+import { canSettle } from '../../matchday/utils/matchday';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useSettlementStore } from '../stores/settlementStore';
 import { byMonth, costOf, costRows, datedTitle, thisMatch, type Cost, type CostRow } from '../utils/costs';
@@ -83,7 +84,7 @@ function Costs({ navigation }: any) {
         {tab === 'past' ? (
           <History
             rows={costRows(matches, [...open, ...past], skipped, fees)}
-            onPress={(r) => (r.state === 'open' ? toPay(r.key) : r.state === 'done' ? navigation.navigate('PastSettlements') : r.state === 'before' && pendingMatches.some((p) => p.matchId === r.key) ? toForm(r.key) : r.key === match?.id ? setTab('now') : navigation.navigate('Booking', { matchId: r.key }))}
+            onPress={(r) => (r.state === 'open' ? toPay(r.key) : r.state === 'done' ? navigation.navigate('PastSettlements') : r.state === 'before' ? toForm(r.key) : r.key === match?.id ? setTab('now') : navigation.navigate('Booking', { matchId: r.key }))}
           />
         ) : match ? (
           <ThisMatch key={match.id} match={match} settlement={[...open, ...past].find((s) => s.matchId === match.id)} fee={fees[match.id]?.fee} pending={pendingMatches.some((p) => p.matchId === match.id)} unsure={!!feesError} navigation={navigation} toPay={toPay} toForm={toForm}>
@@ -116,7 +117,7 @@ function ThisMatch({ match, settlement, fee, pending, unsure, navigation, toPay,
   const cost = costOf(match, settlement, fee);
   const when = matchWhen(match.match_date);
   const days = daysUntil(match.match_date);
-  const ended = Date.parse(match.match_date) < Date.now();
+  const ended = canSettle(match, Date.now());
   const toBooking = () => navigation.navigate('Booking', { matchId: match.id });
   return (
     <>
@@ -126,7 +127,7 @@ function ThisMatch({ match, settlement, fee, pending, unsure, navigation, toPay,
             <Text style={styles.when}>{when.date} {when.time}</Text>
             <Text style={styles.place}>{match.location || '장소 미정'}</Text>
           </View>
-          <View style={styles.ticket}><Text style={styles.ticketText}>{ended ? (days === 0 ? '오늘 경기' : `${-days}일 전`) : days === 0 ? 'D-DAY' : `D-${days}`}</Text></View>
+          <View style={styles.ticket}><Text style={styles.ticketText}>{days > 0 ? `D-${days}` : days < 0 ? `${-days}일 전` : ended ? '오늘 경기' : 'D-DAY'}</Text></View>
         </ForestSurface>
         <View style={styles.total}>
           <Text accessibilityRole="header" style={styles.totalLabel}>총 비용</Text>

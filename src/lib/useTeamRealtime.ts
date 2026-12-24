@@ -54,7 +54,10 @@ export function useTeamRealtime() {
     // attendance_votes / team_assignments / settlement_shares 에는 team_id 가 없다 — RLS 가 내 팀 행만 보내 준다
     const channel = supabase
       .channel(`team-${teamId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: byTeam }, reloadMatches)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: byTeam }, () => {
+        reloadMatches();
+        if (isAdmin) reloadSettlements(); // 다른 기기에서 끝냈으면 '정산할 경기'도 바뀐다
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_votes' }, reloadMatches)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_assignments' }, reloadAssignments)
       // 정산 변경에는 행 전체(계좌 포함)가 실려 온다 — 팀장만 구독하고, 팀원은 자기 납부 행만 듣는다

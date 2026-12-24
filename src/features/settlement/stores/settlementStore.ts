@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { afterId, readAll } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
+import { canSettleQuery } from '../../matchday/utils/matchday';
 import { fetchTeamAccount, missingTable, upsertTeamSettings } from '../../team/services/teamSettingsService';
 import { isActiveTeam, isTeamAdmin, onRoleChange, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 
@@ -52,7 +53,7 @@ export interface PendingMatch {
 }
 
 interface State {
-  /** 아직 정산이 없는 종료 경기 (미등록 카드용) */
+  /** 아직 정산이 없는, 정산할 수 있는(canSettle) 최근 경기 */
   pendingMatches: PendingMatch[];
   /** '정산 없이 끝내기'한 경기 — 비용 내역(86)에서 뺀다 */
   skipped: string[];
@@ -208,15 +209,16 @@ export const useSettlementStore = create<State>((set, get) => ({
 
       // 정산이 없는 종료 경기 = 미등록 카드
       const settledIds = new Set(mapped.map((s) => s.matchId));
-      const { data: finished } = isAdmin
+      const { data: finished, error: matchesError } = isAdmin
         ? await supabase
             .from('matches')
             .select('id, match_date, location, attendance_votes ( status )')
             .eq('team_id', teamId)
-            .lt('match_date', new Date().toISOString())
+            .or(canSettleQuery(Date.now()))
             .order('match_date', { ascending: false })
             .limit(5)
-        : { data: [] };
+        : { data: [], error: null };
+      if (matchesError) throw matchesError; // 못 읽은 것을 '정산할 경기 없음'으로 보이지 않게
 
       const pendingMatches: PendingMatch[] = (finished ?? [])
         .filter((m: any) => !settledIds.has(m.id))

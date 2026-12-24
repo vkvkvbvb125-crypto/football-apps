@@ -27,6 +27,14 @@ export function isMatchOver(match: MatchLike, now: number): boolean {
   return match.status === 'completed' || now >= Date.parse(match.match_date) + AUTO_END_MS;
 }
 
+/**
+ * 정산할 수 있는 경기인가 = 시작했거나, 시작 전이라도 팀장이 끝냈다고 서버에 저장됐다.
+ * 정산 만들기·85·86 과 '정산할 경기' 목록이 모두 이 하나를 본다. 서버(create_settlement)는 시각을 보지 않는다.
+ */
+export const canSettle = (m: Pick<MatchLike, 'match_date' | 'status'>, now: number) => m.status === 'completed' || now >= Date.parse(m.match_date);
+/** canSettle 과 같은 조건을 서버에 물을 때 (PostgREST or) — 둘은 함께 바꾼다 */
+export const canSettleQuery = (now: number) => `status.eq.completed,match_date.lte.${new Date(now).toISOString()}`;
+
 /** 경기 하나의 단계. 당일 = 한국시간으로 경기 날짜와 같은 날(또는 시작 시각이 지남). */
 export function matchdayPhase(match: MatchLike, now: number): MatchdayPhase {
   if (isMatchOver(match, now)) return 'post';

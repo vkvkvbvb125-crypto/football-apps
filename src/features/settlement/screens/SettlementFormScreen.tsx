@@ -28,6 +28,7 @@ import { useBookingStore } from '../../booking/bookingStore';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
+import { canSettle } from '../../matchday/utils/matchday';
 import { nextAccount, useSettlementStore } from '../stores/settlementStore';
 import { splitAmount } from '../utils/split';
 
@@ -37,10 +38,11 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
   const asked = (route.params as { matchId?: string } | undefined)?.matchId;
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const pending = useSettlementStore((s) => s.pendingMatches);
-  const loaded = useSettlementStore((s) => s.loaded);
+  const { loaded, error, current, others, past, skipped, load, pick } = useSettlementStore();
   const feesLoaded = useBookingStore((s) => s.loaded); // 구장비 안내 줄이 나중에 끼어들지 않게 읽은 뒤에 연다
   const loadAccount = useSettlementStore((s) => s.loadAccount);
   const matches = useAttendanceStore((s) => s.matches);
+  const { loaded: matchesLoaded, error: matchesError, loadMatches } = useAttendanceStore();
   const [picked, setPicked] = useState(asked);
   const [choosing, setChoosing] = useState(false);
   // 저장이 끝나 목록에서 빠진 뒤 화면이 닫히는 동안 '경기 없음'이 번쩍이지 않게
@@ -53,18 +55,33 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
 
   // 팀을 바꾸면 고른 경기는 이전 팀 것이라 새 팀의 첫 경기로 돌아간다
   const mine = (id?: string) => matches.find((m) => m.id === id && m.team_id === teamId);
-  const match = mine(picked) ?? mine(pending[0]?.matchId);
+  const [from] = useState(teamId);
+  const gone = !!picked && teamId === from && !mine(picked); // 그 사이 취소된 경기 — 말없이 다른 경기로 바꿔 열지 않는다
+  const match = gone ? undefined : mine(picked) ?? mine(pending[0]?.matchId);
   const matchId = match?.id;
-  const open = !!match && (finishing === matchId || pending.some((p) => p.matchId === matchId));
+  // 이 경기의 정산이 이미 있으면 (다른 팀장이 먼저 만들었거나) 만들기 대신 그 정산으로
+  const made = isAdmin && !!picked && !finishing ? [current, ...others, ...past].find((s) => s?.matchId === picked) : undefined;
+  useEffect(() => {
+    if (!made) return;
+    if (made.status === 'done') return navigation.replace('PastSettlements');
+    pick(made.id);
+    navigation.navigate('Main', { screen: 'Settlement' }, { pop: true });
+  }, [made?.id]);
+  // 정산할 경기 목록은 최근 것만 담고 늦게 올 수 있어, 고른 경기는 같은 조건으로 직접 본다
+  const open = !!match && (finishing === matchId || pending.some((p) => p.matchId === matchId) || (loaded && !error && !skipped.includes(match.id) && canSettle(match, Date.now())));
 
-  if (!teamId || !isAdmin || !open || !feesLoaded) {
+  if (!teamId || !isAdmin || !open || made || !feesLoaded) {
     return (
       <SafeAreaView style={styles.root}>
         <StackHeader title="정산 만들기" onBack={navigation.goBack} />
         {!isAdmin ? (
           <EmptyState icon="shield" title="정산은 팀장이 만들어요" />
-        ) : !loaded || open ? (
+        ) : !loaded || !matchesLoaded || open || made ? (
           <LoadingState />
+        ) : error || (gone && matchesError) ? (
+          <EmptyState large icon="cloud-off" title="정산을 불러오지 못했어요" subtitle="네트워크를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" onAction={() => { load(teamId!, activeTeam!.membershipId); if (matchesError) loadMatches(); }} />
+        ) : gone ? (
+          <EmptyState large icon="calendar-days" title="경기를 찾을 수 없어요" subtitle="취소했거나 지워진 경기예요." />
         ) : (
           <EmptyState large icon="receipt-text" title="정산할 경기가 없어요" subtitle="끝난 경기가 생기면 참석자와 구장비를 불러와 여기서 나눌 수 있어요." actionLabel="일정 보기" onAction={() => navigation.navigate('Main', { screen: 'Attendance' }, { pop: true })} />
         )}

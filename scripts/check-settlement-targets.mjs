@@ -55,6 +55,11 @@ await db.query(`select create_settlement($1, $2, $3::jsonb, null, '카카오뱅�
 const s = await one(`select id, per_person, surplus from settlements where match_id = $1`, [match.id]);
 const shares = (await db.query(`select team_member_id, amount from settlement_shares where settlement_id = $1`, [s.id])).rows;
 
+// 시작 시각 전에 끝낸 경기도 서버가 정산을 받는다 (앱의 canSettle 이 이 규칙에 기댄다)
+const early = await one(`insert into matches (team_id, match_date, created_by, capacity, status) values ($1, now() + interval '2 hours', $2, 3, 'completed') returning id`, [team.id, members[0]]);
+await db.query(`select create_settlement($1, $2, $3::jsonb, null, '카카오뱅크', '3333', '김총무')`, [early.id, FEE, JSON.stringify([{ team_member_id: members[0] }])]);
+assert.equal((await one(`select count(*)::int n from settlements where match_id = $1`, [early.id])).n, 1);
+await db.query(`delete from settlements where match_id = $1`, [early.id]);
 assert.equal(previewCount, 3, '미리보기 인원 = 정원 안 참석 3명');
 assert.equal(shares.length, previewCount, '실제 정산 대상 수 = 미리보기 인원');
 assert.equal(s.per_person, preview.perPerson, '실제 1인당 = 미리보기 1인당');

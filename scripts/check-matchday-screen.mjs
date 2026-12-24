@@ -131,6 +131,20 @@ await check('40 종료 — 확인 뒤 한 번만 저장, 실패하면 그대로,
   assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
   stopped(); await close(r);
 });
+await check('40 시작 전에 끝낸 경기 — 정산이 있으면 그 정산을 펼치고, 끝난 정산이면 지난 정산으로. 기록 표가 없는 서버도 같다', async () => {
+  const dues = (id, matchId, status) => ({ id, matchId, status, shares: [] });
+  for (const role of ['admin', 'member']) for (const [status, to] of [['open', ['Settlement']], ['done', ['PastSettlements']]]) {
+    const r = await open(role, { match: { ...matchAt(0.05), status: 'completed' }, rec: { noTables: true, available: false } });
+    await act(async () => useSettlementStore.setState({ current: dues('X', 'zz', 'open'), others: status === 'open' ? [dues('S', 'g1', 'open')] : [], past: status === 'done' ? [dues('S', 'g1', 'done')] : [] }));
+    await press(r, '정산 보기');
+    assert.deepEqual([navs.at(-1), useSettlementStore.getState().current.id], [to, status === 'open' ? 'S' : 'X']);
+    stopped(); await close(r);
+  }
+  const r = await open('admin', { match: { ...matchAt(0.05), status: 'completed' }, rec: { noTables: true, available: false } });
+  await press(r, '이 경기 정산하기');
+  assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
+  await close(r);
+});
 const stuckGoal = { id: 'go2', goal: goal(2, 'B', 'm2'), remove: false, stuck: true, reason: '팀장만 기록할 수 있어요' };
 for (const [name, match, openSheet] of [['40 종료', undefined, '경기 종료'], ['42 자동 종료 뒤 확정', matchAt(-4.5), '결과 확정하기']])
   await check(`${name} — 서버가 거절한 골이 점수에 남아 있으면 확정하지 않고, 무엇을 정리할지 보여 준다`, async () => {

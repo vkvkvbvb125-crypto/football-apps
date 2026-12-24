@@ -32,18 +32,18 @@ const account = { bankName: '하나은행', accountNo: NO, accountHolder: '김�
 const membership = (id, role) => ({ team: { id, name: `${id}팀` }, membershipId: 'm1', role });
 
 /** 팀 A 상태를 놓고 화면을 연다. 화면이 처음 부르는 조회는 답하지 않고 버린다 */
-async function open(Screen, role, state) {
+async function open(Screen, role, state, { params = {}, matches = [match] } = {}) {
   hideToast();
   navs.length = rpcCalls.length = alerts.length = notices.length = 0;
   await act(async () => {
     useTeamStore.setState({ activeTeam: membership('B', role), members: [] });
     useTeamStore.setState({ activeTeam: membership('A', role), members: people });
-    useAttendanceStore.setState({ teamId: 'A', matches: [match], loaded: true, loadMatches: () => new Promise(() => {}) });
+    useAttendanceStore.setState({ teamId: 'A', matches, loaded: true, error: null, loadMatches: () => new Promise(() => {}) });
     useBookingStore.setState({ loaded: true });
-    useSettlementStore.setState({ loaded: true, error: null, current: null, others: [], past: [], pendingMatches: [], account, loadAccount: async () => {}, ...state });
+    useSettlementStore.setState({ loaded: true, error: null, current: null, others: [], past: [], pendingMatches: [], skipped: [], account, loadAccount: async () => {}, ...state });
   });
   let r;
-  await act(async () => { r = create(React.createElement(React.Fragment, null, React.createElement(Screen, { navigation: nav, route: { params: {} } }), React.createElement(ToastHost))); });
+  await act(async () => { r = create(React.createElement(React.Fragment, null, React.createElement(Screen, { navigation: nav, route: { params } }), React.createElement(ToastHost))); });
   pending.length = 0;
   return r;
 }
@@ -241,6 +241,64 @@ for (const [role, shares, seen] of [['member', [share(1), share(2)], true], ['me
   assert.deepEqual([dueCount(cur, true), dueCount(cur, false)], [4, 2]);
   assert.equal(dueCount({ current: settlement([share(1, { markedPaid: true }), share(2)]), others: [] }, false), 0, '보냈다고 알린 팀원에게 숫자가 남음');
   assert.equal(dueCount({ current: null, others: [] }, true), 0);
+}
+
+// 경기 결과(40)의 '이 경기 정산하기'로 연 정산 만들기
+{
+  const at = (h) => new Date(Date.now() + h * 3600_000).toISOString();
+  const g = (id, h, status, more) => ({ ...match, id, match_date: at(h), status, location: `${id}구장`, ...more });
+  const other = g('다른', -72, 'completed');
+  const wait = [{ matchId: '다른', label: '', attendCount: 5, daysSince: 3 }];
+  nav.replace = (...a) => void navs.push(a);
+  const go = (m, state = {}, matchId = m.id) => open(SettlementFormScreen, 'admin', { pendingMatches: wait, ...state }, { params: { matchId }, matches: [other, m] });
+  // 시작 전에 끝낸 경기는 정산할 경기 목록이 아직 옛것이어도 그 경기로 열리고, 저장까지 간다
+  let r = await go(g('이른', 2, 'completed'));
+  assert.ok(shows(r, '이른구장') && !shows(r, '정산할 경기가 없어요'), `일찍 끝낸 경기로 열리지 않음 — ${texts(r)}`);
+  await type(r, '총 금액 (원)', '100000');
+  await twice(button(r, '정산 요청하기'));
+  assert.deepEqual(rpcCalls.map((c) => [c.name, c.args.p_match_id, c.args.p_targets.length]), [['create_settlement', '이른', 4]]);
+  // 그 사이 다른 팀장이 만들었으면 (23505) 그 정산으로 간다
+  await act(async () => useSettlementStore.setState({ load: async () => useSettlementStore.setState({ others: [{ ...settlement([share(1)]), matchId: '이른' }], current: { ...settlement([share(1)]), id: 'X', matchId: '다른' }, pendingMatches: [] }), pick: real.pick }));
+  await answer('rpc:create_settlement', '이른', 'resolve', { data: null, error: { code: '23505' } });
+  assert.deepEqual([navs, useSettlementStore.getState().current.id], [[['Main', { screen: 'Settlement' }, { pop: true }]], 'S'], '이미 있는 정산으로 가지 않음');
+  await close(r);
+  // 시작한 경기, 자동 종료(확정 전·후)는 된다. 시작 전이고 안 끝난 경기, 정산 없이 끝낸 경기, 취소된 경기는 안 된다 — 다른 경기로 바꿔 열지도 않는다
+  for (const [why, m, state, ok, id] of [
+    ['시작한 경기', g('이른', -1, 'open'), {}, true], ['자동 종료 확정 전', g('이른', -5, 'open'), {}, true], ['자동 종료 확정 뒤', g('이른', -5, 'completed'), {}, true],
+    ['시작 전', g('이른', 2, 'open'), {}, false], ['투표만 마감', g('이른', 2, 'locked'), {}, false], ['정산 없이 끝냄', g('이른', 2, 'completed'), { skipped: ['이른'] }, false], ['취소된 경기', g('이른', 2, 'completed'), {}, false, '지워짐'],
+  ]) {
+    r = await go(m, state, id);
+    assert.deepEqual([shows(r, '이른구장'), shows(r, '다른구장')], [ok, false], `${why} — ${texts(r)}`);
+    if (!ok) assert.ok(shows(r, id ? '경기를 찾을 수 없어요' : '정산할 경기가 없어요'), why);
+    await close(r);
+  }
+  // 이미 정산이 있으면 그 정산으로
+  for (const [status, to] of [['open', ['Main', { screen: 'Settlement' }, { pop: true }]], ['done', ['PastSettlements']]]) {
+    const mine = { ...settlement([share(1)]), matchId: '이른', status };
+    r = await go(g('이른', 2, 'completed'), { current: { ...settlement([share(1)]), id: 'X', matchId: '다른' }, ...(status === 'open' ? { others: [mine] } : { past: [mine] }), pick: real.pick });
+    assert.deepEqual([navs, useSettlementStore.getState().current.id], [[to], status === 'open' ? 'S' : 'X'], status);
+    await close(r);
+  }
+  // 참석자 0명: 그 경기로 열리지만 보내지 않는다
+  r = await go(g('이른', 2, 'completed', { votes: [] }));
+  assert.ok(shows(r, '이른구장') && shows(r, '참석한 팀원이 없어 나눌 수 없어요'));
+  await twice(button(r, '정산 요청하기'));
+  assert.equal(rpcCalls.length, 0);
+  await close(r);
+  // 정산을 못 읽었으면 '없음'이 아니라 다시 시도. 읽히면 그대로 이어진다
+  let asked = 0;
+  r = await go(g('이른', 2, 'completed'), { pendingMatches: [], error: 'network', load: async () => { asked++; useSettlementStore.setState({ error: null }); } });
+  assert.ok(shows(r, '불러오지 못했어요') && !shows(r, '정산할 경기가 없어요'), `${texts(r)}`);
+  await act(async () => { await button(r, '다시 시도')(); await flush(); });
+  assert.ok(asked === 1 && shows(r, '이른구장'));
+  await close(r);
+  // 일정을 못 읽어 경기를 모르는 것을 취소된 경기라고 하지 않는다
+  r = await go(g('이른', 2, 'completed'), {}, '못읽음');
+  await act(async () => useAttendanceStore.setState({ error: 'network', loadMatches: async () => { asked++; useAttendanceStore.setState({ error: null, matches: [g('못읽음', 2, 'completed')] }); } }));
+  assert.ok(shows(r, '불러오지 못했어요') && !shows(r, '경기를 찾을 수 없어요'), `${texts(r)}`);
+  await act(async () => { await button(r, '다시 시도')(); await flush(); });
+  assert.ok(asked >= 2 && shows(r, '못읽음구장'));
+  await close(r);
 }
 
 // 등록한 계좌가 없고 지난 정산 계좌만 있는 팀: 화면이 끝없이 다시 그려지지 않고 그 계좌를 제안한다 (코덱스 묶음 3 검수 2)

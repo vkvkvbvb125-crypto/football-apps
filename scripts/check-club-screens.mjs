@@ -11,7 +11,7 @@ const { recruiting, recruitMessage } = await import('../src/features/recruit/rec
 const { ToastHost, hideToast } = await import('../src/components/Toast.tsx');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
-const { useSettlementStore } = await import('../src/features/settlement/stores/settlementStore.ts');
+const { dueCount, useSettlementStore } = await import('../src/features/settlement/stores/settlementStore.ts');
 const { useBookingStore } = await import('../src/features/booking/bookingStore.ts');
 
 const real = { ...recruiting };
@@ -159,6 +159,36 @@ assert.ok(!/undefined|null|false/.test(recruitMessage('팀', { region: '서울',
   assert.deepEqual(navs.at(-1), ['Booking', { matchId: 'g2' }]);
   await switchTo('B', 'admin');
   assert.ok(!texts(r).some((t) => /120,000|90,000|70,000/.test(t)), '이전 팀 금액이 남음');
+  await close(r);
+}
+// ── 85·86: 시작 시각 전에 끝낸 경기 — 정산 전에는 만들 수 있고, 만든 뒤에는 85·86·탭 숫자가 같은 정산을 본다 ──
+{
+  const at = (h) => new Date(Date.now() + h * 3600_000).toISOString();
+  const match = (id, h, status) => ({ id, team_id: 'A', match_date: at(h), match_type: 'intra', location: `${id}구장`, capacity: 12, votes: Array.from({ length: 5 }, (_, i) => ({ team_member_id: `m${i}`, status: 'attend', updated_at: at(-99) })), status });
+  const r = await open(CostsScreen, 'admin');
+  const put = (status, settle) => act(async () => {
+    useAttendanceStore.setState({ teamId: 'A', matches: [match('g1', 0.01, status), match('g2', 72, 'open')], loaded: true, error: null });
+    useSettlementStore.setState({ loaded: true, error: null, current: null, others: [], past: [], pendingMatches: [], skipped: [], ...settle });
+    useBookingStore.setState({ teamId: 'A', loaded: true, error: null, byMatch: { g1: { fee: 50000 } } });
+  });
+  await put('open');
+  assert.ok(shows(r, 'g1구장') && shows(r, '경기가 시작되면 정산을 만들 수 있어요'), '대조: 시작 전');
+  await put('completed', { pendingMatches: [{ matchId: 'g1', label: 'x', attendCount: 5, daysSince: 0 }] });
+  assert.ok(shows(r, 'g1구장') && !shows(r, '경기가 시작되면'), `일찍 끝낸 경기 — ${texts(r)}`);
+  assert.ok(!shows(r, 'D-DAY'), '끝난 경기가 D-DAY 로 보임');
+  await press(r, '정산 만들기');
+  assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
+  await press(r, '내역');
+  assert.ok(shows(r, '정산 전') && !shows(r, '비용 예상'));
+  await put('completed'); // 정산할 경기 목록이 아직 옛것이어도 같은 곳으로
+  await press(r, '50,000원');
+  assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
+  const made = { id: 's1', matchId: 'g1', status: 'open', totalAmount: 60000, perPerson: 12000, surplus: 0, bookingFee: 50000, memo: '구장비', createdAt: at(0), bankName: null, accountNo: null, accountHolder: null, shares: Array.from({ length: 5 }, (_, i) => ({ id: `x${i}`, paid: i > 2, markedPaid: false, amount: 12000, name: '' })) };
+  await put('completed', { current: made });
+  assert.ok(shows(r, '60,000원') && shows(r, '입금 확인 중') && !shows(r, '정산 전'));
+  assert.equal(dueCount(useSettlementStore.getState(), true), 3);
+  await press(r, '이번 경기');
+  for (const t of ['g1구장', '60,000원', '5명이 나눠 내요', '12,000원', '입금 확인하기']) assert.ok(shows(r, t), `${t} 없음 — ${texts(r)}`);
   await close(r);
 }
 console.log('check-club-screens OK');

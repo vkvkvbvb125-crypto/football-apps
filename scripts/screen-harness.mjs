@@ -28,7 +28,7 @@ const query = (table) => {
   const write = (op) => (row) => ((q.op = op), (q.row = row), b);
   const b = {
     update: write('update'), insert: write('insert'), upsert: write('upsert'), delete: write('delete'),
-    select: (cols) => ((q.cols = cols), b), order: () => b, single: () => b, lt: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
+    select: (cols) => ((q.cols = cols), b), order: () => b, single: () => b, lt: () => b, or: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
     eq: (k, v) => ((q.filters[k] = v), b),
     then: (ok, fail) => wait(`${q.op ?? 'from'}:${table}`, q.filters.team_id ?? q.filters.id ?? '?', q.row, q).then(ok, fail),
   };

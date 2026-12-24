@@ -20,6 +20,7 @@ const from = (table) => {
   const b = {
     select: (_c, o) => ((q.count = o?.count === 'exact'), b), order: (k) => ((q.key = k), b), limit: (n) => ((q.size = n), b), gt: (k, v) => ((q.gt = k), (q.after = v), b),
     eq: (k, v) => (k.includes('.') || q.hits.push((r) => r[k] === v), b), in: (k, v) => (assert.ok(v.length <= 40, `주소에 id ${v.length}개`), q.hits.push((r) => v.includes(r[k])), b), lt: (k, v) => (q.hits.push((r) => r[k] < v), b),
+    or: (f) => { const any = f.split(',').map((x) => x.match(/^(\w+)\.(eq|lte?)\.(.+)$/)); assert.ok(any.every(Boolean), `알 수 없는 조건 ${f}`); q.hits.push((r) => any.some(([, k, op, v]) => (op === 'eq' ? r[k] === v : r[k] < v || (op === 'lte' && r[k] === v)))); return b; },
     then: (ok, no) => run().then(ok, no),
   };
   return b;
@@ -91,6 +92,21 @@ for (const cap of [1000, 700]) { // 서버 상한이 우리가 묻는 크기보�
   assert.deepEqual([sum('done'), sum('expected'), rows86.length], [[N, past.reduce((n, s) => n + s.totalAmount, 0)], [N, N * 700], 2 * N], '비용 내역 합계가 정산 탭과 다름');
   for (const s of past) { const c = costOf(matches.find((m) => m.id === s.matchId), s, 1); assert.deepEqual([c.total, c.people, c.perPerson], [s.totalAmount, headCount(s), s.perPerson]); }
   assert.deepEqual(await fetchRemovalImpact('m3'), { open: 1, past: N - 1 }, '상한 뒤에 있는 진행 중 정산을 못 봄');
+}
+
+// 정산할 경기: 시작했거나, 시작 전이라도 끝냈다고 저장된 경기. 이미 정산이 있거나 시작 전인 경기는 아니다. 못 읽으면 '없음'이 아니라 실패다
+{
+  const all = server.tables;
+  const m = (id, hours, status) => ({ id, team_id: 'A', match_date: new Date(Date.now() + hours * 3600_000).toISOString(), status, location: null, attendance_votes: [] });
+  server.tables = { ...all, matches: [m('early', 2, 'completed'), m('paid', 3, 'completed'), m('soon', 1, 'open'), m('locked', 1, 'locked'), m('on', -1, 'open'), m('auto', -5, 'open')], settlements: [{ ...all.settlements[0], match_id: 'paid' }] };
+  await useSettlementStore.getState().load('A', 'm1');
+  const ids = () => useSettlementStore.getState().pendingMatches.map((p) => [p.matchId, p.daysSince]);
+  assert.deepEqual(ids().sort(), [['auto', 0], ['early', 0], ['on', 0]], '정산할 경기 고르기');
+  server.broken = (table) => table === 'matches';
+  await useSettlementStore.getState().load('A', 'm1');
+  assert.ok(useSettlementStore.getState().error, '경기를 못 읽었는데 정산할 경기가 없다고 함');
+  server.broken = null;
+  server.tables = all;
 }
 
 // 뒤쪽을 못 읽으면 일부 합계를 내지 않는다: 처음이면 숫자 없음, 보던 숫자가 있으면 그대로 두고 실패로 표시

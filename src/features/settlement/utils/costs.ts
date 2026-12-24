@@ -2,10 +2,11 @@
 // 항목별 비용을 저장할 곳이 없어 구장비와 그 나머지만 나눈다. 점검: node scripts/check-costs.ts
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
+import { canSettle } from '../../matchday/utils/matchday';
 import type { PendingMatch, Settlement } from '../stores/settlementStore';
 import { headCount, splitAmount } from './split';
 
-type Match = Pick<MatchWithVotes, 'id' | 'match_date' | 'match_type' | 'votes' | 'capacity'>;
+type Match = Pick<MatchWithVotes, 'id' | 'match_date' | 'match_type' | 'status' | 'votes' | 'capacity'>;
 type Fees = Record<string, { fee: number } | undefined>;
 
 const WEEK = 7 * 86_400_000;
@@ -34,12 +35,12 @@ export function byMonth<T extends { date: Date }>(rows: T[], now = new Date()): 
   return [...months];
 }
 
-/** '이번 경기' — 일주일 안에 끝났는데 돈 정리가 남은 경기가 먼저, 없으면 다음 경기, 그것도 없으면 정산을 안 만든 지난 경기 */
+/** '이번 경기' — 일주일 안에 했는데(시작 전에 끝낸 것도) 돈 정리가 남은 경기가 먼저, 없으면 다음 경기, 그것도 없으면 정산을 안 만든 지난 경기 */
 export function thisMatch<M extends Match>(matches: M[], pending: Pick<PendingMatch, 'matchId'>[], open: Pick<Settlement, 'matchId'>[], now = Date.now()): M | null {
   const at = (m: M) => Date.parse(m.match_date);
   const has = (list: { matchId: string }[]) => (m: M) => list.some((x) => x.matchId === m.id);
-  const past = matches.filter((m) => at(m) < now).sort((a, b) => at(b) - at(a));
-  const next = matches.filter((m) => at(m) >= now).sort((a, b) => at(a) - at(b))[0];
+  const past = matches.filter((m) => canSettle(m, now)).sort((a, b) => at(b) - at(a));
+  const next = matches.filter((m) => !canSettle(m, now)).sort((a, b) => at(a) - at(b))[0];
   return past.find((m) => now - at(m) < WEEK && has([...pending, ...open])(m)) ?? next ?? past.find(has(pending)) ?? null;
 }
 
@@ -83,7 +84,7 @@ export function costRows(matches: Match[], settlements: Settlement[], skipped: s
     const fee = fees[m.id]?.fee;
     const date = new Date(m.match_date);
     if (fee === undefined || settled.has(m.id)) continue;
-    rows.push({ key: m.id, date, match: m, amount: fee, state: date.getTime() >= now ? 'expected' : 'before' });
+    rows.push({ key: m.id, date, match: m, amount: fee, state: canSettle(m, now) ? 'before' : 'expected' });
   }
   return rows.sort((a, b) => b.date.getTime() - a.date.getTime());
 }

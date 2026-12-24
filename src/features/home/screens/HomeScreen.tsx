@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Image, RefreshControl, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Appear } from '../../../components/Appear';
 import { EmptyState } from '../../../components/EmptyState';
+import { Backdrop } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
 import { Pressable } from '../../../components/Pressable';
 import { Pulse, Skeleton, SkeletonCards } from '../../../components/Skeleton';
@@ -334,7 +335,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             {belowBanner && banner && (
               <Appear index={1}>
                 <Pressable style={styles.cta} onPress={banner.go} accessibilityRole="button">
-                  <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+                  <Backdrop>
                     <Defs>
                       <LinearGradient id="ctaLin" x1="0" y1="0" x2="1" y2="1">
                         <Stop offset="0" stopColor="#22312e" />
@@ -342,7 +343,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                       </LinearGradient>
                     </Defs>
                     <Rect width="100%" height="100%" fill="url(#ctaLin)" />
-                  </Svg>
+                  </Backdrop>
                   {/* 배경 SVG 위로 올라오게 View 로 감싼다 (웹은 위치가 정해진 요소가 위) */}
                   <View><Icon name={banner.icon} size={29} color={colors.iconTint} /></View>
                   <View style={styles.ctaBody}>

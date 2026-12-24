@@ -21,7 +21,7 @@ import { inviteLink } from '../team/utils/invite';
 import { teamRegion } from '../team/utils/region';
 import { POSITIONS, recruiting, recruitMessage, type Recruitment } from './recruitService';
 
-const NO_CONTACT = '지금은 글에 연락할 방법이 없어요. 필요하면 소개에 적어 주세요.';
+const NO_CONTACT = '링크와 연락처는 저절로 들어가지 않아요. 연락 방법은 소개에 적어 주세요.';
 
 export function HiringScreen({ navigation }: NativeStackScreenProps<any>) {
   const active = useTeamStore((s) => s.activeTeam);

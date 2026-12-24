@@ -51,6 +51,9 @@ async function phone(browser, group, query, body, setup) {
     gone: async (text) => { for (let i = 0; i < 40; i++) { if (!(await top(p.getByText(text, { exact: true }), 1).catch(() => 0))) return; await p.waitForTimeout(100); } throw new Error(`아직 보임: ${text}`); },
     label: (name) => ({ tap: async () => (await top(p.getByLabel(name, { exact: true }))).tap(), waitFor: () => top(p.getByLabel(name, { exact: true })), count: () => vis(p.getByLabel(name, { exact: true })).count() }),
     tab: async (name) => { await p.getByRole('tab', { name }).tap(); await p.waitForTimeout(450); },
+    /** 홈 → 일정 화면 (탭바에는 없다) */
+    cal: async () => { await h.tab('홈'); await h.btn('일정').tap(); await h.see(/^(이후|다른) 일정$/); await p.waitForTimeout(400); },
+    newMatch: async () => { await h.cal(); await h.btn('경기 만들기').tap(); await p.waitForTimeout(900); },
     open: async (q = query) => { await p.goto(base + q); await t('경기 찾기').first().waitFor({ timeout: 25000 }); },
     step: async (name, fn) => {
       try { await fn(); results.push([group, name, true]); }
@@ -67,33 +70,49 @@ async function phone(browser, group, query, body, setup) {
 const day = kstDay(2);
 const groups = {
   '팀장-홈': ['?role=admin', async ({ p, t, btn, tap, see, gone, tab, open, step, label }) => {
-    await step('참석 투표 → 10/10 · 확인 문구', async () => { await btn('참석').tap(); await see('참석으로 바꿨어요'); await see(/^참석\s*10\s*\/ 10명$/); });
-    await step('새로고침해도 투표가 남음', async () => { await open(); await see(/^참석\s*10\s*\/ 10명$/); });
-    await step('보류로 바꾸기', async () => { await btn('보류').tap(); await see('미정으로 바꿨어요'); });
+    await step('참석 투표 → 10/10 · 저장 안내 줄', async () => { await btn('참석').tap(); await see('참석으로 저장했어요. 코트를 누르면 구장 정보를 볼 수 있어요.'); await see(/^참석\s*10\s*\/ 10명$/); });
+    await step('새로고침해도 투표가 남음', async () => { await open(); await see(/^참석\s*10\s*\/ 10명$/); await see('참석으로 저장했어요.', false); });
+    for (const how of ['확인', '구장 정보 닫기', '닫기'])
+      await step(`구장 정보 시트 열기 → '${how}'(으)로 닫기`, async () => {
+        await label('구장 정보 보기').tap(); await see('주차 안내'); await see('구장에 문의'); await see('서울 송파구 잠실동'); await see('자체전 · 정원 10명'); await p.waitForTimeout(900);
+        if (how === '닫기') await p.touchscreen.tap(196, 60); else await label(how).tap();
+        await t('주차 안내').first().waitFor({ state: 'hidden' }); });
+    await step('구장 시트 닫힘 시간 재기 (5번)', async () => {
+      const runs = [];
+      for (let i = 0; i < 5; i++) { await label('구장 정보 보기').tap(); await see('주차 안내'); await p.waitForTimeout(1200); runs.push(await closing(p)); }
+      const mid = (k) => runs.map((r) => r[k]).sort((a, b) => a - b)[2];
+      results.push(['팀장-홈', `구장 시트 닫힘 중앙값: 시트가 화면 밖으로 ${mid('off')}ms · 뒤 화면이 다시 눌림 ${mid('free')}ms · 요소가 사라짐 ${mid('gone')}ms`, true, runs.map((r) => `${r.off}/${r.free}/${r.gone}`).join(' ')]); });
+    await step('보류로 바꾸기 · 코트가 공으로 돌아감', async () => { await btn('보류').tap(); await see('보류로 바꿨어요'); await p.waitForTimeout(300); if (await label('구장 정보 보기').count()) throw new Error('코트가 남음'); });
     await step('불참으로 바꾸기', async () => { await btn('불참').tap(); await see('불참으로 바꿨어요'); await see(/^참석\s*9\s*\/ 10명$/); });
     await step('알림 벨 → 목록, 새로고침 후 읽음', async () => { await label('알림 1개 안 읽음').tap(); await see('새 공지가 올라왔어요'); await p.mouse.click(20, 640); await gone('새 공지가 올라왔어요'); await open(); await p.waitForTimeout(400); await label('알림').waitFor(); });
-    await step('참석 명단 시트 · 상태 거르기 · 개별 독촉 · 닫기', async () => { await tap('참석 명단'); await see('총무'); await p.waitForTimeout(700); await vis1(p, 'radio', /미투표|미응답/).tap(); await tap('독촉'); await see('전송됨'); await tap('닫기'); await gone('닫기'); });
-    await step('미투표 독촉', async () => { await tap('미투표 독촉', false); await see('알림을 보냈어요'); });
-    for (const [b, s] of [['경기 찾기', '이후 일정'], ['팀 관리', '초대 코드'], ['정산', '구장비'], ['일정', '이후 일정'], ['매치데이', '지금 할 일'], ['공지', '초대 코드']])
+    await step('참석 현황: 참석·보류·불참·미응답 전환', async () => {
+      await btn('참석 명단').tap(); await see('참석 현황'); await see('김민준');
+      const to = async (n, who) => { await vis1(p, 'tab', n).tap(); await see(who); };
+      await to('불참 1', '김범준'); await to('보류 0', '해당하는 팀원이 없어요.'); await to('미응답 2', '한도현'); await to('참석 9', '이서준'); });
+    await step('미응답자에게 알림 보내기 → 뒤로 가기', async () => { await label('미응답자 2명에게 알림 보내기').tap(); await label('미응답자에게 알림을 보냈어요').waitFor(); await label('뒤로 가기').tap(); await see('경기 찾기'); });
+    for (const [b, s] of [['경기 찾기', '아직 찾을 수 있는 경기가 없어요'], ['팀 관리', '초대 코드'], ['정산', '정산 만들기'], ['일정', /^(이후|다른) 일정$/], ['매치데이', '지금 할 일']])
       await step(`'${b}' 버튼 → 화면 이동`, async () => { await tab('홈'); await btn(b).tap(); await see(s); });
-    await step('경기 카드 → 일정', async () => { await tab('홈'); await tap('잠실 풋살파크 A구장'); await see('이후 일정'); });
-    await step('팀원 모집 배너 → 팀 탭', async () => { await tab('홈'); await tap('지금, 함께할 팀원을 모집해보세요!'); await see('초대 코드'); });
-    await step('경기 만들기 → 시트 열림', async () => { await tab('홈'); await btn('경기 만들기').tap(); await see('경기 만들고 알림 보내기'); });
+    await step("'공지' → 팀 공지 목록", async () => { await tab('홈'); await btn('공지').tap(); await see('토요일은 흰색 상의 챙겨 주세요'); await open(); });
+    await step('경기 카드 → 그날 일정', async () => { await btn('잠실 풋살파크 A구장', false).tap(); await see('참석 명단 보기'); });
+    await step('모집 배너 → 안내 화면 → 초대 코드', async () => { await tab('홈'); await tap('지금, 함께할 팀원을 모집해보세요!'); await see('모집 글은 아직 올릴 수 없어요'); await btn('초대 코드 보기').tap(); await see('SAMPLE-01'); });
+    for (const [n, s] of [['홈', '팀 관리'], ['경기', '아직 찾을 수 있는 경기가 없어요'], ['팀', '초대 코드'], ['정산', '정산 만들기'], ['내 정보', '로그아웃']])
+      await step(`탭 '${n}'`, async () => { await tab(n); await see(s); });
+    await step('경기 탭 → 팀 일정 보기', async () => { await tab('경기'); await btn('팀 일정 보기').tap(); await see(/^(이후|다른) 일정$/); });
   }],
-  '팀장-경기': ['?role=admin', async ({ p, t, btn, tap, see, gone, tab, open, step, label, dialogs }) => {
-    await tab('경기');
+  '팀장-경기': ['?role=admin', async ({ cal, newMatch, p, t, btn, tap, see, gone, tab, open, step, label, dialogs }) => {
+    await cal();
     await step('달 넘기기', async () => { const [y, m] = [new Date().getFullYear(), new Date().getMonth() + 1]; const title = (k) => `${m + k > 12 ? y + 1 : y}년 ${((m + k - 1) % 12) + 1}월`; const x = await t(title(0)).first().boundingBox(); await p.touchscreen.tap(x.x + x.width + 40, x.y + x.height / 2); await see(title(1)); await p.touchscreen.tap(x.x - 40, x.y + x.height / 2); await see(title(0)); });
     await step('일정 줄 → 경기 상세', async () => { await tap('잠실 풋살파크 A구장', false); await see('참석 명단 보기'); });
     await step('상세에서 투표', async () => { await btn('참석').tap(); await see('참석으로 바꿨어요'); });
     await step('정원 찬 경기 → 대기 신청 → 대기 1번', async () => { await tap('성수 하이퍼풋살 2구장', false); await btn('대기 신청').tap(); await see('대기 1번'); });
-    await step('참석 명단 보기', async () => { await tap('참석 명단 보기'); await see('참석 명단'); await p.waitForTimeout(600); await tap('닫기'); await gone('닫기'); });
+    await step('참석 명단 보기 → 대기 1번 표시 → 뒤로', async () => { await tap('참석 명단 보기'); await see('참석 현황'); await see('대기 1번'); await label('뒤로 가기').tap(); await see('참석 명단 보기'); });
     await step('구장 예약 기록 저장 → 1인당 금액', async () => { await tap('구장 예약', false); await p.waitForTimeout(700); await p.getByPlaceholder('0', { exact: true }).fill('120000'); await see('1인당 12,000원', false); await tap('저장하고 정산에 반영'); await see('저장했어요', false); await tap('확인'); await see('120,000원', false); });
     await step('경기 수정 (쿼터 시간)', async () => { await label('더보기').tap(); await tap('수정'); await p.waitForTimeout(700); await p.getByPlaceholder('10', { exact: true }).fill('15'); await tap('저장'); await gone('저장'); await label('더보기').tap(); await tap('수정'); await p.waitForTimeout(600); if ((await p.getByPlaceholder('10', { exact: true }).inputValue()) !== '15') throw new Error('값이 안 남음'); await tap('취소'); await gone('취소'); });
     await step('경기 삭제', async () => { await label('더보기').tap(); await tap('삭제'); await gone('참석 명단 보기'); if (!dialogs.length) throw new Error('확인 창 없음'); });
     await step('경기 만들기 (즐겨찾기 구장) → 목록에 생김, 새로고침 후 유지', async () => {
-      await tab('홈'); await btn('경기 만들기').tap(); await p.waitForTimeout(800);
-      await tap('잠실 풋살파크 A구장', false); await tap('경기 만들고 알림 보내기'); await gone('경기 만들고 알림 보내기'); await open(); await tab('경기'); await see('3경기'); });
-    await step('장소 검색 → 고르기', async () => { await tab('홈'); await btn('경기 만들기').tap(); await p.waitForTimeout(800); await tap('장소 검색'); await p.waitForTimeout(700); const i = p.getByPlaceholder('구장 이름이나 지역으로 검색'); await i.fill('왕십리'); await p.waitForTimeout(1500); await tap('왕십리 풋살장'); await p.waitForTimeout(500); await see('왕십리 풋살장'); });
+      await newMatch();
+      await tap('잠실 풋살파크 A구장', false); await tap('경기 만들고 알림 보내기'); await gone('경기 만들고 알림 보내기'); await open(); await cal(); await see('3경기'); });
+    await step('장소 검색 → 고르기', async () => { await newMatch(); await tap('장소 검색'); await p.waitForTimeout(700); const i = p.getByPlaceholder('구장 이름이나 지역으로 검색'); await i.fill('왕십리'); await p.waitForTimeout(1500); await tap('왕십리 풋살장'); await p.waitForTimeout(500); await see('왕십리 풋살장'); });
   }],
   '팀장-팀': ['?role=admin', async ({ p, t, btn, tap, see, gone, tab, open, step, label, dialogs }) => {
     await tab('팀');
@@ -116,8 +135,8 @@ const groups = {
     await step('미확인만 보기', async () => { await tap('미확인만 6'); await tap('미확인만 6'); });
     await step('입금 표시한 사람 한꺼번에 확인', async () => { await tap('입금 표시 2명 선택'); await tap('2명 입금 확인'); await see('60%'); });
     await step('미납자 알림', async () => { await tap('미납 4명에게 알림 보내기'); await see('독촉 알림을 보냈어요'); });
-    await step('전원 확인 → 정산 완료 처리', async () => { for (const n of ['김범준', '윤주원', '장지후', '임준우']) await tap(n, false); await tap('4명 입금 확인'); await tap('정산 완료 처리'); await gone('정산 완료 처리'); });
-    await step('정산 만들기 → 1인당 금액, 면제', async () => { await tap('정산 만들기'); await p.waitForTimeout(700); await p.getByPlaceholder('0', { exact: true }).fill('90000'); await see('9,000원'); await tap('임준우'); await see('10,000원'); await tap('9명에게 정산 요청 보내기'); await see('정산 대상 9명', false); });
+    await step('전원 확인 → 정산 완료 처리', async () => { for (const n of ['김범준 (나)', '정지우', '윤서진', '한승우']) await tap(n, false); await tap('4명 입금 확인'); await tap('정산 완료 처리'); await gone('정산 완료 처리'); });
+    await step('정산 만들기 → 1인당 금액, 면제', async () => { await tap('정산 만들기'); await p.waitForTimeout(700); await p.getByPlaceholder('0', { exact: true }).fill('90000'); await see('9,000원'); await tap('한승우'); await see('10,000원'); await tap('9명에게 정산 요청 보내기'); await see('정산 대상 9명', false); });
     await step('새로고침해도 정산이 남음', async () => { await open(); await tab('정산'); await see('정산 대상 9명', false); });
   }],
   '팀장-정산없이': ['?role=admin', async ({ tap, gone, tab, step }) => {
@@ -129,7 +148,7 @@ const groups = {
     await step('랜덤 분배 · 선수 팀 옮기기 · 팀 추가', async () => { await tap('랜덤 분배'); await see('다시 분배'); await tap('이서준', false); await tap('팀 추가'); await see('C팀'); });
   }],
   '매치데이-당일': ['?role=admin&today=1', async ({ p, t, btn, tap, see, tab, open, step, label }) => {
-    await btn('참석').tap(); await see('참석으로 바꿨어요'); await btn('매치데이').tap();
+    await btn('참석').tap(); await see('참석으로 저장했어요.', false); await btn('매치데이').tap();
     await step('체크인', async () => { await tap('체크인'); await see('1 / 10'); });
     await step('다른 사람 체크인(팀장)', async () => { await label('이서준 체크인').tap(); await see('2 / 10'); });
     await step('타이머 시작 · 일시정지 · 1분 추가 · 초기화', async () => { await tap('시작'); await p.waitForTimeout(1300); await tap('일시정지'); await see('계속'); await tap('1분'); await tap('초기화'); await see('시작'); });
@@ -140,26 +159,30 @@ const groups = {
     await step('경기 종료 → MVP 투표', async () => { await tap('경기 종료'); await see('경기 리포트'); await label('이서준 MVP 투표').tap(); await see('1표'); });
     await step('새로고침해도 기록이 남음', async () => { await open(); await btn('매치데이').tap(); await see('경기 리포트'); await see('1표'); });
   }],
-  '팀원': ['?role=member', async ({ p, t, btn, tap, see, gone, tab, open, step }) => {
+  '팀원': ['?role=member', async ({ p, t, btn, tap, see, gone, tab, open, step, label, cal }) => {
     await step('팀장 전용 버튼이 없음', async () => { if (await t('경기 만들기').count()) throw new Error('경기 만들기가 보임'); });
-    await step('참석 투표', async () => { await btn('참석').tap(); await see('참석으로 바꿨어요'); });
-    await step('회비 배너 → 정산', async () => { await tap('구장비 · 10,000원'); await see('내 회비 · 미납'); });
+    await step('참석 투표 → 저장 안내 줄 → 구장 정보', async () => { await btn('참석').tap(); await see('참석으로 저장했어요.', false); await label('구장 정보 보기').tap(); await see('주차 안내'); await p.waitForTimeout(700); await btn('확인').tap(); await t('주차 안내').first().waitFor({ state: 'hidden' }); });
+    await step('참석 현황에 알림 보내기 버튼이 없음', async () => { await btn('참석 명단').tap(); await see('참석 현황'); if (await p.getByText('미응답자에게 알림 보내기').count()) throw new Error('보임'); await label('뒤로 가기').tap(); await see('경기 찾기'); });
+    await step('공지 배너 → 공지 내용', async () => { await tap('토요일은 흰색 상의 챙겨 주세요'); await see('이번 자체전은 흰색 상의를 입고 진행해요.'); await open(); });
+    await step('일정 화면에도 경기 만들기가 없음', async () => { await cal(); if (await t('경기 만들기').count()) throw new Error('보임'); });
+    await step('정산 버튼 → 내 회비', async () => { await tab('홈'); await btn('정산').tap(); await see('내 회비 · 미납'); });
     await step('송금하기 시트 · 앱 고르기 · 닫기', async () => { await tap('송금하기'); await p.waitForTimeout(700); await see('카카오뱅크', false); await tap('닫기'); await gone('닫기'); });
     await step('입금했어요 → 확인 대기, 새로고침 후 유지', async () => { await tap('입금했어요'); await see('내 회비 · 확인 대기'); await open(); await tab('정산'); await see('내 회비 · 확인 대기'); });
-    await step('회비를 내면 홈 배너가 공지로 바뀜', async () => { await tab('홈'); await see('토요일은 흰색 상의 챙겨 주세요'); });
     await step('팀 투표 참여', async () => { await tab('팀'); await tap('수요일 경기 후', false); await see(/6명|6표/); });
     await step('공지 열기', async () => { await tap('토요일은 흰색 상의 챙겨 주세요'); await see('이번 자체전은 흰색 상의를 입고 진행해요.'); });
   }],
-  '팀장-더': ['?role=admin', async ({ p, tap, see, gone, tab, btn, step, label }) => {
-    await step('3개월치 12경기 한 번에', async () => { await btn('경기 만들기').tap(); await p.waitForTimeout(900); await tap('잠실 풋살파크 A구장', false); await tap('다음 3개월치 한 번에 생성'); await tap('12경기 만들고 알림 보내기'); await gone('12경기 만들고 알림 보내기'); await p.waitForTimeout(1500); await tab('홈'); await tab('경기'); await see(/^1[4-6]경기$/); });
-    await step('대외전 + 장소 미정으로 만들기', async () => { await tab('홈'); await btn('경기 만들기').tap(); await p.waitForTimeout(900); await tap('대외전'); await p.getByLabel('상대 팀 이름').fill('한강 FC'); await tap('장소 미정으로 투표 시작'); await tap('경기 만들고 알림 보내기'); await gone('경기 만들고 알림 보내기'); await see('장소 미정', false); });
+  '팀장-더': ['?role=admin', async ({ cal, newMatch, p, tap, see, gone, tab, step, label }) => {
+    await step('대외전 + 장소 미정으로 만들기', async () => { await newMatch(); await tap('대외전'); await p.getByLabel('상대 팀 이름').fill('한강 FC'); await tap('장소 미정으로 투표 시작'); await tap('경기 만들고 알림 보내기'); await gone('경기 만들고 알림 보내기'); await see('장소 미정', false); });
     await tab('팀');
     await step('공지 삭제', async () => { await tap('토요일은 흰색 상의 챙겨 주세요'); await p.waitForTimeout(500); await label('더보기').tap(); await tap('삭제'); await gone('토요일은 흰색 상의 챙겨 주세요'); });
     await step('투표 삭제', async () => { await label('삭제').tap(); await gone('연말 회식 언제가 좋을까요?'); });
-    await step('팀 대표 지역 바꾸기', async () => { await tap('서울 송파구'); await p.waitForTimeout(800); await p.getByPlaceholder('구장 이름이나 지역으로 검색').fill('성수'); await p.waitForTimeout(1500); await tap('성수 하이퍼풋살'); await p.waitForTimeout(900); await see('성수 하이퍼풋살'); });
+    await step('팀 대표 지역 바꾸기', async () => { await tap('서울 송파구'); await p.waitForTimeout(800); await p.getByPlaceholder('구장 이름이나 지역으로 검색').fill('성수'); await p.waitForTimeout(1500); await tap('성수 하이퍼풋살'); await p.waitForTimeout(1200); await tab('팀'); await see('성수 하이퍼풋살'); /* 저장하면 앱이 팀을 다시 불러오며 홈으로 돌아간다 */ });
+  }],
+  '팀장-3개월': ['?role=admin', async ({ cal, newMatch, p, tap, see, gone, step }) => {
+    await step('3개월치 12경기 한 번에', async () => { await newMatch(); await tap('잠실 풋살파크 A구장', false); await tap('다음 3개월치 한 번에 생성'); await tap('12경기 만들고 알림 보내기'); await gone('12경기 만들고 알림 보내기'); await p.waitForTimeout(1500); await cal(); await see(/^1[4-6]경기$/); });
   }],
   '팀원-당일': ['?role=member&today=1', async ({ p, t, btn, tap, see, step }) => {
-    await btn('참석').tap(); await see('참석으로 바꿨어요'); await btn('매치데이').tap();
+    await btn('참석').tap(); await see('참석으로 저장했어요.', false); await btn('매치데이').tap();
     await step('팀원 본인 체크인', async () => { await tap('체크인'); await see('1 / 10'); });
     await step('팀원에게는 득점·경기 종료 버튼이 없음', async () => { if (await t('경기 종료').count()) throw new Error('보임'); });
   }],
@@ -186,7 +209,7 @@ const groups = {
       await step(`${name}(${h}px): 탭바가 바닥에 붙고 마지막 내용이 가리지 않음`, async () => {
         await p.setViewportSize({ width: 393, height: h }); await p.waitForTimeout(300);
         const b = await p.getByRole('tablist').boundingBox(); if (Math.abs(b.y + b.height - h) > 1) throw new Error(`탭바 바닥 ${b.y + b.height}`);
-        await tab('홈'); await t('미투표 독촉', false).first().scrollIntoViewIfNeeded(); const l = await t('미투표 독촉', false).first().boundingBox(); if (l.y + l.height > b.y) throw new Error('탭바에 가림'); });
+        await tab('홈'); await p.getByRole('button', { name: '공지', exact: true }).first().scrollIntoViewIfNeeded(); const l = await p.getByRole('button', { name: '공지', exact: true }).first().boundingBox(); if (l.y + l.height > b.y) throw new Error('탭바에 가림'); });
     await step('옆으로 넘치지 않음 (다섯 탭)', async () => { for (const n of ['홈', '경기', '팀', '정산', '내 정보']) { await tab(n); const w = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (w > 0) throw new Error(`${n} ${w}px`); } });
     await step('입력칸 확대 방지 설정(maximum-scale=1)이 있음', async () => { const v = await p.evaluate(() => document.querySelector('meta[name=viewport]').content); if (!/maximum-scale=1/.test(v) || !/viewport-fit=cover/.test(v)) throw new Error(v); });
   }, async ({ ctx }) => {
@@ -198,6 +221,29 @@ const groups = {
       await r.fulfill({ status: 200, headers, body });
     });
   }],
+};
+/** '확인'을 누른 순간부터: 시트가 화면 아래로 다 내려간 때 / 뒤 화면이 손가락을 받는 때 / 요소가 없어진 때 (ms) */
+const closing = async (p) => {
+  const run = p.evaluate(() => new Promise((done) => {
+    const word = [...document.querySelectorAll('[dir=auto]')].filter((e) => e.innerText === '구장 정보' && e.closest('[aria-modal=true]')).at(-1);
+    const tab = [...document.querySelectorAll('[role=tab]')].find((e) => e.innerText.trim() === '홈').getBoundingClientRect();
+    const bar = document.querySelector('[role=tablist]'); const r = {}; let t0;
+    addEventListener('touchend', () => { t0 = performance.now(); }, { once: true, capture: true });
+    const step = () => {
+      if (t0) {
+        const ms = Math.round(performance.now() - t0);
+        if (r.off == null && (!word.isConnected || word.getBoundingClientRect().top >= innerHeight)) r.off = ms;
+        if (r.free == null && bar.contains(document.elementFromPoint(tab.x + tab.width / 2, tab.y + tab.height / 2))) r.free = ms;
+        if (!word.isConnected) { r.gone = ms; return done(r); }
+      }
+      requestAnimationFrame(step);
+    };
+    step();
+  }));
+  await p.waitForTimeout(50);
+  const b = await p.getByRole('button', { name: '확인', exact: true }).last().boundingBox();
+  await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  return run;
 };
 const vis1 = (p, role, name) => p.getByRole(role, { name }).filter({ visible: true }).first();
 

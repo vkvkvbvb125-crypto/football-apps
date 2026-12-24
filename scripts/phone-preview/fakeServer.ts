@@ -6,7 +6,7 @@ type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 1; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 2; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'member' ? 'member' : 'admin';
 const today = params.get('today') === '1';
@@ -17,17 +17,17 @@ const USER = 'u1';
 const H = 3600_000;
 const iso = (t: number) => new Date(t).toISOString();
 
-// ── 예시 데이터: scripts/kickday-preview(홈 20·21)와 같은 팀·경기·공지, 투표는 scripts/matchday-preview 것 ──
+// ── 예시 데이터: scripts/kickday-preview(묶음 1 시안)와 같은 팀·경기·공지·투표·회비. 날짜만 오늘 기준으로 움직인다 ──
 function seed(): Tables {
   const now = Date.now();
   const k = new Date(now + 9 * H);
   const day = (offset: number, hour: number) => Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + offset, hour - 9);
-  const names = ['김범준', '김민준', '이서준', '최예준', '강하준', '정시우', '조지호', '윤주원', '장지후', '임준우', '한도현', '오건우'];
+  const names = ['김범준', '김민준', '이서준', '최예준', '강하준', '조현우', '박도윤', '정지우', '윤서진', '한승우', '임준우', '한도현'];
   const m = names.map((_, i) => `m${i + 1}`);
   const leader = role === 'admin' ? 'm1' : 'm2'; // 팀원으로 볼 때는 김민준이 팀장
   const g = (n: number) => `${V}-g${n}`; // 기기에 남는 매치데이 기록이 팀장·팀원끼리 섞이지 않게
   const match = (n: number, date: number, over: Row = {}): Row => ({
-    id: g(n), team_id: 't1', match_date: iso(date), location: '잠실 풋살파크 A구장', address: '서울 송파구 올림픽로 25', latitude: 37.515, longitude: 127.073,
+    id: g(n), team_id: 't1', match_date: iso(date), location: '잠실 풋살파크 A구장', address: '서울 송파구 잠실동', latitude: 37.515, longitude: 127.073,
     place_category: '풋살장', vote_deadline: null, status: 'open', quarter_minutes: 10, team_count: 2, capacity: 10, venue_id: null,
     location_pending: false, match_type: 'intra', opponent_name: null, created_by: leader, created_at: iso(now - 96 * H), ...over,
   });
@@ -35,8 +35,8 @@ function seed(): Tables {
     ids.map((id, i) => ({ id: `${g(n)}-${id}`, match_id: g(n), team_member_id: id, status, updated_at: iso(now - (60 - i) * H) }));
   const matches = [
     match(1, day(today ? 0 : 2, 20)),
-    match(2, day(4, 9), { location: '성수 하이퍼풋살 2구장', address: '서울 성동구 성수이로 77', latitude: 37.544, longitude: 127.056, match_type: 'external', opponent_name: 'FC 왕십리' }),
-    match(3, day(9, 20)),
+    match(2, day(7, 20), { location: '성수 하이퍼풋살 2구장', address: '서울 성동구 성수이로 77', latitude: 37.544, longitude: 127.056, match_type: 'external', opponent_name: 'FC 왕십리' }),
+    match(3, day(14, 20)),
     match(4, day(-5, 20), { status: 'completed' }),
     match(5, day(-12, 20), { status: 'completed' }),
   ];
@@ -50,7 +50,7 @@ function seed(): Tables {
     profiles: names.map((n, i) => ({ id: `u${i + 1}`, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
     teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: '2026-10-31T15:00:00.000Z' }],
     team_members: m.map((id, i) => ({ id, team_id: 't1', user_id: `u${i + 1}`, role: id === leader ? 'admin' : 'member', skill_tag: ['상', '중', '하'][i % 3], position: null, skill_level: 3 - (i % 3), joined_at: iso(now - (900 - i) * H) })),
-    team_settings: [{ team_id: 't1', default_weekdays: [6], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 10000, bank_name: '카카오뱅크', account_no: '0000-00-0000000', account_holder: '예시계좌', guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
+    team_settings: [{ team_id: 't1', default_weekdays: [6], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, bank_name: '킥데이은행', account_no: '000-0000-0000', account_holder: names[leader === 'm1' ? 0 : 1], guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
     matches,
     attendance_votes: [
       ...votes(1, m.slice(1, 10)), // 시안: 참석 9/10, 나는 미응답
@@ -60,8 +60,8 @@ function seed(): Tables {
       ...votes(5, m.slice(0, 10)),
     ],
     team_assignments: m.slice(0, 10).map((id, i) => ({ id: `as${i}`, match_id: g(4), team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) })),
-    settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 100000, per_person: 10000, surplus: 0, memo: '구장비', bank_name: '카카오뱅크', account_no: '0000-00-0000000', account_holder: '예시계좌', status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null }],
-    settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 10000, exempt: false, ...paid(i) })),
+    settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, bank_name: '킥데이은행', account_no: '000-0000-0000', account_holder: names[leader === 'm1' ? 0 : 1], status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null }],
+    settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) })),
     match_bookings: [], venues: [], venue_slots: [], waitlist: [], match_checkins: [],
     favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 100000, booking_url: null, created_by: leader, created_at: iso(now) }],
     match_games: games,
@@ -71,8 +71,8 @@ function seed(): Tables {
     match_mvp_votes: ['m3', 'm3', 'm4'].map((c, i) => ({ match_id: g(4), team_id: 't1', voter_id: `m${i + 5}`, candidate_id: c, updated_at: iso(now) })),
     notifications: [{ id: 'n1', user_id: USER, team_id: 't1', title: '새 공지가 올라왔어요', body: '토요일은 흰색 상의 챙겨 주세요', is_read: false, created_at: iso(now - H) }],
     announcements: [{ id: 'a1', team_id: 't1', author_id: leader, title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso(now - 2 * H), updated_at: iso(now - 2 * H) }],
-    polls: [{ id: 'p1', team_id: 't1', author_id: leader, question: '연말 회식 언제가 좋을까요?', options: ['일요일 저녁', '수요일 경기 후', '다음 주 토요일 저녁'], deadline: iso(now + 120 * H), created_at: iso(now - 20 * H) }],
-    poll_responses: m.slice(1, 9).map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: [1, 1, 0, 1, 2, 1, 0, 1][i], updated_at: iso(now) })),
+    polls: [{ id: 'p1', team_id: 't1', author_id: leader, question: '연말 회식 언제가 좋을까요?', options: ['일요일 저녁', '수요일 경기 후'], deadline: iso(now + 120 * H), created_at: iso(now - 20 * H) }],
+    poll_responses: m.slice(1, 9).map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: [1, 1, 0, 1, 0, 1, 0, 1][i], updated_at: iso(now) })),
   };
 }
 

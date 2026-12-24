@@ -3,7 +3,7 @@
 //  두 번 누름 = 요청 1회 / 느린 응답 = 끝나기 전 성공 표시 없음 / 실패 = 성공 표시 없이 그대로, 다시 누르면 됨 / 저장 중 팀 전환 = 새 팀 화면에 안내·자료 없음
 // 화면의 1인당 금액·대상 = 서버로 보내는 값(서버 계산은 check-settlement-targets), 탭바 숫자는 팀원이면 자기 몫만, 계좌는 낼 사람에게만, 로그에 계좌 없음.
 import assert from 'node:assert/strict';
-import { React, act, alerts, button, create, flush, nav, navs, pending, rpcCalls, shows, take, texts } from './screen-harness.mjs';
+import { React, act, alerts, button, create, flush, nav, navs, notices, notifyReply, pending, rpcCalls, shows, take, texts } from './screen-harness.mjs';
 
 const NO = '987-654-3210';
 const logged = [];
@@ -32,7 +32,7 @@ const membership = (id, role) => ({ team: { id, name: `${id}팀` }, membershipId
 /** 팀 A 상태를 놓고 화면을 연다. 화면이 처음 부르는 조회는 답하지 않고 버린다 */
 async function open(Screen, role, state) {
   hideToast();
-  navs.length = rpcCalls.length = alerts.length = 0;
+  navs.length = rpcCalls.length = alerts.length = notices.length = 0;
   await act(async () => {
     useTeamStore.setState({ activeTeam: membership('B', role), members: [] });
     useTeamStore.setState({ activeTeam: membership('A', role), members: people });
@@ -61,7 +61,7 @@ const cases = [
       assert.ok(shows(r, `${perPerson.toLocaleString()}원`) && shows(r, `${surplus.toLocaleString()}원이 더 모여요`), '화면의 1인당·차액이 계산과 다름');
       assert.equal(perPerson * 3, 100001 + surplus);
     },
-    label: '정산 요청하기', kind: 'rpc:create_settlement', key: 'g1', ok: { data: 'new', error: null }, done: '3명에게 33,340원씩 정산을 만들었어요',
+    label: '정산 요청하기', kind: 'rpc:create_settlement', key: 'g1', ok: { data: 'new', error: null }, done: '정산을 만들었어요',
     sent() {
       assert.equal(rpcCalls.length, 1);
       // 정원 4명이라 다섯째는 대기 → 대상 아님, 면제한 넷째도 빠짐
@@ -152,6 +152,32 @@ for (const c of cases) {
   await answer(c.kind, c.key, 'resolve', { data: null, error: { code: '23505', message: 'duplicate key' } });
   await c.after();
   assert.ok(shows(r, '이미 만든 정산이 있어요') && !shows(r, c.done));
+  await close(r);
+}
+
+// 정산 요청 알림: 저장이 성공한 뒤 한 번만, 낼 사람 중 나(m1)·면제(m4)·대기(m5)를 뺀 사람에게만, 계좌 없이. 결과는 사실대로, 실패해도 정산은 남는다
+for (const [reply, say] of [
+  [async () => ({ total: 2, pushed: 2 }), '정산을 만들었어요. 2명에게 알림을 보냈어요'],
+  [async () => ({ total: 2, pushed: 1 }), '2명 중 1명에게 푸시를 보냈어요'],
+  [async () => { throw new Error('offline'); }, '정산은 만들었지만 알림은 보내지 못했어요'],
+]) {
+  notifyReply.fn = reply;
+  const c = cases[0];
+  const r = await open(c.Screen, c.role, c.state);
+  await c.prepare(r);
+  await type(r, '정산 이름', `하나은행 ${NO}`); // 이름 칸에 계좌를 적어도 알림에는 안 나간다
+  await twice(button(r, c.label));
+  assert.equal(notices.length, 0, '저장 전에 알림이 감');
+  await answer(c.kind, c.key, 'resolve', { data: null, error: { message: 'x' } });
+  assert.equal(notices.length, 0, '정산 저장이 실패했는데 알림이 감');
+  await twice(button(r, c.label));
+  await answer(c.kind, c.key, 'resolve', c.ok);
+  await c.after();
+  await act(async () => { await flush(); });
+  assert.equal(notices.length, 1, '알림이 한 번이 아님');
+  assert.deepEqual(notices[0], ['A', 'A팀 정산 요청', '12월 19일 경기 회비 33,340원을 보내 주세요', undefined, ['u1', 'u2'], 'Settlement']);
+  assert.ok(shows(r, say), `알림 결과 안내 없음 — ${texts(r).slice(-3)}`);
+  assert.deepEqual(navs, [['goBack']], '알림 결과와 상관없이 정산은 끝나야 함');
   await close(r);
 }
 

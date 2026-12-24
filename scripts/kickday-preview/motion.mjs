@@ -21,6 +21,7 @@ const browser = await chromium.launch({ headless: true, executablePath: exe, arg
 
 async function open(query, reducedMotion = 'no-preference') {
   const page = await browser.newPage({ viewport: { width: 360, height: 756 }, reducedMotion, hasTouch: true, isMobile: true, timezoneId: 'Asia/Seoul' });
+  await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   await page.addInitScript(() => { const T = Date; const off = new T('2026-12-24T10:00:00+09:00') - T.now(); globalThis.Date = class extends T { constructor(...a) { a.length ? super(...a) : super(T.now() + off); } static now() { return T.now() + off; } }; });
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort());
   await page.goto(`${origin}/?${query}`);
@@ -249,7 +250,7 @@ const tests = {
     await page.getByText('11,120원', { exact: true }).waitFor({ timeout: 3000 });
     await page.getByText('10원 단위로 올려서 모두 100,080원, 79원이 더 모여요.').waitFor({ timeout: 3000 });
     await tap('정산 요청하기');
-    await page.getByText('9명에게 11,120원씩 정산을 만들었어요').waitFor({ timeout: 3000 });
+    await page.getByText('정산을 만들었어요. 8명에게 알림을 보냈어요').waitFor({ timeout: 3000 });
     await page.getByRole('tab', { name: '미납 9', exact: true }).waitFor({ timeout: 3000 });
     assert.equal(await page.getByText('11,120원', { exact: true }).count(), 9, '대상마다 같은 금액');
     await page.close();

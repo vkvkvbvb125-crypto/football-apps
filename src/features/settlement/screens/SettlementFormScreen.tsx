@@ -24,6 +24,8 @@ import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
 import { matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
+import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { nextAccount, useSettlementStore } from '../stores/settlementStore';
 import { splitAmount } from '../utils/split';
@@ -87,6 +89,7 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
 
 function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: MatchWithVotes; navigation: NativeStackScreenProps<any>['navigation']; onFinishing: (on: boolean) => void; onChoose?: () => void }) {
   const teamId = match.team_id;
+  const teamName = useTeamStore((s) => s.activeTeam!.team.name);
   const membershipId = useTeamStore((s) => s.activeTeam!.membershipId);
   const members = useTeamStore((s) => s.members);
   const fee = useBookingStore((s) => s.byMatch[match.id]?.fee);
@@ -111,11 +114,12 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
   const place = match.location || '장소 미정';
 
   // 정산 만들기와 정산 없이 끝내기는 같은 잠금 — 둘이 동시에 가지 않는다
-  const finish = (job: () => Promise<void>, done: string, failed: string) =>
+  const finish = (job: () => Promise<void>, done: string, failed: string, after?: () => void) =>
     lock.run('save', async () => {
       onFinishing(true);
       try {
         await job();
+        after?.();
         if (!isActiveTeam(teamId)) return;
         navigation.goBack();
         showToast({ message: done, duration: 3500 });
@@ -125,6 +129,15 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
         showToast({ message: errorText(e, failed), duration: 3500 });
       }
     });
+
+  // 정산이 저장된 뒤에만 한 번 부른다. 받을 사람은 낼 사람 중 나를 뺀 팀원(면제·대기는 targets 에 없다). 정산 이름은 직접 쓴 글이라 계좌가 섞일 수 있어 알림에 넣지 않는다
+  const ask = () => {
+    const to = targets.filter((id) => id !== membershipId).map((id) => members.find((m) => m.id === id)?.userId).filter((id): id is string => !!id);
+    const tell = (message: string) => isActiveTeam(teamId) && showToast({ message, duration: 4000 });
+    notifyTeam(teamId, `${teamName} 정산 요청`, `${when.monthDay} 경기 회비 ${perPerson.toLocaleString()}원을 보내 주세요`, undefined, to, 'Settlement')
+      .then((r) => tell(`정산을 만들었어요. ${notifyMessage(r)}`))
+      .catch(() => tell('정산은 만들었지만 알림은 보내지 못했어요. 정산 화면에서 다시 알릴 수 있어요'));
+  };
 
   const submit = () => {
     if (attendees.length === 0) return showToast({ message: '참석한 팀원이 없어 나눌 수 없어요' });
@@ -138,7 +151,8 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
     return finish(
       () => create({ matchId: match.id, teamId, totalAmount: total, targets: attendees.map((id) => ({ teamMemberId: id })), exemptIds: attendees.filter((id) => exempt[id]), memo: name.trim() || undefined, account, createdBy: membershipId }),
       `${targets.length}명에게 ${perPerson.toLocaleString()}원씩 정산을 만들었어요`,
-      '정산을 만들지 못했어요. 다시 시도해 주세요'
+      '정산을 만들지 못했어요. 다시 시도해 주세요',
+      ask
     );
   };
 

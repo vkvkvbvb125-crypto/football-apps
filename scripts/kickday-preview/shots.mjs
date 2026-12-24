@@ -74,6 +74,7 @@ const [, W, H, S] = view.match(/^(\d+)x(\d+)@(\d)$/).map(Number);
 async function shoot(spec) {
   const [name, query = '', taps = ''] = spec.split('|');
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: S, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+  await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   const errors = [];
   page.on('pageerror', (e) => errors.push(`오류 ${e.message.slice(0, 160)}`));
   await page.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') });

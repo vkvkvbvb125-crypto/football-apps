@@ -12,7 +12,8 @@ export const colors = {
   inputBg: k.bg,
   fieldBg: k.card,
   fieldBgFocus: k.card,
-  fieldLine: '#6F7D78', // 입력칸 테두리 — 패키지 #303739 는 면과 1.3:1 이라 안 보여 3:1 이상으로 밝힘 (check-chip-contrast)
+  fieldLine: k.border, // 입력칸 테두리 = 패키지 --line. 칸은 면 밝기·이름표·안내 글로 알아보고, 포커스·오류 테두리만 3:1 이상 (check-chip-contrast)
+  checkLine: '#6F7D78', // 빈 체크 칸은 테두리가 유일한 표시라 3:1 이상으로 둔다
 
   // 테두리
   border: k.border,

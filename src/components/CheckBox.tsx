@@ -8,6 +8,6 @@ export function CheckBox({ checked }: { checked: boolean }) {
 }
 
 const styles = StyleSheet.create({
-  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.modalRaised, alignItems: 'center', justifyContent: 'center' },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 1, borderColor: colors.checkLine, backgroundColor: colors.modalRaised, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
 });

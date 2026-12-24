@@ -133,7 +133,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
           <RowsSkeleton />
         ) : failed ? (
           <View style={styles.scene}>
-            <EmptyState large icon="cloud-off" title="일정을 확인할 수 없어요" subtitle="날짜를 유지한 채 다시 불러올 수 있어요." actionLabel="다시 불러오기" onAction={() => loadMatches()} />
+            <EmptyState large icon="cloud-off" title="일정을 확인할 수 없어요" subtitle="날짜를 유지한 채 다시 불러올 수 있어요." actionLabel="다시 불러오기" quiet={isAdmin /* 주 버튼은 머리 줄의 경기 만들기 */} onAction={() => loadMatches()} />
           </View>
         ) : (
           <>
@@ -152,6 +152,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                   title="이날은 경기가 없어요"
                   subtitle={canCreateOnDay ? '이 날짜로 경기를 만들 수 있어요.' : '점이 있는 날짜를 누르면 경기가 보여요.'}
                   actionLabel={canCreateOnDay ? '경기 만들기' : undefined}
+                  quiet
                   onAction={() => create(day)}
                 />
               </View>

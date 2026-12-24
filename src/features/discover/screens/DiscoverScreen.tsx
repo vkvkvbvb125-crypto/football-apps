@@ -177,7 +177,7 @@ export function DiscoverScreen({ navigation, route }: any) {
           </>
         )}
         <View style={styles.grow} />
-        {add && <PrimaryButton compact icon="plus" label={add} style={styles.add} onPress={() => navigation.navigate(ready ? 'PublishMatch' : 'MatchForm')} />}
+        {add && <PrimaryButton compact quiet={nothing} icon="plus" label={add} style={styles.add} onPress={() => navigation.navigate(ready ? 'PublishMatch' : 'MatchForm')} />}
         <TabBarSpace />
       </ScrollView>
       <Sheet visible={choosing} onClose={() => setChoosing(false)} title="경기 필터">

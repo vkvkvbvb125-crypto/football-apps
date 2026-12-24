@@ -36,6 +36,7 @@
 새로 만들기 전에 `src/components/`를 먼저 본다: `TabHeader`, `StackHeader`, `PrimaryButton`, `IconButton`, `Chip`, `Segmented`, `Sheet`, `FormScreen`, `Field`, `ListGroup`·`ListRow`·`SectionTitle`, `ForestSurface`, `EmptyState`, `ErrorRetry`, `Skeleton`, `Toast`.
 
 - 채운 민트 주 버튼은 `PrimaryButton`으로만 만든다. 참석 투표(`VoteButtons`)만 같은 면(`MintFace`)을 따로 쓴다. 화면에서 민트 면을 새로 칠하면 `scripts/check-primary-button.mjs`가 실패한다.
+- 채운 주 버튼은 한 화면에 하나다. 머리 줄에 이미 있으면 빈 화면·오류 안내의 버튼은 보조(`quiet`)로 둔다. 사람마다 붙는 '입금 확인'·'승인'과 소개 3번 장의 예시 카드만 예외다. `shots.mjs`가 둘 이상이면 알린다.
 - 주 버튼 상태: 꺼짐은 옅게 하고 빛 번짐을 끈다. 눌림은 공용 `Pressable`의 축소(0.97)와 투명도 0.88이고, '동작 줄이기'면 투명도만 바뀐다.
 - 강조 글자(`GradientText`)는 화면마다 많아야 한 곳이다: 로그인·온보딩의 강조 문구, 홈 인사말, 정산(팀장은 모인 금액, 팀원은 낼 금액), 비용의 1인 부담액, 지난 정산 합계, 정산 만들기의 1인당 금액. 본문, 목록, 작은 글자, 상태 색, 버튼 글자에는 쓰지 않는다.
 - 아이콘은 `src/kickday/Icon.tsx`를 쓴다. 이모지를 아이콘 대신 쓰지 않는다.

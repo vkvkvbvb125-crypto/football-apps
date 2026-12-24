@@ -67,8 +67,8 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
           ) : announcements.length === 0 && (
             <View style={styles.empty}>
               {error
-                ? <EmptyState icon="cloud-off" title="공지를 불러오지 못했어요" subtitle="네트워크를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" onAction={reload} />
-                : <EmptyState icon="megaphone" title="아직 올라온 공지가 없어요" subtitle={isAdmin ? '준비물이나 모이는 시간을 알려 보세요.' : '팀장이 공지를 올리면 여기에 모여요.'} actionLabel={isAdmin ? '첫 공지 쓰기' : undefined} onAction={() => setSheet('write')} />}
+                ? <EmptyState icon="cloud-off" title="공지를 불러오지 못했어요" subtitle="네트워크를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" quiet={isAdmin /* 주 버튼은 머리 줄의 작성 */} onAction={reload} />
+                : <EmptyState icon="megaphone" title="아직 올라온 공지가 없어요" subtitle={isAdmin ? '준비물이나 모이는 시간을 알려 보세요.' : '팀장이 공지를 올리면 여기에 모여요.'} quiet actionLabel={isAdmin ? '첫 공지 쓰기' : undefined} onAction={() => setSheet('write')} />}
             </View>
           )}
           {(isAdmin || shownPolls.length > 0 || pollError) && (

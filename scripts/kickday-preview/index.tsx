@@ -4,6 +4,7 @@
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
+import { TransitionPreview } from './TransitionPreview';
 import { Linking, View } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
@@ -427,6 +428,7 @@ function Preview() {
     <SafeAreaProvider>
       <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom }}>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
+        <TransitionPreview option={params.get('transition')}>
         <NavigationContainer ref={(n) => { (globalThis as any).go = n?.navigate; (globalThis as any).nav = n; }} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
           <Stack.Navigator initialRouteName={params.has('blocked') ? 'ConnectionError' : 'Main'} screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Main" component={MainScreen} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
@@ -456,6 +458,7 @@ function Preview() {
           </Stack.Navigator>
         </NavigationContainer>
         <ToastHost />
+        </TransitionPreview>
       </View>
       </SafeAreaInsetsContext.Provider>
     </SafeAreaProvider>

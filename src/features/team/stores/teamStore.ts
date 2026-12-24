@@ -126,9 +126,9 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   loadMembers: () => readMembers(true),
   checkRemoval: async (teamMemberId) => {
     guardLastAdmin(teamMemberId);
-    const { unsettled, settled } = await fetchRemovalImpact(teamMemberId);
-    if (unsettled > 0) throw new Error(`아직 끝나지 않은 정산이 ${unsettled}건 있어요. 정산에서 입금을 확인한 뒤 내보내 주세요.`);
-    return settled;
+    const { open, past } = await fetchRemovalImpact(teamMemberId);
+    if (open > 0) throw new Error(`진행 중인 정산 ${open}건에 이 멤버의 납부 기록이 있어요. 지금 내보내면 그 기록이 사라져요. 정산을 먼저 완료한 뒤 내보내 주세요.`);
+    return past;
   },
   createTeam: async (name, sport) => {
     set({ loading: true, error: null });

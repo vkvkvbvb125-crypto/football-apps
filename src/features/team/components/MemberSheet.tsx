@@ -15,6 +15,7 @@ import { colors, font } from '../../../theme';
 import type { SkillTag } from '../../../types/database';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { matchWhen } from '../../attendance/utils/matchWhen';
+import { PAST_SETTLEMENT_NOTE } from '../../settlement/utils/leaving';
 import type { TeamMemberWithProfile } from '../services/teamService';
 import { isActiveTeam, useTeamStore } from '../stores/teamStore';
 
@@ -84,10 +85,10 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
     await save(async () => { paid = await checkRemoval(member.id); }, '정산 기록을 확인하지 못해 내보내지 않았어요. 다시 시도해 주세요');
     // 확인 창은 저장 잠금을 푼 뒤에 띄운다 — 잠근 채 띄우면 바로 '내보내기'를 눌러도 무시된다
     if (paid >= 0 && isActiveTeam(teamId) && lock.alive()) {
-      const gone = ['참석 투표', '팀 나누기', '투표 응답', '체크인·MVP 기록', paid > 0 && `정산 납부 기록 ${paid}건`].filter(Boolean).join(', ');
+      const gone = ['참석 투표', '팀 나누기', '투표 응답', '체크인·MVP 기록', paid > 0 && `지난 정산의 납부 기록 ${paid}건`].filter(Boolean).join(', ');
       confirmThen(
         '팀에서 내보내기',
-        `${member.displayName}님을 팀에서 내보낼까요?\n\n지워져요: ${gone}\n${paid > 0 ? '지난 정산의 인원과 걷은 금액도 그만큼 줄어 보여요.\n' : ''}남아요: 득점·도움은 이름 없이, 쓴 공지와 투표는 그대로\n\n되돌릴 수 없어요.`,
+        `${member.displayName}님을 팀에서 내보낼까요?\n\n지워져요: ${gone}\n${paid > 0 ? `${PAST_SETTLEMENT_NOTE}\n` : ''}남아요: 득점·도움은 이름 없이, 쓴 공지와 투표는 그대로\n\n되돌릴 수 없어요.`,
         '내보내기',
         () => { if (isActiveTeam(teamId)) void save(() => removeMember(member.id), '내보내지 못했어요. 다시 시도해 주세요', `${member.displayName}님을 내보냈어요`); }
       );

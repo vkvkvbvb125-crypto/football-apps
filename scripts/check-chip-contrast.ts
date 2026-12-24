@@ -1,7 +1,7 @@
 // 칩 글자 대비 점검: node scripts/check-chip-contrast.ts  (Node 22.6+ 타입 스트리핑)
 // 칩 그라데이션의 두 끝 색 모두에서 글자가 WCAG AA(4.5:1) 이상인지, 비선택 칩이 시트·모달 면과 구분되는지 본다.
 import assert from 'node:assert/strict';
-import { chipTones, colors } from '../src/theme.ts';
+import { chipTones, colors, gradients } from '../src/theme.ts';
 
 const lum = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -56,6 +56,14 @@ for (const bg of [colors.modalRaised, colors.modal]) {
 const btn = ratio(colors.onGreen, colors.greenFill);
 rows.push(`button ${colors.greenFill}: 글자 ${btn.toFixed(2)}`);
 assert.ok(btn >= 4.5, `버튼 글자 대비 ${btn.toFixed(2)} < 4.5`);
+// 그라데이션 양 끝 모두에서 버튼 글자 4.5:1, 강조 글자는 화면 바탕·초록 카드 위에서 4.5:1
+for (const face of gradients.button) assert.ok(ratio(colors.onGreen, face) >= 4.5, `버튼 글자 대비 ${ratio(colors.onGreen, face).toFixed(2)} < 4.5 (${face})`);
+for (const bg of [colors.bgScreen, colors.heroTop, '#144331']) {
+  for (const ink of gradients.accent) {
+    rows.push(`accent ${ink} vs ${bg}: ${ratio(ink, bg).toFixed(2)}`);
+    assert.ok(ratio(ink, bg) >= 4.5, `강조 글자 ${ink} 대비 ${ratio(ink, bg).toFixed(2)} < 4.5 (${bg})`);
+  }
+}
 for (const bg of [colors.bgScreen, colors.card, colors.modal]) {
   const r = ratio(colors.greenFill, bg);
   rows.push(`button face vs ${bg}: ${r.toFixed(2)}`);

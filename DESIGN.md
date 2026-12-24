@@ -18,7 +18,8 @@
 | 기다림 / 오류, 미납 / B팀 | `gold` / `danger` / `blue` | `#FFC373` / `#FF9696` / `#9FCDF4` |
 
 - 민트는 누를 곳과 지금 상태에만 쓴다. 새 강조 색을 더하지 않는다.
-- 깊이는 면 밝기와 1px 선으로만 낸다. 그림자는 떠 있는 패널(`shadow.floating`)에만 쓴다.
+- 깊이는 면 밝기와 1px 선으로만 낸다. 그림자는 떠 있는 패널(`shadow.floating`)과 주 버튼의 빛 번짐(`glow`)에만 쓴다.
+- 새 그라데이션(`gradients`)은 두 곳에만 쓴다: 주 버튼 면과 강조 글자. 배경, 카드, 탭에는 더하지 않는다.
 - 달력과 요일의 주말만 토 `saturday`, 일 `sunday`로 칠한다.
 - 글자 대비는 4.5:1 이상이다(`scripts/check-chip-contrast.ts`).
 
@@ -28,12 +29,15 @@
 - 바뀌는 숫자에는 `font.num`을 쓴다.
 - 간격과 높이는 8의 배수를 쓴다. 패키지 비율과 부딪히면 패키지가 이긴다. 화면 좌우 여백은 `size.inset`(18)이다.
 - 누르는 곳은 44 이상, 버튼과 입력칸은 48이다.
-- 모서리는 `radius`를 쓴다: 카드 19, 버튼 15, 칩·세그먼트 12.
+- 모서리는 `radius`를 쓴다: 카드 19, 주 버튼 알약(`pill`), 보조 버튼 15, 칩·세그먼트 12.
 
 ## 부품
 
 새로 만들기 전에 `src/components/`를 먼저 본다: `TabHeader`, `StackHeader`, `PrimaryButton`, `IconButton`, `Chip`, `Segmented`, `Sheet`, `FormScreen`, `Field`, `ListGroup`·`ListRow`·`SectionTitle`, `ForestSurface`, `EmptyState`, `ErrorRetry`, `Skeleton`, `Toast`.
 
+- 채운 민트 주 버튼은 `PrimaryButton`으로만 만든다. 참석 투표(`VoteButtons`)만 같은 면(`MintFace`)을 따로 쓴다. 화면에서 민트 면을 새로 칠하면 `scripts/check-primary-button.mjs`가 실패한다.
+- 주 버튼 상태: 꺼짐은 옅게 하고 빛 번짐을 끈다. 눌림은 공용 `Pressable`의 축소(0.97)와 투명도 0.88이고, '동작 줄이기'면 투명도만 바뀐다.
+- 강조 글자(`GradientText`)는 화면마다 많아야 한 곳이다: 로그인·온보딩의 강조 문구, 홈 인사말, 정산(팀장은 모인 금액, 팀원은 낼 금액), 비용의 1인 부담액, 지난 정산 합계, 정산 만들기의 1인당 금액. 본문, 목록, 작은 글자, 상태 색, 버튼 글자에는 쓰지 않는다.
 - 아이콘은 `src/kickday/Icon.tsx`를 쓴다. 이모지를 아이콘 대신 쓰지 않는다.
 - 움직임은 이미 있는 것만 쓰고 '동작 줄이기'를 따른다.
 

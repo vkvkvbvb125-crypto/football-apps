@@ -1,10 +1,11 @@
 // 참석·보류·불참 버튼 — 홈·일정·매치데이가 같은 모양·같은 상태 색을 쓴다 (시안 .hero .action, 순서 tokens.responses).
 // 아직 고르지 않았으면 '참석'이 주 버튼, 고르면 고른 버튼에 체크.
 import { StyleSheet, View } from 'react-native';
+import { MintFace } from '../../../components/MintFace';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
-import { colors, font, size } from '../../../theme';
+import { colors, font, glow, radius, size } from '../../../theme';
 import type { AttendanceStatus } from '../../../types/database';
 
 interface Props {
@@ -41,8 +42,9 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onV
             accessibilityRole="button"
             aria-selected={on}
             accessibilityState={{ selected: on, disabled }}
-            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, wait && styles.wait, disabled && !on && styles.disabled]}
+            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, main && !disabled && styles.glow, wait && styles.wait, disabled && !on && styles.disabled]}
           >
+            {main && <MintFace />}
             {on && !wait && <Icon name="check" size={16} color={ink} strokeWidth={2.6} />}
             <Text style={[styles.text, { color: ink }]}>{o.status === 'attend' ? attendLabel : o.label}</Text>
           </Pressable>
@@ -58,7 +60,8 @@ const styles = StyleSheet.create({
   btn: { flex: 1, minHeight: 46, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
   solid: { minHeight: size.control, backgroundColor: colors.modalRaised },
   first: { flex: 1.15 },
-  main: { backgroundColor: colors.greenFill },
+  main: { backgroundColor: colors.greenFill, borderRadius: radius.pill },
+  glow: { boxShadow: glow.small },
   wait: { backgroundColor: colors.goldSoft },
   disabled: { opacity: 0.55 },
   text: { flexShrink: 1, textAlign: 'center', ...font.button, lineHeight: 24 },

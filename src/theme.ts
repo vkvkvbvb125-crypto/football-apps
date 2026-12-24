@@ -101,6 +101,19 @@ export function avatarColor(key: string) {
   return avatarPalette[h % avatarPalette.length];
 }
 
+/** 그라데이션은 두 곳에만 쓴다: 주 버튼 면(components/MintFace)과 화면마다 많아야 한 곳인 강조 글자(components/GradientText) */
+export const gradients = {
+  button: ['#90FBCD', colors.greenFill], // 위 → 아래
+  buttonEdge: '#AEFDDA', // 1px 테두리
+  accent: ['#DDFFA6', colors.green, '#25CCC0'], // 왼쪽 → 오른쪽
+} as const;
+
+/** 주 버튼 아래로 번지는 빛. boxShadow 는 iOS·Android 9 이상이 같은 값으로 그리고, 그보다 낮은 Android 는 빛만 빠진다 */
+export const glow = {
+  button: `0px 6px 18px ${alpha(colors.greenFill, 0.28)}`,
+  small: `0px 3px 10px ${alpha(colors.greenFill, 0.24)}`, // 머리 줄·카드 안 작은 버튼
+} as const;
+
 export const radius = {
   tile: 12,
   card: layout.cardRadius,

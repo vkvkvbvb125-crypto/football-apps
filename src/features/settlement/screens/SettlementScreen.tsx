@@ -16,6 +16,7 @@ import { TabHeader } from '../../../components/TabHeader';
 import { showToast } from '../../../components/Toast';
 import { ToneChip } from '../../../components/ToneChip';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
 import { errorText, useLock } from '../../../lib/useLock';
@@ -221,7 +222,7 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
         <ForestSurface kind="bill">
           <Image source={wallet} accessible={false} resizeMode="contain" style={styles.walletCorner as ImageStyle} />
           <Text style={[styles.billTitle, styles.billNarrow]}>{titleOf(s)}</Text>
-          <Text style={styles.money}>{won(collected)}</Text>
+          <GradientText style={styles.money}>{won(collected)}</GradientText>
           <Text style={styles.dim}>총 {won(s.totalAmount)} 중 입금 확인</Text>
           {billed > s.totalAmount && <Text style={styles.dim}>10원 단위로 올려 {won(billed - s.totalAmount)}이 더 모여요</Text>}
           <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.shares.length, now: by.paid.length }}>
@@ -329,7 +330,7 @@ function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: Bot
             <Text style={[styles.billTitle, { flexShrink: 1 }]}>{titleOf(s)}</Text>
             {status && <View><ToneChip tone={status === 'paid' ? 'green' : 'amber'} label={{ unpaid: '입금 전', marked: '확인 대기', paid: '납부 완료' }[status]} /></View>}
           </View>
-          <Text style={styles.price}>{won(mine?.amount ?? 0)}</Text>
+          <GradientText style={styles.price}>{won(mine?.amount ?? 0)}</GradientText>
           <Text style={[styles.dim, { marginTop: 8 }]}>총 {won(s.totalAmount)} · {headCount(s)}명 균등 분할</Text>
           <View style={styles.hr} />
           {status === 'unpaid' ? (

@@ -1,13 +1,14 @@
-// 화면의 주 버튼 한 벌 — 평평한 민트 면 + 어두운 글자 (.action.fix.main).
-// 꺼져 있어도 같은 초록을 옅게 남겨 "다음에 누를 곳"이 먼저 읽히게 한다.
+// 화면의 주 버튼 한 벌 — 알약 모양 민트 면(MintFace) + 빛 번짐 + 어두운 글자. 보조(quiet)는 평평한 회색 그대로.
+// 꺼져 있어도 같은 초록을 옅게 남겨 "다음에 누를 곳"이 먼저 읽히게 한다. 빛 번짐은 끈다.
 // 상태: 눌림(공용 Pressable이 살짝 축소) · 진행 중(로딩 표시 + 중복 눌림 막기) · 완료(체크).
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { MintFace } from './MintFace';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { buttonState } from './buttonState';
 import { Icon, type IconName } from '../kickday/Icon';
-import { colors, font, radius, size } from '../theme';
+import { colors, font, glow, radius, size } from '../theme';
 
 interface Props {
   label: string;
@@ -39,8 +40,9 @@ export function PrimaryButton({ label, icon, onPress, disabled = false, loading 
       accessibilityState={{ disabled: blocked, busy }}
       disabled={blocked}
       onPress={onPress}
-      style={({ pressed }) => [styles.btn, compact && styles.compact, quiet && styles.quiet, dimmed && styles.off, pressed && !blocked && styles.pressed, style]}
+      style={({ pressed }) => [styles.btn, compact && styles.compact, quiet ? styles.quiet : styles.mint, !quiet && !dimmed && (compact ? styles.glowSmall : styles.glow), dimmed && styles.off, pressed && !blocked && styles.pressed, style]}
     >
+      {!quiet && <MintFace />}
       <View style={styles.row}>
         {busy && <ActivityIndicator size="small" color={ink} />}
         {!busy && !showDone && icon && <Icon name={icon} size={18} color={ink} />}
@@ -56,13 +58,15 @@ const styles = StyleSheet.create({
   btn: {
     minHeight: size.controlLg,
     borderRadius: radius.button,
-    backgroundColor: colors.greenFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
   compact: { minHeight: size.touch, borderRadius: 10, paddingHorizontal: 12 },
   quiet: { backgroundColor: colors.modalRaised },
+  mint: { backgroundColor: colors.greenFill, borderRadius: radius.pill },
+  glow: { boxShadow: glow.button },
+  glowSmall: { boxShadow: glow.small },
   off: { opacity: 0.6 },
   pressed: { opacity: 0.88 },
   // 큰 글꼴: 문구가 줄바꿈되며 버튼이 늘어난다(잘리지 않게 flexShrink, 높이는 minHeight만)

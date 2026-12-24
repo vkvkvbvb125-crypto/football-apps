@@ -22,7 +22,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             <Text accessibilityRole="header" style={styles.title}>{title}</Text>
             <IconButton icon="x" label={`${title} 닫기`} onPress={onClose} raised />
           </View>
-          <ScrollView ref={scroll} onLayout={(e) => onHeight(e.nativeEvent.layout.height)} contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 8) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView ref={scroll} onLayout={(e) => onHeight(e.nativeEvent.layout.height)} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: Math.max(24, insets.bottom + 8) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View ref={body} collapsable={false}>{children}</View>
           </ScrollView>
         </View>
@@ -34,8 +34,8 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 const styles = StyleSheet.create({
   overlay: { flex: 1, backgroundColor: colors.overlay },
   dim: { flex: 1 },
-  sheet: { maxHeight: '90%', backgroundColor: colors.modal, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 16, paddingHorizontal: 16 },
+  sheet: { maxHeight: '90%', backgroundColor: colors.modal, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 16 },
   handle: { alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 8 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8, paddingHorizontal: 16 },
   title: { flexShrink: 1, color: colors.text, ...font.sheetTitle, lineHeight: 32 },
 });

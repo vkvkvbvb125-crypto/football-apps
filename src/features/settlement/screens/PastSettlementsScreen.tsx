@@ -8,6 +8,7 @@ import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup'
 import { StackHeader } from '../../../components/StackHeader';
 import { ToneChip } from '../../../components/ToneChip';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import { colors, font, size } from '../../../theme';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -40,7 +41,7 @@ export function PastSettlementsScreen({ navigation }: NativeStackScreenProps<any
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <ForestSurface>
             <Text style={styles.eyebrow}>{halves.size === 1 ? [...halves][0] : '전체 기간'}</Text>
-            <Text style={styles.price}>{total.toLocaleString()}원</Text>
+            <GradientText style={styles.price}>{`${total.toLocaleString()}원`}</GradientText>
             <Text style={styles.kicker}>완료된 정산 {past.length}건</Text>
           </ForestSurface>
           {byMonth(rows).map(([month, list]) => (

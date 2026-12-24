@@ -15,6 +15,7 @@ import { Pulse, Skeleton, SkeletonCards } from '../../../components/Skeleton';
 import { StatusNote } from '../../../components/StatusNote';
 import { TabHeader } from '../../../components/TabHeader';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { sportOf } from '../../../lib/sport';
@@ -187,7 +188,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   const hello = (
     <Text style={styles.hello}>
-      {me ? `${givenName(me.displayName)}님,` : '안녕하세요,'}{'\n'}오늘도 {sportOf(activeTeam.team).label} 한 게임 어때요? <TinyBall size={21} />
+      {me ? `${givenName(me.displayName)}님,` : '안녕하세요,'}{'\n'}오늘도 <GradientText>{`${sportOf(activeTeam.team).label} 한 게임`}</GradientText> 어때요? <TinyBall size={21} />
     </Text>
   );
 

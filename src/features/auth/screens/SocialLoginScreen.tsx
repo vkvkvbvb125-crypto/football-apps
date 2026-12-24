@@ -9,7 +9,7 @@ import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
 import { errorText, useLock } from '../../../lib/useLock';
-import { colors, font, radius, size } from '../../../theme';
+import { colors, font, size } from '../../../theme';
 import { knownSocials, readySocials, signInWithSocial, SOCIAL_NAME, type Social } from '../services/authService';
 
 /** 제공사 표시는 그쪽 색과 모양 그대로 — 바꾸면 무슨 버튼인지 못 알아본다 */
@@ -62,7 +62,7 @@ export function SocialLoginScreen({ navigation }: any) {
             </View>
             <Text accessibilityLiveRegion="polite" style={[styles.note, note.failed && styles.failed]}>{note.text}</Text>
           </View>
-          <PrimaryButton label="이메일로 로그인" quiet onPress={() => navigation.replace('EmailLogin')} style={styles.pill} />
+          <PrimaryButton label="이메일로 로그인" quiet onPress={() => navigation.replace('EmailLogin')} />
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -81,7 +81,6 @@ const styles = StyleSheet.create({
   off: { opacity: 0.6 },
   mark: { width: 40, height: 40, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, ...font.sub, lineHeight: 24 },
-  pill: { borderRadius: radius.pill }, // 로그인 첫 화면 버튼과 같은 모양
   note: { minHeight: 24, marginTop: 16, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
   failed: { color: colors.danger },
 });

@@ -8,7 +8,7 @@ import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text } from '../../../components/nativeText';
 import { GradientText } from '../../../components/GradientText';
 import { KickdayLogo, OPENING_LOGO } from '../../../kickday/KickdayLogo';
-import { colors, font, radius, size } from '../../../theme';
+import { colors, font, size } from '../../../theme';
 import { TermsDocModal } from '../components/TermsDocModal';
 import { knownSocials, readySocials } from '../services/authService';
 import { useAuthStore } from '../stores/authStore';
@@ -49,7 +49,7 @@ export function LoginScreen({ navigation }: any) {
           <PrimaryButton label="이메일로 로그인" icon="mail" onPress={() => go('EmailLogin')} style={styles.button} />
           {slot && (
             <View style={[styles.slot, !social && styles.hidden]} pointerEvents={social ? 'auto' : 'none'} aria-hidden={!social} importantForAccessibility={social ? 'auto' : 'no-hide-descendants'}>
-              <PrimaryButton label="간편 로그인" quiet arrow disabled={!social} onPress={() => go('SocialLogin')} style={[styles.button, styles.pill]} />
+              <PrimaryButton label="간편 로그인" quiet arrow disabled={!social} onPress={() => go('SocialLogin')} style={styles.button} />
             </View>
           )}
           <View style={styles.row}>
@@ -74,7 +74,6 @@ const styles = StyleSheet.create({
   title: { marginTop: 24, marginBottom: 24, color: colors.text, ...font.lead, fontSize: 24, textAlign: 'center' },
   notice: { marginBottom: 16, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
   button: { alignSelf: 'stretch', marginBottom: 12 },
-  pill: { borderRadius: radius.pill }, // 위아래로 붙은 두 버튼은 같은 모양
   slot: { alignSelf: 'stretch' },
   hidden: { opacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },

@@ -11,6 +11,9 @@ import { Text } from './nativeText';
 import { colors, shadow } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
+import { KickdayLogo } from '../kickday/KickdayLogo';
+import { Icon } from '../kickday/Icon';
+import { color as kd, layout as kdLayout } from '../kickday/tokens';
 
 interface TabHeaderProps {
   title: string;
@@ -20,9 +23,11 @@ interface TabHeaderProps {
   inset?: number;
   /** 본문이 팀 이름을 큰 제목으로 이미 보여 줄 때(팀 탭) 머리의 팀 이름을 뺀다 */
   hideTeam?: boolean;
+  /** Kickday-Kit 홈 머리(.framehead): 제목 대신 로고, 벨은 원 + 안 읽음 점 */
+  brand?: boolean;
 }
 
-export function TabHeader({ title, compact, inset, hideTeam }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset, hideTeam, brand }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
@@ -43,19 +48,22 @@ export function TabHeader({ title, compact, inset, hideTeam }: TabHeaderProps) {
   };
 
   return (
-    <View style={[styles.wrap, inset != null && { paddingHorizontal: inset }]}>
-      <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
-        <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
-        {!!teamName && !hideTeam && (
-          <Text style={styles.team}>
-            {teamName}
-          </Text>
-        )}
-      </View>
+    <View style={[styles.wrap, brand && styles.brandWrap, inset != null && { paddingHorizontal: inset }]}>
+      {brand ? (
+        <View style={styles.titleRow}>
+          <KickdayLogo />
+        </View>
+      ) : (
+        <View style={[styles.titleRow, compact && styles.titleRowCompact]}>
+          <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
+          {!!teamName && !hideTeam && <Text style={styles.team}>{teamName}</Text>}
+        </View>
+      )}
 
-      <Pressable onPress={handleOpenBell} style={styles.bell} accessibilityRole="button" accessibilityLabel={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : "알림"}>
-        <Ionicons name="notifications-outline" size={20} color={colors.textStrong} />
-        {unreadCount > 0 && (
+      <Pressable onPress={handleOpenBell} style={brand ? styles.brandBell : styles.bell} accessibilityRole="button" accessibilityLabel={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : "알림"}>
+        {brand ? <Icon name="bell" size={22} color={kd.text} /> : <Ionicons name="notifications-outline" size={20} color={colors.textStrong} />}
+        {brand && unreadCount > 0 && <View style={styles.dot} />}
+        {!brand && unreadCount > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
           </View>
@@ -126,6 +134,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
+  // .framehead 높이 68 · 좌우 18, .ico 42 원 + .dot 6 (테두리 2)
+  brandWrap: { minHeight: 68, paddingTop: 0, paddingBottom: 0, paddingHorizontal: kdLayout.inset },
+  brandBell: { width: 42, height: 42, borderRadius: 21, backgroundColor: kd.card, alignItems: 'center', justifyContent: 'center' },
+  dot: { position: 'absolute', top: 7, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: kd.accent, borderWidth: 2, borderColor: kd.card },
 
   overlay: { flex: 1 },
   panel: {

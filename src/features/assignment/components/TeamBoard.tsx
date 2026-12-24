@@ -13,7 +13,9 @@ import type { MatchWithVotes } from '../../attendance/services/attendanceService
 import { useTeamStore } from '../../team/stores/teamStore';
 import { groupLabelsFor } from '../services/assignmentService';
 import { useAssignmentStore } from '../stores/assignmentStore';
-import { PITCH_MAX, pitchSlots } from '../utils/pitchSlots';
+import { isKeeper } from '../../../lib/sport';
+import { BalanceCard } from '../../skill/BalanceCard';
+import { PITCH_MAX, keeperToGoal, pitchSlots } from '../utils/pitchSlots';
 
 const court = require('../../../kickday/assets/futsal-court.png');
 
@@ -62,12 +64,14 @@ export function TeamBoard({ match, confirmed, edit, bare, scored = [] }: Props) 
     </Pressable>
   );
 
-  const skill = picked ? member(picked)?.skillTag : null;
+  const { skillTag, level } = (picked && member(picked)) || {};
+  const set = level?.captain ?? level?.self;
+  const skill = set ? ` · 레벨 ${set}` : skillTag ? ` · 실력 ${skillTag}` : '';
   const help = !picked
     ? '선수 두 명을 차례로 누르면 자리가 바뀌어요.'
     : groupOf(picked)
-      ? `${nameOf(picked)}${skill ? ` · 실력 ${skill}` : ''} 선수와 바꿀 상대 팀 선수를 누르거나 옮길 팀을 고르세요.`
-      : `${nameOf(picked)}${skill ? ` · 실력 ${skill}` : ''} 선수가 들어갈 팀을 고르세요.`;
+      ? `${nameOf(picked)}${skill} 선수와 바꿀 상대 팀 선수를 누르거나 옮길 팀을 고르세요.`
+      : `${nameOf(picked)}${skill} 선수가 들어갈 팀을 고르세요.`;
 
   return (
     <View>
@@ -100,7 +104,7 @@ export function TeamBoard({ match, confirmed, edit, bare, scored = [] }: Props) 
           )}
           {teams.map((ids, t) => {
             const slots = pitchSlots(ids.length, t as 0 | 1, roomy);
-            return ids.map((id, i) => {
+            return keeperToGoal(ids, (id) => isKeeper(member(id)?.position), t as 0 | 1).map((id, i) => {
               const on = picked === id;
               return (
                 <Pressable
@@ -161,6 +165,7 @@ export function TeamBoard({ match, confirmed, edit, bare, scored = [] }: Props) 
           {labels.length > 2 && !scored.includes(labels[labels.length - 1]) && <PrimaryButton compact quiet label={`${labels[labels.length - 1]}팀 없애기`} disabled={busy} onPress={() => run(() => removeLastGroup(match.id))} />}
         </View>
       )}
+      {edit && mine.length > 0 && <BalanceCard members={members} teams={labels.map((label, i) => ({ label, ids: teams[i] }))} />}
     </View>
   );
 }

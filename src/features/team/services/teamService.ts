@@ -22,6 +22,8 @@ const TEAM_COLUMNS = 'id, name, sport, home_place_name, home_address, home_latit
 const MEMBER_COLUMNS = 'id, team_id, user_id, role, position, joined_at';
 /** 서버가 칸 읽기를 막았다 — docs/server-approval/04 를 적용한 뒤에는 팀장 전용 함수로 받는다 */
 const denied = (error: { code?: string } | null) => error?.code === '42501';
+/** 서버에 그 함수가 아직 없다 */
+const missing = (error: { code?: string } | null) => error?.code === 'PGRST202';
 
 /** 내가 팀장인 팀들의 초대 코드. 못 읽어도 팀 화면은 열려야 하므로 던지지 않는다 */
 async function fetchInviteCodes(teamIds: string[]): Promise<Map<string, string>> {
@@ -69,7 +71,7 @@ export async function fetchMyMemberships(): Promise<TeamMembership[]> {
 export async function createTeam(name: string, sport: Sport): Promise<string> {
   let { data, error } = await supabase.rpc('create_team', { p_name: name, p_sport: sport });
   // 종목(20261219000300)이 아직 없는 서버 — 풋살은 종목 없이 만들고, 축구는 풋살로 바꿔 만들지 않고 알린다
-  if (error?.code === 'PGRST202') {
+  if (missing(error)) {
     if (sport !== 'futsal') throw new Error('아직 축구팀은 만들 수 없어요. 준비되면 알려 드릴게요');
     ({ data, error } = await supabase.rpc('create_team', { p_name: name }));
   }
@@ -88,12 +90,17 @@ export async function joinTeamByInvite(inviteCode: string): Promise<string> {
   return data.team_id;
 }
 
+export interface SkillLevels { self: number | null; captain: number | null }
+
 export interface TeamMemberWithProfile {
   id: string;
   userId: string;
   role: TeamMemberRow['role'];
+  /** 예전 상·중·하. 팀장일 때, 레벨 서버(docs/server-approval/12) 전에만 */
   skillTag: TeamMemberRow['skill_tag'];
-  /** team_members.position (자유 텍스트, 비어 있을 수 있음) */
+  /** 다섯 단계 레벨 — 본인이 고른 것과 팀장이 정한 것. 팀장이고 레벨 서버가 있을 때만 */
+  level?: SkillLevels;
+  /** team_members.position (자유 텍스트, 비어 있을 수 있음). 골키퍼도 여기에 적는다 */
   position: string | null;
   displayName: string;
   avatarUrl: string | null;
@@ -125,16 +132,21 @@ export async function updateTeamName(teamId: string, name: string) {
   await changedRows(supabase.from('teams').update({ name }).eq('id', teamId).select('id'));
 }
 
-/** 팀원별 실력 — 팀장만 부른다 */
-async function fetchSkills(teamId: string): Promise<Map<string, TeamMemberRow['skill_tag']>> {
+/** 팀원별 실력 — 팀장만 부른다. 레벨 서버가 없으면 상·중·하 */
+async function fetchSkills(teamId: string): Promise<Map<string, Pick<TeamMemberWithProfile, 'skillTag' | 'level'>>> {
+  const { data: levels, error: levelError } = await supabase.rpc('team_skills', { p_team_id: teamId });
+  if (!missing(levelError)) {
+    if (levelError) throw levelError;
+    return new Map((levels ?? []).map((m) => [m.team_member_id, { skillTag: null, level: { self: m.self_level, captain: m.captain_level } }]));
+  }
   const { data, error } = await supabase.from('team_members').select('id, skill_tag').eq('team_id', teamId);
   if (!denied(error)) {
     if (error) throw error;
-    return new Map((data ?? []).map((m) => [m.id, m.skill_tag]));
+    return new Map((data ?? []).map((m) => [m.id, { skillTag: m.skill_tag }]));
   }
   const { data: skills, error: skillError } = await supabase.rpc('team_member_skills', { p_team_id: teamId });
   if (skillError) throw skillError;
-  return new Map((skills ?? []).map((m) => [m.team_member_id, m.skill_tag]));
+  return new Map((skills ?? []).map((m) => [m.team_member_id, { skillTag: m.skill_tag }]));
 }
 
 /** asAdmin 일 때만 실력을 함께 묻는다 */
@@ -160,7 +172,8 @@ export async function fetchTeamMembers(teamId: string, asAdmin: boolean): Promis
       id: m.id,
       userId: m.user_id,
       role: m.role,
-      skillTag: skills?.get(m.id) ?? null,
+      skillTag: null,
+      ...skills?.get(m.id),
       position: m.position ?? null,
       displayName: profile?.display_name ?? '멤버',
       avatarUrl: profile?.avatar_url ?? null,
@@ -170,6 +183,31 @@ export async function fetchTeamMembers(teamId: string, asAdmin: boolean): Promis
 
 export async function updateMemberSkillTag(teamMemberId: string, skillTag: TeamMemberRow['skill_tag']) {
   await changedRows(supabase.from('team_members').update({ skill_tag: skillTag }).eq('id', teamMemberId).select('id'));
+}
+
+/** 팀장이 레벨을 정한다. null 이면 본인이 고른 레벨로 돌아간다 */
+export async function updateMemberLevel(teamMemberId: string, level: number | null) {
+  const { error } = await supabase.rpc('set_member_skill', { p_member_id: teamMemberId, p_level: level });
+  if (error) throw error;
+}
+
+export async function updateMemberPosition(teamMemberId: string, position: string | null) {
+  await changedRows(supabase.from('team_members').update({ position }).eq('id', teamMemberId).select('id'));
+}
+
+export type MySkill = SkillLevels & { goalkeeper: boolean };
+/** 이 팀에서의 내 레벨. 레벨 서버가 없으면 null — 본인 신고를 저장할 곳이 없으니 화면도 두지 않는다 */
+export async function fetchMySkill(teamId: string): Promise<MySkill | null> {
+  const { data, error } = await supabase.rpc('my_skill', { p_team_id: teamId });
+  if (missing(error)) return null;
+  if (error) throw error;
+  const mine = data?.[0];
+  return mine ? { self: mine.self_level, captain: mine.captain_level, goalkeeper: mine.goalkeeper } : null;
+}
+/** level 이 null 이면 골키퍼만 바꾼다 */
+export async function saveMySkill(teamId: string, level: number | null, goalkeeper: boolean) {
+  const { error } = await supabase.rpc('set_my_skill', { p_team_id: teamId, p_level: level, p_goalkeeper: goalkeeper });
+  if (error) throw error;
 }
 
 export async function updateMemberRole(teamMemberId: string, role: TeamMemberRow['role']) {

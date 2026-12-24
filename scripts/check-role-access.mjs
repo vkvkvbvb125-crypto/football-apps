@@ -85,7 +85,9 @@ for (const role of ['member', 'admin']) {
   await answer('rpc:team_invite_codes', undefined, [{ team_id: 'A', invite_code: 'NEW' }]);
   await answer('from:teams', 'A', [team('A')]);
   assert.equal(useTeamStore.getState().activeTeam.team.invite_code, 'NEW');
-  const [skill, list] = [await take('from:team_members', 'A'), await take('from:team_members', 'A')]; // 명단과 실력을 따로 묻는다
+  const list = await take('from:team_members', 'A'); // 명단과 실력을 따로 묻는다
+  await act(async () => { (await take('rpc:team_skills', undefined)).resolve({ data: null, error: { code: 'PGRST202' } }); await settle(); }); // 레벨 함수가 없는 서버
+  const skill = await take('from:team_members', 'A');
   assert.ok(!SECRET.test(asked(list)) && /skill_tag/.test(asked(skill)));
   await act(async () => { skill.resolve(denied); await settle(); });
   await answer('rpc:team_member_skills', undefined, [{ team_member_id: 'm2', skill_tag: '중' }]);
@@ -101,7 +103,7 @@ onAccessLost((name, removed) => lost.push([name, removed]));
 const ways = {
   '실시간': () => emit('team_members', 'UPDATE'),
   '앱으로 돌아옴': () => appState('active'),
-  '멤버 목록': async () => { void useTeamStore.getState().loadMembers(); await settle(); await answer('from:team_members', 'A', []); await answer('from:team_members', 'A', [{ id: 'm1', user_id: 'u1', role: 'member', position: null }]); await answer('from:profiles', 'u1', []); },
+  '멤버 목록': async () => { void useTeamStore.getState().loadMembers(); await settle(); await answer('rpc:team_skills', undefined, []); await answer('from:team_members', 'A', [{ id: 'm1', user_id: 'u1', role: 'member', position: null }]); await answer('from:profiles', 'u1', []); },
 };
 for (const [how, go] of Object.entries(ways)) {
   await set('admin');

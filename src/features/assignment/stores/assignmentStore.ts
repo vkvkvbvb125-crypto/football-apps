@@ -4,7 +4,7 @@ import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { updateMatchTeamCount } from '../../attendance/services/attendanceService';
 import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 import { resolveCapacity } from '../../attendance/utils/capacity';
-import { SKILL_BUCKET_ORDER, shuffle, splitTeams } from '../utils/splitTeams';
+import { balanceTeams, playerOf } from '../../skill/skillLevel';
 import { fetchAssignments, groupLabelsFor, placeMembers, saveAssignments } from '../services/assignmentService';
 import type { Database } from '../../../types/database';
 import { sportOf } from '../../../lib/sport';
@@ -51,21 +51,7 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       ? resolveCapacity(match.votes, match.capacity ?? sportOf(useTeamStore.getState().activeTeam?.team).capacity, members.length).confirmed
       : [];
 
-    const buckets: Record<(typeof SKILL_BUCKET_ORDER)[number], string[]> = {
-      상: [],
-      중: [],
-      하: [],
-      미지정: [],
-    };
-    attendeeIds.forEach((teamMemberId) => {
-      const skillTag = members.find((m) => m.id === teamMemberId)?.skillTag;
-      buckets[skillTag ?? '미지정'].push(teamMemberId);
-    });
-    SKILL_BUCKET_ORDER.forEach((key) => {
-      buckets[key] = shuffle(buckets[key]);
-    });
-
-    const assignments = splitTeams(buckets, groupLabelsFor(match?.team_count ?? 2));
+    const assignments = balanceTeams(attendeeIds.map((id) => playerOf(id, members)), groupLabelsFor(match?.team_count ?? 2));
 
     set({ loading: true, error: null });
     try {

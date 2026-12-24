@@ -61,6 +61,10 @@ globalThis.__fake = {
   updateTeamName: (teamId, name) => wait('updateTeamName', teamId, name),
   updateMemberRole: (id, role) => wait('updateMemberRole', id, role),
   updateMemberSkillTag: (id, tag) => wait('updateMemberSkillTag', id, tag),
+  updateMemberLevel: (id, level) => wait('updateMemberLevel', id, level),
+  updateMemberPosition: (id, position) => wait('updateMemberPosition', id, position),
+  fetchMySkill: (teamId) => wait('fetchMySkill', teamId),
+  saveMySkill: (teamId, level, goalkeeper) => wait('saveMySkill', teamId, { level, goalkeeper }),
   removeMember: (id) => wait('removeMember', id),
   searchPlaces: (query) => wait('searchPlaces', query),
   fetchMyMemberships: () => wait('fetchMyMemberships', '나'),
@@ -132,7 +136,7 @@ registerHooks({
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
     if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = (...a) => globalThis.__fake.notifyTeam(...a); export const notifyTeamOrTell = (...a) => void globalThis.__fake.notifyTeam(...a).catch(() => {}); export const notifyPromotion = async () => {}; export const registerForPushNotifications = async (id) => void globalThis.__push.registered.push(id), clearPushToken = async () => {}, subscribeToPushEvents = () => () => {};');
     if (/teamService$/.test(spec) && !real.teamService)
-      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchRemovalImpact, fetchMyMemberships, createTeam, joinTeamByInvite } = f;');
+      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, updateMemberLevel, updateMemberPosition, fetchMySkill, saveMySkill, removeMember, fetchRemovalImpact, fetchMyMemberships, createTeam, joinTeamByInvite } = f;');
     if (/placeService$/.test(spec)) return stub('export const searchPlaces = (q) => globalThis.__fake.searchPlaces(q);');
     // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
     if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(`export const ${spec.split('/').pop()} = () => null;`);

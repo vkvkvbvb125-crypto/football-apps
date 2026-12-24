@@ -7,19 +7,24 @@ import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Segmented } from '../../../components/Segmented';
 import { Sheet } from '../../../components/Sheet';
+import { SwitchRow } from '../../../components/SwitchRow';
 import { showToast, tell } from '../../../components/Toast';
 import { Text } from '../../../components/nativeText';
 import { confirmThen } from '../../../lib/confirm';
+import { isKeeper } from '../../../lib/sport';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font } from '../../../theme';
 import type { SkillTag } from '../../../types/database';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { matchWhen } from '../../attendance/utils/matchWhen';
 import { PAST_SETTLEMENT_NOTE } from '../../settlement/utils/leaving';
+import { LEVELS } from '../../skill/skillLevel';
 import type { TeamMemberWithProfile } from '../services/teamService';
 import { isActiveTeam, useTeamStore } from '../stores/teamStore';
 
-const SKILLS = [{ key: '상', label: '상' }, { key: '중', label: '중' }, { key: '하', label: '하' }, { key: '', label: '미지정' }] as const;
+const SKILLS = [{ key: '상', label: '상' }, { key: '중', label: '중' }, { key: '하', label: '하' }, { key: '', label: '미지정' }];
+const LEVEL_KEYS = [...LEVELS.map((_, i) => ({ key: String(i + 1), label: String(i + 1) })), { key: '', label: '미지정' }];
+const levelText = (n: number) => `${n} ${LEVELS[n - 1].name}`;
 const VOTE = { attend: '참석', undecided: '보류', absent: '불참' } as const;
 
 export function MemberSheet({ id, onClose }: { id: string | null; onClose: () => void }) {
@@ -39,12 +44,14 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const setMemberRole = useTeamStore((s) => s.setMemberRole);
   const updateMemberSkillTag = useTeamStore((s) => s.updateMemberSkillTag);
+  const updateMemberLevel = useTeamStore((s) => s.updateMemberLevel);
+  const setKeeper = useTeamStore((s) => s.setKeeper);
   const removeMember = useTeamStore((s) => s.removeMember);
   const checkRemoval = useTeamStore((s) => s.checkRemoval);
   const next = useAttendanceStore((s) => s.matches.filter((m) => m.team_id === activeTeam?.team.id && m.status !== 'completed' && Date.parse(m.match_date) > Date.now()).sort((a, b) => Date.parse(a.match_date) - Date.parse(b.match_date))[0]);
   const lock = useLock();
   const [error, setError] = useState('');
-  const [skill, setSkill] = useState<SkillTag | '' | null>(null); // 저장 중인 값
+  const [saving, setSaving] = useState<{ skill?: string; keeper?: boolean } | null>(null); // 저장 중인 값
   const teamId = activeTeam?.team.id;
   const canManage = activeTeam?.role === 'admin';
   const isMe = member.id === activeTeam?.membershipId;
@@ -65,11 +72,22 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
         if (isActiveTeam(teamId)) (lock.alive() ? setError : tell)(errorText(e, failed));
       }
     });
-  const pickSkill = (key: SkillTag | '') => {
-    if (busy || key === (member.skillTag ?? '')) return;
-    setSkill(key);
-    void save(() => updateMemberSkillTag(member.id, key || null), '실력을 저장하지 못했어요. 다시 눌러 주세요').finally(() => setSkill(null));
+  // 레벨 서버(docs/server-approval/12)가 있으면 다섯 단계, 없으면 예전 상·중·하
+  const { level } = member;
+  const skillName = level ? '레벨' : '실력';
+  const skill = saving?.skill ?? (level ? String(level.captain ?? '') : member.skillTag ?? '');
+  const keeper = saving?.keeper ?? isKeeper(member.position);
+  const pickSkill = (key: string) => {
+    if (busy || key === skill) return;
+    setSaving({ skill: key });
+    void save(() => (level ? updateMemberLevel(member.id, key ? Number(key) : null) : updateMemberSkillTag(member.id, (key || null) as SkillTag | null)), `${skillName}을 저장하지 못했어요. 다시 눌러 주세요`).finally(() => setSaving(null));
   };
+  const pickKeeper = (on: boolean) => {
+    if (busy) return;
+    setSaving({ keeper: on });
+    void save(() => setKeeper(member.id, on), '골키퍼를 저장하지 못했어요. 다시 눌러 주세요').finally(() => setSaving(null));
+  };
+  const said = level?.self ? `본인은 ${levelText(level.self)}${level.self <= 3 ? '으로' : '로'} 골랐어요.` : '';
   const changeRole = () => {
     const to = admin ? 'member' : 'admin';
     confirmThen(
@@ -104,17 +122,19 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
       </ListGroup>
       {canManage && (
         <>
-          <FieldLabel>실력</FieldLabel>
+          <FieldLabel>{skillName}</FieldLabel>
           <View pointerEvents={busy ? 'none' : 'auto'} style={busy && styles.off}>
-            <Segmented options={SKILLS} value={skill ?? member.skillTag ?? ''} onChange={pickSkill} accessibilityLabel="실력" style={styles.skill} />
+            <Segmented options={level ? LEVEL_KEYS : SKILLS} value={skill} onChange={pickSkill} accessibilityLabel={skillName} style={styles.skill} />
           </View>
-          <Text style={styles.hint}>팀을 고르게 나눌 때 쓰고, 팀장에게만 보여요. 누르면 바로 저장돼요.</Text>
+          {level && <Text style={styles.hint}>{skill ? `${levelText(Number(skill))} · ${LEVELS[Number(skill) - 1].about}` : said ? `${said} 팀장이 고르면 그 레벨을 써요.` : '아직 고르지 않아 팀을 나눌 때 3으로 봐요.'}</Text>}
+          <Text style={level ? styles.small : styles.hint}>{level ? `${skill && Number(skill) !== level.self ? said : ''} 본인과 팀장만 볼 수 있어요. 누르면 바로 저장돼요.`.trim() : '팀원 화면에는 나오지 않아요. 누르면 바로 저장돼요.'}</Text>
+          <SwitchRow title="골키퍼를 맡아요" sub="골키퍼끼리 다른 팀에 넣어요. 팀원에게도 보여요" value={keeper} onChange={pickKeeper} disabled={busy} />
         </>
       )}
       {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
       {canManage && !isMe && (
         <>
-          <PrimaryButton label={admin ? '팀원으로 변경' : '팀장으로 지정'} quiet={admin} loading={busy && skill === null} loadingLabel="저장하는 중" onPress={changeRole} style={styles.action} />
+          <PrimaryButton label={admin ? '팀원으로 변경' : '팀장으로 지정'} quiet={admin} loading={busy && !saving} loadingLabel="저장하는 중" onPress={changeRole} style={styles.action} />
           <Pressable onPress={remove} disabled={busy} accessibilityRole="button" style={styles.remove}><Text style={styles.removeText}>팀에서 내보내기</Text></Pressable>
         </>
       )}
@@ -126,6 +146,7 @@ const styles = StyleSheet.create({
   skill: { backgroundColor: colors.bgRoot },
   off: { opacity: 0.6 },
   hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  small: { color: colors.textMuted, ...font.sub, fontSize: 12, lineHeight: 16 },
   error: { marginTop: 8, color: colors.danger, ...font.sub, lineHeight: 24 },
   action: { marginTop: 16 },
   remove: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', minHeight: 48, marginTop: 8 },

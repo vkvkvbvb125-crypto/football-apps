@@ -558,6 +558,11 @@ export interface Database {
       team_invite_codes: { Args: Record<string, never>; Returns: { team_id: string; invite_code: string }[] };
       /** 팀원별 실력, 팀장만 (docs/server-approval/04) */
       team_member_skills: { Args: { p_team_id: string }; Returns: { team_member_id: string; skill_tag: SkillTag | null }[] };
+      /** 실력 레벨 (docs/server-approval/12 — 적용 전 서버엔 없음). 본인 것만 / 팀장만 */
+      my_skill: { Args: { p_team_id: string }; Returns: { self_level: number | null; captain_level: number | null; goalkeeper: boolean }[] };
+      set_my_skill: { Args: { p_team_id: string; p_level: number | null; p_goalkeeper: boolean }; Returns: undefined };
+      team_skills: { Args: { p_team_id: string }; Returns: { team_member_id: string; self_level: number | null; captain_level: number | null }[] };
+      set_member_skill: { Args: { p_member_id: string; p_level: number | null }; Returns: undefined };
       create_settlement: {
         Args: {
           p_match_id: string;

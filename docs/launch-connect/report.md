@@ -1,6 +1,6 @@
 # 점검 보고 — 알림 · 실시간 · 소셜 로그인 (2026-12-25)
 
-브랜치 `feature/launch-connect-prep`. 병합, 배포, 서버 변경은 하지 않았다. 콘솔 순서는 [ceo-console-steps.md](ceo-console-steps.md).
+브랜치 `feature/launch-connect-prep`. 병합, 배포, 서버 변경은 하지 않았다. 콘솔 순서는 [ceo-console-steps.md](ceo-console-steps.md). CEO가 승인한 두 가지(네이버 숨김, 경기 취소 알림)는 [cancel-and-naver.md](cancel-and-naver.md)에 있고, 아래 내용보다 그것이 최신이다.
 
 ## 요약
 
@@ -60,9 +60,9 @@ login-merge, system-notifications, push-notifications는 이미 들어 있었다
 ## CEO가 정할 것
 
 1. 카카오 돌아오기 페이지를 올릴지. 미루면 카카오 버튼을 숨긴다.
-2. 네이버 검수 전 비공개 테스트에서 네이버 버튼을 보일지. 보이면 테스터 ID를 등록해야 한다.
+2. (정해짐) 비공개 테스트에서는 네이버 버튼을 숨긴다.
 3. 서버 작업 7-2~7-7 승인.
-4. 경기 취소와 새 투표에도 알림을 보낼지. **지금은 보내지 않는다.** 경기 취소 알림은 넣기를 권한다.
+4. (경기 취소는 정해짐: 보낸다) 새 투표에도 알림을 보낼지. 지금은 보내지 않는다.
 5. 개발용 앱과 실제 앱이 같은 Supabase를 쓴다. 테스트 자료가 실제 자료에 섞인다. 나눌지 정해야 한다.
 
 ## 알려 둘 작은 문제

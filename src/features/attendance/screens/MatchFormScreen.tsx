@@ -18,6 +18,7 @@ import { DAY_MS, dayKey, kstDate, kstFormat } from '../../../lib/kst';
 import { sportOf } from '../../../lib/sport';
 import { colors, font, raised, size } from '../../../theme';
 import { useAuthStore } from '../../auth/stores/authStore';
+import { rememberVisit } from '../../booking/bookingVisit';
 import { attachFavoriteBooking, pickedFavorite, useBookingStore, type FavoriteVenue } from '../../booking/bookingStore';
 import { notifyTeamOrTell } from '../../notifications/services/pushService';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -84,6 +85,7 @@ function MatchForm({ match, date, time = '20:00', capacity, startRepeat, navigat
   const [open, setOpen] = useState<'date' | 'time' | 'deadline' | 'venue' | null>(null);
   const [saving, setSaving] = useState(false);
   const [partners, setPartners] = useState<Venue[]>([]);
+  const visited = useRef(''); // 여기서 예약 페이지를 열어 본 구장
 
   // 제휴 구장 표에는 아직 자료가 없어 보통 빈 목록이다 — 채워지면 구장 찾기 목록에 바로 나온다
   useEffect(() => {
@@ -164,13 +166,18 @@ function MatchForm({ match, date, time = '20:00', capacity, startRepeat, navigat
     } else {
       ids = await createMatch(week(0));
     }
-    attachFavoriteBooking(team.team.id, ids, favorite);
+    // 예약하러 다녀온 구장이면 그 날짜의 경기는 저절로 기록하지 않고, 팀장이 확인해 적도록 기록 화면을 권한다
+    const visitedId = visited.current && visited.current === base.location
+      ? match?.id ?? useAttendanceStore.getState().matches.find((m) => ids.includes(m.id) && Date.parse(m.match_date) === start.getTime())?.id
+      : undefined;
+    attachFavoriteBooking(team.team.id, ids.filter((id) => id !== visitedId), favorite);
     if (useTeamStore.getState().activeTeam?.team.id !== team.team.id) return; // 그 사이 팀을 바꿨다 — 화면은 이미 닫힘 안내로 바뀌었다
 
     if (!match && ids.length === 0) {
       setSaving(false);
       return stop('경기를 만들지 못했어요. 다시 시도해 주세요');
     }
+    if (visitedId) rememberVisit({ teamId: team.team.id, matchId: visitedId, venueName: base.location });
     if (match) navigation.goBack();
     else navigation.popTo('Main', { screen: 'Attendance', params: { date: start.toISOString() } });
     const short = (repeat || !match) && ids.length < wanted;
@@ -180,7 +187,8 @@ function MatchForm({ match, date, time = '20:00', capacity, startRepeat, navigat
         : match
           ? repeat && ids.length > 0 ? `수정하고 ${ids.length}경기를 더 만들었어요` : '경기를 수정했어요'
           : repeat ? `${ids.length}경기를 만들었어요` : '경기를 만들었어요',
-      duration: short ? 4000 : undefined,
+      duration: short || visitedId ? 4000 : undefined,
+      ...(visitedId && { actionLabel: '예약 기록하기', onAction: () => { if (isActiveTeamMatch(visitedId)) navigation.navigate('Booking', { matchId: visitedId }); } }),
     });
   };
 
@@ -278,7 +286,7 @@ function MatchForm({ match, date, time = '20:00', capacity, startRepeat, navigat
         onConfirm={setCustom}
         onClose={() => setOpen(null)}
       />
-      <VenuePicker visible={open === 'venue'} onClose={() => setOpen(null)} onSelect={choose} favorites={favorites} recent={recent} partners={partners} onUndecided={() => setPending(true)} />
+      <VenuePicker visible={open === 'venue'} onClose={() => setOpen(null)} onSelect={choose} onBooked={(v) => { visited.current = v.name.trim(); }} favorites={favorites} recent={recent} partners={partners} onUndecided={() => setPending(true)} />
     </>
   );
 }

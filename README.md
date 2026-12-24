@@ -89,7 +89,7 @@ Supabase 대시보드의 Kakao provider는 **쓰지 않습니다**. 내장 provi
 - REST API 키와 Client Secret 발급 → 앱에는 REST API 키(`EXPO_PUBLIC_KAKAO_REST_API_KEY`), Edge Function 시크릿에는 `KAKAO_CLIENT_ID`(같은 REST API 키)와 `KAKAO_CLIENT_SECRET`
 - 카카오 로그인 동의항목: `profile_nickname`, `profile_image`
 - Redirect URI: `https://kickday.app/auth/kakao`(앱)와 웹 개발 주소(`http://localhost:8081/auth-callback` 등)를 등록합니다. 카카오 콘솔은 http/https만 받으므로 `kickday://`는 등록하지 않습니다. Expo Go(`exp://`)는 중계 페이지가 `kickday://`로만 넘기므로 카카오 로그인이 앱으로 돌아오지 않습니다 — 개발 빌드나 설치 빌드로 확인합니다.
-- JavaScript 키: 장소 지도 표시용(`EXPO_PUBLIC_KAKAO_MAPS_JS_KEY`). 카카오맵 웹 도메인 등록 등 콘솔 설정은 **미확인**입니다.
+- JavaScript 키: 구장 찾기 지도 표시용(`EXPO_PUBLIC_KAKAO_MAPS_JS_KEY`). 콘솔에서 켜고 등록할 것은 `docs/kakao-venue-map/README.md`에 있습니다. 실제로 등록돼 있는지는 **미확인**입니다.
 
 ### 4. 환경변수
 
@@ -104,7 +104,7 @@ cp .env.example .env
 | `EXPO_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 설정 > API | `src/lib/supabase.ts`, 초대 링크(`TeamHomeScreen.tsx`) |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase 프로젝트 설정 > API | `src/lib/supabase.ts` |
 | `EXPO_PUBLIC_KAKAO_REST_API_KEY` | Kakao Developers > 앱 키 > REST API 키 | 카카오 로그인 (`authService.ts`) |
-| `EXPO_PUBLIC_KAKAO_MAPS_JS_KEY` | Kakao Developers > 앱 키 > JavaScript 키 | 장소 지도 (`PlaceDetailModal.tsx`) |
+| `EXPO_PUBLIC_KAKAO_MAPS_JS_KEY` | Kakao Developers > 앱 키 > JavaScript 키 | 구장 찾기 지도 (`VenueMap.tsx`) |
 
 ### 5. 앱 실행
 

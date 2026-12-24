@@ -18,7 +18,9 @@ import { Icon } from '../../../kickday/Icon';
 import { colors, font, radius, size } from '../../../theme';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { useAuthStore } from '../../auth/stores/authStore';
-import { openBookingUrl } from '../../booking/BookingScreen';
+import { openBookingUrl } from '../../booking/bookingLink';
+import { recordedHere } from '../../booking/bookingRecord';
+import { useBookingVisit, visitOf } from '../../booking/bookingVisit';
 import { useBookingStore } from '../../booking/bookingStore';
 import { VenueInfoSheet } from '../../home/components/VenueInfoSheet';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
@@ -67,6 +69,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   const matches = useAttendanceStore((s) => s.matches);
   const deleteMatch = useAttendanceStore((s) => s.deleteMatch);
   const booking = useBookingStore((s) => (matchId ? s.byMatch[matchId] : undefined));
+  const visit = useBookingVisit((s) => s.visit);
   const settlement = useSettlementStore((s) => (s.current?.matchId === matchId ? s.current : s.past.find((x) => x.matchId === matchId)));
   const notice = useAnnouncementsStore((s) => s.announcements[0]);
   // 예약 기록과 공지를 읽은 뒤에 아래를 그린다 — 줄이 늘면서 '매치데이 열기'를 밀지 않게
@@ -158,9 +161,11 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   const weatherText = weather
     ? [weatherSummary(weather)!.text, rainChance(weather, match.match_date)].filter(Boolean).join(' · ')
     : { none: '', early: '경기 10일 전부터 예보를 볼 수 있어요', loading: '예보를 불러오고 있어요', failed: '지금은 예보를 볼 수 없어요' }[forecast as string];
+  const recorded = recordedHere(booking, match);
   const bookingText = !booking
-    ? '대관비를 적어 두면 정산에 자동으로 들어가요'
+    ? visitOf(visit, match) ? '예약했다면 눌러서 기록해 주세요' : '대관비를 적어 두면 정산에 자동으로 들어가요'
     : [
+        recorded ? '' : `'${booking.venue_name}' 기록이에요`,
         `대관비 ${booking.fee.toLocaleString()}원`,
         // 정산에 들어간 구장비는 팀장만 조회한다
         !isAdmin ? '' : !settlement
@@ -207,7 +212,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
             <ListRow icon="map-pin" title="구장 정보" sub={isAdmin ? '장소 미정 · 눌러서 구장을 정해 주세요' : '아직 정해지지 않았어요'} onPress={isAdmin ? () => go('MatchForm') : undefined} />
           )}
           {(isAdmin || booking) && <ListRow icon="calendar-check" title="구장 예약" sub={bookingText} onPress={isAdmin ? () => go('Booking') : undefined} />}
-          {!!booking?.booking_url && <ListRow icon="link" title="예약 페이지 열기" sub="구장 예약 사이트로 나가요" onPress={() => openBookingUrl(booking.booking_url)} />}
+          {recorded && !!booking?.booking_url && <ListRow icon="link" title="예약 페이지 열기" sub="구장 예약 사이트로 나가요" onPress={() => openBookingUrl(booking.booking_url)} />}
         </ListGroup>
 
         {known && notice && (
@@ -243,7 +248,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
         )}
       </ScrollView>
 
-      {hasVenue && <VenueInfoSheet match={match} capacity={match.capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} />}
+      {hasVenue && <VenueInfoSheet match={match} capacity={match.capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} onRecord={isAdmin ? () => go('Booking') : undefined} />}
       <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="경기 관리">
         <Text style={styles.menuHint}>{when.date} {when.time} · {type}</Text>
         <ListGroup plain>

@@ -1,10 +1,10 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &pop=60(강수확률, 빈 값이면 없음) &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted &nowhistle(경기 휘슬 끔). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 주소: ?role=admin|member &weather[=rain] &pop=60(강수확률, 빈 값이면 없음) &booked &nofav &geo &venues=many|same|none|error|loading &book(저장한 구장에 예약 주소) &notable(서버에 예약 표 없음) &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted &nowhistle(경기 휘슬 끔). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -71,7 +71,7 @@ const members = NAMES.map((n, i) => ({
 }));
 const team = { id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso('2026-11-01T00:00:00+09:00') };
 const match = {
-  id: 'g1', team_id: 't1', match_date: iso('2026-12-26T20:00:00+09:00'), location: '잠실 풋살파크 A구장', address: '서울 송파구 잠실동', latitude: params.has('weather') ? 37.51 : null, longitude: params.has('weather') ? 127.07 : null,
+  id: 'g1', team_id: 't1', match_date: iso('2026-12-26T20:00:00+09:00'), location: '잠실 풋살파크 A구장', address: '서울 송파구 잠실동', latitude: params.has('weather') || params.get('venues') === 'same' ? 37.51 : null, longitude: params.has('weather') || params.get('venues') === 'same' ? 127.07 : null,
   place_category: null, vote_deadline: iso('2026-12-25T23:59:00+09:00'), status: 'open' as const, quarter_minutes: 10, team_count: 2, capacity: 10, venue_id: null, location_pending: false,
   match_type: 'intra' as const, opponent_name: null, created_by: 'm1', created_at: iso('2026-12-20T00:00:00+09:00'),
   votes: members.slice(params.has('pend') ? 4 : 1, 10).map((m, i) => ({ id: `v${i}`, match_id: 'g1', team_member_id: m.id, status: 'attend' as const, updated_at: iso(`2026-12-2${1 + Math.floor(i / 3)}T1${i % 3}:00:00+09:00`) })),
@@ -93,8 +93,11 @@ const addMatches = (inputs: unknown[]) => {
   useAttendanceStore.setState((s) => ({ matches: [...s.matches, ...rows] }));
   return rows.map((r) => r.id);
 };
-const fav = (id: string, name: string, default_fee: number | null) => ({ id, team_id: 't1', name, default_fee, booking_url: null, created_by: 'm1', created_at: iso('2026-12-01T00:00:00+09:00') });
-useBookingStore.setState({ teamId: 't1', loaded: true, error: null, load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
+// 밖으로 나가는 주소는 열지 않고 적어만 둔다
+(globalThis as any).opened = [];
+Linking.openURL = async (url: string) => void (globalThis as any).opened.push(url);
+const fav = (id: string, name: string, default_fee: number | null) => ({ id, team_id: 't1', name, default_fee, booking_url: params.has('book') ? 'https://booking.example.com/jamsil-a' : null, created_by: 'm1', created_at: iso('2026-12-01T00:00:00+09:00') });
+useBookingStore.setState({ teamId: 't1', loaded: true, error: params.has('notable') ? '표 없음' : null, missing: params.has('notable'), load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
   byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: params.has('late') ? 'https://example.com/book' : null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
 // 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않고 결과만 흉내낸다 (&notify=partial|none|fail, 없으면 모두 성공)
 const sendNotice = ({ userIds, excludeUserId }: { userIds?: string[]; excludeUserId?: string }) => {
@@ -111,9 +114,18 @@ let arrive = () => {};
 const arrived = late ? new Promise<void>((ok) => (arrive = ok)) : Promise.resolve();
 (globalThis as any).arrived = arrived;
 const wx = params.get('weather');
+// &venues=many(겹치는 핀 포함)|same(경기 구장과 같은 곳)|none|error|loading — 장소 검색 답
+const venues = async () => {
+  const how = params.get('venues');
+  if (how === 'loading') await new Promise(() => {});
+  if (how === 'error') throw new Error('끊김');
+  const two = [place('k1', '하이파이브 스타디움 1구장', '서울 성동구 성수동', 37.52, 127.08), place('k2', '뚝섬 풋살장', '서울 광진구 자양동', 37.53, 127.07)];
+  if (how === 'same') return [{ ...two[0], id: '1234567', name: '잠실 풋살파크 A구장', latitude: match.latitude, longitude: match.longitude }];
+  return how === 'none' ? [] : how === 'many' ? [...two, place('k3', '하이파이브 스타디움 2구장', '서울 성동구 성수동', 37.52, 127.08), place('k4', '석촌 풋살장', '서울 송파구 석촌동', 37.505, 127.1), place('k5', '자양 실내풋살장', '서울 광진구 자양동', 37.5305, 127.0705), place('k6', '올림픽 풋살장', '서울 송파구 방이동', 37.516, 127.12)] : two;
+};
 Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : (name === 'fetch-weather' && await arrived, { error: null, data: name === 'fetch-weather'
   ? params.has('pop') ? { available: true, range: 'short', temperature: '3', precipitationChance: params.get('pop') || null, precipitationType: '0', sky: '4' } : wx === 'rain' ? { available: true, range: 'short', temperature: '4', precipitationChance: '80', precipitationType: '1', sky: '4' } : { available: true, range: 'short', temperature: '3', precipitationChance: '10', precipitationType: '0', sky: '1' }
-  : name === 'search-places' ? { results: [place('k1', '하이파이브 스타디움 1구장', '서울 성동구 성수동', 37.52, 127.08), place('k2', '뚝섬 풋살장', '서울 광진구 자양동', 37.53, 127.07)] } : {} }) } });
+  : name === 'search-places' ? { results: await venues() } : {} }) } });
 // 회원 탈퇴는 예시 응답만 — &fail 이면 실패, 성공해도 아무것도 지우지 않는다
 const plans: Record<string, unknown[]> = {
   handover: [{ team_id: 't1', team_name: '킥데이 FC', action: 'handover', other_admins: 1, heir_id: 'u2', heir_name: '김민준' }],

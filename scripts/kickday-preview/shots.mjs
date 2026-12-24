@@ -79,6 +79,9 @@ async function shoot(spec) {
   page.on('pageerror', (e) => errors.push(`오류 ${e.message.slice(0, 160)}`));
   await page.clock.install({ time: new Date(new URLSearchParams(query).get('now') ?? '2026-12-24T10:00:00+09:00') });
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort()); // 서버·운영 DB 에 닿지 않는다
+  // 카카오 지도만 따로: &sdk=hang(답이 안 옴) | real(진짜 카카오 서버에 물음 — 키가 맞고 이 주소가 등록돼 있어야 지도가 뜬다). 없으면 끊긴 것
+  const sdk = new URLSearchParams(query).get('sdk');
+  if (sdk) await page.route(/^https?:\/\/([a-z0-9-]+\.)*(kakao\.com|daumcdn\.net|kakaocdn\.net)\//, (r) => (sdk === 'real' ? r.continue() : undefined));
   await page.goto(`${origin}/?${query}`);
   await page.locator('[role=tablist],[role=heading],[role=progressbar],[role=button]').locator('visible=true').first().waitFor({ timeout: 12000 });
   await page.evaluate(() => document.fonts.ready);

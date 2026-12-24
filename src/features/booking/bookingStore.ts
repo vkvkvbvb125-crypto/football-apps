@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { readAll } from '../../lib/readAll';
 import { supabase } from '../../lib/supabase';
 import { errorText } from '../../lib/useLock';
+import { missingTable } from '../team/services/teamSettingsService';
 import type { BookingSync, Database } from '../../types/database';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useAttendanceStore } from '../attendance/stores/attendanceStore';
@@ -56,6 +57,8 @@ interface BookingState {
   favorites: FavoriteVenue[];
   loaded: boolean;
   error: string | null;
+  /** 서버에 예약 표가 아직 없다 — 다시 시도해도 소용없다 */
+  missing: boolean;
   load: (teamId: string) => Promise<void>;
   /**
    * teamId: 이 경기가 속한 팀(matches.team_id) — 지금 활성 팀과 다르면 저장을 거부한다. 응답 때 활성 팀이 다르면 화면 캐시에 쓰지 않는다.
@@ -76,11 +79,12 @@ export const useBookingStore = create<BookingState>((set, get) => ({
   favorites: [],
   loaded: false,
   error: null,
+  missing: false,
 
   async load(teamId) {
     if (useTeamStore.getState().activeTeam?.team.id !== teamId) return;
     // 다른 팀으로 바뀌었으면 이전 팀 예약 기록·즐겨찾기 구장을 먼저 비운다
-    if (get().teamId !== teamId) set({ teamId, byMatch: {}, favorites: [], loaded: false, error: null });
+    if (get().teamId !== teamId) set({ teamId, byMatch: {}, favorites: [], loaded: false, error: null, missing: false });
     // 즐겨찾기는 부가 기능 — 실패(마이그레이션 전 서버)해도 예약 기록은 그대로 쓴다
     supabase
       .from('favorite_venues')
@@ -97,10 +101,10 @@ export const useBookingStore = create<BookingState>((set, get) => ({
         const { data, error, count } = await (after ? query.gt('match_id', after) : query).order('match_id').limit(size);
         return { data: data && data.map((b) => ({ ...b, id: b.match_id })), error, count };
       });
-      if (isCurrentTeam(teamId)) set({ byMatch: Object.fromEntries(rows.map(({ id, ...b }) => [id, b])), loaded: true, error: null });
+      if (isCurrentTeam(teamId)) set({ byMatch: Object.fromEntries(rows.map(({ id, ...b }) => [id, b])), loaded: true, error: null, missing: false });
     } catch (e) {
       // 마이그레이션 전 서버면 테이블이 없다 — 예약 기록 기능만 숨기고 나머지는 그대로
-      if (isCurrentTeam(teamId)) set({ error: errorText(e, '구장비 기록을 불러오지 못했어요'), loaded: true });
+      if (isCurrentTeam(teamId)) set({ error: errorText(e, '구장비 기록을 불러오지 못했어요'), missing: missingTable(e as { code?: string }), loaded: true });
     }
   },
 
@@ -172,6 +176,6 @@ export const useBookingStore = create<BookingState>((set, get) => ({
 useTeamStore.subscribe((s) => {
   const id = s.activeTeam?.team.id ?? null;
   if (useBookingStore.getState().teamId !== id) {
-    useBookingStore.setState({ teamId: id, byMatch: {}, favorites: [], loaded: false, error: null });
+    useBookingStore.setState({ teamId: id, byMatch: {}, favorites: [], loaded: false, error: null, missing: false });
   }
 });

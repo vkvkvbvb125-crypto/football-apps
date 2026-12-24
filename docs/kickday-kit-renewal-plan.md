@@ -160,7 +160,7 @@
 9. **주차 안내(90)**: 주차 정보를 담을 곳이 없어 항상 '구장에 문의'로 보인다. 필요하면 `matches.parking_note text null`(팀장이 경기 만들 때 입력).
 10. **팀 전환(23·24 머리의 팀 이름 ⌄ → myteams)**: 여러 팀을 오가는 화면이 없어 지금은 팀 탭으로 간다.
 11. **유니폼 안내(28)**: 담을 곳이 없어 줄을 숨겼다. 필요하면 `matches.uniform_note text null`.
-12. **예약 상태·예약자(31)**: `match_bookings`에는 기록이 있느냐 없느냐뿐이라 '예약 전/예약 완료'만 보여 준다. '확인 필요'와 예약자를 쓰려면 `match_bookings.status text check (status in ('before','done','check')) default 'done'`, `booker_name text null`과 `save_match_booking` 인자 추가.
+12. **예약 상태·예약자(31)**: `match_bookings`에는 기록이 있느냐 없느냐뿐이라 '기록 전/기록 있음'만 보여 준다(2026-12-25에 '예약 완료'에서 바꿈, `docs/venue-booking`). '확인 필요'와 예약자를 쓰려면 `match_bookings.status text check (status in ('before','done','check')) default 'done'`, `booker_name text null`과 `save_match_booking` 인자 추가.
 13. **우천 결정(28)**: 저장할 곳이 없어 알림만 보내고 앱을 켜 둔 동안만 기억한다. 필요하면 `matches.weather_decision text null`.
 14. **구장 바닥·주차(37)**: 장소 검색 결과에 없다. 유형은 검색 분류(풋살장·실내)까지만 보인다.
 15. **반복 경기 묶음(30)**: 반복으로 만든 경기들을 잇는 값이 없어 '이후 경기 모두 수정·취소'를 할 수 없다. 필요하면 `matches.series_id uuid null`.
@@ -253,6 +253,7 @@
 | 30 | 쿼터 시간 칸 추가 | 기존 기능 유지 |
 | 31 예약 상태 3칸 고르기·예약자 | 상태 표시만, 예약자 숨김(§4-12), 예약번호·예약 링크 칸 추가 | 자료가 있는 것만 + 기존 기능 유지 |
 | 36·37 | 위치 허용 안내, 저장한 대관비 | 기존 기능 유지 |
+| 36 | 머리 오른쪽 '지도' 버튼과 지도 보기, 저장·최근·제휴 구장에도 거리 | CEO 결정(카카오 지도). 나머지 배치는 그대로. `docs/kakao-venue-map/README.md` |
 | 달력 칸 42 등 | 44(320 폭에서는 가로 38) | 터치 44. 320 폭은 7칸이 물리적으로 들어가지 않는다 |
 | 20·21 아래 빈 곳 | 이후 일정(2경기)·팀 소식, 오늘·내일 닫히는 투표는 참석 수 옆에 '내일 마감' | CEO 결정. 기존 요소 위치는 그대로 |
 

@@ -47,6 +47,8 @@ export const notices = []; // notifyTeam 으로 보낸 알림 인자
 export const notifyReply = { fn: async () => ({ total: 1, pushed: 1 }) }; // 점검이 결과를 바꿔 끼운다
 export const push = { last: null, listener: null, cleared: 0, registered: [] }; // 눌러서 연 푸시
 globalThis.__push = push;
+export const location = { permission: undefined, services: true, coords: null }; // 휴대폰 위치 — 점검이 채운다
+globalThis.__location = location;
 export const storage = new Map(); // 기기 저장소(AsyncStorage)
 globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k) };
 globalThis.__fake = {
@@ -122,7 +124,7 @@ registerHooks({
     if (/(\/lib|^\.)\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase, storedUserId = async () => null;');
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
     if (/^expo-notifications$/.test(spec)) return stub('const P = globalThis.__push, no = async () => {}; export const DEFAULT_ACTION_IDENTIFIER = "tap", IosAuthorizationStatus = { PROVISIONAL: 3 }, getLastNotificationResponse = () => P.last, clearLastNotificationResponse = () => { P.last = null; P.cleared++; }, addNotificationResponseReceivedListener = (fn) => ((P.listener = fn), { remove() { P.listener = null; } }), dismissAllNotificationsAsync = no, setBadgeCountAsync = no, getPermissionsAsync = no, requestPermissionsAsync = no;');
-    if (/^expo-location$/.test(spec)) return stub('export const getForegroundPermissionsAsync = async () => {}, requestForegroundPermissionsAsync = async () => {};');
+    if (/^expo-location$/.test(spec)) return stub('const L = globalThis.__location; export const getForegroundPermissionsAsync = async () => L.permission, requestForegroundPermissionsAsync = async () => L.permission, hasServicesEnabledAsync = async () => L.services, getCurrentPositionAsync = async () => ({ coords: L.coords });');
     if (/^expo-constants$/.test(spec)) return stub('export default { expoConfig: { version: "1.0.0" } };');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');

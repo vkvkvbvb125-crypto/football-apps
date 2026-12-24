@@ -54,6 +54,17 @@ export function sortByDistance<T extends MaybeCoords & object>(places: T[], from
   });
 }
 
+/** 내 위치에서 이만큼(km) 안의 구장이 있으면 지도를 그 구장들과 나에게 맞춘다 — 먼 구장까지 넣으면 가까운 핀이 한 점으로 뭉친다 */
+const NEAR_KM = 20;
+
+/** 지도를 처음 열거나 목록이 바뀔 때 화면에 넣을 좌표 */
+export function mapFocus(places: MaybeCoords[], me: MaybeCoords): Coords[] {
+  const all = places.map(validCoords).filter((c): c is Coords => !!c);
+  const mine = validCoords(me);
+  const near = all.filter((c) => (distanceKm(mine, c) ?? Infinity) <= NEAR_KM);
+  return mine && (near.length || !all.length) ? [...near, mine] : all;
+}
+
 // ponytail: 카카오 장소 검색은 실내 여부를 안 주므로 이름·분류의 키워드로 판별한다. 구장 DB(venues.is_indoor)와 연결되면 그 값을 쓴다.
 export function isIndoorPlace(p: { name: string; category?: string | null }): boolean {
   return /실내|체육관|인도어|indoor|돔/i.test(`${p.name} ${p.category ?? ''}`);

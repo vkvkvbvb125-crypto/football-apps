@@ -22,7 +22,7 @@ import { Icon, type IconName } from '../../../kickday/Icon';
 import { colors, font, raised, size } from '../../../theme';
 import { voteWithToast } from '../../attendance/voteToast';
 import { useTeamStore } from '../../team/stores/teamStore';
-import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
+import { isActiveTeamMatch, useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { useHidden } from '../../../lib/deferredDelete';
@@ -420,7 +420,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </>
         )}
       </ScrollView>
-      {next && showVenue && <VenueInfoSheet match={next} capacity={capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} />}
+      {next && showVenue && <VenueInfoSheet match={next} capacity={capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} onRecord={isAdmin ? () => isActiveTeamMatch(next.id) && navigation.navigate('Booking', { matchId: next.id }) : undefined} />}
     </SafeAreaView>
   );
 }

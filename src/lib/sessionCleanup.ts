@@ -12,6 +12,7 @@ import { useNotificationsStore } from '../features/notifications/stores/notifica
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { clearInvite } from '../features/team/stores/pendingInviteStore';
+import { rememberVisit } from '../features/booking/bookingVisit';
 import { clearSchedule } from './savedSchedule';
 import { commitDeletes, undoDeletes } from './deferredDelete';
 import { clearPushToken } from '../features/notifications/services/pushService';
@@ -22,6 +23,7 @@ const resetStore = <T,>(store: { setState: (s: T, replace: true) => void; getIni
 function clearSessionData() {
   useTeamStore.getState().reset();
   clearInvite();
+  rememberVisit(null);
   undoDeletes(); // 이 계정으로 지우기로 한 것을 다음 계정으로 보내지 않는다
   resetStore(useAnnouncementsStore);
   resetStore(useAssignmentStore);

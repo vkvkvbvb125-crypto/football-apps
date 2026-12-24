@@ -1,4 +1,4 @@
-// 경기 당일 팀장 화면 — 시작 전(38)·기록(39)·기록 복구(43)·종료 확인. 타이머와 호루라기를 쓰는 곳은 여기뿐이다.
+// 경기 당일 팀장 화면 — 시작 전(38)·기록(39)·기록 복구(43)·종료 확인. 타이머를 쓰는 곳은 여기뿐이다.
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LoadingState } from '../../../components/EmptyState';
@@ -15,6 +15,7 @@ import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { formatClock, isFresh, leftOf } from '../../timer/clock';
 import { useTimerStore } from '../../timer/timerStore';
 import { useTimer } from '../../timer/useTimer';
+import { blowIfGoing } from '../../timer/whistle';
 import { useMatchdayStore } from '../stores/matchdayStore';
 import { scoreBySide, scoreLine } from '../utils/matchday';
 import { goalTitle } from './GoalLog';
@@ -22,6 +23,7 @@ import { RecordPanel, type RecordView } from './RecordPanel';
 
 interface Props {
   v: RecordView;
+  teamId: string;
   /** 이 경기 타이머 보관 키 */
   timerKey: string;
   minutes: number;
@@ -36,8 +38,8 @@ interface Props {
   onLive: (live: boolean) => void;
 }
 
-export function AdminDay({ v, timerKey, minutes, known, ready, extra, onFinish, onLive }: Props) {
-  const timer = useTimer(timerKey, v.quarter, minutes);
+export function AdminDay({ v, teamId, timerKey, minutes, known, ready, extra, onFinish, onLive }: Props) {
+  const timer = useTimer(teamId, timerKey, v.quarter, minutes);
   const loaded = useTimerStore((s) => s.clocks[timerKey] !== undefined);
   const saved = useTimerStore((s) => s.interrupted[timerKey]);
   const load = useTimerStore((s) => s.load);
@@ -91,7 +93,7 @@ export function AdminDay({ v, timerKey, minutes, known, ready, extra, onFinish, 
  * 확정하는 점수는 서버에 저장된 골과 같아야 한다: 못 올렸거나 거절된 골이 있으면 정리한 뒤에만, 확정 직전에 서버 점수를 다시 읽고서만.
  * 서버에 기록을 둘 표가 아직 없으면(noTables) 맞출 대상이 없으므로 이 기기에만 남는다고 알리고 끝낸다.
  */
-export function FinishSheet({ visible, onClose, v, matchId, onDone }: { visible: boolean; onClose: () => void; v: RecordView; matchId: string; onDone: () => void }) {
+export function FinishSheet({ visible, onClose, v, teamId, timerKey, matchId, onDone }: { visible: boolean; onClose: () => void; v: RecordView; teamId: string; timerKey: string; matchId: string; onDone: () => void }) {
   const updateMatchStatus = useAttendanceStore((s) => s.updateMatchStatus);
   const { unsent, noTables, load, retry, discard } = useMatchdayStore();
   const todo = noTables ? [] : unsent;
@@ -108,7 +110,8 @@ export function FinishSheet({ visible, onClose, v, matchId, onDone }: { visible:
       const score = scoreBySide(s.goals, v.sides.map((x) => x.key), s.unlisted);
       if (v.sides.some((x) => x.score !== score[x.key])) return setError('다른 기기에서 적은 기록이 더해져 점수가 바뀌었어요. 점수를 확인하고 다시 눌러 주세요.');
     }
-    if (await updateMatchStatus(matchId, 'completed')) { close(); onDone(); }
+    const clock = useTimerStore.getState().clocks[timerKey]; // 저장되면 화면이 타이머를 지운다
+    if (await updateMatchStatus(matchId, 'completed')) { blowIfGoing(teamId, clock, v.quarter); close(); onDone(); }
     else setError(useAttendanceStore.getState().error ?? '경기를 끝내지 못했어요. 다시 시도해 주세요.');
   });
   const refused = todo.some((u) => u.stuck);

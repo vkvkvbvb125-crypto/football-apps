@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Modal as NativeModal, useWindowDimensions, type ModalProps } from 'react-native';
+import { create } from 'zustand';
 import { reduceMotion, springs } from '../lib/motion';
+
+/** 지금 열려 있는 시트 수 — 홈 안내가 시트와 겹쳐 뜨지 않게 본다 */
+export const useOpenSheets = create(() => ({ count: 0 }));
 
 /**
  * RN Modal 대체. 투명 + slide 시트만 시간 기반 슬라이드 대신 스프링으로 올라오고 내려간다
@@ -11,6 +15,12 @@ export function Modal({ visible = true, animationType, transparent, children, ..
   const springy = !!transparent && animationType === 'slide' && !reduceMotion();
   const y = useRef(new Animated.Value(height)).current;
   const [shown, setShown] = useState(visible);
+
+  useEffect(() => {
+    if (!visible) return;
+    useOpenSheets.setState((s) => ({ count: s.count + 1 }));
+    return () => useOpenSheets.setState((s) => ({ count: s.count - 1 }));
+  }, [visible]);
 
   useEffect(() => {
     if (!springy) return;

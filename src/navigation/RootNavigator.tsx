@@ -15,7 +15,7 @@ import { useOnboardingStore } from '../features/onboarding/stores/onboardingStor
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { PermissionsScreen } from '../features/onboarding/screens/PermissionsScreen';
 import { clearInvite, usePendingInvite } from '../features/team/stores/pendingInviteStore';
-import { MainTabNavigator } from './MainTabNavigator';
+import { MainScreen } from '../features/tour/MainScreen';
 import { RosterScreen } from '../features/attendance/screens/RosterScreen';
 import { MatchDetailScreen } from '../features/attendance/screens/MatchDetailScreen';
 import { MatchFormScreen } from '../features/attendance/screens/MatchFormScreen';
@@ -191,7 +191,7 @@ export function RootNavigator() {
           <Stack.Screen name="TeamOnboarding" component={TeamStartScreen} />
         ) : (
           <>
-            <Stack.Screen name="Main" component={MainTabNavigator} />
+            <Stack.Screen name="Main" component={MainScreen} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
             <Stack.Screen name="Members" options={push} component={MembersScreen} />
             <Stack.Screen name="JoinTeam" options={push} component={TeamStartScreen} listeners={{ beforeRemove: clearInvite }} />

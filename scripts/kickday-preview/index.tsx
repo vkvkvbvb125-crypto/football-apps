@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &pop=60(강수확률, 빈 값이면 없음) &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted &nowhistle(경기 휘슬 끔). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 주소: ?role=admin|member &weather[=rain] &pop=60(강수확률, 빈 값이면 없음) &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted &nowhistle(경기 휘슬 끔) &tour(홈 안내). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
@@ -8,7 +8,8 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { MainTabNavigator } from '../../src/navigation/MainTabNavigator';
+import { MainScreen } from '../../src/features/tour/MainScreen';
+import { useTour } from '../../src/features/tour/tourStore';
 import { RosterScreen } from '../../src/features/attendance/screens/RosterScreen';
 import { MatchDetailScreen } from '../../src/features/attendance/screens/MatchDetailScreen';
 import { MatchFormScreen } from '../../src/features/attendance/screens/MatchFormScreen';
@@ -388,6 +389,9 @@ if (late) {
   (globalThis as never as { finishLate: () => void }).finishLate = () => { arrive(); back.forEach((f) => f()); };
 }
 
+// &tour — 처음 들어온 사람의 홈 안내. 없으면 뜨지 않아 다른 캡처를 가리지 않는다
+if (params.has('tour') && !params.has('start')) useTour.getState().replay();
+
 const Stack = createNativeStackNavigator();
 function Preview() {
   useAppFonts();
@@ -396,7 +400,7 @@ function Preview() {
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
         <NavigationContainer ref={(n) => { (globalThis as any).go = n?.navigate; (globalThis as any).nav = n; }} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
           <Stack.Navigator initialRouteName={params.has('blocked') ? 'ConnectionError' : 'Main'} screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="Main" component={MainTabNavigator} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
+            <Stack.Screen name="Main" component={MainScreen} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
             <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
             <Stack.Screen name="SavedSchedule">{() => <SavedScheduleScreen />}</Stack.Screen>
             <Stack.Screen name="Notifications" component={NotificationsScreen} />

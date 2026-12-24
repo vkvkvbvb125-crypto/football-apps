@@ -98,6 +98,8 @@ globalThis.__host = (name) => {
     createNavigationContainerRef: () => ({ current: null }),
     AppState: { currentState: 'active', addEventListener: (_e, fn) => (appListeners.add(fn), { remove: () => appListeners.delete(fn) }) },
     useNavigation: () => nav,
+    useIsFocused: () => globalThis.__focused ?? true,
+    BackHandler: { addEventListener: (_e, fn) => (globalThis.__back = fn, { remove() { if (globalThis.__back === fn) globalThis.__back = null; } }) },
     useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
     // 공용 눌림·토스트·뼈대 애니메이션용 — 점검은 화면 상태만 보므로 움직임은 아무것도 안 한다

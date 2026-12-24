@@ -37,6 +37,8 @@ import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/match
 import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
 import { openMatches } from '../../discover/openMatchService';
+import { homeScroll, targets } from '../../tour/tourStore';
+import { useHomeTour } from '../../tour/useHomeTour';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -146,6 +148,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       .sort((a, b) => new Date(a.match_date).getTime() - new Date(b.match_date).getTime());
   }, [matches]);
   const rain = useRainChance(next);
+  // 처음 안내는 짚을 버튼이 다 놓인 뒤에 — 늦게 온 배너와 소식이 버튼을 밀지 않을 때
+  const ready = !!activeTeam && online && matchesLoaded && !(matchesError && matches.length === 0);
+  useHomeTour(!ready ? null : !next ? 'empty' : !(noticesLoaded && duesLoaded && pollsLoaded) ? null : isVoteClosed(next) ? 'closed' : 'match');
 
   // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
   if (!activeTeam) return null;
@@ -238,6 +243,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     <SafeAreaView style={styles.root} edges={['top']}>
       <TabHeader title="홈" brand onTeamPress={showLoading || showError ? () => navigation.navigate('Team') : undefined} />
       <ScrollView
+        ref={homeScroll}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}
@@ -269,6 +275,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 actionLabel={isAdmin ? '경기 만들기' : undefined}
                 actionIcon="plus"
                 onAction={() => navigation.navigate('MatchForm')}
+                spotRef={targets.attend}
               />
             </Appear>
             {isAdmin && <Appear index={1}>
@@ -332,6 +339,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 attendLabel={attendButtonLabel(cap, myVote)}
                 waiting={cap.myWaitPosition > 0}
                 disabled={locked}
+                attendRef={targets.attend}
                 onVote={(status) => voteWithToast(next.id, status, status === 'attend')}
               />
             </ForestSurface></Appear>
@@ -351,11 +359,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   // 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
                   openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['calendar-check', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
                   ['users', '팀 관리', () => navigation.navigate(isAdmin ? 'Club' : 'Team')],
-                  ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement')],
-                  ['calendar-days', '일정', () => navigation.navigate('Attendance')],
-                ] as [IconName, string, () => void][]
-              ).map(([icon, label, go]) => (
-                <Pressable key={label} style={styles.quickTile} onPress={go} accessibilityRole="button">
+                  ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement'), targets.settle],
+                  ['calendar-days', '일정', () => navigation.navigate('Attendance'), targets.schedule],
+                ] as [IconName, string, () => void, (typeof targets)['settle']?][]
+              ).map(([icon, label, go, spot]) => (
+                <Pressable key={label} ref={spot} style={styles.quickTile} onPress={go} accessibilityRole="button">
                   <Icon name={icon} size={24} color={colors.iconTint} />
                   <Text style={styles.quickText}>{label}</Text>
                 </Pressable>
@@ -388,12 +396,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             {belowBanner && <Appear index={2} style={styles.links}>
               {(
                 [
-                  ['timer', '매치데이', () => navigation.navigate('Matchday')],
+                  ['timer', '매치데이', () => navigation.navigate('Matchday'), targets.split],
                   ['users', '참석 명단', () => navigation.navigate('Roster', { matchId: next.id })],
                   ['megaphone', '공지', () => navigation.navigate('Announcements')],
-                ] as [IconName, string, () => void][]
-              ).map(([icon, label, go]) => (
-                <Pressable key={label} style={styles.link} onPress={go} accessibilityRole="button">
+                ] as [IconName, string, () => void, (typeof targets)['split']?][]
+              ).map(([icon, label, go, spot]) => (
+                <Pressable key={label} ref={spot} style={styles.link} onPress={go} accessibilityRole="button">
                   <Icon name={icon} size={15} color={LINK} />
                   <Text style={styles.linkText}>{label}</Text>
                 </Pressable>

@@ -1,5 +1,5 @@
 // 빈 화면·오류·준비 중 안내 한 벌(.scene) — 기울어진 아이콘 배지(.emblem)나 그림, 제목, 설명, 주 버튼
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { PrimaryButton } from './PrimaryButton';
@@ -21,6 +21,8 @@ interface Props {
   onAction?: () => void;
   /** 버튼을 보조(회색)로 */
   quiet?: boolean;
+  /** 홈 안내가 짚을 곳 — 버튼, 없으면 제목과 설명 */
+  spotRef?: Ref<View>;
 }
 
 function Emblem({ icon }: { icon: IconName }) {
@@ -40,13 +42,16 @@ function Emblem({ icon }: { icon: IconName }) {
   );
 }
 
-export function EmptyState({ title, subtitle, icon, art, large, actionLabel, actionIcon, onAction, quiet }: Props) {
+export function EmptyState({ title, subtitle, icon, art, large, actionLabel, actionIcon, onAction, quiet, spotRef }: Props) {
+  const hasAction = !!actionLabel && !!onAction;
   return (
     <View style={styles.wrap}>
       {art ?? (icon && <Emblem icon={icon} />)}
-      <Text accessibilityRole="header" style={[styles.title, large && styles.lead]}>{title}</Text>
-      {!!subtitle && <Text style={[styles.subtitle, large && styles.leadSub]}>{subtitle}</Text>}
-      {!!actionLabel && onAction && <PrimaryButton label={actionLabel} icon={actionIcon} quiet={quiet} onPress={onAction} style={styles.action} />}
+      <View ref={hasAction ? undefined : spotRef} collapsable={false} style={styles.words}>
+        <Text accessibilityRole="header" style={[styles.title, large && styles.lead]}>{title}</Text>
+        {!!subtitle && <Text style={[styles.subtitle, large && styles.leadSub]}>{subtitle}</Text>}
+      </View>
+      {hasAction && <View ref={spotRef} collapsable={false} style={styles.action}><PrimaryButton label={actionLabel} icon={actionIcon} quiet={quiet} onPress={onAction} /></View>}
     </View>
   );
 }
@@ -62,6 +67,7 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 16 },
   emblem: { width: 72, height: 72, borderRadius: 25, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }], marginBottom: 24 },
   upright: { transform: [{ rotate: '6deg' }] },
+  words: { alignItems: 'center' },
   title: { color: colors.text, ...font.sheetTitle, lineHeight: 24, textAlign: 'center' },
   lead: font.lead,
   subtitle: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },

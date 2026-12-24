@@ -41,6 +41,9 @@ export const showToast = (t: ToastInput) => useToastStore.getState().show(t);
 export const tell = (message: string) => showToast({ message, duration: 3500 });
 export const hideToast = () => useToastStore.setState({ toast: null });
 
+/** 토스트가 떠 있는가 — 홈 안내가 겹쳐 뜨지 않게 본다 */
+export const useToastUp = () => useToastStore((s) => !!(s.toast || s.undo));
+
 export const showUndo = (t: Required<Pick<ToastInput, 'message' | 'actionLabel' | 'onAction'>>) => useToastStore.setState({ undo: { ...t, id: ++seq } });
 export const hideUndo = () => useToastStore.setState({ undo: null });
 

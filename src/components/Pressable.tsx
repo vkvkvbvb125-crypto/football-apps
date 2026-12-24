@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable as NativePressable, StyleSheet, type PressableProps } from 'react-native';
+import { useEffect, useRef, useState, type Ref } from 'react';
+import { Animated, Pressable as NativePressable, StyleSheet, type PressableProps, type View } from 'react-native';
 import { reduceMotion, springs } from '../lib/motion';
 import { size } from '../theme';
 
@@ -8,6 +8,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(NativePressable);
 type Props = PressableProps & {
   /** 누르는 동안 살짝 작아졌다 돌아온다. 화면 전체를 덮는 배경(오버레이)·탭 삼키는 카드는 false */
   scaleOnPress?: boolean;
+  ref?: Ref<View>;
 };
 
 /**

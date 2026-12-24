@@ -19,7 +19,7 @@ import { sportOf } from '../../../lib/sport';
 import { colors, font, raised, size } from '../../../theme';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { attachFavoriteBooking, pickedFavorite, useBookingStore, type FavoriteVenue } from '../../booking/bookingStore';
-import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyTeamOrTell } from '../../notifications/services/pushService';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { DateTimeSheet, type DayTime } from '../components/DateTimeSheet';
 import { VenuePicker, recentVenues, type VenuePick } from '../components/PlaceSearchModal';
@@ -27,6 +27,7 @@ import type { MatchWithVotes } from '../services/attendanceService';
 import { fetchPartnerVenues, type Venue } from '../services/venueService';
 import { isActiveTeamMatch, useAttendanceStore } from '../stores/attendanceStore';
 import { matchWhen } from '../utils/matchWhen';
+import { presetDeadline, voteDeadline } from '../utils/voteDeadline';
 
 const REPEAT_COUNT = 12;
 const WEEK_MS = 7 * DAY_MS;
@@ -34,8 +35,6 @@ type DeadlineKind = '2' | '1' | 'custom';
 
 const split = (d: Date): DayTime => ({ day: kstFormat(d).slice(0, 10), time: kstFormat(d).slice(11) });
 const at = (v: DayTime) => kstDate(v.day, v.time);
-/** 'n일 전' = 경기 날짜 n일 전 23:59 */
-const presetDeadline = (day: string, days: number) => new Date(kstDate(day, '23:59').getTime() - days * DAY_MS);
 
 export function MatchFormScreen({ navigation, route }: NativeStackScreenProps<any>) {
   const p = (route.params ?? {}) as { matchId?: string; date?: string; repeat?: boolean };
@@ -75,7 +74,7 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
   const [location, setLocation] = useState(match?.location ?? '');
   const [kind, setKind] = useState<DeadlineKind>(() => {
     if (!match) return '1';
-    const same = (days: number) => !!match.vote_deadline && Date.parse(match.vote_deadline) === presetDeadline(split(new Date(match.match_date)).day, days).getTime();
+    const same = (days: number) => !!match.vote_deadline && Date.parse(match.vote_deadline) === presetDeadline(new Date(match.match_date), days).getTime();
     return same(2) ? '2' : same(1) ? '1' : 'custom';
   });
   // 직접 설정 값 — null 은 '마감 없음', undefined 는 아직 고르지 않음(전날 18:00 을 권한다)
@@ -97,7 +96,10 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
     return at(eve).getTime() > Date.now() ? eve : when;
   };
   const customValue = custom === undefined ? suggested() : custom;
-  const deadline = kind === 'custom' ? (customValue && at(customValue)) : presetDeadline(when.day, Number(kind));
+  // 'n일 전'이 이미 지났으면 경기 시작까지. 반복 경기는 주마다 따로 센다 (이번 주만 당일이면 다음 주부터는 n일 전)
+  const deadlineOf = (d: Date, now = Date.now()) => (kind === 'custom' ? customValue && new Date(d.getTime() - (start.getTime() - at(customValue).getTime())) : voteDeadline(d, Number(kind), now, match?.vote_deadline));
+  const deadline = deadlineOf(start);
+  const untilStart = kind !== 'custom' && deadline?.getTime() === start.getTime();
   const deadlineKept = !!match && (deadline?.toISOString() ?? null) === (match.vote_deadline ? new Date(match.vote_deadline).toISOString() : null);
   const deadlineProblem = !deadline || deadlineKept ? null : deadline > start ? '마감은 경기 시작 전이어야 해요' : deadline.getTime() < Date.now() ? '이미 지난 시각이에요. 마감을 다시 골라 주세요' : null;
   const recent = recentVenues(matches);
@@ -135,10 +137,9 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
       opponentName: external ? opponent.trim() : null,
       locationPending: pending,
     };
-    const deadlineOffset = deadline ? start.getTime() - deadline.getTime() : null;
     const week = (i: number) => {
       const d = new Date(start.getTime() + i * WEEK_MS);
-      return { ...base, capacity: match?.capacity ?? sport.capacity, matchDate: d.toISOString(), voteDeadline: deadlineOffset != null ? new Date(d.getTime() - deadlineOffset).toISOString() : null };
+      return { ...base, capacity: match?.capacity ?? sport.capacity, matchDate: d.toISOString(), voteDeadline: deadlineOf(d)?.toISOString() ?? null };
     };
 
     setSaving(true);
@@ -149,9 +150,7 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
         setSaving(false);
         return stop('수정하지 못했어요. 다시 시도해 주세요');
       }
-      notifyTeam(team.team.id, `${team.team.name} 경기 일정 변경`, `${label(start)}${base.location ? ` · ${base.location}` : ' · 장소 미정'}`, useAuthStore.getState().session?.user.id, undefined, 'Attendance').catch(() => {
-        // 알림 전송 실패는 조용히 무시 (수정 자체는 이미 성공)
-      });
+      notifyTeamOrTell(team.team.id, `${team.team.name} 경기 일정 변경`, `${label(start)}${base.location ? ` · ${base.location}` : ' · 장소 미정'}`, useAuthStore.getState().session?.user.id, undefined, 'Attendance');
       if (repeat) {
         // 이미 같은 시각에 잡힌 경기는 건너뛴다 — 반복 경기를 고치면서 또 켜도 겹쳐 생기지 않게
         const taken = new Set(matches.map((m) => Date.parse(m.match_date)));
@@ -245,7 +244,7 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
         {deadlineProblem ? (
           <Text accessibilityLiveRegion="polite" style={[styles.hint, { color: colors.danger }]}>{deadlineProblem}</Text>
         ) : (
-          kind !== 'custom' && <Text style={styles.hint}>{label(deadline!)}에 마감해요</Text>
+          kind !== 'custom' && <Text style={styles.hint}>{untilStart ? `${kind}일 전은 이미 지나서 경기 시작(${label(start)})까지 받아요` : `${label(deadline!)}에 마감해요`}</Text>
         )}
 
         <Pressable onPress={() => setRepeat(!repeat)} accessibilityRole="checkbox" accessibilityState={{ checked: repeat }} aria-checked={repeat} accessibilityLabel="매주 같은 요일에 반복, 이번 경기 포함 총 12회" scaleOnPress={false} style={styles.repeat}>

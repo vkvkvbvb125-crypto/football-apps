@@ -23,7 +23,7 @@ import { daysUntil, matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useSettlementStore } from '../stores/settlementStore';
-import { byMonth, costOf, costRows, thisMatch, type Cost, type CostRow } from '../utils/costs';
+import { byMonth, costOf, costRows, datedTitle, thisMatch, type Cost, type CostRow } from '../utils/costs';
 import { SettlementScreen } from './SettlementScreen';
 
 type Tab = 'now' | 'past';
@@ -181,7 +181,7 @@ function History({ rows, onPress }: { rows: CostRow[]; onPress: (r: CostRow) => 
     <View key={month}>
       <SectionTitle title={month} />
       <ListGroup>
-        {list.map((r) => <ListRow key={r.key} icon={STATE[r.state].icon} title={`${matchWhen(r.date.toISOString()).monthDay} · ${r.match ? kind(r.match) : r.settlement?.memo || '지워진 경기'}`} sub={STATE[r.state].sub} right={<Amount n={r.amount} />} onPress={() => onPress(r)} />)}
+        {list.map((r) => <ListRow key={r.key} icon={STATE[r.state].icon} title={datedTitle(r.date, r.match ? kind(r.match) : r.settlement?.memo || '지워진 경기')} sub={STATE[r.state].sub} right={<Amount n={r.amount} />} onPress={() => onPress(r)} />)}
       </ListGroup>
     </View>
   ));

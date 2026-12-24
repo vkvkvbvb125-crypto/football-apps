@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 registerHooks({ resolve: (s, c, next) => next(s.startsWith('.') && !/\.[cm]?[jt]s$/.test(s) ? `${s}.ts` : s, c) });
-const { byMonth, costOf, costRows, thisMatch } = await import('../src/features/settlement/utils/costs.ts');
+const { byMonth, costOf, costRows, datedTitle, thisMatch } = await import('../src/features/settlement/utils/costs.ts');
 
 const NOW = Date.parse('2026-12-24T01:00:00Z');
 const DAY = 86_400_000;
@@ -38,4 +38,10 @@ const fees = { old: { fee: 1 }, last: { fee: 5 }, next: { fee: 7 }, skip: { fee:
 const rows = costRows([...games, game('skip', -4)], [settled('s1', 'last'), settled('s2', 'gone', { status: 'done', totalAmount: 50000, createdAt: '2025-11-02T03:00:00Z' })], ['skip'], fees, NOW);
 assert.deepEqual(rows.map((r) => [r.key, r.state, r.amount]), [['next', 'expected', 7], ['s1', 'open', 120000], ['old', 'before', 1], ['s2', 'done', 50000]]);
 assert.deepEqual(byMonth(rows, new Date(NOW)).map(([m, list]) => [m, list.length]), [['12월', 3], ['2025년 11월', 1]]);
+
+// 내역 제목: 같은 날짜는 한 번만. 지은 이름은 그대로, 다른 날짜거나 날짜인지 애매하면 둘 다
+const day = new Date(2026, 10, 20);
+for (const name of ['11월 20일 구장비', '11월20일 구장비', '구장비 (11월 20일)', '2026년 11월 20일 정산', '2026-11-20', '2026.11.20 구장비', '11/20 구장비', '11.20']) assert.equal(datedTitle(day, name), name);
+for (const name of ['구장비', '11월 구장비', '11월 2일 구장비', '1월 20일 구장비', '11월 21일 구장비', '2025년 11월 20일 구장비', '11월 200일', '참석 11-20명', '11.20만원', '자체전']) assert.equal(datedTitle(day, name), `11월 20일 · ${name}`);
+assert.equal(datedTitle(new Date(2026, 0, 2), '구장비 1/2 나눔'), '1월 2일 · 구장비 1/2 나눔');
 console.log('check-costs OK');

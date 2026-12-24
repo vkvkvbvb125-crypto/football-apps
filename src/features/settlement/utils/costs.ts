@@ -14,6 +14,15 @@ const WEEK = 7 * 86_400_000;
 export const dateOf = (s: Pick<Settlement, 'matchId' | 'createdAt'>, matches: Pick<Match, 'id' | 'match_date'>[]) =>
   new Date(matches.find((m) => m.id === s.matchId)?.match_date ?? s.createdAt);
 
+/** '11월 20일 · 이름'. 이름에 같은 날짜가 이미 있으면 이름만 — 사용자가 지은 이름은 고치지 않는다. 날짜가 다르거나 애매하면 둘 다 */
+export function datedTitle(date: Date, name: string) {
+  const [y, m, d] = [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+  const said = [...name.matchAll(/(?:(\d{4})\s*[년./-]\s*)?(\d{1,2})\s*(월|[./-])\s*(\d{1,2})(?!\d)(\s*일)?/g)]
+    .some(([, year, month, mark, day, il], i, all) => (!year || +year === y) && +month === m && +day === d
+      && (!!year || (mark === '월' ? !!il : mark !== '-' && all[i].index === 0 && /^(?:\s|\(|$)/.test(name.slice(all[i][0].length))))); // '1/2 나눔', '1.5만원' 같은 숫자를 날짜로 보지 않게
+  return said ? name : `${m}월 ${d}일 · ${name}`;
+}
+
 /** 앞에서부터 달로 묶는다. 올해가 아니면 연도를 붙인다 */
 export function byMonth<T extends { date: Date }>(rows: T[], now = new Date()): [string, T[]][] {
   const months = new Map<string, T[]>();

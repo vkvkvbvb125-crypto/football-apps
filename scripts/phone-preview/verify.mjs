@@ -1,4 +1,4 @@
-// 켜져 있는 미리보기를 터널 주소로 열어 WebKit(iPhone 크기·터치)에서 실제로 눌러 본다. 창은 띄우지 않는다.
+// 켜져 있는 미리보기를 터널 주소로 열어 WebKit(iPhone 크기·터치)에서 실제로 눌러 본다. 창도 띄우지 않고 소리도 내지 않는다.
 // 실행: node scripts/phone-preview/verify.mjs [묶음 이름…]   (playwright 준비는 README.md). 하나라도 실패하면 종료 코드 1.
 // 보안(키·자산·경로)도 같이 본다. 앱이 바깥으로 보낸 요청이 하나라도 있으면 실패다.
 import fs from 'node:fs';
@@ -38,7 +38,8 @@ async function phone(browser, group, query, body, setup) {
   const top = async (l, ms = 6000) => {
     for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(100))
       for (const el of await vis(l).elementHandles()) {
-        const hit = await el.evaluate((e) => { e.scrollIntoView({ block: 'nearest' }); const probe = () => { const b = e.getBoundingClientRect(); const x = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!x && (e.contains(x) || x.contains(e) && x.closest('[role=tabpanel],body') !== x && x.getBoundingClientRect().height < b.height + 80); }; return probe() || (e.scrollIntoView({ block: 'center' }), probe()); }).catch(() => false);
+        const hit = await el.evaluate((e) => { const y = e.getBoundingClientRect().y; e.scrollIntoView({ block: 'nearest' }); const probe = () => { const b = e.getBoundingClientRect(); const x = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return !!x && (e.contains(x) || x.contains(e) && x.closest('[role=tabpanel],body') !== x && x.getBoundingClientRect().height < b.height + 80); }; const ok = probe() || (e.scrollIntoView({ block: 'center' }), probe()); return ok && (Math.abs(e.getBoundingClientRect().y - y) > 1 ? 'moved' : 'still'); }).catch(() => false);
+        if (hit === 'moved') await p.waitForTimeout(250); // 스크롤 직후의 누름은 앱이 '스크롤'로 보고 버린다 (사람 손과 같은 순서로)
         if (hit) return el;
       }
     throw new Error(`맨 위에 안 보임: ${l}`);
@@ -59,10 +60,12 @@ async function phone(browser, group, query, body, setup) {
     open: async (q = query) => { await p.goto(base + q); await t('경기 찾기').first().waitFor({ timeout: 25000 }); },
     step: async (name, fn) => {
       try { await fn(); results.push([group, name, true]); }
-      catch (e) { results.push([group, name, false, e.message.split('\n')[0].slice(0, 160)]); await p.screenshot({ path: path.join(shots, `fail-${group}-${results.length}.png`) }).catch(() => {}); }
+      catch (e) { results.push([group, name, false, `${e.message.split('\n')[0].slice(0, 160)} · 직전 입력 ${await p.evaluate(() => window.__ev.join(' | ')).catch(() => '')}`]); await p.screenshot({ path: path.join(shots, `fail-${group}-${results.length}.png`) }).catch(() => {}); }
     },
   };
-  await p.addInitScript(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { window.__played = (window.__played ?? 0) + 1; }); return play.call(this); }; });
+  await p.addInitScript(() => { window.__ev = []; const t0 = Date.now(); for (const n of ['touchstart', 'touchend', 'touchcancel', 'click', 'scroll']) addEventListener(n, (e) => { window.__ev.push(`${Date.now() - t0}${n}:${(e.target.innerText ?? '').slice(0, 8).replace(/\s/g, ' ')}`); if (window.__ev.length > 12) window.__ev.shift(); }, true); });
+  // 이 PC 에서 소리가 나지 않게: 재생을 막는다. 그래서 소리는 여기서 확인하지 않는다
+  await ctx.addInitScript(() => { HTMLMediaElement.prototype.play = function () { this.muted = true; return Promise.resolve(); }; });
   await setup?.(h);
   try { await h.open(); await body(h); } catch (e) { results.push([group, '열기', false, e.message.split('\n')[0]]); }
   await p.screenshot({ path: path.join(shots, `end-${group}.png`) }).catch(() => {});
@@ -202,8 +205,7 @@ const groups = {
     await btn('참석').tap(); await see('참석으로 저장했어요.', false); await btn('매치데이').tap();
     await step('체크인', async () => { await tap('체크인'); await see('1 / 10'); });
     await step('다른 사람 체크인(팀장)', async () => { await label('이서준 체크인').tap(); await see('2 / 10'); });
-    await step('타이머 시작 · 일시정지 · 1분 추가 · 초기화', async () => { await tap('시작'); await p.waitForTimeout(1300); await tap('일시정지'); await see('계속'); await see(/^0?9:5\d$/); await tap('1분'); await see(/^10:5\d$/); await tap('초기화'); await see('시작'); });
-    await step('호루라기 소리 재생', async () => { const n = await p.evaluate(() => window.__played); if (!n) throw new Error('재생 안 됨'); });
+    // 타이머 시작·호루라기는 누르지 않는다 (CEO 지시: 음소거로도 검사하지 않음) — 미검증으로 보고
     await step('득점 추가 → 점수', async () => { await label('A팀 득점 추가').tap(); await see('1', true); await label('마지막 골 되돌리기').waitFor(); });
     await step('득점 되돌리기', async () => { await label('마지막 골 되돌리기').tap(); await p.waitForTimeout(500); if (await label('마지막 골 되돌리기').count()) throw new Error('골이 남음'); });
     await step('쿼터 종료 저장', async () => { await label('B팀 득점 추가').tap(); await tap('1쿼터 종료 저장'); await see('2쿼터 종료 저장'); });
@@ -327,7 +329,7 @@ async function security() {
 const t0 = Date.now();
 const browser = await webkit.launch({ headless: true });
 const queue = Object.entries(groups);
-await Promise.all([security(), ...Array.from({ length: 5 }, async () => { for (let g; (g = queue.shift()); ) await phone(browser, g[0], ...g[1]); })]);
+await Promise.all([security(), ...Array.from({ length: Number(process.env.KP_JOBS ?? 3) }, async () => { for (let g; (g = queue.shift()); ) await phone(browser, g[0], ...g[1]); })]);
 await browser.close();
 if (!only.length || !only.includes('보안')) results.push(['네트워크', '앱이 바깥으로 보낸 요청 없음', outside.filter((x) => !x.endsWith('kickday.app')).length === 0, [...new Set(outside)].join(', ')]);
 for (const [g, n, ok, note] of results.sort((a, b) => a[0].localeCompare(b[0], 'ko'))) console.log(`${ok ? 'PASS' : 'FAIL'} [${g}] ${n}${note ? ` — ${note}` : ''}`);

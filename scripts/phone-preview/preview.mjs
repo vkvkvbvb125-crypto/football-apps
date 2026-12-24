@@ -200,14 +200,18 @@ async function serve() {
 const running = () => { const s = read('state.json'); return s?.pid && alive(s.pid) ? s : null; };
 const links = (s) => ['팀장', '팀원'].map((n, i) => [n, `${s.url}/${read('config.json').key}/?role=${['admin', 'member'][i]}`]);
 
-async function start(hours = 72) {
+async function start(hours) {
+  // PC 가 재부팅되는 등 끄지 않았는데 죽었으면(pid 가 남아 있음) 쓰던 키와 종료 시각을 이어 쓴다. 터널 주소는 어쩔 수 없이 바뀐다
+  const last = read('config.json');
+  const resume = !hours && read('state.json')?.pid && last?.expiresAt > Date.now() ? last : null;
+  hours ??= 72;
   if (running()) throw new Error('이미 켜져 있어요 (status 로 주소 확인, stop 으로 끄기)');
   if (!read('current.json')) throw new Error('먼저 update 로 빌드해 주세요');
   if (!fs.existsSync(at('bin/cloudflared.exe'))) throw new Error(`cloudflared.exe 가 없어요 → README.md 의 준비 항목 (${at('bin')})`);
   if (!(hours > 0 && hours <= 72)) throw new Error('시간은 72 이하로 적어 주세요');
   fs.rmSync(at('stop'), { force: true });
   fs.rmSync(at('state.json'), { force: true });
-  write('config.json', { key: crypto.randomBytes(32).toString('base64url'), expiresAt: Date.now() + hours * 3600_000 }); // 켤 때마다 새 키
+  write('config.json', resume ?? { key: crypto.randomBytes(32).toString('base64url'), expiresAt: Date.now() + hours * 3600_000 }); // 끄고 다시 켜면 새 키
   // WMI 로 띄운다 — 이 터미널(Orca 작업)이 닫혀도 같이 꺼지지 않고, 창도 없다
   const cmd = `"${process.execPath}" "${path.join(here, 'preview.mjs')}" serve`;
   const ps = `$si = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ShowWindow=[uint16]0}; (Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{CommandLine=$env:KP_CMD; CurrentDirectory=$env:KP_DIR; ProcessStartupInformation=$si}).ReturnValue`;
@@ -257,7 +261,7 @@ async function stop() {
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   fs.mkdirSync(home, { recursive: true });
   const [cmd, arg] = process.argv.slice(2);
-  const run = { update: () => update(arg), adopt: () => adopt(arg), start: () => start(arg ? Number(arg) : 72), status, stop, serve, qr }[cmd];
+  const run = { update: () => update(arg), adopt: () => adopt(arg), start: () => start(arg ? Number(arg) : undefined), status, stop, serve, qr }[cmd];
   if (!run) { console.log('사용법: preview.mjs update <커밋|작업공간 폴더> | adopt <검증한 실행 폴더> | start [시간] | status | stop'); process.exit(1); }
   await Promise.resolve().then(run).catch((e) => { console.error(e.message); process.exit(1); });
 }

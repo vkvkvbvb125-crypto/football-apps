@@ -34,7 +34,7 @@ function seed(): Tables {
   const votes = (n: number, ids: string[], status = 'attend') =>
     ids.map((id, i) => ({ id: `${g(n)}-${id}`, match_id: g(n), team_member_id: id, status, updated_at: iso(now - (60 - i) * H) }));
   const matches = [
-    match(1, day(today ? 0 : 2, 20), { vote_deadline: iso(today ? day(0, 20) : day(1, 24) - 60_000) }),
+    match(1, day(today ? 0 : 2, 20), { vote_deadline: today ? null : iso(day(1, 24) - 60_000) }) /* 당일 화면은 밤 8시가 지나 열어도 눌러 볼 수 있게 마감 없음 */,
     match(2, day(3, 9), { location: '성수 하이파이브 2구장', address: '서울 성동구 성수동', latitude: 37.544, longitude: 127.056, match_type: 'external', opponent_name: 'FC 왕십리', capacity: 12 }), // 비 예보(fn) → 우천 안내
     match(3, day(7, 20)), // 정원이 다 참 → '대기 신청' 확인용
     match(4, day(-5, 20), { status: 'completed' }),

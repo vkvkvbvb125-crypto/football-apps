@@ -168,6 +168,16 @@ const tests = {
     assert.ok(xs.length > 3, `x 변화 ${xs}`);
     return `x ${xs[0]} → ${xs.at(-1)}, 프레임 ${xs.length}`;
   },
+  async '탭을 길게 눌러도 이동'() {
+    const page = await open('role=admin');
+    const box = await page.getByRole('tab', { name: /^정산/ }).boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 20);
+    await page.mouse.down();
+    await page.waitForTimeout(900);
+    await page.mouse.up();
+    await page.getByRole('button', { name: '새 정산' }).waitFor({ timeout: 3000 });
+    return '0.9초 누르고 떼면 정산으로';
+  },
   async '투표 → 안내 줄·코트, 명단 칸 이동'() {
     const page = await open('role=admin');
     await page.getByRole('button', { name: '참석', exact: true }).click();
@@ -283,7 +293,17 @@ const tests = {
     await admin.getByRole('button', { name: '김민준 입금 확인' }).click();
     await admin.getByText('90,000원', { exact: true }).waitFor({ timeout: 3000 });
     await admin.getByRole('tab', { name: '확인 대기 1' }).waitFor({ timeout: 3000 });
-    return '팀원 숫자 1→없음→1, 실패하면 시트 유지, 팀장 75,000→90,000원';
+    const undo = () => admin.getByRole('button', { name: '김민준 입금 확인 되돌리기' });
+    await admin.getByRole('tab', { name: /^완료/ }).click();
+    const asked = [];
+    admin.on('dialog', (d) => (asked.push(d.message()), asked.length === 1 ? d.dismiss() : d.accept()));
+    await undo().click();
+    assert.ok(await undo().isVisible(), '아니오인데 되돌아감');
+    await undo().click();
+    await admin.getByText('75,000원', { exact: true }).waitFor({ timeout: 3000 });
+    await admin.getByRole('tab', { name: '확인 대기 2' }).waitFor({ timeout: 3000 });
+    assert.match(asked[0], /확인 대기로 돌아가요/);
+    return '되돌리기 90,000→75,000원, 팀원 숫자 1→없음→1, 실패하면 시트 유지, 팀장 75,000→90,000원';
   },
   async '정산: 은행 고르기·계좌 저장'() {
     const page = await open('role=admin&tab=Settlement&settle=pending&noaccount');

@@ -88,6 +88,14 @@ const cases = [
     kept: () => assert.equal(useSettlementStore.getState().current.shares[1].paid, false),
   },
   {
+    name: '입금 확인 되돌리기', Screen: SettlementScreen, role: 'admin', state: { current: settlement([share(1, { paid: true }), share(2, { paid: true, markedPaid: true })]) },
+    label: '팀원2 입금 확인 되돌리기', ask: true, kind: 'update:settlement_shares', key: 's2', ok: { data: [{ id: 's2' }], error: null }, done: '팀원2님 입금 확인을 되돌렸어요',
+    // 저장 전에 정산이 아직 진행 중인지 먼저 묻는다
+    first: () => answer('from:settlements', 'S', 'resolve', { data: { status: 'open' }, error: null }),
+    result: () => assert.deepEqual(useSettlementStore.getState().current.shares.map((x) => [x.paid, x.markedPaid]), [[true, false], [false, true]]),
+    kept: () => assert.equal(useSettlementStore.getState().current.shares[1].paid, true),
+  },
+  {
     name: '정산 완료', Screen: SettlementScreen, role: 'admin', state: { current: settlement([share(1, { paid: true })]), others: [{ ...settlement([share(2)]), id: 'S2' }] },
     label: '정산 완료', kind: 'update:settlements', key: 'S', ok: { data: [{ id: 'S' }], error: null }, done: '정산을 완료했어요',
     result: () => { const s = useSettlementStore.getState(); assert.deepEqual([s.current.id, s.others.length, s.past.map((x) => x.id)], ['S2', 0, ['S']]); },
@@ -102,15 +110,18 @@ const cases = [
   },
 ];
 
+/** 버튼 누름. 확인 창이 뜨는 버튼(ask)은 '예'까지 누른다 */
+const presser = (r, c) => (c.ask ? () => { button(r, c.label)(); return alerts.pop().buttons.at(-1).onPress(); } : button(r, c.label));
 for (const c of cases) {
   const start = async () => {
     const r = await open(c.Screen, c.role, c.state);
     await c.prepare?.(r);
-    return [r, button(r, c.label)];
+    return [r, presser(r, c)];
   };
   // 두 번 누름 + 느린 응답 → 실패 → 다시 눌러 성공
   let [r, press] = await start();
   await twice(press);
+  await c.first?.();
   assert.equal(count(c.kind), 1, `${c.name}: 두 번 눌러 요청이 여러 번 감`);
   c.sent?.();
   assert.ok(!shows(r, c.done), `${c.name}: 응답 전에 성공 표시`);
@@ -120,12 +131,14 @@ for (const c of cases) {
   assert.ok(texts(r).some((t) => /못했어요/.test(t)) && !shows(r, 'connection'), `${c.name}: 실패 안내 없음`);
   c.kept();
   if (c.key !== '?' && !c.kind.startsWith('rpc')) { // 권한이 없어 0행이 바뀐 것도 실패다
-    await twice(button(r, c.label));
+    await twice(presser(r, c));
+    await c.first?.();
     await answer(c.kind, c.key, 'resolve', { data: [], error: null });
     assert.ok(!shows(r, c.done), `${c.name}: 0행 저장을 성공으로 표시`);
     c.kept();
   }
-  await twice(button(r, c.label));
+  await twice(presser(r, c));
+  await c.first?.();
   await answer(c.kind, c.key, 'resolve', c.ok);
   await c.after?.();
   assert.ok(shows(r, c.done), `${c.name}: 성공 안내 없음 — ${texts(r).slice(-3)}`);
@@ -136,6 +149,7 @@ for (const c of cases) {
   for (const how of ['성공', '실패']) {
     [r, press] = await start();
     await twice(press);
+    await c.first?.();
     await toB();
     assert.ok(!shows(r, NO) && !shows(r, '12월 구장비'), `${c.name}: 전환 뒤 이전 팀 정산이 보임`);
     await answer(c.kind, c.key, 'resolve', how === '성공' ? c.ok : { data: null, error: { message: 'x' } });
@@ -192,6 +206,22 @@ for (const [reply, say] of [
   await act(async () => void alerts[0].buttons.at(-1).onPress());
   assert.equal(count('update:settlement_shares'), 1);
   await close(r);
+}
+
+// 되돌리기: '아니오'면 아무것도 안 보냄 / 그 사이 정산이 끝났으면 저장하지 않고 알림 / 팀원 화면에는 없음
+{
+  const state = { current: settlement([share(1, { paid: true })]) };
+  const r = await open(SettlementScreen, 'admin', state);
+  await act(async () => button(r, '팀원1 입금 확인 되돌리기')());
+  assert.equal(pending.length, 0, '묻기 전에 요청이 감');
+  await act(async () => void alerts[0].buttons.at(-1).onPress());
+  await answer('from:settlements', 'S', 'resolve', { data: { status: 'done' }, error: null });
+  assert.equal(count('update:settlement_shares'), 0, '끝난 정산을 되돌림');
+  assert.ok(shows(r, '이미 끝난 정산이라 되돌릴 수 없어요'));
+  await close(r);
+  const m = await open(SettlementScreen, 'member', state);
+  assert.ok(!shows(m, '되돌리기'), '팀원에게 되돌리기가 보임');
+  await close(m);
 }
 
 // 계좌는 팀장과 이번에 낼 팀원에게만. 정산 대상이 아닌 팀원에게는 번호가 없다

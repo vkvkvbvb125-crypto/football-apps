@@ -79,6 +79,8 @@ interface State {
   markPaid: (shareId: string, on: boolean) => Promise<void>;
   /** 팀장: 입금 확인 (여러 명 한 번에) */
   confirmPaid: (shareIds: string[]) => Promise<void>;
+  /** 팀장: 잘못 누른 입금 확인을 되돌린다. 팀원이 보냈다고 알린 표시는 남아 '확인 대기'로 간다 */
+  undoPaid: (settlementId: string, shareId: string) => Promise<void>;
   complete: (settlementId: string) => Promise<void>;
   /** 다른 진행 중 정산을 펼친다 */
   pick: (settlementId: string) => void;
@@ -308,6 +310,17 @@ export const useSettlementStore = create<State>((set, get) => ({
     if (error) throw error;
     assertUpdated(data, shareIds.length);
     set(patchShares(shareIds, { paid: true }));
+  },
+
+  async undoPaid(settlementId, shareId) {
+    // 그 사이 다른 팀장이 정산을 끝냈으면 끝난 정산에 미납이 생기지 않게 막는다
+    const { data: now, error: readError } = await supabase.from('settlements').select('status').eq('id', settlementId).single();
+    if (readError) throw readError;
+    if (now.status !== 'open') throw new Error('이미 끝난 정산이라 되돌릴 수 없어요. 화면을 당겨 새로고침해 주세요');
+    const { data, error } = await supabase.from('settlement_shares').update({ confirmed_at: null }).eq('id', shareId).select('id');
+    if (error) throw error;
+    assertUpdated(data, 1);
+    set(patchShares([shareId], { paid: false }));
   },
 
   async complete(settlementId) {

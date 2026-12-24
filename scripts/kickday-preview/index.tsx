@@ -133,6 +133,7 @@ useSettlementStore.setState({
   account: params.has('noaccount') ? null : bank, loadAccount: noop,
   saveAccount: (_t: string, account: typeof bank) => saved(() => useSettlementStore.setState({ account }))(),
   markPaid: (id: string, on: boolean) => saved(() => shares([id], { markedPaid: on }))(),
+  undoPaid: (_: string, id: string) => saved(() => shares([id], { paid: false }))(),
   confirmPaid: (ids: string[]) => saved(() => shares(ids, { paid: true }))(),
   complete: () => saved(() => useSettlementStore.setState((s) => ({ current: null, past: [{ ...s.current!, status: 'done' as const }, ...s.past] })))(),
   skip: () => saved(() => useSettlementStore.setState({ pendingMatches: [] }))(),

@@ -58,8 +58,7 @@ function KickdayTabBar({ state, navigation }: BottomTabBarProps) {
             accessibilityRole="tab"
             aria-selected={focused}
             accessibilityLabel={showBadge ? `${label}, ${isAdmin ? '미납' : '내가 낼 정산'} ${unpaid}건` : label}
-            onPress={onPress}
-            onLongPress={() => navigation.emit({ type: 'tabLongPress', target: target.key })}
+            onPress={onPress} // onLongPress 를 달면 0.5초 넘게 누른 뒤 뗄 때 onPress 가 오지 않는다
             style={styles.item}
           >
             <View>

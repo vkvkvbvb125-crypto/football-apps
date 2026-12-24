@@ -72,7 +72,7 @@ export function RecordPanel({ v, timer, known, onFinish }: { v: RecordView; time
   const last = v.goals[v.goals.length - 1];
   const over = timer.left === 0;
   const nextQuarter = () => {
-    const end = () => void endQuarter(v.quarter);
+    const end = () => { timer.end(); void endQuarter(v.quarter); };
     if (over) end();
     else confirmThen('쿼터 종료', `${v.quarter}쿼터를 끝내고 ${v.quarter + 1}쿼터로 넘어갈까요? 남은 시간 ${formatClock(timer.left)}은 사라지고 되돌릴 수 없어요.`, '쿼터 종료', end);
   };

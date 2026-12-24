@@ -250,6 +250,8 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
       visible={finishing}
       onClose={() => setFinishing(false)}
       v={view}
+      teamId={teamId}
+      timerKey={clockKey(teamId, match.id)}
       matchId={match.id}
       onDone={() => {
         setFixing(false);
@@ -304,6 +306,7 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
         <AdminDay
           key={match.id}
           v={view}
+          teamId={teamId}
           timerKey={clockKey(teamId, match.id)}
           minutes={match.quarter_minutes}
           known={known}

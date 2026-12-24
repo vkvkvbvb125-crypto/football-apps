@@ -20,7 +20,8 @@ const leave = (who, id) => val(who, `leave_open_match('${id}')`);
 const seen = async (who, id) => (await as(who, `select * from open_match_list() where id = '${id}'`))[0];
 const people = (who, id) => as(who, `select * from open_match_people_list('${id}')`);
 const chat = (who, id) => as(who, `select * from open_match_chat('${id}')`);
-const say = (who, id, body) => val(who, `send_open_match_message('${id}', '${body}')`);
+const tick = () => new Promise((ok) => setTimeout(ok, 5)); // pglite 시계는 1ms 단위라 글과 차단·나가기의 앞뒤가 같은 시각이 된다
+const say = async (who, id, body) => { await tick(); const r = await val(who, `send_open_match_message('${id}', '${body}')`); await tick(); return r; };
 const no = (r, re, why) => assert.match(String(r), re, why);
 
 // 등록: 팀장만, 앞으로의 경기만
@@ -30,13 +31,13 @@ no(await publish('팀장', { seats: 10 }), /violates check/);
 const g = await publish('팀장');
 
 // 표는 아무도 직접 못 읽고, 목록에는 팀 번호·계정 번호가 없다
-for (const t of ['open_matches', 'open_match_people', 'open_match_messages', 'open_match_reports', 'user_blocks', 'banned_words']) for (const who of ['팀장', '가람', '로그인안함']) no(await as(who, `select * from ${t}`), /permission denied/, `${who} ${t}`);
+for (const t of ['open_matches', 'open_match_people', 'open_match_likes', 'open_match_messages', 'open_match_reports', 'open_match_applies', 'user_blocks', 'banned_words']) for (const who of ['팀장', '가람', '로그인안함']) no(await as(who, `select * from ${t}`), /permission denied/, `${who} ${t}`);
 no(await as('가람', `select om_promote('${g}')`), /permission denied/);
 no(await as('로그인안함', `select * from open_match_list()`), /permission denied/);
 const card = await seen('가람', g);
-assert.deepEqual(Object.keys(card).filter((k) => /team|user|created/.test(k)), []);
+assert.deepEqual(Object.keys(card).filter((k) => /team|user|created/.test(k)), ['host_team']);
 assert.deepEqual([card.host_name, card.seats_taken, card.capacity, card.mine], ['킥데이', 8, 10, 'none']);
-assert.equal((await seen('팀장', g)).mine, 'host');
+assert.deepEqual([card.host_team, (await seen('팀원', g)).host_team, (await seen('팀장', g)).host_team, (await seen('팀장', g)).mine], [null, null, team, 'host'], '팀 번호는 그 팀의 팀장에게만');
 
 // 자리 둘에 넷: 둘은 확정, 둘은 대기. 두 번 눌러도 한 줄. 우리 팀 팀원은 신청하지 않는다
 assert.deepEqual([await join('가람', g), await join('가람', g), await join('나래', g), await join('다온', g), await join('라온', g)], ['joined', 'already', 'joined', 'waiting', 'waiting']);
@@ -117,13 +118,94 @@ no(await leave('다온', g), /이미 시작/);
 no(await say('다온', g, '수고했어요'), /끝난 경기/);
 assert.deepEqual([await join('남팀장', g), await seen('남팀장', g), (await seen('다온', g)).mine], ['closed', undefined, 'joined']);
 
+// ── 묶음 9 검수: 차단·횟수·신고 (따로 만든 팀과 사람으로) ──
+for (const u of ['주최', '하나', '두리', '세찬', '네온', '지기']) await addUser(u);
+const host = (await as('주최', `select (create_team('검수', 'futsal')).id`))[0].id;
+const personId = async (id, name) => (await one(`select id from open_match_people where match_id = $1 and user_id = $2`, [id, U[name]]))?.id;
+const blocks = async (who, id, name) => val(who, `block_open_match_person('${id}', '${await personId(id, name)}')`);
+const like = (who, id, on = true) => val(who, `like_open_match('${id}', ${on})`);
+const tell = (who, kind, match, id, reason = '욕설·괴롭힘') => val(who, `report_open_match('${kind}', '${match}', '${id}', '${reason}')`);
+const HIDDEN = '신고할 내용을 찾을 수 없어요.';
+const NOBODY = '00000000-0000-0000-0000-000000000000';
+const h1 = await publish('주최', { team: host, seats: 6 });
+const h2 = await publish('주최', { team: host, title: '관심 경기' });
+const h3 = await publish('주최', { team: host, title: '승인 경기', approval: true });
+const h4 = await publish('주최', { team: host, title: '안 본 경기' });
+
+// 차단 전: 하나와 두리는 h1 에 확정, h2 에 관심. h3 은 확정 전
+for (const who of ['하나', '두리']) { assert.equal(await join(who, h1), 'joined'); await like(who, h2); assert.equal(await join(who, h3), 'requested'); }
+await say('주최', h1, '준비물을 챙겨 주세요');
+await say('하나', h1, '네');
+const hostWords = (await chat('하나', h1))[0].id;
+// 하나는 주최를 차단하고, 주최는 두리를 차단한다 (두 방향 모두 같은 결과)
+await blocks('하나', h1, '주최');
+await blocks('주최', h1, '두리');
+for (const who of ['하나', '두리']) {
+  assert.equal(await seen(who, h2), undefined, `${who}: 관심에 넣은 뒤 차단했는데 목록에 남음`);
+  assert.equal(await seen(who, h3), undefined, `${who}: 확정 전 신청이 차단 뒤에도 남음`);
+  await like(who, h4);
+  assert.equal(await seen(who, h4), undefined, `${who}: 차단한 사이인데 관심을 눌러 목록에 나옴`);
+  assert.deepEqual([len(await people(who, h2)), await join(who, h3)], [0, 'closed'], `${who}: 안 보이는 경기의 참가자나 신청이 열림`);
+  // 확정된 경기는 그대로: 목록, 상세(참가자), 채팅, 취소
+  assert.deepEqual([(await seen(who, h1)).mine, len(await people(who, h1))], ['joined', 2], `${who}: 확정된 경기가 사라짐`);
+}
+assert.deepEqual([(await people('주최', h3)).length, (await chat('하나', h1)).map((m) => m.name), (await chat('두리', h1)).map((m) => m.name)], [0, ['하나'], ['검수', '하나']]);
+
+// 신고는 볼 수 있는 것만. 안 보이는 것, 없는 것, 종류가 다른 것은 모두 같은 답
+const own = await personId(h1, '하나');
+for (const [who, kind, match, id, why] of [
+  ['하나', 'match', h4, h4, '차단한 사람의 안 본 경기'], ['두리', 'match', h4, h4, '나를 차단한 사람의 안 본 경기'], ['네온', 'match', NOBODY, NOBODY, '없는 경기'],
+  ['네온', 'message', h1, hostWords, '채팅 밖의 사람'], ['네온', 'nothing', h1, h1, '없는 종류'], ['네온', 'match', h1, h2, '번호가 어긋남'],
+]) assert.equal(await tell(who, kind, match, id), HIDDEN, why);
+assert.equal(await join('네온', h3), 'requested');
+const asking = await personId(h3, '네온');
+assert.equal(await join('세찬', h3), 'requested');
+const quiet = await personId(h3, '세찬');
+assert.equal(await tell('세찬', 'person', h3, asking), HIDDEN, '확정 전 사람이 다른 신청자를 신고함');
+await val('주최', `decide_open_match('${h3}', '${asking}', true)`);
+assert.equal(await tell('네온', 'person', h3, quiet), HIDDEN, '참가자에게 안 보이는 신청자가 신고됨');
+assert.equal(await tell('주최', 'person', h3, quiet), '', '팀장은 보이는 신청자를 신고할 수 있어야 함');
+// 지나거나 취소되어 목록에서 빠진 경기는, 흔적(신청·관심)이 없는 사람에게는 없는 경기와 같다
+await status('주최', h2, 'cancelled');
+assert.deepEqual([await tell('지기', 'match', h2, h2), len(await people('지기', h2))], [HIDDEN, 0], '목록에 없는 경기가 열리거나 신고됨');
+
+// 정당하게 본 뒤 차단하거나 나간 사람은 그때까지 본 것을 신고할 수 있다. 그 뒤의 것은 안 된다
+assert.equal(await tell('하나', 'message', h1, hostWords), '', '차단하기 전에 본 메시지');
+assert.equal(await tell('하나', 'match', h2, h2), '', '관심에 넣었던 경기');
+await say('주최', h1, '차단 뒤에 쓴 글');
+const after = (await chat('두리', h1)).at(-1).id;
+assert.equal(await tell('하나', 'message', h1, after), HIDDEN, '차단해서 보지 못한 메시지');
+assert.equal(await leave('하나', h1), '', '차단한 뒤에도 확정된 경기는 취소할 수 있어야 함');
+assert.deepEqual([await seen('하나', h1), await join('하나', h1), len(await chat('하나', h1))], [undefined, 'closed', 0], '취소하면 다른 경기와 같이 안 보인다');
+const mate = await personId(h1, '두리');
+assert.deepEqual([await tell('하나', 'person', h1, mate), await tell('하나', 'match', h1, h1), await tell('두리', 'person', h1, own)], ['', '', ''], '나간 사람이 함께 뛴 사람을, 남은 사람이 나간 사람을 신고');
+await say('두리', h1, '나간 뒤에 쓴 글');
+assert.equal(await tell('하나', 'message', h1, (await chat('두리', h1)).at(-1).id), HIDDEN, '나간 뒤에 쓴 글');
+
+// 하루 20번: 취소하고 다시 신청해도 쌓인다. 받지 않은 신청은 세지 않는다
+const n1 = await publish('주최', { team: host, title: '횟수', seats: 5 });
+for (let i = 0; i < 20; i++) { assert.equal(await join('지기', n1), 'joined', `${i + 1}번째`); if (!i) assert.equal(await join('지기', n1), 'already'); await leave('지기', n1); }
+no(await join('지기', n1), /스무 번/, '취소를 되풀이해 하루 횟수를 넘김');
+await db.query(`delete from open_match_people where user_id = $1`, [U.지기]);
+no(await join('지기', n1), /스무 번/, '신청 줄이 지워지면 횟수가 되돌아감');
+for (const q of ['select * from', 'delete from', `insert into`, 'update']) no(await as('지기', q === 'update' ? 'update open_match_applies set n = 0' : q.startsWith('insert') ? `insert into open_match_applies values (current_date, '${U.지기}', 0)` : `${q} open_match_applies`), /permission denied/, q);
+no(await as('지기', `select om_day(now())`), /permission denied/);
+assert.deepEqual(Object.values(await one(`select om_day('2026-12-24T14:59:59Z')::text a, om_day('2026-12-24T15:00:00Z')::text b`)), ['2026-12-24', '2026-12-25'], '한국 시간 자정에 바뀜');
+await db.query(`update open_match_applies set day = day - 1 where user_id = $1`, [U.지기]);
+await db.query(`insert into open_match_applies select day - 8, user_id, 3 from open_match_applies where user_id = $1`, [U.지기]);
+assert.equal(await join('지기', n1), 'joined', '날이 바뀌면 다시 신청할 수 있다');
+assert.deepEqual((await db.query(`select n from open_match_applies where user_id = $1 order by day`, [U.지기])).rows.map((x) => x.n), [20, 1], '이레가 지난 횟수는 지운다');
+await db.query(`delete from profiles where id = $1`, [U.지기]);
+assert.equal((await one(`select count(*)::int n from open_match_applies where user_id = $1`, [U.지기])).n, 0, '탈퇴하면 함께 지운다');
+// ── 묶음 9 검수 끝 ──
+
 // 팀장을 넘기면 그 전 팀장은 바로 관리할 수 없다. 팀이 지워지면 경기도 함께
 await db.query(`update team_members set role = 'admin' where team_id = $1 and user_id = $2`, [team, U.팀원]);
 await db.query(`update team_members set role = 'member' where team_id = $1 and user_id = $2`, [team, U.팀장]);
 no(await decide('팀장', '라온'), /팀장만/);
 assert.equal(len(await chat('팀장', g2)), 0);
 await db.query(`delete from teams where id = $1`, [team]);
-assert.equal((await one(`select count(*)::int n from open_match_people`)).n, 0);
+assert.equal((await one(`select count(*)::int n from open_match_people where match_id = $1`, [g2])).n, 0);
 
 const back = draft('08-public-matches-rollback.sql');
 await db.exec(back);

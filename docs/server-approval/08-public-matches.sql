@@ -34,9 +34,19 @@ create table if not exists open_match_people (
   position text check (position in ('FW', 'MF', 'DF', 'GK')),
   state text not null check (state in ('joined', 'waiting', 'requested', 'left', 'declined', 'host')),
   queued_at timestamptz not null default clock_timestamp(),
+  chat_until timestamptz, -- 확정됐다가 나간 시각. 그때까지 본 글은 나간 뒤에도 신고할 수 있다
   unique (match_id, user_id)
 );
 create index if not exists open_match_people_user_idx on open_match_people (user_id, queued_at);
+
+-- 하루 신청 횟수(한국 날짜). 신청 줄과 따로 쌓아 취소·재신청이나 경기 삭제로 줄지 않는다. 탈퇴하면 함께 지운다
+create table if not exists open_match_applies (
+  day date not null,
+  user_id uuid not null references profiles (id) on delete cascade,
+  n int not null default 1,
+  primary key (day, user_id)
+);
+create index if not exists open_match_applies_user_idx on open_match_applies (user_id);
 
 create table if not exists open_match_likes (
   match_id uuid not null references open_matches (id) on delete cascade,
@@ -82,7 +92,7 @@ create table if not exists banned_words (word text primary key check (length(btr
 do $$
 declare t text;
 begin
-  foreach t in array array['open_matches', 'open_match_people', 'open_match_likes', 'open_match_messages', 'user_blocks', 'open_match_reports', 'banned_words'] loop
+  foreach t in array array['open_matches', 'open_match_people', 'open_match_applies', 'open_match_likes', 'open_match_messages', 'user_blocks', 'open_match_reports', 'banned_words'] loop
     execute format('alter table %I enable row level security', t);
     execute format('revoke all on %I from anon, authenticated', t);
   end loop;
@@ -102,6 +112,9 @@ create or replace function public.om_blocked(p_a uuid, p_b uuid) returns boolean
 language sql stable set search_path = public, pg_temp as $$
   select exists (select 1 from user_blocks where (blocker = p_a and blocked = p_b) or (blocker = p_b and blocked = p_a));
 $$;
+
+create or replace function public.om_day(p_at timestamptz) returns date
+language sql immutable set search_path = public, pg_temp as $$ select (p_at at time zone 'Asia/Seoul')::date; $$;
 
 create or replace function public.om_count(p_match uuid) returns int
 language sql stable set search_path = public, pg_temp as $$
@@ -135,23 +148,50 @@ language sql stable security definer set search_path = public, pg_temp as $$
       or exists (select 1 from open_matches where id = p_match and is_team_admin(team_id));
 $$;
 
+-- 볼 수 있는가 — 목록, 참가자, 채팅, 관심, 신고가 모두 이 조건 하나를 쓴다. p_kind: match, person, message
+-- p_past 는 신고할 때만 true: 정당하게 본 뒤 나가거나 차단해서 지금은 안 보이는 것까지. 정책은 08-public-matches.md '차단과 신고'
+-- ponytail: 목록도 경기마다 이 함수를 부른다. 앞으로 열릴 경기가 수천 개가 되면 목록 쪽 조건을 풀어 쓴다
+create or replace function public.om_can_see(p_kind text, p_match uuid, p_id uuid, p_past boolean default false) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  with g as (
+    select x.*, x.host or x.active or (not om_blocked(auth.uid(), x.created_by) and (x.liked or (x.start_at > now() and x.status <> 'cancelled'))) as sees
+    from (
+      select m.id, m.created_by, m.start_at, m.status, is_team_admin(m.team_id) as host, l.user_id is not null as liked, me.id is not null as applied,
+        coalesce(me.state in ('joined', 'waiting', 'requested'), false) as active, coalesce(me.state = 'joined', false) as joined, me.chat_until
+      from open_matches m
+      left join open_match_people me on me.match_id = m.id and me.user_id = auth.uid()
+      left join open_match_likes l on l.match_id = m.id and l.user_id = auth.uid()
+      where auth.uid() is not null and m.id = p_match and m.start_at > now() - interval '90 days'
+    ) x
+  )
+  select exists (select 1 from g where case p_kind
+    when 'match' then p_id = g.id and (g.sees or (p_past and (g.applied or g.liked)))
+    when 'person' then exists (select 1 from open_match_people p where p.id = p_id and p.match_id = g.id and p.state <> 'host' and (
+      (p.state = 'joined' and g.sees)
+      or (p.state in ('waiting', 'requested') and g.host)
+      or (p_past and g.host)
+      or (p_past and (g.joined or g.chat_until is not null) and p.chat_until is not null)
+      or (p_past and p.state = 'joined' and p.queued_at <= g.chat_until)))
+    when 'message' then exists (select 1 from open_match_messages x where x.id = p_id and x.match_id = g.id and not x.hidden
+      and (g.host or g.joined or (p_past and x.created_at <= g.chat_until))
+      and not exists (select 1 from user_blocks b where b.blocker = auth.uid() and b.blocked = x.user_id and not (p_past and x.created_at <= b.created_at)))
+    else false end);
+$$;
+
 -- ── 앱이 부르는 함수 ──
 -- 찾기: 앞으로 열릴 경기와 내 경기(신청·관심·우리 팀). 공개되는 것은 여기 적힌 칸뿐이다
+-- host_team 은 그 팀의 팀장에게만 준다 — 앱이 지금도 팀장인지 확인하고 관리 화면을 연다
 create or replace function public.open_match_list()
-returns table (id uuid, title text, start_at timestamptz, place text, region text, size int, seats_taken int, capacity int, fee int, meet_before int, note text, approval boolean, status text, host_name text, host_seats int, mine text, wait_position int, liked boolean)
+returns table (id uuid, title text, start_at timestamptz, place text, region text, size int, seats_taken int, capacity int, fee int, meet_before int, note text, approval boolean, status text, host_name text, host_seats int, mine text, host_team uuid, wait_position int, liked boolean)
 language sql stable security definer set search_path = public, pg_temp as $$
   select m.id, m.title, m.start_at, m.place, m.region, m.size, om_count(m.id), m.size * 2, m.fee, m.meet_before, m.note, m.approval, m.status, t.name, m.host_seats,
     case when is_team_admin(m.team_id) then 'host' when p.state in ('joined', 'waiting', 'requested') then p.state else 'none' end,
+    case when is_team_admin(m.team_id) then m.team_id end,
     case when p.state = 'waiting' then (select count(*)::int from open_match_people w where w.match_id = m.id and w.state = 'waiting' and (w.queued_at, w.id) <= (p.queued_at, p.id)) else 0 end,
     exists (select 1 from open_match_likes l where l.match_id = m.id and l.user_id = auth.uid())
   from open_matches m join teams t on t.id = m.team_id
   left join open_match_people p on p.match_id = m.id and p.user_id = auth.uid()
-  where auth.uid() is not null and (
-    (m.start_at > now() and m.status <> 'cancelled' and not om_blocked(auth.uid(), m.created_by))
-    or p.state in ('joined', 'waiting', 'requested')
-    or exists (select 1 from open_match_likes l where l.match_id = m.id and l.user_id = auth.uid())
-    or is_team_admin(m.team_id))
-    and m.start_at > now() - interval '90 days'
+  where om_can_see('match', m.id, m.id)
   order by (m.start_at <= now()), m.start_at, m.id
   limit 200;
 $$;
@@ -161,8 +201,8 @@ create or replace function public.open_match_people_list(p_match uuid)
 returns table (id uuid, name text, "position" text, state text, me boolean)
 language sql stable security definer set search_path = public, pg_temp as $$
   select p.id, case when om_in_chat(p_match) or p.user_id = auth.uid() then u.display_name else left(btrim(u.display_name), 1) || '○○' end, p.position, p.state, p.user_id = auth.uid()
-  from open_match_people p join profiles u on u.id = p.user_id join open_matches m on m.id = p.match_id
-  where auth.uid() is not null and p.match_id = p_match and (p.state = 'joined' or (p.state in ('waiting', 'requested') and is_team_admin(m.team_id)))
+  from open_match_people p join profiles u on u.id = p.user_id
+  where p.match_id = p_match and om_can_see('person', p_match, p.id)
   order by p.queued_at, p.id;
 $$;
 
@@ -186,12 +226,14 @@ begin
   if v_state in ('joined', 'waiting', 'requested') then return 'already'; end if;
   if m.status <> 'open' or m.start_at <= now() then return 'closed'; end if;
   if v_state = 'declined' then raise exception '주최 팀이 받지 않은 신청이에요.' using errcode = 'P0001'; end if;
-  if (select count(*) from open_match_people where user_id = auth.uid() and queued_at > now() - interval '1 day') >= 20 then
-    raise exception '하루에 스무 번까지만 신청할 수 있어요.' using errcode = 'P0001';
-  end if;
   v_state := case when m.approval then 'requested' when om_count(m.id) < m.size * 2 then 'joined' else 'waiting' end;
   insert into open_match_people (match_id, user_id, position, state) values (m.id, auth.uid(), p_position, v_state)
   on conflict (match_id, user_id) do update set state = excluded.state, position = excluded.position, queued_at = clock_timestamp(); -- 취소했다 다시 오면 맨 뒤
+  -- 받은 신청만 센다. 넘으면 위의 신청까지 함께 취소된다. 이레가 지난 횟수는 누구의 신청이든 이때 지운다
+  delete from open_match_applies where (day, user_id) in (select day, user_id from open_match_applies where day < om_day(clock_timestamp()) - 7 for update skip locked);
+  insert into open_match_applies as a (day, user_id) values (om_day(clock_timestamp()), auth.uid())
+  on conflict (day, user_id) do update set n = a.n + 1 where a.n < 20;
+  if not found then raise exception '하루에 스무 번까지만 신청할 수 있어요.' using errcode = 'P0001'; end if;
   return v_state;
 end $$;
 
@@ -200,7 +242,8 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   perform 1 from open_matches where id = p_match and start_at > now() for update;
   if not found then raise exception '이미 시작한 경기예요.' using errcode = 'P0001'; end if;
-  update open_match_people set state = 'left' where match_id = p_match and user_id = auth.uid() and state in ('joined', 'waiting', 'requested');
+  update open_match_people set state = 'left', chat_until = case when state = 'joined' then clock_timestamp() else chat_until end
+  where match_id = p_match and user_id = auth.uid() and state in ('joined', 'waiting', 'requested');
   perform om_promote(p_match);
 end $$;
 
@@ -209,7 +252,7 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if auth.uid() is null then raise exception 'not authenticated' using errcode = '42501'; end if;
   if p_on then
-    insert into open_match_likes (match_id, user_id) select id, auth.uid() from open_matches where id = p_match on conflict do nothing;
+    insert into open_match_likes (match_id, user_id) select p_match, auth.uid() where om_can_see('match', p_match, p_match) on conflict do nothing; -- 안 보이는 경기는 조용히 넘어간다
   else
     delete from open_match_likes where match_id = p_match and user_id = auth.uid();
   end if;
@@ -268,8 +311,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
     select x.id, p.id, case when p.state = 'host' then t.name else u.display_name end, x.body, x.created_at, x.user_id = auth.uid()
     from open_match_messages x join open_matches m on m.id = x.match_id join teams t on t.id = m.team_id
     join profiles u on u.id = x.user_id join open_match_people p on p.match_id = x.match_id and p.user_id = x.user_id
-    where x.match_id = p_match and om_in_chat(p_match) and not x.hidden
-      and not exists (select 1 from user_blocks b where b.blocker = auth.uid() and b.blocked = x.user_id)
+    where x.match_id = p_match and om_can_see('message', p_match, x.id)
     order by x.created_at desc, x.id desc limit 200
   ) latest (id, sender, name, body, created_at, mine) order by created_at, id;
 $$;
@@ -290,20 +332,17 @@ begin
   insert into open_match_messages (match_id, user_id, body) values (p_match, auth.uid(), btrim(p_body));
 end $$;
 
--- 신고: 볼 수 있는 것만. 서로 다른 세 사람이 신고한 메시지는 운영자가 확인할 때까지 숨긴다
+-- 신고: 볼 수 있거나 정당하게 본 것만. 안 보이는 것과 없는 것은 같은 답. 서로 다른 세 사람이 신고한 메시지는 운영자가 확인할 때까지 숨긴다
 create or replace function public.report_open_match(p_kind text, p_match uuid, p_id uuid, p_reason text) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_text text;
 begin
   if auth.uid() is null then raise exception 'not authenticated' using errcode = '42501'; end if;
-  if p_kind = 'match' then
-    select concat_ws(' / ', title, place, note) into v_text from open_matches where id = p_match and p_id = p_match;
-  elsif om_in_chat(p_match) then
-    if p_kind = 'person' then
-      select u.display_name into v_text from open_match_people p join profiles u on u.id = p.user_id where p.id = p_id and p.match_id = p_match;
-    else
-      select body into v_text from open_match_messages where id = p_id and match_id = p_match;
-    end if;
+  if om_can_see(p_kind, p_match, p_id, true) then
+    v_text := case p_kind
+      when 'match' then (select concat_ws(' / ', title, place, note) from open_matches where id = p_id)
+      when 'person' then (select coalesce(u.display_name, '') from open_match_people p join profiles u on u.id = p.user_id where p.id = p_id)
+      else (select body from open_match_messages where id = p_id) end;
   end if;
   if v_text is null then raise exception '신고할 내용을 찾을 수 없어요.' using errcode = 'P0001'; end if;
   insert into open_match_reports (reporter, kind, target, snapshot, reason) values (auth.uid(), p_kind, p_id, v_text, p_reason) on conflict do nothing;
@@ -319,7 +358,12 @@ begin
   if not om_in_chat(p_match) then raise exception '함께 뛰는 사람만 차단할 수 있어요.' using errcode = '42501'; end if;
   select user_id into v_user from open_match_people where id = p_person and match_id = p_match and user_id <> auth.uid();
   if v_user is null then raise exception '차단할 사람을 찾을 수 없어요.' using errcode = 'P0001'; end if;
+  -- 두 사람이 연 경기를 먼저 잠근다 — 신청과 차단이 겹쳐도 확정 전 신청이 남지 않게. 확정된 사람은 그대로 둔다
+  perform 1 from open_matches where created_by in (auth.uid(), v_user) and start_at > now() order by id for update;
   insert into user_blocks (blocker, blocked) values (auth.uid(), v_user) on conflict do nothing;
+  update open_match_people p set state = 'left' from open_matches m
+  where m.id = p.match_id and m.start_at > now() and p.state in ('waiting', 'requested')
+    and ((p.user_id = auth.uid() and m.created_by = v_user) or (p.user_id = v_user and m.created_by = auth.uid()));
 end $$;
 
 -- 권한: 안에서만 쓰는 om_* 는 앱이 부를 수 없고, 나머지는 로그인한 사람만

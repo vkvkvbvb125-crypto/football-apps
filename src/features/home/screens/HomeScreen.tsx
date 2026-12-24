@@ -188,7 +188,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const belowBanner = isAdmin || (noticesLoaded && (!!topNotice || duesLoaded));
 
   const banner: { icon: IconName; title: string; sub: string; go: () => void } | null = isAdmin
-    ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '모집 글을 써서 초대 링크와 함께 보내요.', go: () => navigation.navigate('Hiring') }
+    ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '모집 글을 써서 다른 앱으로 보내요.', go: () => navigation.navigate('Hiring') }
     : topNotice
       ? { icon: 'megaphone', title: topNotice.title, sub: '팀 공지 확인하기', go: () => navigation.navigate('Announcement', { id: topNotice.id }) }
       : myShare

@@ -21,6 +21,8 @@ import { inviteLink } from '../team/utils/invite';
 import { teamRegion } from '../team/utils/region';
 import { POSITIONS, recruiting, recruitMessage, type Recruitment } from './recruitService';
 
+const NO_CONTACT = '지금은 글에 연락할 방법이 없어요. 필요하면 소개에 적어 주세요.';
+
 export function HiringScreen({ navigation }: NativeStackScreenProps<any>) {
   const active = useTeamStore((s) => s.activeTeam);
   if (active?.role !== 'admin') {
@@ -36,7 +38,7 @@ export function HiringScreen({ navigation }: NativeStackScreenProps<any>) {
 
 function Form({ team, onLeave }: { team: NonNullable<ReturnType<typeof useTeamStore.getState>['activeTeam']>['team']; onLeave: () => void }) {
   const [post, setPost] = useState<Recruitment>({ region: teamRegion(team) ?? '', position: '전체', title: '', intro: '' });
-  const [withLink, setWithLink] = useState(true);
+  const [withLink, setWithLink] = useState(false); // 받은 사람이 승인 없이 들어온다 — 팀장이 이번에 직접 켰을 때만 넣는다
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
   const lock = useLock();
@@ -96,7 +98,7 @@ function Form({ team, onLeave }: { team: NonNullable<ReturnType<typeof useTeamSt
       {!recruiting.ready && (
         <View style={styles.link}>
           <ListGroup>
-            <SwitchRow title="초대 링크 함께 보내기" sub={code ? '링크를 받은 사람은 승인 없이 바로 팀원이 될 수 있어요.' : '초대 코드를 불러오지 못했어요.'} value={withLink && !!code} disabled={!code} onChange={setWithLink} />
+            <SwitchRow title="초대 링크 함께 보내기" sub={!code ? `초대 코드를 불러오지 못했어요. ${NO_CONTACT}` : withLink ? '링크를 받은 사람은 승인 없이 바로 팀원이 될 수 있어요.' : NO_CONTACT} value={withLink && !!code} disabled={!code} onChange={setWithLink} />
           </ListGroup>
         </View>
       )}

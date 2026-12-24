@@ -39,7 +39,7 @@ const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
 
 const GRID_LIMIT = 6;
 
-export function TeamHomeScreen({ navigation }: any) {
+export function TeamHomeScreen({ navigation, route }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const updateHomeLocation = useTeamStore((s) => s.updateHomeLocation);
   const members = useTeamStore((s) => s.members);
@@ -77,6 +77,19 @@ export function TeamHomeScreen({ navigation }: any) {
   }, '투표');
   const { refreshing, onRefresh } = useRefresh(() => Promise.all([loadAnnouncements(), loadMembers(), loadPolls()]));
   const votePoll = usePollsStore((s) => s.vote);
+  // 홈에서 바로 열기 — 'members' | 'posts' | 공지 id
+  const open: string | undefined = route?.params?.open;
+  useEffect(() => {
+    if (!open) return;
+    if (open === 'members') setMemberListVisible(true);
+    else {
+      const post = announcements.find((a) => a.id === open);
+      if (post) setSelectedAnnouncement(post);
+      else setListVisible(true);
+    }
+    navigation.setParams({ open: undefined });
+  }, [open]);
+
   const [pollFormVisible, setPollFormVisible] = useState(false);
 
   useEffect(() => {

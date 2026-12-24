@@ -5,8 +5,9 @@ export const color = {
   forest: '#123D30', selected: '#193C30', teamB: '#9FCDF4', tab: '#131719',
   pending: '#FFC373', danger: '#FF9696', disabled: '#56635E'
 } as const
-export const layout = {inset:18, cardRadius:19, controlRadius:15, minTarget:44,
-  buttonHeight:50, gaps:[8,12,16,24]} as const
+// 원본은 inset 18 · buttonHeight 50 — 앱 간격 기준(8의 배수)에 맞춰 16 · 48 로 썼다. 눈에 띄는 차이 없음.
+export const layout = {inset:16, cardRadius:19, controlRadius:15, minTarget:44,
+  buttonHeight:48, gaps:[8,12,16,24]} as const
 export const type = {
   time: {fontSize:52, lineHeight:58, fontWeight:'800', letterSpacing:-2.5},
   title: {fontSize:23, lineHeight:31, fontWeight:'700'},

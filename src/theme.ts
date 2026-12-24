@@ -1,89 +1,91 @@
-// src/theme.ts — 홈 리디자인 디자인 토큰
-// Claude Design(리디자인 산출물)에서 쓰인 값을 그대로 옮긴 것. 화면 코드에서
-// 하드코딩된 색/크기를 이 파일로 점진적으로 교체해 나가면 됩니다.
+// src/theme.ts — 앱 전역 디자인 토큰. 값은 Kickday 패키지(src/kickday/tokens.ts, docs/kickday-kit/web/theme.css 마지막 포레스트 규칙)에서 온다.
+// 화면 코드는 색·크기를 직접 적지 않고 여기 이름으로 쓴다. 아직 다시 만들지 않은 화면도 이 파일을 통해 같은 색을 쓴다.
+import { color as k, layout } from './kickday/tokens.ts';
 
 export const colors = {
   // 배경
-  bgRoot: '#050D0B',
-  bgScreen: '#091411',
-  card: '#11211D',
-  cardAlt: '#0B1916',
-  inputBg: '#081410',
-  fieldBg: '#12241D', // 알약형 입력칸 면 — 배경보다 한 단계 밝게
-  fieldBgFocus: '#163026',
-  fieldLine: '#557A6A', // 입력칸 테두리 — 입력 면·화면 배경 모두와 3:1 이상 (check-chip-contrast)
+  bgRoot: k.bg,
+  bgScreen: k.bg,
+  card: k.card,
+  cardAlt: k.tab,
+  cardEdge: '#262D31',
+  inputBg: k.bg,
+  fieldBg: k.card,
+  fieldBgFocus: k.card,
+  fieldLine: '#6F7D78', // 입력칸 테두리 — 패키지 #303739 는 면과 1.3:1 이라 안 보여 3:1 이상으로 밝힘 (check-chip-contrast)
 
   // 테두리
-  border: '#31473F',
-  borderSoft: '#1D322B',
-  divider: '#243B33',
+  border: k.border,
+  borderSoft: '#262E30', // .foot 위 선
+  divider: k.border,
 
-  // 강조 — 행성 구(orbRenderer.ts) 셰이더 초록을 그대로 옮긴 값. 민트(#57EE9A) 계열은 쓰지 않는다.
-  green: '#6EFF87', // 빛나는 초록 = 구의 점·선 네트워크 vec3(.43,1,.53) — 글자·아이콘·숫자·진행 막대
-  greenNav: '#82FF94', // 구 둘레 고리 vec3(.51,1,.58) — 활성 탭
-  greenFill: '#6EFF87', // 버튼 면 = 빛나는 초록(홈 TODAY 글자와 같은 색) — 주 버튼·투표·선택 면 바탕. 어두운 면 위 10.47~15.27:1
-  onGreen: '#050D0B', // greenFill 위 글자 = bgRoot — 15.27:1 (흰 글자는 1.29:1이라 안 씀)
-  greenDeep: '#0F4F17', // 구 그늘 vec3(.06,.31,.09) — 초록 테두리
-  greenTint: 'rgba(110,255,135,0.10)',
-  greenTrack: '#042B12', // 구 어두운 면 vec3(.015,.17,.072) — 진행 막대 바탕
+  // 강조 민트
+  green: k.accent,
+  greenNav: k.accent,
+  greenFill: k.accent,
+  onGreen: k.onAccent,
+  greenDeep: '#2C6B52', // 선택 면(selected) 둘레 선
+  greenTint: 'rgba(69,245,165,0.10)',
+  greenTrack: k.raised, // 진행 막대 바탕
 
   // 텍스트
-  text: '#FFFFFF',
-  textStrong: '#E7ECE9',
-  textBody: '#C9D3CF',
-  textMuted: '#A6BDB4',
-  textDim: '#95ACA2',
-  textFaint: '#8FA69D',
-  placeholder: '#899F95',
+  text: k.text,
+  textStrong: k.text,
+  textBody: '#D5E5DF', // --dim
+  textMuted: k.secondary,
+  textDim: k.secondary,
+  textFaint: k.secondary,
+  placeholder: k.secondary,
 
   // 상태
-  danger: '#F87171',
-  gold: '#D2A34C',
-  blue: '#60A5FA',
-  neutralFill: '#3A4842',
+  danger: k.danger,
+  gold: k.pending,
+  blue: k.teamB,
+  neutralFill: '#3A4347',
 
-  // 모달·시트 (공지/투표/장소/시간 선택 등 팝업 계열)
-  modal: '#10201B',
-  modalRaised: '#1C332B',
-  borderModal: '#314A40',
-  borderControl: '#395549',
-  borderControlStrong: '#456456',
-  overlay: 'rgba(0,0,0,0.62)',
+  // 모달·시트
+  modal: k.card,
+  modalRaised: k.raised,
+  borderModal: k.border,
+  borderControl: '#3C464A',
+  borderControlStrong: '#4C4D68', // .sheet 손잡이
+  overlay: 'rgba(4,6,10,0.6)', // .sheetbg
 
   // 반투명 면/틴트
   fillSubtle: 'rgba(255,255,255,0.05)',
-  fillMuted: 'rgba(255,255,255,0.06)',
-  greenSoft: 'rgba(110,255,135,0.14)',
-  goldSoft: 'rgba(210,163,76,0.16)',
-  blueSoft: 'rgba(96,165,250,0.14)',
+  fillMuted: 'rgba(255,255,255,0.09)', // .hero .action
+  greenSoft: 'rgba(69,245,165,0.14)',
+  goldSoft: 'rgba(255,195,115,0.16)',
+  blueSoft: 'rgba(159,205,244,0.14)',
 
   // 탭바
-  tabIdle: '#9AB2A8',
+  tabBar: k.tab,
+  tabIdle: k.secondary,
 
-  // 초록 계열 면/선 (선택된 칩·세그먼트·히어로)
-  greenSurface: '#173D2C',
-  greenLine: '#345B48',
-  heroTop: '#174530',
-  heroMid: '#10291F',
-  heroBorder: '#417C5B',
+  // 선택 면·포레스트 카드
+  greenSurface: k.selected,
+  greenLine: '#2C6B52',
+  heroTop: k.forest,
+  heroMid: '#0C3427',
+  heroBorder: '#69FFAB29', // .page .hero 안쪽 선
+  iconTint: '#7CDEB9', // .quick svg
+  iconTile: '#AFF5D2', // .group .square 글자(--soft)
 
   // 보조 글자/선
-  textSage: '#8FA69C', // 아바타 이니셜
-  textOff: '#8DA69A', // 꺼진 토글·마감 슬롯
-  neutralLine: '#48584F',
+  textSage: k.secondary,
+  textOff: k.secondary,
+  neutralLine: '#4B5559',
   goldLine: '#6B5426',
-  goldText: '#E3C489',
+  goldText: k.pending,
   blueLine: '#2F4560',
-  blueText: '#9FC2E8',
-  purple: '#C084FC',
-
-  // v8 보조 색 — 아이콘 타일·포지션 칩·상태 배지에만 쓴다 (면·배경에 쓰지 않음)
-  amber: '#F5B544',
-  red: '#FF7A7A',
+  blueText: k.teamB,
+  purple: '#CFC3FF',
+  amber: k.pending,
+  red: k.danger,
 
   // 달력 주말 — 토 파랑·일 빨강. 화면 배경·카드·비선택 칩 면 모두 4.5:1 이상 (check-chip-contrast)
-  saturday: '#6FA8FF',
-  sunday: '#FF7A7A',
+  saturday: k.teamB,
+  sunday: k.danger,
 
   // 예외
   kakao: '#FEE500',
@@ -124,86 +126,80 @@ export const statusTone = {
   unpaid: 'red',
 } as const satisfies Record<string, Tone>;
 
-/** 팀원 아바타 색 — 같은 사람은 어느 화면에서나 같은 색 */
-// DESIGN.md: 아바타는 핫핑크·라벤더·탠저린 없이 초록 계열 + 중립 두 벌만 (이니셜 글자 색)
-export const avatarPalette = ['#6EFF87', '#A6BDB4', '#D6FFAE', '#C9D3CF'] as const;
+/** 팀원 아바타 색 — 패키지 5벌(web/prototype.js colors) [면, 글자]. 같은 사람은 어느 화면에서나 같은 색 */
+export const avatarPalette = [['#3C385D', '#CFC3FF'], ['#3B4125', '#DEF884'], ['#483036', '#FFB6A3'], ['#45324F', '#E3BEF7'], ['#273D48', '#AADAEF']] as const;
 export function avatarColor(key: string) {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
   return avatarPalette[h % avatarPalette.length];
 }
 
-/** 그라데이션 — 배경은 은은하게, 히어로·배너만 딥그린 */
+/** 그라데이션 — 화면 바탕은 평평하다. 초록 카드는 components/ForestSurface 가 그린다 */
 export const gradients = {
-  screen: ['#0B2119', '#050D0B', '#000000'],
-  // DESIGN.md: 카드에 그라데이션 금지 — 히어로·배너도 평평한 면(세 칸 같은 색)
-  hero: ['#11211D', '#11211D', '#11211D'],
-  banner: ['#11211D', '#11211D', '#11211D'],
-  title: ['#EDFFCE', '#6EFF87', '#3BFF47'], // 구 빛 중심 → 선 → 점 빛
+  title: [colors.green, colors.green, colors.green],
 } as const;
 
-// DESIGN.md 모서리 단계: 6(배지) · 12(버튼·컨트롤) · 16(카드) · 20(히어로) · 999(아바타·탭바 공만)
 export const radius = {
   tile: 12,
-  card: 16,
-  hero: 20,
-  button: 12,
+  card: layout.cardRadius,
+  hero: 23, // .page .hero
+  button: layout.controlRadius,
   pill: 999,
-  chip: 6,
+  chip: 8,
   tabBar: 12,
-  control: 12, // 칩·세그먼트·프리셋 (선택형 컨트롤 한 벌)
+  control: 12, // 칩·세그먼트
+  field: 13,
 } as const;
 
 export const space = [0, 4, 6, 8, 10, 12, 14, 16, 20, 24] as const;
 
-/** 크기: 터치 영역은 최소 44 (iOS HIG / WCAG 2.5.5) */
+/** 크기: 터치 영역은 최소 44 (iOS HIG / WCAG 2.5.5). 간격·높이는 8의 배수 */
 export const size = {
-  touch: 44,
-  control: 48, // 입력칸·주요 버튼 높이
-  controlLg: 52, // 화면 하단 주 CTA
-  tabBarClearance: 140, // 탭바 윗변(아래 여백 최대 34 안전영역 + 바 62 = 96)보다 44 위에서 스크롤이 끝나게 — 마지막 항목·버튼이 바·아래 흐림에 안 가림
+  inset: layout.inset, // 화면 좌우 여백
+  touch: layout.minTarget,
+  control: layout.buttonHeight, // 입력칸·버튼
+  controlLg: layout.buttonHeight,
+  tabBarClearance: 24, // 탭바는 바닥에 고정돼 내용과 겹치지 않는다 — 마지막 항목 아래 여백만
 } as const;
 
 export const font = {
-  // 앱 이름 워드마크 (로그인)
   brand: { fontSize: 40, fontWeight: '800' as const, letterSpacing: -1 },
   hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
-  screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },
-  // 모달·바텀시트·스택 화면 헤더 제목 (16~20 혼재하던 것을 하나로)
-  sheetTitle: { fontSize: 20, fontWeight: '800' as const, letterSpacing: -0.3 },
-  section: { fontSize: 17, fontWeight: '800' as const, letterSpacing: -0.2 },
-  cardTitle: { fontSize: 14, fontWeight: '700' as const },
-  body: { fontSize: 13, fontWeight: '500' as const },
+  // .lead — 빈 화면·안내 화면의 큰 제목
+  lead: { fontSize: 25, lineHeight: 32, fontWeight: '800' as const, letterSpacing: -1.5 },
+  // .top h1 · tokens.type.title
+  screenTitle: { fontSize: 23, lineHeight: 32, fontWeight: '700' as const, letterSpacing: -1.4 },
+  // .sheet h2
+  sheetTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.7 },
+  // .headrow h2 · tokens.type.section
+  section: { fontSize: 17, lineHeight: 24, fontWeight: '700' as const, letterSpacing: -0.6 },
+  cardTitle: { fontSize: 14, fontWeight: '700' as const, letterSpacing: -0.4 },
+  body: { fontSize: 14, fontWeight: '500' as const, letterSpacing: -0.4 },
+  sub: { fontSize: 13, fontWeight: '500' as const, letterSpacing: -0.4 },
   meta: { fontSize: 12, fontWeight: '600' as const },
   label: { fontSize: 11, fontWeight: '700' as const },
-  // 입력칸 글자
-  input: { fontSize: 15, fontWeight: '600' as const },
-  // 주 버튼(PrimaryButton) 글자
-  button: { fontSize: 16, fontWeight: '800' as const, letterSpacing: -0.2 },
+  input: { fontSize: 16, fontWeight: '500' as const },
+  button: { fontSize: 15, fontWeight: '700' as const, letterSpacing: -0.5 },
   // 칩·세그먼트·토글 글자 — 선택돼도 크기·굵기는 그대로, 색만 바뀐다
-  control: { fontSize: 13, fontWeight: '700' as const, letterSpacing: -0.1 },
-  num: { fontVariant: ['tabular-nums'] as const },
+  control: { fontSize: 13, fontWeight: '700' as const, letterSpacing: -0.4 },
+  num: { fontVariant: ['tabular-nums'] as 'tabular-nums'[] },
 } as const;
 
 /**
- * 선택형 칩 한 벌 (Chip 컴포넌트가 쓴다).
- * 비선택: 시트·모달 면(#10201B~#11211D)보다 한 단계 밝은 초록 회색 그라데이션 — 묻히지 않되 은은하게.
- * 선택: 톤 색을 위가 밝은 그라데이션으로 채우고 글자는 어두운 색 — 한눈에 켜진 게 보인다.
+ * 선택형 칩 한 벌 (Chip 컴포넌트가 쓴다) — .xchoices button / .sel.
  * 대비(WCAG AA 4.5:1 이상)는 scripts/check-chip-contrast.ts 로 확인한다.
  */
 export const chipTones = {
-  // DESIGN.md: 그라데이션 없음 — 위아래 같은 색으로 평평하게
-  off: { fill: ['#1C322A', '#1C322A'], line: '#3E5F51', text: colors.textStrong, sub: colors.textMuted },
-  // 선택: 빛나는 초록 면 + 어두운 글자 (비선택 면과 10.60:1)
-  green: { fill: [colors.greenFill, colors.greenFill], line: colors.green, text: colors.onGreen, sub: colors.onGreen },
-  gold: { fill: ['#F2D08C', '#D9AA52'], line: '#F6DCA6', text: colors.bgRoot, sub: '#4A3712' },
-  // 비선택 칩에서 쓰는 강조 글자 색 (토·일 요일) — 비선택 면에서도 4.5:1 이상
+  off: { fill: [k.raised, k.raised], line: k.raised, text: colors.textStrong, sub: colors.textMuted },
+  // 선택: 어두운 초록 면 + 민트 글자 + 민트 선
+  green: { fill: [k.selected, k.selected], line: k.accent, text: k.accent, sub: colors.textBody },
+  gold: { fill: ['#3A2F21', '#3A2F21'], line: k.pending, text: k.pending, sub: colors.textBody },
   offAccent: { sat: colors.saturday, sun: colors.sunday },
 } as const;
 export type ChipTone = Exclude<keyof typeof chipTones, 'off' | 'offAccent'>;
 
 // 그림자: 웹 box-shadow 대신 (iOS/Android 공통으로 쓰려면 이 객체를 spread)
-// DESIGN.md: 스크롤 위 카드는 그림자 없음 — 깊이는 면 밝기 단계 + 1px 선으로만. 그림자는 떠 있는 패널(floating)만.
+// 스크롤 위 카드는 그림자 없음 — 깊이는 면 밝기 단계 + 1px 선으로만. 그림자는 떠 있는 패널(floating)만.
 export const shadow = {
   card: {
     shadowColor: '#000',
@@ -222,20 +218,15 @@ export const shadow = {
   },
 } as const;
 
-/** 떠 있는 카드: 그림자 + 윗변 하이라이트 */
+/** 카드 면 — 그림자 없이, 면보다 한 단계 밝은 1px 가장자리로만 바탕에서 띄운다 */
 export const raised = {
   ...shadow.card,
   borderWidth: 1,
-  borderColor: colors.borderSoft,
-  borderTopColor: alpha(colors.text, 0.08),
+  borderColor: colors.cardEdge,
 } as const;
 
-/** Scrollable surfaces let the screen glow through. Modal backplates stay opaque. */
 export const glass = {
-  ...shadow.card,
-  backgroundColor: alpha(colors.card, 0.78),
-  borderWidth: 1,
-  borderColor: colors.borderSoft,
-  borderTopColor: alpha(colors.text, 0.08), // 윗변만 아주 옅게 밝힌다 (초록 선 대신)
+  ...raised,
+  backgroundColor: colors.card,
   borderRadius: radius.card,
 } as const;

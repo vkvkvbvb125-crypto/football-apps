@@ -1,8 +1,10 @@
-// 참석·불참·미정 버튼 — 홈 히어로와 일정 상세 카드가 같은 모양·같은 상태 색을 쓴다.
+// 참석·보류·불참 버튼 — 홈·일정·매치데이가 같은 모양·같은 상태 색을 쓴다 (시안 .hero .action, 순서 tokens.responses).
+// 아직 고르지 않았으면 '참석'이 주 버튼, 고르면 고른 버튼에 체크.
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, radius, statusTone, tones } from '../../../theme';
+import { Icon } from '../../../kickday/Icon';
+import { colors, font, size } from '../../../theme';
 import type { AttendanceStatus } from '../../../types/database';
 
 interface Props {
@@ -12,45 +14,35 @@ interface Props {
   /** 내가 대기 명단에 있으면 참석 버튼을 대기 색으로 */
   waiting?: boolean;
   disabled?: boolean;
-  /** 홈·매치데이: 더 크게, 참석 버튼을 넓게 */
-  large?: boolean;
   onVote: (status: AttendanceStatus) => void;
 }
 
 const OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'attend', label: '참석' },
+  { status: 'undecided', label: '보류' },
   { status: 'absent', label: '불참' },
-  { status: 'undecided', label: '미정' },
 ];
 
-export function VoteButtons({ myVote, attendLabel, waiting, disabled, large, onVote }: Props) {
+export function VoteButtons({ myVote, attendLabel, waiting, disabled, onVote }: Props) {
   return (
     <View style={styles.row}>
       {OPTIONS.map((o) => {
         const on = myVote === o.status;
-        const tone = o.status === 'attend' && waiting ? tones[statusTone.waiting] : tones[statusTone[o.status as keyof typeof statusTone]];
-        const solid = on && o.status === 'attend' && !waiting;
+        const wait = on && o.status === 'attend' && waiting;
+        const main = !wait && (on || (!myVote && !disabled && o.status === 'attend'));
+        const ink = main ? colors.onGreen : wait ? colors.gold : colors.text;
         return (
           <Pressable
             key={o.status}
             disabled={disabled}
             onPress={() => onVote(o.status)}
             accessibilityRole="button"
+            aria-selected={on}
             accessibilityState={{ selected: on, disabled }}
-            style={({ pressed }) => [
-              styles.pill,
-              large && styles.pillLarge,
-              large && o.status === 'attend' && { flex: 1.7 },
-              on && { backgroundColor: tone.bg, borderColor: tone.line },
-              on && o.status === 'absent' && styles.absentOn,
-              solid && styles.solid,
-              disabled && styles.disabled,
-              pressed && styles.pressed,
-            ]}
+            style={[styles.btn, o.status === 'attend' && styles.first, main && styles.main, wait && styles.wait, disabled && !on && styles.disabled]}
           >
-            <Text style={[styles.text, large && styles.textLarge, on && { color: o.status === 'absent' ? colors.textStrong : tone.fg }, solid && { color: colors.onGreen }]}>
-              {o.status === 'attend' ? attendLabel : o.label}
-            </Text>
+            {on && !wait && <Icon name="check" size={16} color={ink} strokeWidth={2.6} />}
+            <Text style={[styles.text, { color: ink }]}>{o.status === 'attend' ? attendLabel : o.label}</Text>
           </Pressable>
         );
       })}
@@ -60,22 +52,10 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, large, onV
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
-  pill: {
-    flex: 1,
-    minHeight: 48,
-    borderRadius: radius.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-    backgroundColor: colors.fillSubtle,
-    borderWidth: 1,
-    borderColor: colors.borderControl,
-  },
-  pillLarge: { minHeight: 52 },
-  textLarge: { fontSize: 15.5 },
-  solid: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
-  absentOn: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
-  disabled: { opacity: 0.6 },
-  pressed: { opacity: 0.82 },
-  text: { textAlign: 'center', color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
+  btn: { flex: 1, minHeight: size.control, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
+  first: { flex: 1.15 },
+  main: { backgroundColor: colors.greenFill },
+  wait: { backgroundColor: colors.goldSoft },
+  disabled: { opacity: 0.55 },
+  text: { flexShrink: 1, textAlign: 'center', ...font.button, lineHeight: 24 },
 });

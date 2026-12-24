@@ -1,7 +1,7 @@
 // 칩 글자 대비 점검: node scripts/check-chip-contrast.ts  (Node 22.6+ 타입 스트리핑)
 // 칩 그라데이션의 두 끝 색 모두에서 글자가 WCAG AA(4.5:1) 이상인지, 비선택 칩이 시트·모달 면과 구분되는지 본다.
 import assert from 'node:assert/strict';
-import { chipTones, colors, gradients } from '../src/theme.ts';
+import { chipTones, colors } from '../src/theme.ts';
 
 const lum = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -45,7 +45,7 @@ for (const bg of [colors.fieldBg, colors.fieldBgFocus]) {
     assert.ok(r >= 4.5, `입력칸 ${name} 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
   }
 }
-for (const bg of [colors.fieldBg, colors.bgRoot, gradients.screen[0]]) {
+for (const bg of [colors.fieldBg, colors.bgRoot]) {
   const r = ratio(colors.fieldLine, bg);
   rows.push(`field line vs ${bg}: ${r.toFixed(2)}`);
   assert.ok(r >= 3, `입력칸 테두리 대비 ${r.toFixed(2)} < 3 (${bg})`);

@@ -1,4 +1,4 @@
-// 알약형 입력칸 한 벌 — 아이콘(선택) + 입력 + 오른쪽 버튼(선택). 포커스되면 테두리가 초록으로 바뀐다.
+// 입력칸 한 벌 — 아이콘(선택) + 입력 + 오른쪽 버튼(선택). 포커스되면 테두리가 초록으로 바뀐다.
 // error면 테두리가 오류색이 되고, 오류가 새로 생길 때 한 번 가볍게 흔들린다('동작 줄이기'면 색만).
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -59,19 +59,19 @@ const styles = StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: size.controlLg,
-    paddingLeft: 20,
-    paddingRight: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
+    gap: 8,
+    minHeight: size.control,
+    paddingLeft: 16,
+    paddingRight: 4,
+    borderRadius: radius.field,
+    borderWidth: 1,
     borderColor: colors.fieldLine,
     backgroundColor: colors.fieldBg,
   },
-  noIcon: { paddingRight: 20 },
+  noIcon: { paddingRight: 16 },
   focused: { borderColor: colors.green, backgroundColor: colors.fieldBgFocus },
   error: { borderColor: colors.danger },
   input: { flex: 1, alignSelf: 'stretch', paddingVertical: 0, color: colors.text, ...font.input },
-  // 웹 기본 포커스 링(outline: auto)은 끈다 — 포커스 표시는 바깥 알약 테두리가 맡는다. RN 타입엔 'none'이 없어 캐스팅한다
+  // 웹 기본 포커스 링(outline: auto)은 끈다 — 포커스 표시는 바깥 테두리가 맡는다. RN 타입엔 'none'이 없어 캐스팅한다
   noOutline: { outlineStyle: 'none' } as unknown as TextStyle,
 });

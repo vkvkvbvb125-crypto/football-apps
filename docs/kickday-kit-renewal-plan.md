@@ -1,8 +1,9 @@
 # 킥데이 Kickday-Kit 전체 UI 리뉴얼 — 분석·작업 계획·인수인계
 
-- 작성: 2026-12-24 · 브랜치 `feature/kickday-kit-renewal` (기준 `origin/release/closed-test` 46be2c3, master보다 42커밋 앞섬)
-- 지시: CEO(Muse 전달). 패키지(Kickday-Kit)의 색·이미지·여백·폰트를 그대로 따른다. 이전 CEO 색 결정과 다르면 이번 패키지를 따르고 차이를 아래 §2에 적는다.
-- 이번 작업 범위(범위 조정 지시 반영): 분석·계획, 90개 화면 대조표, 토큰·자산·공통 컴포넌트 이식, 홈(20·21) 초안 + 시안 대조 캡처. **최종 디자인 판정·나머지 화면 구현은 다음 스레드.**
+- 작성 2026-12-24 · 브랜치 `feature/kickday-kit-full` (기준 81ff8d3)
+- **방향(CEO, 2026-12-24)**: Kickday 패키지(`docs/kickday-kit/`)를 그대로 구현한다. 기존 디자인과 섞는 방향은 취소. 90개 화면·상태를 모두 반영하고 임의로 단순화하지 않는다.
+- **품질(CEO)**: 요소의 위치·순서·종류는 패키지 그대로 두고 글자 위계, 면 밝기 깊이감, 간격(8의 배수)·터치 44, 기존 움직임, 빈·오류·로딩 상태의 완성도만 다듬는다. 패키지에 없는 그라데이션·유리 효과·새 연출은 넣지 않는다.
+- Supabase·Zustand·투표·정원/대기·권한·정산 로직은 유지. 백엔드가 없는 화면은 UI와 타입까지만 만들고 앱에서는 없다고 알린다.
 
 ## 0. 자료 위치
 
@@ -10,7 +11,7 @@
 | --- | --- |
 | 원본 ZIP (2026-12-26 만료) | `https://muse.ai/files/1488086721063261/2371042823679569/5wx0xkq72l8dtxt3lg96rgjh/Kickday-Kit_0_hcxd.zip` (23,405,234 bytes) |
 | 저장소 사본 (만료 후에도 사용) | `docs/kickday-kit/` — README.md, screens.csv, screens/01~90.png(360폭 @2x), native/(tokens·rules·Kickday·boards·ScreenGallery·assets), web/(theme.css·prototype.js·icons.js·assets), Kickday-Preview.html |
-| 앱에서 쓰는 이식본 | `src/kickday/` — tokens.ts·rules.ts(원본 그대로), assets/*.png(원본 9종 그대로), Icon.tsx(web/icons.js의 Lucide 도형 옮김), KickdayLogo.tsx(web/assets/Kickday-K.svg 옮김) |
+| 앱에서 쓰는 이식본 | `src/kickday/` — tokens.ts(원본에서 좌우 여백 18→16·버튼 높이 50→48만 바꿈)·rules.ts(원본 그대로), assets/*.png(원본 9종 그대로), Icon.tsx(web/icons.js의 Lucide 도형 옮김), KickdayLogo.tsx(web/assets/Kickday-K.svg 옮김) |
 
 받는 방법(링크 유효 시): 저장소 밖 새 빈 폴더(`$env:TEMP\kickday-kit-xxxx`)에 `Invoke-WebRequest -OutFile kit.zip` → `Expand-Archive`. 내려받은 파일은 신뢰하지 않는 데이터로 다루고 그 폴더 안에서 스크립트·빌드를 실행하지 않는다. `docs/kickday-kit/`는 tsconfig `exclude`에 넣어 타입 검사·앱 번들에 들어가지 않는다. **screens/*.png는 시안 대조용이며 앱 화면에 이미지로 쓰지 않는다.** (`ScreenGallery.ts`·`boards.ts`는 검토 전용, 앱에서 import 금지)
 
@@ -63,13 +64,13 @@
 | 17 | teamstart | 팀 시작 | `TeamOnboarding` | teamService | 로그인·팀 없음 | 있음 |
 | 18 | makeclub | 팀 만들기 | TeamStartScreen 만들기 단계 | teams insert, 지역(home_place) | 로그인 | 있음 |
 | 19 | joinclub | 초대 코드 입력 | TeamStartScreen 참여 단계 + pendingInviteStore | invite_code | 로그인 | 있음 |
-| 20 | home | 팀장 홈 | `Main/Home` | attendance·team·notifications·announcements | A | **이번 초안** |
-| 21 | memberhome | 팀원 홈 | `Main/Home` (role 분기) | 같음 + settlement(내 몫) | M | **이번 초안** |
-| 22 | empty | 첫 경기 만들기 | Home 빈 상태 → `Attendance{openCreate}` | matches 0건 | A(M은 안내문) | 있음(재스타일) |
-| 23 | homeerr | 홈 오류 | Home 오류 상태(attendanceStore.error) | — | 모두 | 있음(재스타일) |
-| 24 | homeload | 홈 로딩 | Home 스켈레톤 | loaded 전 | 모두 | 있음(재스타일) |
-| 25 | poll | 참석자 명단 | RosterSheet + 미응답 독촉(notifyTeam) | votes, members | 모두(독촉 A) | 있음 |
-| 26 | voted | 투표 완료 | Home MatchCard 참석 상태(미니 코트·구장 정보) | myVote, venue | 모두 | 부분(구장 버튼 연결 필요) |
+| 20 | home | 팀장 홈 | `Main/Home` | attendance·team·notifications·announcements | A | ✅ 묶음 1 |
+| 21 | memberhome | 팀원 홈 | `Main/Home` (role 분기) | 같음 + settlement(내 몫) | M | ✅ 묶음 1 |
+| 22 | empty | 첫 경기 만들기 | Home 빈 상태 → `Attendance{openCreate}` | matches 0건 | A(M은 안내문) | ✅ 묶음 1 |
+| 23 | homeerr | 홈 오류 | Home 오류 상태(attendanceStore.error) | — | 모두 | ✅ 묶음 1 |
+| 24 | homeload | 홈 로딩 | Home 스켈레톤 | loaded 전 | 모두 | ✅ 묶음 1 |
+| 25 | poll | 참석자 명단 | `Roster` 화면(RosterScreen) + 미응답 알림(notifyTeam) | votes, members | 모두(독촉 A) | ✅ 묶음 1 |
+| 26 | voted | 투표 완료 | Home MatchCard 참석 상태(미니 코트·구장 정보) | myVote, venue | 모두 | ✅ 묶음 1 |
 | 27 | calendar | 월간 일정 | `Attendance` CalendarGrid·MonthNavigator·ScheduleRow | matches | 모두 | 있음 |
 | 28 | detail | 경기 상세 | MatchDetailCard (+Weather, PlaceDetail) | match, votes | 모두 | 있음 |
 | 29 | menu | 경기 관리 메뉴 | MatchDetailCard 관리 액션(수정·예약·취소/삭제) | updateMatch/deleteMatch | A | 있음 |
@@ -133,7 +134,7 @@
 | 87 | player | 내 정보 | 신규 `내 정보` 탭(레벨·경기 수·득점·함께 뛴 팀) | member_records(득점·참석) + 레벨 §4 | 모두 | 부분 |
 | 88 | noresults | 검색 결과 없음 | 73 빈 결과 | — | 모두 | 신규 |
 | 89 | records | 개인 기록 | 신규(월별 참여·최근 경기) | votes + match_records | 모두 | 부분 |
-| 90 | groundcard | 참석 후 구장 안내 | Home MatchCard 참석 후 구장 카드 → PlaceDetail | venue, myVote | 모두 | 부분 |
+| 90 | groundcard | 참석 후 구장 안내 | Home MatchCard 참석 후 구장 카드 → PlaceDetail | venue, myVote | 모두 | ✅ 묶음 1 |
 
 ## 4. 백엔드가 없어 새로 필요한 것 (운영 DB 변경은 이번 작업에서 금지 — 설계만)
 
@@ -142,73 +143,62 @@
 3. **비용 항목(85, 86)**: 정산에 항목별 비용(`settlement_items`: 구장비·공·음료 등). 현재는 총액·1인 금액만.
 4. **선수 프로필·레벨(87, 89)**: 레벨/포지션/함께 뛴 팀 집계 뷰. 득점·참석은 `member_records`로 부분 가능.
 5. **오프라인(72)**: 마지막 일정 로컬 캐시(AsyncStorage) + NetInfo(새 패키지 필요 여부 확인 — 지금은 fetch 실패로 추정).
-6. **투표 취소(MatchCard 두 번 누름 = null)**: kit `voteToSave`는 같은 버튼을 다시 누르면 취소. 현재 서비스는 upsert뿐이라 `attendance_votes` delete(RLS 본인 행)+대기 승격 트리거 확인 필요. 초안은 기존 동작(같은 버튼 = 아무 일 없음) 유지.
+6. **투표 취소(같은 응답 다시 누르기 = null)**: 패키지 `voteToSave`는 취소다. 지금은 본인 표를 지우는 RLS 정책이 없어 앱은 기존대로 아무 일도 하지 않는다. 필요한 것: `attendance_votes` DELETE 정책(본인 행·경기 open·마감 전, `votes_update_own`과 같은 조건). 참석 표 삭제 시 대기 승격 기록은 `attendance_votes_record_promotion`이 delete에도 걸려 있어 이미 처리된다.
+   ```sql
+   -- 설계만. supabase/migrations 에 넣지 않았다.
+   create policy "votes_delete_own" on attendance_votes for delete using (exists (
+     select 1 from matches m join team_members tm on tm.team_id = m.team_id
+     where m.id = attendance_votes.match_id and tm.id = attendance_votes.team_member_id
+       and tm.user_id = auth.uid() and m.status = 'open'
+       and (m.vote_deadline is null or m.vote_deadline > now())));
+   ```
 7. **공지 → 경기 연결(59)**: `announcements.match_id`(nullable).
 8. **알림 읽음 개별 처리(68)**: 현재 전체 읽음만.
+9. **주차 안내(90)**: 주차 정보를 담을 곳이 없어 항상 '구장에 문의'로 보인다. 필요하면 `matches.parking_note text null`(팀장이 경기 만들 때 입력).
+10. **팀 전환(23·24 머리의 팀 이름 ⌄ → myteams)**: 여러 팀을 오가는 화면이 없어 지금은 팀 탭으로 간다.
 
-## 5. 탭 구성 변경(홈·경기·팀·정산·내 정보) 영향
+## 5. 화면 연결 (패키지 prototype.js 기준)
 
-- 이번 초안 적용: 탭바를 패키지 평면 바(아이콘+라벨)로 바꾸고 순서를 **홈(Home)·경기(Attendance)·팀(Team)·정산(Settlement)·내 정보(Profile)** 로 했다. `Matchday`는 탭 라우트로 남기되 바에서 숨김 → 기존 푸시(`PUSH_SCREENS`에 'Matchday')·`navigate('Matchday')`가 그대로 동작. 홈 '매치데이' 링크로 진입.
-- `내 정보`(Profile): 65·87이 아직 없어 이번에는 최소 화면(이름·팀·기존 AccountLinks)만 둔다 — 87 구현 때 교체.
-- `경기` 탭: 지금은 기존 일정(Attendance) 화면. 73(공개 경기 찾기)이 백엔드 없이 불가하므로, 최종적으로 `경기` = 팀 일정 + 공개 찾기(세그먼트)로 합칠지 CEO 확인 필요.
-- 영향 받는 곳: `usePushNavigation`(화면 이름 유지로 영향 없음), 각 화면 `size.tabBarClearance`(떠 있는 바 → 바닥 고정 바: 화면이 바 뒤로 스크롤되지 않으므로 여백 축소 가능, 다른 화면은 아직 그대로라 여백이 넉넉할 뿐 가림 없음), `Settlement` 미납 배지(새 바에도 유지), expo-blur 바 블러 제거(BlurTargetView 불필요).
-- 시스템 뒤로가기·탭 재선택 동작은 React Navigation 기본 그대로.
+- 탭: 홈(Home)·경기(Discover = 73)·팀(Team)·정산(Settlement)·내 정보(Profile). 월간 일정(Attendance)과 매치데이(Matchday)는 탭바에 없는 라우트이고 각각 경기·팀 탭이 켜진다. 푸시 이동 이름은 그대로다.
+- 홈: 경기 찾기→Discover, 팀 관리→Team, 정산→Settlement, 일정→Attendance, 배너 팀장→Hiring(83)·팀원→공지 상세, 매치데이→Matchday, 참석 명단→Roster(25), 공지→공지 목록, 시간→그날 일정, 코트→구장 정보(90).
+- 임시: Discover·Hiring은 서버가 없어 '아직 없다'는 안내 화면(묶음 9·8에서 교체). 팀·정산·내 정보 탭은 기존 화면(82·85는 묶음 8, 87은 묶음 5).
 
-## 6. 작업 순서 (다음 스레드 포함)
+## 6. 작업 순서
 
-1. ✅ 분석·계획·대조표 (이 문서)
-2. ✅ 자산·토큰 이식: `src/kickday/` (tokens·rules 원본, PNG 9종, Lucide 아이콘, K 로고)
-3. ✅ 공통: 새 탭바(Kickday TabBar 규격), 홈 헤더(로고+벨)
-4. ✅ 홈 20·21 초안 + 캡처 대조 (§8)
-5. ⏳ CEO 홈 검토 → 홈 미세 조정 확정, 26/90(참석 후 구장 카드)
-6. ⏳ 앱 전역 색 교체: `src/theme.ts`의 colors를 패키지 토큰으로 매핑(한 번에 바꾸면 모든 화면이 바뀜 — 화면별 캡처 대조와 함께)
-7. ⏳ 기존 데이터로 되는 화면 재스타일: 22–37(일정·경기 관리) → 45–52(정산) → 53–64(팀) → 65–71(내 정보·설정·알림·오류) → 38–44(매치데이) → 1–19(시작·인증)
-8. ⏳ 백엔드 설계 승인 후 신규: 82–87·89 → 73–81·88 → 72
-9. ⏳ 전 화면 일관성 검수, 작은 폭·글자 확대·키보드·안전 영역·네트워크 단절 점검, 팀장/팀원 두 계정 동시성 점검(README '적용 전 검수')
-
-## 7. 검수 방법
-
-- 매 단계: `npx tsc --noEmit`, `node scripts/checks.mjs`(24개).
-- 화면 대조: `scripts/kickday-preview/`(가짜 데이터 진입점, 앱 번들 밖)를 웹으로 export → 헤드리스 Chromium **360×756 @2x**(시안 PNG와 같은 720×1512) → 시안 PNG와 나란히 붙인 비교 이미지. 사용자 화면에 창을 띄우지 않는다.
-- 실행: 저장소 임시 사본에서 package.json `main`을 `scripts/kickday-preview/index.tsx`로 바꾸고 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 EXPO_PUBLIC_SUPABASE_ANON_KEY=preview npx expo export -p web --output-dir <dist>` → `node scripts/kickday-preview/capture.mjs <dist> <out> <chromium-headless-shell.exe>`(playwright-core 필요).
-- 실기기(Android/iOS) 확인은 웹 캡처와 별도로 필요(폰트 기울임, 그림자, 안전 영역).
-
-## 8. 인수인계 (2026-12-24 기준)
-
-### 끝난 것
-- 계획·대조표(이 문서), Kit 사본 `docs/kickday-kit/`, 이식 `src/kickday/`.
-- 탭바 교체(패키지 평면 바, 홈·경기·팀·정산·내 정보), Matchday 숨김 라우트, 최소 Profile 화면.
-- 홈 20(팀장)·21(팀원) 초안: 로고·벨 헤더, 인사, 다음 경기 카드(D-day·날짜·종류·시간·장소·참석 수·아바타·참석/보류/불참), 빠른 메뉴 4칸, 넓은 배너(팀장=모집, 팀원=내 정산 또는 공지), 하단 링크 3개. 기존 스토어·투표 로직(voteWithToast·정원/대기) 그대로.
-- 캡처(헤드리스, 360×756 @2x = 시안과 같은 720×1512): `docs/kickday-kit-renewal/captures/`
-  - `before-fixes/home-20-compare.png`·`home-21-compare.png` — 첫 구현 대조(왼쪽 시안 | 오른쪽 실제)
-  - `final/home-20-compare.png`·`home-21-compare.png` — 차이 수정 후 대조, `final/home-20.png`·`home-21.png` 실제 화면만
-- 검사: `npx tsc --noEmit` 통과, `node scripts/checks.mjs` 24개 통과, `expo export -p android` 번들 성공.
-
-### 남은 것 (미룬 항목)
-- 홈 최종 디자인 판정·미세 조정, 시안 차이를 고칠지 판정 (CEO 검토 후).
-- 26/90 참석 후 구장 카드, 22/23/24 홈 빈·오류·로딩 상태의 시안 재스타일(지금은 기본 재스타일만).
-- §6의 7–9단계 전부(매치데이·정산·공개 경기·채팅 등 복잡 화면 최종 구현, 90개 확대, 일관성 검수).
-- `src/theme.ts` 전역 색 교체(다른 화면은 아직 이전 색).
-- §4 백엔드 신규 항목 설계·마이그레이션(운영 DB 변경 금지 — 별도 승인).
-
-### 시안과 다른 점 (홈 초안, `final/*-compare.png` 기준) — 고칠지 여부는 CEO 검토 후 판정
-
-| 항목 | 시안 | 실제 | 이유 |
+| 묶음 | 화면 | 수 | 상태 |
 | --- | --- | --- | --- |
-| 인사 이름 | 범준님 | 김범준님 | 팀 멤버 표시 이름을 그대로 쓴다. 성을 떼는 규칙은 외자·복성·닉네임에서 틀리므로 넣지 않음 |
-| 시간 '20:00' 글꼴 | 900 굵기, 더 좁음 | Pretendard ExtraBold(800), 글자 간격 -4.6으로 폭 맞춤 | 앱에 Pretendard 800까지만 있음(tokens.type.time도 800). 900 파일 추가 여부 결정 필요 |
-| 'Kickday' 글자 | Arial 900 기울임 | Pretendard ExtraBold 기울임 | Android에 Arial 없음. 로고 글자를 SVG/이미지로 받으면 정확히 맞출 수 있음 |
-| 카드 모서리 | 23 (theme.css .hero) | 23 | tokens.cardRadius(19)와 다름 — 시안 PNG를 따름 |
-| 카드 빗금 무늬(.hero:before) | 불투명도 약 1% 띠 | 생략 | 눈으로 구분되지 않는 수준 |
-| 팀장 홈 아래 줄 | 없음 | '경기 만들기 · 미투표 독촉 N명' 한 줄 추가 | 기존 앱에서 경기 만들기 진입점(openCreate)과 미투표 독촉이 홈에만 있음. 빼면 기능이 사라짐. 시안대로라면 27·32(일정)·25(명단)로 옮겨야 함 |
-| 같은 투표 다시 누르기 | 취소(null, kit voteToSave) | 아무 일 없음(기존) | 투표 삭제 서비스·RLS 확인 필요(§4-6) |
-| 정원 찼을 때 참석 | 비활성 | '대기 신청'/'대기 N번'(기존 대기 규칙) | 기존 비즈니스 로직 유지 |
-| 팀원 배너 | 공지 | 미납 회비가 있으면 '회비 · 금액 / 내 납부 상태 보기', 없으면 최신 공지 | 시안 21 설명 '참석 투표와 내 정산만 우선' + prototype 팀원 소식(정산 줄)을 따름 |
-| 경기 찾기 타일·팀원 모집 배너 | 73 경기 찾기·83 팀원 모집 | 경기(일정) 탭·팀 탭으로 이동 | 공개 경기·모집 백엔드 없음(§4) |
-| 공 아이콘(인사 끝) 흑백 | 흑백 | 웹·Android 흑백(`filter`), iOS는 컬러일 수 있음 | RN `filter` grayscale의 iOS 지원 미확인 |
-| 홈에서 빠진 기존 정보 | — | 날씨·참석률·이후 일정·팀 소식 목록·내 회비 카드(계좌 복사·입금했어요) | 시안 20·21에 없음. 같은 기능은 일정·정산·팀 탭에 그대로 있음 |
+| 1 | 공통 토대 + 홈 20–26, 90 | 8 | ✅ |
+| 2 | 경기·일정 27–37 | 11 | |
+| 3 | 정산 45–52 | 8 | |
+| 4 | 팀·공지·투표 53–64 | 12 | |
+| 5 | 내 정보·설정·알림·오류 65–72, 87, 89 | 10 | |
+| 6 | 경기 당일 기록 38–44 | 7 | |
+| 7 | 시작·로그인·팀 만들기 1–19 | 19 | |
+| 8 | 팀 관리·모집·가입 신청·비용 82–86 | 5 | |
+| 9 | 공개 경기 73–81, 88 | 10 | |
 
-### 다음 작업자 메모
-- 캡처 재현: §7 명령. `scripts/kickday-preview/index.tsx`가 시안과 같은 예시 데이터(12/26 20:00 잠실 풋살파크 A구장, 참석 9/10, 공지 '토요일은 흰색 상의 챙겨 주세요')를 넣고, `capture.mjs`가 시계를 2026-12-24 10:00 KST로 고정한다.
-- 탭바·홈 외 화면은 아직 이전 색(`src/theme.ts`)이라 탭을 옮기면 색이 바뀌어 보인다(의도된 중간 상태).
-- 시안 값 찾는 법: `docs/kickday-kit/web/theme.css`는 뒤 규칙이 이긴다(마지막 포레스트 규칙 + `.page` 규칙). 아이콘은 `web/icons.js`에서 같은 이름 도형을 `src/kickday/Icon.tsx`에 추가.
+## 7. 공통 토대 (묶음 1에서 만든 것)
+
+- `src/theme.ts`: 앱 전역 색·글자·모서리·크기. 색은 `src/kickday/tokens.ts`에서 가져온다. 새 화면은 여기 이름만 쓴다.
+- `src/components/`: TabHeader(로고·제목·벨), StackHeader(뒤로+제목), IconButton, PrimaryButton(`icon`·`compact`), ForestSurface(초록 카드), ListGroup·ListRow·SectionTitle, Sheet, Field, Chip, Segmented, Avatar·AvatarStack, EmptyState(빈·오류·준비 중), Skeleton·Pulse, StatusNote, Toast.
+- 깊이감은 그림자 없이 면 밝기 단계(바탕 #0E1113 → 카드 #1B2024 → 올림 #292F33)와 카드보다 한 단계 밝은 1px 가장자리(#262D31).
+- 움직임은 기존 것만: Pressable 눌림, 탭 전환, Appear, Sheet 스프링, Segmented 이동, Skeleton. 모두 '동작 줄이기'를 따른다.
+
+## 8. 검수 방법
+
+- `npx tsc --noEmit`, `scripts/check-*`(24개, `node scripts/checks.mjs`).
+- 캡처·측정: package.json `main`을 잠시 `scripts/kickday-preview/index.tsx`로 바꾸고 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 EXPO_PUBLIC_SUPABASE_ANON_KEY=preview npx expo export -p web --output-dir <dist>` 후 되돌린다. 이어서 `node scripts/kickday-preview/shots.mjs`(캡처 + 간격·터치·겹침·잘림·밑선 재기), `motion.mjs`(움직임을 프레임으로 재기). 예시 데이터는 이 폴더에만 있고 네트워크는 모두 끊는다.
+- 결과: `docs/kickday-kit-full/bundle-1/`.
+- 실기기 확인은 따로 필요하다(글꼴 렌더링, 안전 영역, 흑백 공 필터, 스프링 느낌).
+
+## 9. 패키지 값과 다르게 쓴 곳 (묶음 1)
+
+| 패키지 | 앱 | 이유 |
+| --- | --- | --- |
+| 좌우 여백 18, 버튼 50/46, 빠른 버튼 81·사이 9, 배너 69, 머리 68, 줄 58 | 16, 48, 80·8, 72, 72, 56 | 8의 배수. 눈에 띄는 차이 없음 |
+| 뒤로·닫기·벨 42, 응답 칸 37 | 44, 44 | 터치 44 |
+| 명단 줄 44·아바타 35 | 48·32 | 8의 배수 |
+| 입력칸 테두리 #303739 | #6F7D78 | 면과 대비 3:1 이상 |
+| 24 로딩에 인사말 없음 | 인사말을 먼저 보여 줌 | 본 화면으로 바뀔 때 경기 카드가 72 아래로 튀지 않게 |
+| 응답 칸 안쪽 여백 4 | 2 | 바깥 높이 48 안에 터치 44를 넣기 위해 (8의 배수 예외) |
+| 정원 차면 참석 불가 | '대기 신청'·'대기 N번' | 기존 대기 규칙 유지 |

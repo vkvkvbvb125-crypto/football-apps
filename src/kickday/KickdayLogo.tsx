@@ -23,7 +23,7 @@ export function KickdayMark({ size }: { size: number }) {
   );
 }
 
-/** 시안 .framehead .brand — 글자 24, 심벌 1.1em×1em, 사이 .22em + 5 */
+/** 시안 .framehead .brand — 글자 24, 심벌 1.1em×1em, 사이는 시안 그림에 맞춤 */
 export function KickdayLogo({ size = 24 }: { size?: number }) {
   return (
     <View style={styles.row} accessible accessibilityRole="header" accessibilityLabel="Kickday">
@@ -34,6 +34,6 @@ export function KickdayLogo({ size = 24 }: { size?: number }) {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   word: { color: color.text, fontWeight: '800', fontStyle: 'italic', letterSpacing: -1.3 },
 });

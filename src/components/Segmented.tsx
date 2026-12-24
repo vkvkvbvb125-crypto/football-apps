@@ -6,7 +6,7 @@ import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { reduceMotion, springs } from '../lib/motion';
-import { colors, radius } from '../theme';
+import { colors, font, radius } from '../theme';
 
 interface Props<K extends string> {
   options: readonly { key: K; label: string }[];
@@ -16,8 +16,8 @@ interface Props<K extends string> {
   style?: StyleProp<ViewStyle>;
 }
 
-const PAD = 4;
-const GAP = 6;
+const PAD = 2;
+const GAP = 8;
 
 export function Segmented<K extends string>({ options, value, onChange, accessibilityLabel, style }: Props<K>) {
   const [width, setWidth] = useState(0);
@@ -52,7 +52,7 @@ export function Segmented<K extends string>({ options, value, onChange, accessib
             key={o.key}
             onPress={() => onChange(o.key)}
             accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
+            aria-selected={on}
             style={styles.item}
           >
             <Text style={[styles.text, on && styles.textOn]}>{o.label}</Text>
@@ -68,22 +68,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: GAP,
     padding: PAD,
-    borderRadius: radius.button,
-    backgroundColor: colors.cardAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderRadius: radius.control,
+    backgroundColor: colors.card,
   },
   pill: {
     position: 'absolute',
     top: PAD,
     bottom: PAD,
     left: PAD,
-    borderRadius: 11,
-    backgroundColor: colors.greenSurface,
-    borderWidth: 1,
-    borderColor: colors.greenDeep,
+    borderRadius: 10,
+    backgroundColor: colors.modalRaised,
   },
-  item: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: 11 },
-  text: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
+  item: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 8, borderRadius: 10 },
+  text: { color: colors.textBody, ...font.control, ...font.num, lineHeight: 24, textAlign: 'center' },
   textOn: { color: colors.green },
 });

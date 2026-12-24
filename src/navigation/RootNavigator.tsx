@@ -12,6 +12,8 @@ import { TeamStartScreen } from '../features/team/screens/TeamStartScreen';
 import { useOnboardingStore } from '../features/onboarding/stores/onboardingStore';
 import { OnboardingScreen } from '../features/onboarding/screens/OnboardingScreen';
 import { MainTabNavigator } from './MainTabNavigator';
+import { RosterScreen } from '../features/attendance/screens/RosterScreen';
+import { HiringScreen } from '../features/open/OpenScreens';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
@@ -116,6 +118,8 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="Main" component={MainTabNavigator} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
+            <Stack.Screen name="Roster" options={push} component={RosterScreen} />
+            <Stack.Screen name="Hiring" options={push} component={HiringScreen} />
           </>
         )}
       </Stack.Navigator>

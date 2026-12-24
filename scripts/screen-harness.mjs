@@ -1,0 +1,143 @@
+// 화면 점검 공용 틀 — 실제 화면과 store 를 react-test-renderer 로 띄우고, 네이티브 패키지·supabase·알림은 응답 시점을 조절하는 가짜로 바꾼다.
+// 네트워크·DB·소리는 쓰지 않는다. check-*-screen-*.mjs 가 가져다 쓴다.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import ts from 'typescript';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+
+// ── 응답을 test 가 직접 풀어 주는 가짜들 ──
+export const pending = [];
+export const rpcCalls = [];
+export const alerts = []; // Alert.alert 로 뜬 확인 창 { title, buttons }
+const wait = (kind, key, row) => new Promise((resolve, reject) => pending.push({ kind, key, row, resolve, reject }));
+export const flush = () => new Promise((r) => setTimeout(r, 0));
+export const take = async (kind, key) => {
+  await flush();
+  const i = pending.findIndex((p) => p.kind === kind && p.key === key);
+  assert.ok(i >= 0, `대기 중인 ${kind}(${key}) 요청 없음 — 대기 목록: ${pending.map((p) => `${p.kind}(${p.key})`).join(', ')}`);
+  return pending.splice(i, 1)[0];
+};
+const query = (table) => {
+  const q = { filters: {} };
+  const write = (op) => (row) => ((q.op = op), (q.row = row), b);
+  const b = {
+    update: write('update'), insert: write('insert'), upsert: write('upsert'),
+    select: () => b, order: () => b, single: () => b, lt: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
+    eq: (k, v) => ((q.filters[k] = v), b),
+    then: (ok, fail) => wait(`${q.op ?? 'from'}:${table}`, q.filters.team_id ?? q.filters.id ?? '?', q.row).then(ok, fail),
+  };
+  return b;
+};
+globalThis.__fake = {
+  supabase: { from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
+  fetchMatches: (teamId) => wait('fetchMatches', teamId),
+  fetchTeamMembers: (teamId) => wait('fetchTeamMembers', teamId),
+  updateTeamHomeLocation: (teamId) => wait('updateTeamHomeLocation', teamId),
+  fetchMyMemberships: () => wait('fetchMyMemberships', '나'),
+  updateMatch: (matchId) => wait('updateMatch', matchId),
+  deleteMatch: (matchId) => wait('deleteMatch', matchId),
+};
+
+// ── 네이티브 패키지 가짜: src 전체에서 그 패키지로부터 import 하는 이름을 모아 같은 이름으로 내보낸다 ──
+const srcFiles = (dir) => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? srcFiles(join(dir, n)) : /\.tsx?$/.test(n) ? [join(dir, n)] : []));
+const importsOf = new Map();
+for (const f of srcFiles(join(root, 'src'))) {
+  for (const m of readFileSync(f, 'utf8').matchAll(/^import\s+(?!type\s)([^;]*?)\s+from\s+'([^.'][^']*)'/gm)) {
+    const names = importsOf.get(m[2]) ?? new Set();
+    const named = m[1].match(/\{([\s\S]*)\}/)?.[1] ?? '';
+    for (const part of named.split(',')) {
+      const n = part.trim().replace(/^type\s+.*/, '').split(/\s+as\s+/)[0];
+      if (n) names.add(n);
+    }
+    importsOf.set(m[2], names);
+  }
+}
+const REAL = new Set(['react', 'react/jsx-runtime', 'zustand']);
+const stubSource = (pkg) => {
+  const names = [...(importsOf.get(pkg) ?? [])];
+  return `const H = globalThis.__host;\n${names.map((n) => `export const ${n} = H(${JSON.stringify(n)});`).join('\n')}\nexport default H('Default');`;
+};
+globalThis.__host = (name) => {
+  const special = {
+    StyleSheet: { create: (s) => s, flatten: (s) => s, hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} },
+    Platform: { OS: 'ios', select: (o) => o.ios ?? o.native ?? o.default },
+    Alert: { alert: (title, _message, buttons) => alerts.push({ title, buttons }) },
+    Linking: { openURL: async () => {} },
+    createNativeStackNavigator: () => ({ Navigator: 'Stack.Navigator', Screen: 'Stack.Screen' }),
+    createNavigationContainerRef: () => ({ current: null }),
+    AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+    useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
+    useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+    // 공용 눌림·토스트·뼈대 애니메이션용 — 점검은 화면 상태만 보므로 움직임은 아무것도 안 한다
+    Animated: (() => {
+      const run = () => ({ start: (cb) => cb?.({ finished: true }), stop() {} });
+      return { Value: class { setValue() {} interpolate() { return 0; } }, timing: run, spring: run, sequence: run, loop: run, createAnimatedComponent: (c) => c, View: 'Animated.View' };
+    })(),
+    Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },
+    DarkTheme: { colors: {} },
+    PanResponder: { create: () => ({ panHandlers: {} }) },
+    AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }), announceForAccessibility() {} },
+  }[name];
+  if (special) return special;
+  if (/^use/.test(name)) return () => ({});
+  if (/^[A-Z]/.test(name)) return name; // 호스트 요소 이름 그대로 (View, Text, Modal, Ionicons …)
+  return () => {};
+};
+const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
+registerHooks({
+  resolve(spec, ctx, next) {
+    if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
+    if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
+      return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => ({ total: 1, pushed: 1 }); export const notifyTeamOrTell = () => {}; export const notifyPromotion = async () => {}; export const registerForPushNotifications = async () => false, subscribeToPushEvents = () => () => {};');
+    if (/teamService$/.test(spec))
+      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no, removeMember = no, updateMemberRole = no, updateMemberSkillTag = no;');
+    // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
+    if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(['HiringScreen', spec.split('/').pop()].map((n) => `export const ${n} = () => null;`).join('') );
+    if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const clearSessionData = () => {}; export const signOutWithCleanup = async () => {};');
+    if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, checkSeen() {}, markSeen() {} }; export const useOnboardingStore = (sel) => sel(s);');
+    if (/\/auth\/stores\/authStore$/.test(spec))
+      return stub('const s = { session: { user: { id: "u1" } }, initialized: true, recoveryMode: false }; export const useAuthStore = Object.assign((sel) => sel(s), { getState: () => s, subscribe: () => () => {} });');
+    // 앱 코드(src)가 부르는 외부 패키지만 가짜로 (react·zustand 는 진짜)
+    if (ctx.parentURL?.includes('/src/') && !spec.startsWith('.') && !spec.startsWith('node:') && !REAL.has(spec)) return stub(stubSource(spec));
+    if (ctx.parentURL?.startsWith('data:')) ctx = { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href };
+    if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
+      try { return next(spec + '.ts', ctx); } catch { try { return next(spec + '.tsx', ctx); } catch { return next(spec + '/index.ts', ctx); } }
+    }
+    return next(spec, ctx);
+  },
+  load(url, ctx, next) {
+    if (!url.endsWith('.tsx')) return next(url, ctx);
+    const { outputText } = ts.transpileModule(readFileSync(fileURLToPath(url), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+      fileName: fileURLToPath(url),
+    });
+    return { format: 'module', source: outputText.replace(/\brequire\('[^']+\.png'\)/g, '1'), shortCircuit: true };
+  },
+});
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+const origError = console.error;
+console.error = (...a) => (/react-test-renderer is deprecated/.test(String(a[0])) ? undefined : origError(...a));
+
+export const React = await import('react');
+export const { act, create } = (await import('react-test-renderer')).default;
+
+export const navs = []; // 화면이 부른 이동 [이름, 파라미터]
+export const texts = (r) => r.root.findAll((n) => typeof n.type === 'string').flatMap((n) => n.props.children).filter((c) => typeof c === 'string');
+export const nav = { navigate: (...a) => navs.push(a), popTo: (...a) => navs.push(a), goBack: () => navs.push(['goBack']), setParams() {} };
+export const render = async (Screen, params = {}) => {
+  let r;
+  await act(async () => { r = create(React.createElement(Screen, { navigation: nav, route: { params } })); });
+  return r;
+};
+export const button = (r, label) => {
+  const found = r.root.findAll((n) => n.type === 'Pressable' && (n.props.accessibilityLabel === label || texts({ root: n }).includes(label)));
+  assert.ok(found.length > 0, `'${label}' 버튼이 있어야 함`);
+  return found.at(-1).props.onPress; // 라벨을 감싼 가장 안쪽 Pressable
+};
+export const shows = (r, text) => texts(r).some((t) => t.includes(text));

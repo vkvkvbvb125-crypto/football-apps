@@ -62,4 +62,20 @@ assert.equal(s.surplus, preview.surplus);
 assert.ok(shares.every((r) => r.amount === preview.perPerson));
 assert.deepEqual(shares.map((r) => r.team_member_id).sort(), members.slice(0, 3).sort(), '먼저 투표한 3명만 정산 대상');
 for (const waiting of members.slice(3, 5)) assert.ok(!shares.some((r) => r.team_member_id === waiting), '대기자는 정산 대상 아님');
+
+// 계좌 열람 권한(RLS): 팀 밖 사람은 정산·팀 설정의 계좌를 못 읽고, 팀원은 읽되 바꾸지 못하고, 팀장만 바꾼다
+await db.query(`insert into team_settings (team_id, bank_name, account_no, account_holder) values ($1, '카카오뱅크', '3333', '김총무')`, [team.id]);
+const outsider = (await one(`insert into auth.users default values returning id`)).id;
+await db.exec(`grant usage on schema public, auth to authenticated; grant select, insert, update, delete on all tables in schema public to authenticated; grant execute on all functions in schema auth to authenticated;`);
+const as = async (uid, q) => {
+  await db.exec(`set test.uid = '${uid}'; set role authenticated;`);
+  try { return (await db.query(q)).rows.length; } catch (e) { return e.message; } finally { await db.exec(`reset role`); }
+};
+const read = [`select account_no from settlements`, `select account_no from team_settings`];
+const write = [`update settlements set account_no = 'x' returning id`, `update team_settings set account_no = 'x' returning team_id`, `update settlement_shares set confirmed_at = now() where team_member_id = '${members[2]}' returning id`];
+for (const q of [...read, ...write]) assert.equal(await as(outsider, q), 0, `팀 밖 사람: ${q}`);
+for (const q of read) assert.equal(await as(users[1], q), 1, `팀원: ${q}`);
+for (const q of write) assert.equal(await as(users[1], q), 0, `팀원이 바꿈: ${q}`);
+assert.match(String(await as(users[1], `update settlement_shares set confirmed_at = now() where team_member_id = '${members[1]}' returning id`)), /[^0-9]/, '팀원이 자기 입금을 스스로 확인함');
+for (const q of write) assert.equal(await as(ADMIN, q), 1, `팀장: ${q}`);
 console.log(`check-settlement-targets OK — 참석 5·정원 3: 미리보기 ${previewCount}명 × ${preview.perPerson}원 = 실제 ${shares.length}명 × ${s.per_person}원, 대기 2명 제외`);

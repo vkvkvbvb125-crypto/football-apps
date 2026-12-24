@@ -13,7 +13,8 @@ import { SettlementScreen } from '../features/settlement/screens/SettlementScree
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
 import { DiscoverScreen } from '../features/open/OpenScreens';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
-import { useSettlementStore } from '../features/settlement/stores/settlementStore';
+import { dueCount, useSettlementStore } from '../features/settlement/stores/settlementStore';
+import { useTeamStore } from '../features/team/stores/teamStore';
 import { useTeamRealtime } from '../lib/useTeamRealtime';
 import { useReduceMotion, springs } from '../lib/motion';
 import { Icon, type IconName } from '../kickday/Icon';
@@ -33,14 +34,10 @@ const BAR: Record<KickTab, { route: string; icon: IconName }> = {
 // 탭바에 없는 화면에서 켜 둘 탭 (web/prototype.js: calendar→경기, match→팀)
 const PARENT: Record<string, string> = { Attendance: 'Discover', Matchday: 'Team' };
 
-/** 미납 = 입금 확인도, 입금했어요 표시도 없는 몫 (홈·정산 화면의 '미납'과 같은 기준) */
-function useUnpaidCount() {
-  return useSettlementStore((s) => (s.current ? s.current.shares.filter((x) => !x.paid && !x.markedPaid).length : 0));
-}
-
 function KickdayTabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const unpaid = useUnpaidCount();
+  const isAdmin = useTeamStore((s) => s.activeTeam?.role === 'admin');
+  const unpaid = useSettlementStore((s) => dueCount(s, isAdmin));
   const current = state.routes[state.index].name;
   return (
     <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: Math.max(8, insets.bottom) }]}>
@@ -60,7 +57,7 @@ function KickdayTabBar({ state, navigation }: BottomTabBarProps) {
             key={route}
             accessibilityRole="tab"
             aria-selected={focused}
-            accessibilityLabel={showBadge ? `${label}, 미납 ${unpaid}명` : label}
+            accessibilityLabel={showBadge ? `${label}, ${isAdmin ? '미납' : '내가 낼 정산'} ${unpaid}건` : label}
             onPress={onPress}
             onLongPress={() => navigation.emit({ type: 'tabLongPress', target: target.key })}
             style={styles.item}

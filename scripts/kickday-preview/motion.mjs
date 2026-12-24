@@ -17,7 +17,7 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: true, executablePath: exe });
+const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--mute-audio'] });
 
 async function open(query, reducedMotion = 'no-preference') {
   const page = await browser.newPage({ viewport: { width: 360, height: 756 }, reducedMotion, hasTouch: true, isMobile: true, timezoneId: 'Asia/Seoul' });
@@ -220,6 +220,8 @@ const tests = {
       ['role=admin&tab=Attendance', ['경기 만들기'], ['구장명 또는 주소'], '경기 만들고 알림 보내기'],
       ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '경기 수정'], ['구장명 또는 주소', '쿼터 시간 (분)'], '수정하고 알림 보내기'],
       ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '구장 예약 기록'], ['구장비 (원)', '메모', '예약번호', '예약 링크'], '기록 저장'],
+      ['role=admin&tab=Settlement&settle=pending', ['정산 만들기'], ['정산 이름', '총 금액 (원)'], '정산 요청하기'],
+      ['role=admin&tab=Settlement&settle=pending', ['정산 만들기', /^입금 계좌/], ['계좌번호', '예금주'], '계좌 저장하고 돌아가기'],
     ]) for (const field of fields) {
       const page = await open(query);
       for (const t of taps) { await page.getByRole('button', { name: t }).last().click(); await page.waitForTimeout(700); }
@@ -234,6 +236,70 @@ const tests = {
       await page.close();
     }
     return seen.join(', ');
+  },
+  async '정산: 만들기 → 입금 확인 → 완료, 화면 금액이 이어짐'() {
+    const page = await open('role=admin&tab=Settlement&settle=pending');
+    const tap = (name) => page.getByRole('button', { name }).last().click();
+    await tap('정산 만들기');
+    await page.getByRole('textbox', { name: '총 금액 (원)' }).fill('100001');
+    await tap(/경기 참석자 전원/);
+    await page.getByRole('checkbox', { name: '이서준' }).click();
+    await tap('9명으로 나누기');
+    await page.waitForTimeout(600);
+    await page.getByText('11,120원', { exact: true }).waitFor({ timeout: 3000 });
+    await page.getByText('10원 단위로 올려서 모두 100,080원, 79원이 더 모여요.').waitFor({ timeout: 3000 });
+    await tap('정산 요청하기');
+    await page.getByText('9명에게 11,120원씩 정산을 만들었어요').waitFor({ timeout: 3000 });
+    await page.getByRole('tab', { name: '미납 9', exact: true }).waitFor({ timeout: 3000 });
+    assert.equal(await page.getByText('11,120원', { exact: true }).count(), 9, '대상마다 같은 금액');
+    await page.close();
+    const last = await open('role=admin&tab=Settlement&settle=allpaid');
+    await last.getByRole('button', { name: '정산 완료', exact: true }).click();
+    await last.getByText('진행 중인 정산이 없어요').waitFor({ timeout: 3000 });
+    await last.getByRole('button', { name: '지난 내역' }).click();
+    await last.getByText('완료된 정산 5건').waitFor({ timeout: 3000 });
+    return '100,001원 ÷ 9명 = 11,120원, 완료하면 지난 정산 5건';
+  },
+  async '정산: 송금 알림·입금 확인·실패'() {
+    const member = await open('role=member&tab=Settlement');
+    await member.getByRole('tab', { name: '정산, 내가 낼 정산 1건' }).waitFor({ timeout: 3000 });
+    await member.getByRole('button', { name: '송금 방법 보기' }).click();
+    await member.waitForTimeout(700);
+    await member.getByRole('button', { name: '송금했어요' }).click();
+    await member.getByText('팀장의 입금 확인을 기다려 주세요.').waitFor({ timeout: 3000 });
+    await member.getByRole('tab', { name: '정산', exact: true }).waitFor({ timeout: 3000 });
+    await member.getByRole('button', { name: '아직 안 보냈어요' }).click();
+    await member.getByRole('button', { name: '송금 방법 보기' }).waitFor({ timeout: 3000 });
+    const broken = await open('role=member&tab=Settlement&fail');
+    await broken.getByRole('button', { name: '송금 방법 보기' }).click();
+    await broken.waitForTimeout(700);
+    await broken.getByRole('button', { name: '송금했어요' }).click();
+    await broken.getByText('저장하지 못했어요. 다시 눌러 주세요').waitFor({ timeout: 3000 });
+    assert.ok(await broken.getByRole('button', { name: '송금했어요' }).isVisible(), '실패했는데 시트가 닫힘');
+    const admin = await open('role=admin&tab=Settlement');
+    await admin.getByRole('button', { name: '김민준 입금 확인' }).click();
+    await admin.getByText('90,000원', { exact: true }).waitFor({ timeout: 3000 });
+    await admin.getByRole('tab', { name: '확인 대기 1' }).waitFor({ timeout: 3000 });
+    return '팀원 숫자 1→없음→1, 실패하면 시트 유지, 팀장 75,000→90,000원';
+  },
+  async '정산: 은행 고르기·계좌 저장'() {
+    const page = await open('role=admin&tab=Settlement&settle=pending&noaccount');
+    const tap = (name) => page.getByRole('button', { name }).last().click();
+    await tap('정산 만들기');
+    await page.getByRole('textbox', { name: '총 금액 (원)' }).fill('150000');
+    await tap('정산 요청하기'); // 계좌가 없으면 등록부터
+    await page.getByText('입금받을 계좌를 확인해 주세요').waitFor({ timeout: 3000 });
+    await tap('은행 고르기');
+    await page.waitForTimeout(700);
+    await page.getByRole('textbox', { name: '은행 이름' }).fill('동네금고');
+    await tap(/동네금고.*직접 입력/);
+    await page.waitForTimeout(700);
+    await page.getByRole('textbox', { name: '계좌번호' }).fill('123-456-7890');
+    await page.getByRole('textbox', { name: '예금주' }).fill('김범준');
+    await tap('계좌 저장하고 돌아가기');
+    await page.getByText('동네금고 123-456-7890').waitFor({ timeout: 3000 });
+    assert.equal(await page.getByRole('textbox', { name: '총 금액 (원)' }).last().inputValue(), '150000', '돌아왔더니 금액이 지워짐');
+    return '직접 적은 은행 저장, 돌아와도 입력한 금액 유지';
   },
   async '시각 휠'() {
     const page = await open('role=admin&tab=Attendance');

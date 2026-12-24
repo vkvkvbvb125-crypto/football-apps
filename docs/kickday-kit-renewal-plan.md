@@ -90,14 +90,14 @@
 | 42 | autoresult | 자동 종료 | `Matchday` autopost(기기 보관 모드) | matchdayStore | A | 있음 |
 | 43 | stuck | 기록 복구 | `Matchday` stuck 배너 | matchdayStore.stuck | A | 있음 |
 | 44 | nomatch | 경기 없는 날 | `Matchday` 빈 상태 | — | 모두 | 있음 |
-| 45 | pay | 팀장 정산 | `Settlement` (입금 확인 요청 먼저) | settlementStore | A | 있음 |
-| 46 | memberpay | 팀원 정산 | `Settlement` (내 몫·계좌 우선) | settlementStore | M | 있음 |
-| 47 | pastpay | 지난 정산 | `Settlement` past 목록 | settlements | 모두 | 있음 |
-| 48 | nopay | 정산 없음 | `Settlement` 빈 상태 | — | 모두 | 있음 |
-| 49 | sendmoney | 송금 방법 | SendMoneySheet (계좌 복사·입금했어요) | payments.marked | M | 있음 |
-| 50 | newpay | 정산 만들기 | CreateSettlementSheet (`rules.splitWon` 대조) | create_settlement RPC | A | 있음 |
-| 51 | bankform | 계좌 등록 | 정산 계좌 입력(settlement account) | settlements.account | A | 있음 |
-| 52 | bankpick | 은행 선택 | BankPicker | 은행 목록 | A | 있음 |
+| 45 | pay | 팀장 정산 | `Settlement` 팀장 화면 | settlementStore | A | ✅ 묶음 3 |
+| 46 | memberpay | 팀원 정산 | `Settlement` 팀원 화면 | settlementStore | M | ✅ 묶음 3 |
+| 47 | pastpay | 지난 정산 | `PastSettlements` | settlements | 모두 | ✅ 묶음 3 |
+| 48 | nopay | 정산 없음 | `Settlement` 빈 상태 | — | 모두 | ✅ 묶음 3 |
+| 49 | sendmoney | 송금 방법 | `SendMoneySheet` | payments.marked | M | ✅ 묶음 3 |
+| 50 | newpay | 정산 만들기 | `SettlementForm` | create_settlement RPC | A | ✅ 묶음 3 |
+| 51 | bankform | 계좌 등록 | `SettlementAccount` (팀 설정의 계좌) | settlements.account | A | ✅ 묶음 3 |
+| 52 | bankpick | 은행 선택 | `BankSheet` | 은행 목록 | A | ✅ 묶음 3 |
 | 53 | team | 팀장용 팀 홈 | `Team` (role=admin) | team, members | A | 있음 |
 | 54 | memberteam | 팀원용 팀 홈 | `Team` (role=member) | 같음 | M | 있음 |
 | 55 | roster | 멤버 관리 | MemberListModal (역할 변경 메뉴) | team_members.role | A | 있음 |
@@ -162,6 +162,8 @@
 13. **우천 결정(28)**: 저장할 곳이 없어 알림만 보내고 앱을 켜 둔 동안만 기억한다. 필요하면 `matches.weather_decision text null`.
 14. **구장 바닥·주차(37)**: 장소 검색 결과에 없다. 유형은 검색 분류(풋살장·실내)까지만 보인다.
 15. **반복 경기 묶음(30)**: 반복으로 만든 경기들을 잇는 값이 없어 '이후 경기 모두 수정·취소'를 할 수 없다. 필요하면 `matches.series_id uuid null`.
+16. **계좌 열람 범위(46·49)**: 지금 RLS 는 그 팀의 모든 팀원에게 정산과 팀 설정의 계좌를 읽게 한다. 앱은 낼 몫이 있는 팀원과 팀장에게만 보여 주지만 서버는 막지 않는다. 막으려면 계좌를 `settlement_accounts`(settlement_id, bank_name, account_no, account_holder)로 떼어 "팀장 또는 그 정산에 몫이 있는 팀원"만 select 하게 하고, `team_settings` 계좌도 팀장만 읽게 나눈다.
+17. **입금 확인 되돌리기(45)**: 확인을 취소하는 기능이 없다. 그래서 '납부 처리'와 '모두 입금 확인'은 한 번 더 묻는다.
 
 ## 5. 화면 연결 (패키지 prototype.js 기준)
 
@@ -176,7 +178,7 @@
 | --- | --- | --- | --- |
 | 1 | 공통 토대 + 홈 20–26, 90 | 8 | ✅ |
 | 2 | 경기·일정 27–37 (+ 홈 이후 일정·팀 소식) | 11 | ✅ |
-| 3 | 정산 45–52 | 8 | |
+| 3 | 정산 45–52 | 8 | ✅ |
 | 4 | 팀·공지·투표 53–64 | 12 | |
 | 5 | 내 정보·설정·알림·오류 65–72, 87, 89 | 10 | |
 | 6 | 경기 당일 기록 38–44 | 7 | |
@@ -193,9 +195,9 @@
 
 ## 8. 검수 방법
 
-- `npx tsc --noEmit`, `scripts/check-*`(27개, `node scripts/checks.mjs`).
+- `npx tsc --noEmit`, `scripts/check-*`(28개, `node scripts/checks.mjs`).
 - 캡처·측정: package.json `main`을 잠시 `scripts/kickday-preview/index.tsx`로 바꾸고 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 EXPO_PUBLIC_SUPABASE_ANON_KEY=preview npx expo export -p web --output-dir <dist>` 후 되돌린다. 이어서 `node scripts/kickday-preview/shots.mjs`(캡처 + 간격·터치·겹침·잘림·밑선 재기), `motion.mjs`(움직임을 프레임으로 재기). 예시 데이터는 이 폴더에만 있고 네트워크는 모두 끊는다.
-- 결과: `docs/kickday-kit-full/bundle-1/`, `bundle-2/`(11개 화면 + 새 홈 20·21).
+- 결과: `docs/kickday-kit-full/bundle-1/`, `bundle-2/`(11개 화면 + 새 홈 20·21), `bundle-3/`(8개 화면 + 상태 5개).
 - 실기기 확인은 따로 필요하다(글꼴 렌더링, 안전 영역, 흑백 공 필터, 스프링 느낌).
 
 ## 9. 패키지 값과 다르게 쓴 곳 (묶음 1)
@@ -228,6 +230,30 @@
 | 36·37 | 위치 허용 안내, 저장한 대관비 | 기존 기능 유지 |
 | 달력 칸 42 등 | 44(320 폭에서는 가로 38) | 터치 44. 320 폭은 7칸이 물리적으로 들어가지 않는다 |
 | 20·21 아래 빈 곳 | 이후 일정(2경기)·팀 소식, 오늘·내일 닫히는 투표는 참석 수 옆에 '내일 마감' | CEO 결정. 기존 요소 위치는 그대로 |
+
+### 묶음 3
+
+| 패키지 | 앱 | 이유 |
+| --- | --- | --- |
+| 나머지 원을 앞 사람부터 1원씩(`rules.splitWon`), 합계 = 총액 | 10원 단위로 올려 모두 같은 금액, 남는 돈을 화면에 적음 | 기존 `splitAmount`·`create_settlement`·예약 반영이 모두 이 규칙이다. 예: 100,001원 ÷ 3명 = 패키지 33,334·33,334·33,333 / 앱 33,340 × 3 = 100,020(19원 더 모임) |
+| 45 진행률 = 받은 돈 ÷ 총액 | 낸 사람 수 ÷ 대상 수 | 올림 때문에 받은 돈이 총액을 넘을 수 있다. 다 내기 전에는 100%가 되지 않는다 |
+| 45 납부 처리·입금 확인 바로 저장 | 보냈다고 알리지 않은 사람과 '모두 확인'은 한 번 묻는다 | 되돌리는 기능이 없다 |
+| 45 | 'N명 모두 입금 확인', '정산할 경기', '다른 진행 중 정산', 구장비가 어긋날 때 한 줄 | 기존 기능 유지. 해당할 때만 보인다. '다른 진행 중'은 새 정산을 만들면 앞 정산이 화면에서 사라지던 문제를 고친 것 |
+| 45 알림 버튼 자리 | 모두 내면 '정산 완료' | 완료 처리 자리가 시안에 없다 |
+| 46 확인 대기 | '아직 안 보냈어요' | 잘못 누른 송금 표시를 되돌리던 기능 |
+| 46 | 팀원에게 보이던 전체 납부 명단을 뺌 | 시안에 없고, 누가 안 냈는지는 팀장만 알면 된다 |
+| 47 금액만 | 금액 · 인원 | 기존 화면에 있던 인원 유지 |
+| 49 | 휴대폰에서만 은행 앱 4개 열기 버튼 | 기존 기능. 웹에서는 열 수 없어 숨긴다 |
+| 50 대상 줄 누를 수 없음 | 누르면 면제할 사람 고르기 | 기존 면제 기능 |
+| 50 | 예약 구장비 안내, '다른 경기'(둘 이상일 때), '정산 없이 끝내기' | 기존 기능 유지 |
+| 50 6만·8만·10만·12만 단추 | 뺌 | 예약 구장비가 자동으로 들어가고 시안에 없다 |
+| 51 고정된 예시 칸 | 입력칸. 팀 설정에 저장 | 실제 등록 화면. 이미 만든 정산의 계좌는 바뀌지 않는다 |
+| 52 은행 9곳 | 21곳 + 검색한 이름 직접 입력 | 기존 목록 유지 |
+| 은행 줄 52 | 52(51+선 1) | 8의 배수보다 패키지 비율 우선 |
+
+- 탭바 정산 숫자(`dueCount`): 팀장은 팀 전체 미납 몫, 팀원은 자기가 아직 안 낸 몫. 전에는 팀원에게도 팀 전체 수가 보였다.
+- 저장 버튼은 `useLock`(두 번 누름)과 `isActiveTeam`(저장 중 팀 전환)을 같이 쓴다. 점검: `scripts/check-settlement-screen.mjs`. 화면 점검 틀은 `scripts/screen-harness.mjs`.
+- 캡처·움직임 점검용 브라우저는 음소거로 뜬다. 경기 타이머의 호루라기는 점검에서 울리지 않는다.
 
 ### 검수에서 찾아 고친 공통 규칙 (뒤 묶음에도 적용)
 

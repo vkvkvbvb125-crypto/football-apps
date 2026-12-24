@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &settle=none|pending|past|allpaid|two|long &noaccount &fail &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -13,10 +13,14 @@ import { MatchFormScreen } from '../../src/features/attendance/screens/MatchForm
 import { BookingScreen } from '../../src/features/booking/BookingScreen';
 import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { HiringScreen } from '../../src/features/open/OpenScreens';
+import { SettlementFormScreen } from '../../src/features/settlement/screens/SettlementFormScreen';
+import { SettlementAccountScreen } from '../../src/features/settlement/screens/SettlementAccountScreen';
+import { PastSettlementsScreen } from '../../src/features/settlement/screens/PastSettlementsScreen';
 import { TeamSettingsScreen } from '../../src/features/team/screens/TeamSettingsScreen';
 import { colors } from '../../src/theme';
 import { useTeamStore } from '../../src/features/team/stores/teamStore';
 import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
+import { splitAmount } from '../../src/features/settlement/utils/split';
 import { useSettlementStore } from '../../src/features/settlement/stores/settlementStore';
 import { useNotificationsStore } from '../../src/features/notifications/stores/notificationsStore';
 import { useAnnouncementsStore } from '../../src/features/announcements/stores/announcementsStore';
@@ -64,7 +68,7 @@ const addMatches = (inputs: unknown[]) => {
 };
 const fav = (id: string, name: string, default_fee: number | null) => ({ id, team_id: 't1', name, default_fee, booking_url: null, created_by: 'm1', created_at: iso('2026-12-01T00:00:00+09:00') });
 useBookingStore.setState({ teamId: 't1', loaded: true, error: null, load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
-  byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
+  byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
 // 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않고 결과만 흉내낸다 (&notify=partial|none|fail, 없으면 모두 성공)
 const sendNotice = ({ userIds }: { userIds?: string[] }) => {
   const n = userIds?.length ?? members.length - 1;
@@ -106,7 +110,32 @@ usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [
 
 const dues = { id: 's1', matchId: 'g0', totalAmount: 150000, surplus: 0, accountHolder: '김범준', status: 'open', createdAt: iso('2026-12-20T10:00:00+09:00'), bookingFee: null, memo: '12월 구장비', perPerson: 15000, bankName: '킥데이은행', accountNo: '000-0000-0000',
   shares: members.slice(0, 10).map((m, i) => ({ id: `s${i}`, teamMemberId: m.id, guestName: null, exempt: false, name: m.displayName, amount: 15000, paid: i > 2 && i < 8, markedPaid: i === 1 || i === 2, isMe: i === 0 })) };
-useSettlementStore.setState({ current: dues } as never);
+// 정산: 저장은 서버 대신 화면 안의 자료만 바꾼다. &settle=none 없음 · pending 끝난 경기만 · allpaid 모두 납부 · two 진행 중 둘, &fail 이면 모든 저장이 실패
+const settle = params.get('settle');
+const done = (id: string, day: string, totalAmount: number) => ({ ...dues, id, matchId: id, memo: `${+day.slice(5, 7)}월 ${+day.slice(8)}일 구장비`, totalAmount, perPerson: totalAmount / 10, status: 'done', createdAt: iso(`${day}T22:00:00+09:00`) });
+const pastDues = [done('d1', '2026-11-20', 140000), done('d2', '2026-10-20', 150000), done('d3', '2026-09-20', 150000), done('d4', '2026-09-06', 135000)];
+const bank = { bankName: '킥데이은행', accountNo: '000-0000-0000', accountHolder: '김범준' };
+const saved = (change: () => void) => async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); change(); };
+const shares = (ids: string[], patch: object) => useSettlementStore.setState((s) => ({ current: s.current && { ...s.current, shares: s.current.shares.map((x) => (ids.includes(x.id) ? { ...x, ...patch } : x)) } }));
+if (settle === 'long') Object.assign(dues, { memo: '12월 송년 풋살 대회 구장비와 음료, 조끼 대여비까지 모두', totalAmount: 99999990, perPerson: 9999999, bankName: 'iM뱅크(대구)', accountNo: '1234-5678-9012-3456-78', accountHolder: '알렉산더 킴 앤더슨', shares: dues.shares.map((x, i) => ({ ...x, amount: 9999999, name: i === 1 ? '알렉산더 킴 앤더슨 주니어' : x.name, teamMemberId: i === 1 ? 'gone' : x.teamMemberId })) });
+const finished = settle === 'pending' || settle === 'two';
+useSettlementStore.setState({
+  current: settle === 'none' || settle === 'pending' ? null : settle === 'allpaid' ? { ...dues, shares: dues.shares.map((x) => ({ ...x, paid: true })) } : dues,
+  others: settle === 'two' ? [{ ...dues, id: 's2', memo: '12월 12일 구장비' }] : [],
+  past: settle === 'none' || settle === 'pending' ? [] : pastDues,
+  pendingMatches: finished ? [{ matchId: 'g0', label: '12월 19일 (토) · 잠실 풋살파크 A구장', attendCount: 10, daysSince: 4 }] : [],
+  account: params.has('noaccount') ? null : bank, loadAccount: noop,
+  saveAccount: (_t: string, account: typeof bank) => saved(() => useSettlementStore.setState({ account }))(),
+  markPaid: (id: string, on: boolean) => saved(() => shares([id], { markedPaid: on }))(),
+  confirmPaid: (ids: string[]) => saved(() => shares(ids, { paid: true }))(),
+  complete: () => saved(() => useSettlementStore.setState((s) => ({ current: null, past: [{ ...s.current!, status: 'done' as const }, ...s.past] })))(),
+  skip: () => saved(() => useSettlementStore.setState({ pendingMatches: [] }))(),
+  create: (i: any) => saved(() => {
+    const ids = i.targets.map((t: any) => t.teamMemberId).filter((id: string) => !i.exemptIds.includes(id));
+    const { perPerson, surplus } = splitAmount(i.totalAmount, ids.length);
+    useSettlementStore.setState({ pendingMatches: [], current: { ...dues, id: 's9', totalAmount: i.totalAmount, perPerson, surplus, memo: i.memo, ...i.account, shares: ids.map((id: string) => ({ ...dues.shares[0], id: `n${id}`, teamMemberId: id, name: NAMES[+id.slice(1) - 1], amount: perPerson, isMe: id === 'm1' })) } as never });
+  })(),
+} as never);
 
 const state = params.get('state');
 const withMyVote = (status: 'attend' | 'absent', base = roomy) => ({ ...base, votes: [...base.votes, { id: 'mine', match_id: 'g1', team_member_id: 'm1', status, updated_at: iso('2026-12-24T11:00:00+09:00') }] });
@@ -139,6 +168,9 @@ function Preview() {
             <Stack.Screen name="MatchDetail" component={MatchDetailScreen as never} />
             <Stack.Screen name="MatchForm" component={MatchFormScreen as never} />
             <Stack.Screen name="Booking" component={BookingScreen as never} />
+            <Stack.Screen name="SettlementForm" component={SettlementFormScreen} />
+            <Stack.Screen name="SettlementAccount" component={SettlementAccountScreen} />
+            <Stack.Screen name="PastSettlements" component={PastSettlementsScreen} />
             <Stack.Screen name="Hiring" component={HiringScreen} />
           </Stack.Navigator>
         </NavigationContainer>

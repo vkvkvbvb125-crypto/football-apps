@@ -20,7 +20,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             <Text accessibilityRole="header" style={styles.title}>{title}</Text>
             <IconButton icon="x" label={`${title} 닫기`} onPress={onClose} raised />
           </View>
-          <ScrollView contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 8) }} showsVerticalScrollIndicator={false}>{children}</ScrollView>
+          <ScrollView contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 8) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
         </View>
       </View>
     </Modal>

@@ -43,6 +43,7 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   const loadMembers = useTeamStore((s) => s.loadMembers);
   const { matches, loaded: matchesLoaded, error: matchesError, loadMatches } = useAttendanceStore();
   const assignments = useAssignmentStore((s) => s.assignments);
+  const lineupLoaded = useAssignmentStore((s) => s.loaded);
   const loadAssignments = useAssignmentStore((s) => s.loadAssignments);
   const { current, others, past, load: loadSettlements } = useSettlementStore();
   const clocks = useTimerStore((s) => s.clocks);
@@ -158,6 +159,10 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   const known = recMine && rec.available !== null;
   // 처음 읽는 중 — 0 : 0 이나 '시작 전'을 잠깐 보였다가 바뀌지 않게
   if (!known && !(recMine && rec.error) && phase !== 'pre') return frame(phase === 'post' ? '경기 결과' : '매치데이', null, <LoadingState />);
+
+  // 편성이 늦게 오면 아래의 시작 버튼이 밀린다. 이미 기록 중이면 기다리게 하지 않는다
+  const recording = running || (recMine && (rec.goals.length > 0 || rec.quarters.length > 0));
+  if (!lineupLoaded && !recording && match.match_type !== 'external' && phase !== 'post') return frame('매치데이', null, <LoadingState />);
 
   const goals = recMine ? rec.goals : [];
   const quarters = recMine ? rec.quarters : [];

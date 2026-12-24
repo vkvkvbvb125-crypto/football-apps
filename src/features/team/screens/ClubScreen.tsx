@@ -84,6 +84,8 @@ function Club({ navigation }: any) {
           ) : (
             <ListGroup><ListRow icon="calendar-plus" title="잡힌 경기가 없어요" sub="시간만 정해도 참석 투표를 받을 수 있어요." onPress={() => navigation.navigate('MatchForm')} /></ListGroup>
           )}
+          {/* 일정 칸의 높이가 정해진 뒤에 — 늦게 온 일정이 아래 줄을 밀지 않게 */}
+          {(!!next || !!error || loaded) && <>
           <SectionTitle title="팀 운영" />
           <ListGroup>
             <ListRow icon="megaphone" title="팀 공지" onPress={() => navigation.navigate('Announcements')} />
@@ -91,6 +93,7 @@ function Club({ navigation }: any) {
             {/* 신청을 받을 서버가 생기기 전에는 늘 비어 있을 화면이라 입구를 두지 않는다 */}
             {recruiting.ready && <ListRow icon="users" title="가입 신청" value={requests === null ? undefined : `${requests}건`} onPress={() => navigation.navigate('Applications')} />}
           </ListGroup>
+          </>}
         </Appear>
         <View style={styles.space} />
         <PrimaryButton label="매치데이 열기" icon="timer" onPress={() => navigation.navigate('Matchday')} />

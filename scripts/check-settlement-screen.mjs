@@ -18,6 +18,7 @@ const { SettlementAccountScreen } = await import('../src/features/settlement/scr
 const { ToastHost, hideToast } = await import('../src/components/Toast.tsx');
 const { useSettlementStore, dueCount } = await import('../src/features/settlement/stores/settlementStore.ts');
 const { splitAmount } = await import('../src/features/settlement/utils/split.ts');
+const { useBookingStore } = await import('../src/features/booking/bookingStore.ts');
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const real = useSettlementStore.getState(); // 가짜로 바꾸기 전의 실제 조회
@@ -38,6 +39,7 @@ async function open(Screen, role, state) {
     useTeamStore.setState({ activeTeam: membership('B', role), members: [] });
     useTeamStore.setState({ activeTeam: membership('A', role), members: people });
     useAttendanceStore.setState({ teamId: 'A', matches: [match], loaded: true, loadMatches: () => new Promise(() => {}) });
+    useBookingStore.setState({ loaded: true });
     useSettlementStore.setState({ loaded: true, error: null, current: null, others: [], past: [], pendingMatches: [], account, loadAccount: async () => {}, ...state });
   });
   let r;
@@ -278,6 +280,7 @@ for (const how of ['성공', '실패']) {
   await toB();
   await act(async () => {
     useAttendanceStore.setState({ teamId: 'B', matches: [{ ...match, id: 'gB', team_id: 'B', location: 'B구장' }], loaded: true });
+    useBookingStore.setState({ loaded: true });
     useSettlementStore.setState({ loaded: true, account, pendingMatches: [{ matchId: 'gB', label: '', attendCount: 5, daysSince: 1 }] });
   });
   assert.ok(shows(r, 'B구장') && !!button(r, '정산 요청하기'), `새 팀 경기가 열리지 않음 — ${texts(r)}`);

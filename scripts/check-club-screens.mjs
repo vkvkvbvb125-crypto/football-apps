@@ -21,6 +21,7 @@ async function open(Screen, role) {
   hideToast();
   await switchTo('Z', role);
   await switchTo('A', role);
+  await act(async () => useAttendanceStore.setState({ matches: [], loaded: true, error: null })); // 일정을 읽은 뒤의 모습
   navs.length = alerts.length = pending.length = rpcCalls.length = 0;
   let r;
   await act(async () => { r = create(React.createElement(React.Fragment, null, React.createElement(Screen, { navigation: nav, route: { params: {} } }), React.createElement(ToastHost))); await flush(); });

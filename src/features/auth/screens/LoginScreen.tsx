@@ -9,17 +9,19 @@ import { Text } from '../../../components/nativeText';
 import { KickdayLogo } from '../../../kickday/KickdayLogo';
 import { colors, font, size } from '../../../theme';
 import { TermsDocModal } from '../components/TermsDocModal';
-import { readySocials } from '../services/authService';
+import { knownSocials, readySocials } from '../services/authService';
 import { useAuthStore } from '../stores/authStore';
 import { TERMS } from '../terms';
 
 export function LoginScreen({ navigation }: any) {
   const notice = useAuthStore((s) => s.notice);
-  const [social, setSocial] = useState(false);
+  const [social, setSocial] = useState(() => knownSocials().list.length > 0);
+  // 쓸 수 있는지 아직 모르면 자리만 잡아 둔다. 답이 '없음'이어도 이번에는 그대로 — 아래 버튼이 누르는 순간 움직이지 않게
+  const [slot] = useState(() => social || !knownSocials().sure);
   const [reading, setReading] = useState(false);
   useEffect(() => {
     let live = true;
-    void readySocials().then((list) => live && setSocial(list.length > 0));
+    void readySocials().then((list) => live && list.length > 0 && setSocial(true));
     return () => { live = false; };
   }, []);
   const go = (screen: string) => {
@@ -40,7 +42,11 @@ export function LoginScreen({ navigation }: any) {
           <Text accessibilityRole="header" style={styles.title}>우리 팀의 <Text style={styles.accent}>매주 그 시간</Text></Text>
           {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
           <PrimaryButton label="이메일로 로그인" icon="mail" onPress={() => go('EmailLogin')} style={styles.button} />
-          {social && <PrimaryButton label="간편 로그인" quiet arrow onPress={() => go('SocialLogin')} style={styles.button} />}
+          {slot && (
+            <View style={[styles.slot, !social && styles.hidden]} pointerEvents={social ? 'auto' : 'none'} aria-hidden={!social} importantForAccessibility={social ? 'auto' : 'no-hide-descendants'}>
+              <PrimaryButton label="간편 로그인" quiet arrow disabled={!social} onPress={() => go('SocialLogin')} style={styles.button} />
+            </View>
+          )}
           <View style={styles.row}>
             {link('비밀번호 찾기', () => go('ForgotPassword'))}
             <View style={styles.bar} />
@@ -63,6 +69,8 @@ const styles = StyleSheet.create({
   accent: { color: colors.green },
   notice: { marginBottom: 16, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
   button: { alignSelf: 'stretch', marginBottom: 12 },
+  slot: { alignSelf: 'stretch' },
+  hidden: { opacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   bar: { width: 1, height: 12, backgroundColor: colors.border },
   touch: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },

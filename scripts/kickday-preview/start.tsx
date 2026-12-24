@@ -45,7 +45,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     signOut: () => reply('signOut', () => useAuthStore.setState({ session: null, recovery: null })),
   });
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } })) : realFetch(url, init))) as never;
+  globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? (await (globalThis as any).arrived, new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } }))) : realFetch(url, init))) as never;
   window.open = (() => (params.get('social') === 'cancel' ? { closed: true, close() {} } : null)) as never;
 
   const rpc = supabase.rpc.bind(supabase) as any;

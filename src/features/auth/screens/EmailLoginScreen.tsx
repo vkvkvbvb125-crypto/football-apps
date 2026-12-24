@@ -10,14 +10,14 @@ import { colors, font } from '../../../theme';
 import { CREDENTIAL_MISMATCH } from '../authErrors';
 import { EmailField, FieldError, PasswordField } from '../components/AuthFields';
 import { isValidEmail } from '../email';
-import { readySocials, signInWithPassword } from '../services/authService';
+import { knownSocials, readySocials, signInWithPassword } from '../services/authService';
 
 export function EmailLoginScreen({ navigation, route }: any) {
   const [email, setEmail] = useState<string>(route.params?.email ?? '');
   const [password, setPassword] = useState('');
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
-  const [social, setSocial] = useState(false);
+  const [social, setSocial] = useState(() => knownSocials().list.length > 0);
   const passwordRef = useRef<TextInput>(null);
   const lock = useLock();
   const wrong = error === CREDENTIAL_MISMATCH;

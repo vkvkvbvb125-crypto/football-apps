@@ -91,7 +91,7 @@ const addMatches = (inputs: unknown[]) => {
 };
 const fav = (id: string, name: string, default_fee: number | null) => ({ id, team_id: 't1', name, default_fee, booking_url: null, created_by: 'm1', created_at: iso('2026-12-01T00:00:00+09:00') });
 useBookingStore.setState({ teamId: 't1', loaded: true, error: null, load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
-  byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
+  byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: params.has('late') ? 'https://example.com/book' : null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
 // 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않고 결과만 흉내낸다 (&notify=partial|none|fail, 없으면 모두 성공)
 const sendNotice = ({ userIds, excludeUserId }: { userIds?: string[]; excludeUserId?: string }) => {
   const n = userIds?.filter((id) => id !== excludeUserId).length ?? members.length - 1;
@@ -101,8 +101,13 @@ const sendNotice = ({ userIds, excludeUserId }: { userIds?: string[]; excludeUse
   return { error: null, data: { sent: n, recipients: n, result: { data: Array.from({ length: n }, (_, i) => ({ status: how === 'partial' && i % 2 ? 'error' : 'ok' })) } } };
 };
 const place = (id: string, place_name: string, address: string, lat: number, lng: number) => ({ id, name: place_name, category: '스포츠,레저 > 풋살장', address, phone: '', latitude: lat, longitude: lng });
+// &late[=matches|booking] (일정까지 | 구장비만) — 화면이 뜬 뒤에 finishLate() 를 불러야 공지·정산·예약·편성·기록·날씨·간편 로그인 답이 온다 (늦게 온 자료가 버튼을 미는지 재는 용)
+const late = params.has('late');
+let arrive = () => {};
+const arrived = late ? new Promise<void>((ok) => (arrive = ok)) : Promise.resolve();
+(globalThis as any).arrived = arrived;
 const wx = params.get('weather');
-Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : ({ error: null, data: name === 'fetch-weather'
+Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : (name === 'fetch-weather' && await arrived, { error: null, data: name === 'fetch-weather'
   ? wx === 'rain' ? { available: true, range: 'short', temperature: '4', precipitationChance: '80', precipitationType: '1', sky: '4' } : { available: true, range: 'short', temperature: '3', precipitationChance: '10', precipitationType: '0', sky: '1' }
   : name === 'search-places' ? { results: [place('k1', '하이파이브 스타디움 1구장', '서울 성동구 성수동', 37.52, 127.08), place('k2', '뚝섬 풋살장', '서울 광진구 자양동', 37.53, 127.07)] } : {} }) } });
 // 회원 탈퇴는 예시 응답만 — &fail 이면 실패, 성공해도 아무것도 지우지 않는다
@@ -113,6 +118,7 @@ const plans: Record<string, unknown[]> = {
 };
 const planIs = params.get('plan') ?? (role === 'admin' ? 'handover' : 'member');
 supabase.rpc = (async (name: string) => {
+  if (name === 'account_deletion_plan') await arrived;
   if (name === 'account_deletion_plan') return planIs === 'error' ? { data: null, error: { message: 'network' }, status: 0 } : { data: plans[planIs] ?? [], error: null, status: 200 };
   if (name === 'delete_my_account') { await new Promise((r) => setTimeout(r, 300)); return params.has('fail') ? { data: null, error: { message: 'boom', code: 'XX000' }, status: 500 } : { data: null, error: null, status: 204 }; }
   return { data: { sync: 'no_settlement' }, error: null, status: 200 };
@@ -228,6 +234,8 @@ const realFrom = supabase.from.bind(supabase);
   const q = { op: 'select', row: {} as any, on: 'id', hits: [] as ((r: any) => boolean)[], single: false };
   const run = async () => {
     const stuck = table === 'team_settings' ? settingsAre : /announcements|polls/.test(table) ? postsAre : null;
+    if (/announcements|polls/.test(table)) await arrived;
+    if (params.has('late') && table === 'polls') await new Promise((r) => setTimeout(r, 400)); // 공지보다도 늦게
     if (stuck === 'loading') await new Promise(() => {});
     await new Promise((r) => setTimeout(r, q.op === 'select' ? 20 : 300));
     if (q.op === 'select' ? stuck === 'error' : params.has('fail')) return { data: null, error: { message: 'network' } };
@@ -326,13 +334,23 @@ if (recruit) {
     decide: async (id: string) => { await late(); waiting = waiting.filter((r) => r.id !== id); return 'done' as const; } });
 }
 
+if (late) {
+  const hold = (store: any, empty: object) => { const full = Object.fromEntries(Object.keys(empty).map((k) => [k, store.getState()[k]])); store.setState(empty); return () => store.setState(full); };
+  const back = params.get('late') === 'booking' ? [hold(useBookingStore, { byMatch: {}, loaded: false })] : [
+    hold(useAnnouncementsStore, { announcements: [], loaded: false }), hold(usePollsStore, { polls: [], loaded: false }), hold(useBookingStore, { byMatch: {}, loaded: false }),
+    hold(useSettlementStore, { current: null, others: [], past: [], loaded: false }), hold(useAssignmentStore, { assignments: [], loaded: false }), hold(useRecordsStore, { data: null }),
+    ...(params.get('late') === 'matches' ? [hold(useAttendanceStore, { matches: [], loaded: false })] : []),
+  ];
+  (globalThis as never as { finishLate: () => void }).finishLate = () => { arrive(); back.forEach((f) => f()); };
+}
+
 const Stack = createNativeStackNavigator();
 function Preview() {
   useAppFonts();
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
+        <NavigationContainer ref={(n) => { (globalThis as any).go = n?.navigate; }} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
           <Stack.Navigator initialRouteName={params.has('blocked') ? 'ConnectionError' : 'Main'} screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Main" component={MainTabNavigator} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
             <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />

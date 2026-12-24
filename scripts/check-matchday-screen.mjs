@@ -10,6 +10,8 @@ const { MatchDetailScreen } = await import('../src/features/attendance/screens/M
 const { useMatchdayStore } = await import('../src/features/matchday/stores/matchdayStore.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
+const { useBookingStore } = await import('../src/features/booking/bookingStore.ts');
+const { useAnnouncementsStore } = await import('../src/features/announcements/stores/announcementsStore.ts');
 const { useAssignmentStore } = await import('../src/features/assignment/stores/assignmentStore.ts');
 const { useSettlementStore } = await import('../src/features/settlement/stores/settlementStore.ts');
 const { clockKey, useTimerStore } = await import('../src/features/timer/timerStore.ts');
@@ -35,6 +37,8 @@ async function open(role, { match = matchAt(-0.3), goals = [goal(1, 'A', 'm1')],
     useTeamStore.setState({ memberships: [membership('A', role)], activeTeam: membership('A', role), members, loadMembers: noop });
     useAttendanceStore.setState({ teamId: 'A', matches: match ? [match] : [], loaded: true, error: null, loadMatches: noop,
       updateMatchStatus: async (id, status) => { statuses.push([id, status]); await flush(); if (!finishOk) { useAttendanceStore.setState({ error: '네트워크를 확인하고 다시 시도해 주세요.' }); return false; } useAttendanceStore.setState((s) => ({ matches: s.matches.map((m) => ({ ...m, status })) })); return true; } });
+    useBookingStore.setState({ loaded: true });
+    useAnnouncementsStore.setState({ loaded: true });
     useAssignmentStore.setState({ loaded: true, error: null, loadAssignments: noop, assignments: members.map((m, i) => ({ id: `a${i}`, match_id: 'g1', team_member_id: m.id, group_label: 'AB'[i % 2] })) });
     useSettlementStore.setState({ load: noop, current: null, others: [], past: [] });
     useTimerStore.setState({ load: noop, clocks: { [key]: saved ? { ...saved, left: 300_000, endAt: null } : null }, interrupted: { [key]: saved || undefined } });

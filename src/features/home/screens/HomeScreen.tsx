@@ -11,7 +11,7 @@ import { EmptyState } from '../../../components/EmptyState';
 import { ForestSurface } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
 import { Pressable } from '../../../components/Pressable';
-import { Pulse, Skeleton } from '../../../components/Skeleton';
+import { Pulse, Skeleton, SkeletonCards } from '../../../components/Skeleton';
 import { StatusNote } from '../../../components/StatusNote';
 import { TabHeader } from '../../../components/TabHeader';
 import { Text } from '../../../components/nativeText';
@@ -121,6 +121,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const matchesError = useAttendanceStore((s) => s.error);
 
   const current = useSettlementStore((s) => s.current);
+  const duesLoaded = useSettlementStore((s) => s.loaded);
+  const noticesLoaded = useAnnouncementsStore((s) => s.loaded);
+  const pollsLoaded = usePollsStore((s) => s.loaded);
   const loadSettlements = useSettlementStore((s) => s.load);
   const announcements = useAnnouncementsStore((s) => s.announcements);
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
@@ -179,6 +182,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const toConfirm = current?.shares.filter((s) => s.markedPaid && !s.paid).length ?? 0;
   const topNotice = announcements[0] ?? null;
 
+  // 배너와 소식은 늦게 온다. 다 알기 전에는 그 아래를 그리지 않는다 — 나중에 끼어들어 누르려던 버튼을 밀지 않게(못 읽어도 loaded 는 켜진다)
+  const newsKnown = noticesLoaded && duesLoaded;
+  const belowBanner = isAdmin || (noticesLoaded && (!!topNotice || duesLoaded));
+
   const banner: { icon: IconName; title: string; sub: string; go: () => void } | null = isAdmin
     ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '모집 글을 써서 초대 링크와 함께 보내요.', go: () => navigation.navigate('Hiring') }
     : topNotice
@@ -194,7 +201,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   );
 
   // 배너에 이미 나온 소식은 아래 '팀 소식'에 또 쓰지 않는다
-  const shareInBanner = !isAdmin && !topNotice && !!myShare;
   const news = (inBanner?: { notice: boolean; share: boolean }) => {
     const notice = announcements[inBanner?.notice ? 1 : 0];
     // 시안 23·24 에는 정산·공지 두 줄뿐이라 투표는 본 화면에서만
@@ -215,19 +221,25 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     ].filter(Boolean);
   };
 
+  const lastNews = newsKnown && pollsLoaded ? news({ notice: !isAdmin && !!topNotice, share: !isAdmin && !topNotice && !!myShare }) : [];
+
   // 시안 23·24 아래쪽 — 경기를 못 불러와도 다른 소식과 화면으로는 갈 수 있다
   const newsAndLinks = (
     <>
       <SectionTitle title="팀 소식" action="전체 보기" onAction={() => navigation.navigate('Notifications')} />
-      <ListGroup>
-        {news()}
-        {!topNotice && <ListRow icon="megaphone" title="아직 올라온 공지가 없어요" />}
-      </ListGroup>
-      <SectionTitle title="바로가기" />
-      <ListGroup>
-        <ListRow icon="calendar-days" title="월간 일정" onPress={() => navigation.navigate('Attendance')} />
-        <ListRow icon="users" title="팀 멤버" onPress={() => navigation.navigate('Members')} />
-      </ListGroup>
+      {!newsKnown ? <SkeletonCards count={1} /> : (
+        <>
+          <ListGroup>
+            {news()}
+            {!topNotice && <ListRow icon="megaphone" title="아직 올라온 공지가 없어요" />}
+          </ListGroup>
+          <SectionTitle title="바로가기" />
+          <ListGroup>
+            <ListRow icon="calendar-days" title="월간 일정" onPress={() => navigation.navigate('Attendance')} />
+            <ListRow icon="users" title="팀 멤버" onPress={() => navigation.navigate('Members')} />
+          </ListGroup>
+        </>
+      )}
     </>
   );
 
@@ -357,7 +369,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               ))}
             </Appear>
 
-            {banner && (
+            {belowBanner && banner && (
               <Appear index={1}>
                 <Pressable style={styles.cta} onPress={banner.go} accessibilityRole="button">
                   <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -380,7 +392,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </Appear>
             )}
 
-            <Appear index={2} style={styles.links}>
+            {belowBanner && <Appear index={2} style={styles.links}>
               {(
                 [
                   ['timer', '매치데이', () => navigation.navigate('Matchday')],
@@ -393,10 +405,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.linkText}>{label}</Text>
                 </Pressable>
               ))}
-            </Appear>
+            </Appear>}
 
             {/* 시안에는 없는 아래쪽 — 실제 자료가 있을 때만 (CEO 결정: 빈 곳은 운영에 필요한 내용으로) */}
-            {upcoming.length > 0 && (
+            {belowBanner && upcoming.length > 0 && (
               <>
                 <SectionTitle title="이후 일정" action="전체 보기" onAction={() => navigation.navigate('Attendance')} />
                 {upcoming.slice(0, 2).map((m, i) => (
@@ -406,10 +418,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 ))}
               </>
             )}
-            {news({ notice: !isAdmin && !!topNotice, share: shareInBanner }).length > 0 && (
+            {lastNews.length > 0 && (
               <>
                 <SectionTitle title="팀 소식" action="전체 보기" onAction={() => navigation.navigate('Notifications')} />
-                <ListGroup>{news({ notice: !isAdmin && !!topNotice, share: shareInBanner })}</ListGroup>
+                <ListGroup>{lastNews}</ListGroup>
               </>
             )}
           </>

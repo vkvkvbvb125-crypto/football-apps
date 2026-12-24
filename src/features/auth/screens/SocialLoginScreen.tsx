@@ -10,7 +10,7 @@ import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font, size } from '../../../theme';
-import { readySocials, signInWithSocial, SOCIAL_NAME, type Social } from '../services/authService';
+import { knownSocials, readySocials, signInWithSocial, SOCIAL_NAME, type Social } from '../services/authService';
 
 /** 제공사 표시는 그쪽 색과 모양 그대로 — 바꾸면 무슨 버튼인지 못 알아본다 */
 const MARK: Record<Social, { bg: string; mark: React.ReactNode }> = {
@@ -20,7 +20,8 @@ const MARK: Record<Social, { bg: string; mark: React.ReactNode }> = {
 };
 
 export function SocialLoginScreen({ navigation }: any) {
-  const [socials, setSocials] = useState<Social[]>([]);
+  const [socials, setSocials] = useState(() => knownSocials().list);
+  const [asked] = useState(() => !knownSocials().sure); // 구글은 늦게 알 수 있다 — 자리를 비워 두어 옆 버튼이 움직이지 않게
   const [asking, setAsking] = useState<Social | null>(null);
   const [note, setNote] = useState({ text: '', failed: false });
   const lock = useLock();
@@ -55,6 +56,7 @@ export function SocialLoginScreen({ navigation }: any) {
                   <Text style={styles.name}>{SOCIAL_NAME[s]}</Text>
                 </Pressable>
               ))}
+              {asked && !socials.includes('google') && <View style={[styles.tile, styles.blank]} />}
             </View>
             <Text accessibilityLiveRegion="polite" style={[styles.note, note.failed && styles.failed]}>{note.text}</Text>
           </View>
@@ -70,8 +72,9 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
   scene: { flexGrow: 1, justifyContent: 'center', paddingBottom: 24 },
   title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
-  tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 16 },
+  tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 104, marginTop: 16 },
   tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.card },
+  blank: { backgroundColor: 'transparent' },
   off: { opacity: 0.6 },
   mark: { width: 40, height: 40, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, ...font.sub, lineHeight: 24 },

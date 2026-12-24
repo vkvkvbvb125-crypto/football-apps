@@ -215,13 +215,18 @@ export async function signInWithSocial(provider: Social): Promise<boolean> {
 }
 
 let google: boolean | undefined;
+/** 기다리지 않고 지금 아는 것. sure 가 false 면 구글을 아직 묻지 못했다 — 화면은 늦게 나올 버튼의 자리를 비워 둔다 */
+export const knownSocials = () => ({
+  list: [KAKAO_REST_API_KEY && 'kakao', NAVER_CLIENT_ID && 'naver', google && 'google'].filter((x): x is Social => !!x),
+  sure: google !== undefined,
+});
 /** 지금 쓸 수 있는 간편 로그인만. 카카오·네이버는 앱 키가 들어 있을 때, 구글은 서버에서 켜져 있을 때 (서버에 묻지 못했으면 빼고, 다음에 다시 묻는다) */
 export async function readySocials(): Promise<Social[]> {
   if (google === undefined) {
     google = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
       .then((r) => r.json()).then((s) => s?.external?.google === true).catch(() => undefined);
   }
-  return [KAKAO_REST_API_KEY && 'kakao', NAVER_CLIENT_ID && 'naver', google && 'google'].filter((x): x is Social => !!x);
+  return knownSocials().list;
 }
 
 /** 이메일 + 비밀번호 로그인 */

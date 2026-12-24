@@ -1,12 +1,12 @@
 // 브라우저 안 가짜 서버 — supabase-js 가 보내는 요청(https://preview.invalid)을 네트워크에 내보내지 않고 localStorage 표로 답한다.
 // 스토어·서비스·화면은 실제 앱 코드 그대로다. 정원·대기 계산도 앱(capacity.ts)이 한다. 여기서는 저장과, 서버가 막는 규칙(총무 권한·투표 마감)만 흉내 낸다.
 // 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태). 폰이 비행기 모드여도 끊긴 것으로 답한다
-// ponytail: PostgREST 중 앱이 쓰는 것만(eq·neq·in·lt·gt·lte·gte·is, order, limit, 관계 포함 조회). 새 표·RPC 를 쓰는 화면이 생기면 FKS·seed·rpc 에 더한다.
+// ponytail: PostgREST 중 앱이 쓰는 것만(eq·neq·in·lt·gt·lte·gte·is·not, order, limit, 관계 포함 조회). 새 표·RPC 를 쓰는 화면이 생기면 FKS·seed·rpc 에 더한다.
 type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 6; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 7; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'member' ? 'member' : 'admin';
 const today = params.get('today') === '1';
@@ -16,6 +16,7 @@ const ME = 'm1';
 const USER = 'u1';
 const H = 3600_000;
 const iso = (t: number) => new Date(t).toISOString();
+const DAY = iso(Date.now() + 9 * H).slice(0, 10); // 연 날(한국 시간)
 
 // ── 예시 데이터: scripts/kickday-preview(묶음 1·2 시안)와 같은 팀·경기·공지·투표·회비. 날짜만 오늘 기준으로 움직인다 ──
 function seed(): Tables {
@@ -43,13 +44,18 @@ function seed(): Tables {
     match(5, day(-12, 20), { status: 'completed' }),
     match(6, day(-19, 20), { status: 'completed' }), // 4·6 은 아직 정산 전 → '정산할 경기' 두 개
     ...PAST.map(([n, ago]) => match(n, day(-ago, 20), { status: 'completed' })),
+    ...(today ? [match(10, day(-1, 20))] : []), // 팀장이 끝내지 않은 어제 경기 → 자동 종료 화면(시안 42)
   ];
   const paid = (i: number) => ({ marked_paid_at: i > 0 && i < 7 ? iso(now - 30 * H) : null, confirmed_at: i > 0 && i < 5 ? iso(now - 20 * H) : null });
-  const games = [1, 2].map((no) => ({ id: `${g(4)}-q${no}`, match_id: g(4), game_no: no, created_by: leader, created_at: iso(day(-5, 20)), ended_at: iso(day(-5, 21)) }));
-  const goal = (i: number, no: number, side: string, scorer: string, assist: string | null) => ({
-    id: `${g(4)}-goal${i}`, game_id: `${g(4)}-q${no}`, group_label: side, scorer_member_id: scorer, scorer_guest_name: null, assist_member_id: assist, assist_guest_name: null,
-    is_own_goal: false, minute: null, created_at: iso(day(-5, 20) + i * 600_000),
-  });
+  // 경기 기록 [경기, 시작 시각, 종료한 쿼터 수, 골(쿼터·편·득점·도움)]. 점수는 골 수와 같다
+  type G = [number, string, string | null, string | null];
+  const RECORDS: [number, number, number, G[]][] = [
+    [4, day(-5, 20), 2, [[1, 'A', 'm3', 'm1'], [1, 'B', 'm2', null], [1, 'A', 'm1', 'm3'], [2, 'B', 'm4', 'm6']]],
+    ...(today ? [[10, day(-1, 20), 2, [[1, 'A', 'm5', 'm3'], [1, 'B', 'm4', null], [2, 'A', 'm7', null]]] as [number, number, number, G[]]] : []),
+    ...(today && role === 'member' ? [[1, now - 25 * 60_000, 1, [[1, 'A', 'm3', 'm1'], [1, 'B', 'm2', 'm4'], [2, 'A', 'm5', null]]] as [number, number, number, G[]]] : []), // 팀장이 2쿼터를 적는 중 → 팀원 화면(41)에 점수가 보인다. 타이머 값은 넣지 않는다
+  ];
+  const teamed = RECORDS.map(([n]) => n);
+  const noes = (r: (typeof RECORDS)[number]) => [...new Set([...Array.from({ length: r[2] }, (_, i) => i + 1), ...r[3].map((x) => x[0])])];
   return {
     profiles: names.map((n, i) => ({ id: `u${i + 1}`, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
     teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: iso(now - 2700 * H) }],
@@ -57,22 +63,24 @@ function seed(): Tables {
     team_settings: [{ team_id: 't1', default_weekdays: [5], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, ...bank, guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
     matches,
     attendance_votes: [
-      ...votes(1, m.slice(1, 10)), // 시안: 참석 9/10, 나는 미응답
+      ...votes(1, today && role === 'member' ? m.slice(0, 10) : m.slice(1, 10)), // 시안: 참석 9/10, 나는 미응답 (경기 중인 팀원 화면에서는 나도 뛴다)
       ...votes(2, m.slice(0, 7)),
       ...votes(3, m.slice(1, 11)),
       ...votes(4, m.slice(0, 10)),
-      ...[5, 6, ...PAST.map(([n]) => n)].flatMap((n) => votes(n, m.slice(0, 10))),
+      ...[5, 6, ...PAST.map(([n]) => n), ...(today ? [10] : [])].flatMap((n) => votes(n, m.slice(0, 10))),
     ],
-    team_assignments: m.slice(0, 10).map((id, i) => ({ id: `as${i}`, match_id: g(4), team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) })),
+    team_assignments: teamed.flatMap((n) => m.slice(0, 10).map((id, i) => ({ id: `as${n}-${i}`, match_id: g(n), team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) }))),
     settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, ...bank, status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null },
       ...PAST.map(([n, ago, total]) => ({ id: `s${n}`, match_id: g(n), team_id: 't1', total_amount: total, per_person: total / 10, surplus: 0, memo: `${new Date(day(-ago, 20) + 9 * H).getUTCMonth() + 1}월 구장비`, ...bank, status: 'done', created_by: leader, created_at: iso(day(1 - ago, 10)), completed_at: iso(day(4 - ago, 10)), booking_fee: null }))],
     settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) }))
       .concat(PAST.flatMap(([n, ago, total]) => m.slice(0, 10).map((id, i) => ({ id: `sh${n}-${i}`, settlement_id: `s${n}`, team_member_id: id, guest_name: null, amount: total / 10, exempt: false, marked_paid_at: iso(day(2 - ago, 10)), confirmed_at: iso(day(3 - ago, 10)) })))),
     match_bookings: [], venues: [], venue_slots: [], waitlist: [], match_checkins: [],
     favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 150000, booking_url: null, created_by: leader, created_at: iso(now) }],
-    match_games: games,
-    match_game_scores: [['A', 1, 2], ['B', 1, 1], ['A', 2, 0], ['B', 2, 1]].map(([l, no, s]) => ({ game_id: `${g(4)}-q${no}`, group_label: l, score: s })),
-    match_goals: [goal(1, 1, 'A', 'm3', 'm1'), goal(2, 1, 'B', 'm2', null), goal(3, 1, 'A', 'm1', 'm3'), goal(4, 2, 'B', 'm4', 'm6')],
+    match_games: RECORDS.flatMap((r) => noes(r).map((no) => ({ id: `${g(r[0])}-q${no}`, match_id: g(r[0]), game_no: no, created_by: leader, created_at: iso(r[1]), ended_at: no <= r[2] ? iso(r[1] + no * 12 * 60_000) : null }))),
+    match_game_scores: RECORDS.flatMap((r) => noes(r).flatMap((no) => ['A', 'B'].map((l) => ({ game_id: `${g(r[0])}-q${no}`, group_label: l, score: r[3].filter((x) => x[0] === no && x[1] === l).length })))),
+    match_goals: RECORDS.flatMap(([n, at, , goals]) => goals.map(([no, side, scorer, assist], i) => ({
+      id: `${g(n)}-goal${i + 1}`, game_id: `${g(n)}-q${no}`, group_label: side, scorer_member_id: scorer, scorer_guest_name: null, assist_member_id: assist, assist_guest_name: null, is_own_goal: false, minute: null, created_at: iso(at + (i + 1) * 5 * 60_000),
+    }))),
     match_goal_removals: [],
     match_mvp_votes: ['m3', 'm3', 'm4'].map((c, i) => ({ match_id: g(4), team_id: 't1', voter_id: `m${i + 5}`, candidate_id: c, updated_at: iso(now) })),
     // 제목 끝말은 앱·서버가 실제로 붙이는 것 그대로 (features/notifications/utils/notice.ts)
@@ -96,6 +104,8 @@ if (params.get('reset') === '1') {
   params.delete('reset');
   history.replaceState(null, '', `${location.pathname}?${params}`);
 }
+// 당일 화면은 날이 바뀌면 새로 만든다 — 어제 연 '오늘 경기'가 남지 않게. 켜 둔 채 자정을 넘길 때는 그대로 둔다
+if (today && (() => { try { return JSON.parse(localStorage.getItem(DB_KEY) ?? 'null')?.d !== DAY; } catch { return true; } })()) forget();
 function load(): Tables {
   try {
     const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? 'null');
@@ -106,7 +116,7 @@ function load(): Tables {
   save(t);
   return t;
 }
-const save = (t: Tables) => localStorage.setItem(DB_KEY, JSON.stringify({ v: SEED_VERSION, t }));
+const save = (t: Tables) => localStorage.setItem(DB_KEY, JSON.stringify({ v: SEED_VERSION, d: DAY, t }));
 
 // ── 표 사이 관계 [자식, 열, 부모] — 관계 포함 조회와 삭제 연쇄에 같이 쓴다 ──
 const FKS: [string, string, string][] = [
@@ -213,9 +223,9 @@ const OPS: Record<string, (a: any, b: string) => boolean> = {
 const RESERVED = ['select', 'order', 'limit', 'offset', 'on_conflict', 'columns'];
 function filters(q: URLSearchParams, prefix = ''): (r: Row) => boolean {
   const tests = [...q].filter(([k]) => !RESERVED.includes(k) && (prefix ? k.startsWith(prefix) : !k.includes('.'))).map(([k, v]) => {
-    const [, op, value] = v.match(/^(\w+)\.([\s\S]*)$/) ?? [];
+    const [, not, op, value] = v.match(/^(not\.)?(\w+)\.([\s\S]*)$/) ?? [];
     if (!OPS[op]) throw new Reject(400, `미리보기 서버가 모르는 조건: ${k}=${v}`);
-    return (r: Row) => OPS[op](r[k.slice(prefix.length)], value);
+    return (r: Row) => OPS[op](r[k.slice(prefix.length)], value) !== !!not;
   });
   return (r) => tests.every((f) => f(r));
 }

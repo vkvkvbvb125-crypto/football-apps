@@ -64,7 +64,7 @@ async function phone(browser, group, query, body, setup) {
     tab: async (name) => { await p.getByRole('tab', { name }).tap(); await p.waitForTimeout(450); },
     /** 팀장은 팀 탭이 '팀 관리'(82), 정산 탭이 '이번 경기 비용'(85)으로 열린다 → 한 번 더 들어가 팀 정보·정산 화면까지 */
     team: async () => { await h.tab('팀'); await h.btn('팀 정보').tap(); await h.see('초대 코드'); await p.waitForTimeout(450); },
-    pay: async () => { await h.tab('정산'); await h.btn('입금 확인하기').tap(); await h.see('납부 현황'); await p.waitForTimeout(450); },
+    pay: async () => { await h.tab('정산'); await h.see('1인 부담액'); await ((await t('입금 확인하기').count()) ? h.btn('입금 확인하기').tap() : h.tap(/^확인 전 \d+명$/)); await h.see('납부 현황'); await p.waitForTimeout(450); },
     /** 홈 → 일정 화면 (탭바에는 없다) */
     cal: async () => { await h.tab('홈'); await h.btn('일정').tap(); await p.waitForTimeout(500); if (await t('한 달 보기').count()) await h.tap('한 달 보기'); await h.see(/^예정 경기/); await p.waitForTimeout(400); }, // 만든 뒤에는 그 날짜가 골라져 있다
     newMatch: async () => { await h.cal(); await h.btn('경기 만들기').tap(); await h.see('경기 만들고 알림 보내기'); await p.waitForTimeout(600); },
@@ -418,12 +418,12 @@ const groups = {
     const back = async (to) => { await p.waitForTimeout(500); await label('뒤로 가기').tap(); await see(to); await p.waitForTimeout(500); };
     const past = () => vis1(p, 'tab', '내역').tap();
     await tab('정산');
-    await step('85 이번 경기 비용: 구장비 + 그 밖의 비용 = 총 비용, 1인', async () => { await see('총 비용'); await see('130,000원'); await see('20,000원'); await see('10명이 나눠 내요'); await see('15,000원'); await p.waitForTimeout(500); await shot('85'); });
-    await step('정산할 경기가 따로 보임 → 정산 만들기 화면', async () => { await see('정산할 경기'); await tap('19일 지났어요'); await see('정산 대상'); await p.waitForTimeout(500); await shot('85-만들기'); await p.goBack(); await see('1인 부담액'); await p.waitForTimeout(500); });
+    await step('85 이번 경기 비용: 구장비 ÷ 참석 인원 = 예상', async () => { await see('총 비용'); await see('150,000원'); await see('10명 참석 기준 · 예상'); await see('15,000원'); await see('정산할 경기'); await see('입금 확인 중인 정산'); await p.waitForTimeout(500); await shot('85'); });
     await step('정산 계좌 설정 → 뒤로', async () => { await label('정산 계좌 설정').tap(); await see('입금받을 계좌를 확인해 주세요'); await back('1인 부담액'); });
-    await step('입금 확인하기 → 납부 현황 → 뒤로 비용', async () => { await btn('입금 확인하기').tap(); await see('납부 현황'); await back('1인 부담액'); });
+    await step('입금 확인 중인 정산 → 납부 현황 → 뒤로 비용', async () => { await tap(/^확인 전 \d+명$/); await see('납부 현황'); await back('1인 부담액'); });
     await step('86 내역: 예상·정산 전·입금 확인 중·완료', async () => { await past(); for (const s of ['비용 예상', '정산 전', '입금 확인 중']) await see(s); if ((await t('완료').count()) !== 3) throw new Error(`완료 ${await t('완료').count()}건`); await p.waitForTimeout(500); await shot('86'); });
-    await step('내역 줄 → 예상=예약, 확인 중=납부 현황, 완료=지난 정산', async () => { await tap('비용 예상'); await see('예약 상태'); await back('비용 예상'); await tap('입금 확인 중'); await see('납부 현황'); await back(/^(1인 부담액|비용 예상)$/); await past(); await p.waitForTimeout(400); await t('완료').first().tap(); await see('완료된 정산 3건'); });
+    await step('내역 줄 → 예상=예약, 확인 중=납부 현황, 완료=지난 정산', async () => { await tap('비용 예상'); await see('예약 상태'); await back('비용 예상'); await tap('입금 확인 중'); await see('납부 현황'); await back(/^(1인 부담액|비용 예상)$/); await past(); await p.waitForTimeout(400); await t('완료').first().tap(); await see('완료된 정산 3건'); await back(/^(1인 부담액|비용 예상)$/); });
+    await step('정산 만들기(170,000원) → 구장비 150,000 + 그 밖의 비용 20,000, 1인 17,000', async () => { await vis1(p, 'tab', '이번 경기').tap(); await p.waitForTimeout(400); await btn('정산 만들기').tap(); await see('정산 대상'); await p.waitForTimeout(600); await p.getByLabel('총 금액 (원)', { exact: true }).filter({ visible: true }).fill('170000'); await p.waitForTimeout(300); await tap('정산 요청하기'); await see(/^정산을 만들었어요/); await p.waitForTimeout(600); await back('1인 부담액'); await see('170,000원'); await see('150,000원'); await see('그 밖의 비용'); await see('20,000원'); await see('10명이 나눠 내요'); await see('17,000원'); await btn('입금 확인하기').tap(); await see('납부 현황'); });
   }],
   '골거절': ['?role=admin&today=1&fail=goal', async ({ p, t, btn, tap, see, gone, tab, step, label, shut, shot }) => {
     const goal = async (side) => { await label(`${side}팀 득점 추가`).tap(); await see('누가 넣었나요?'); await p.waitForTimeout(500); await tap('점수만 기록'); await shut('누가 넣었나요?'); await p.waitForTimeout(500); };
@@ -443,7 +443,7 @@ const groups = {
     const make = async (name) => { await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('내 팀'); await see('다른 팀 만들기 · 참여하기'); await p.waitForTimeout(500); await tap('다른 팀 만들기 · 참여하기'); await see('어떻게 시작할까요?'); await p.waitForTimeout(500); await p.getByRole('radio', { name: /^팀 만들기/ }).filter({ visible: true }).tap(); await p.getByLabel('팀 이름', { exact: true }).filter({ visible: true }).fill(name); await p.waitForTimeout(300); await btn('팀 만들기').tap(); await see('방금 만든 팀인가요?'); await p.waitForTimeout(500); };
     const made = () => p.evaluate(() => JSON.parse(localStorage.getItem('kickday-preview:admin')).t.teams.map((x) => x.name).join());
     await step('답을 못 받으면 고르는 창 → 그 팀 고르기 = 하나만 생김', async () => { await make('답없는 FC'); await shot('18-고르기'); await see(/에 만듦$/); if (await t('킥데이 FC').count()) throw new Error('원래 있던 팀이 후보에 나옴'); await btn(/^답없는 FC/).tap(); await see(/^팀을 열었어요/); await shut('방금 만든 팀인가요?'); const n = await made(); if (n !== '킥데이 FC,답없는 FC') throw new Error(n); await tab('팀'); await see('답없는 FC'); });
-    await step('아니요, 새 팀 만들기 → 새로 하나 더 생김', async () => { await open(); await make('또다른 FC'); await tap('아니요, 새 팀 만들기'); await see(/^팀을 만들었어요/); const n = await made(); if (n !== '킥데이 FC,답없는 FC,또다른 FC,또다른 FC') throw new Error(n); });
+    await step('아니요, 새 팀 만들기 → 새로 하나 더 생김', async () => { await p.reload(); await see('첫 경기를 잡아 볼까요?'); await p.waitForTimeout(500); await make('또다른 FC'); await tap('아니요, 새 팀 만들기'); await see(/^팀을 만들었어요/); const n = await made(); if (n !== '킥데이 FC,답없는 FC,또다른 FC,또다른 FC') throw new Error(n); });
   }],
   '로그인밀림': ['?role=admin', async ({ p, tap, see, tab, step, label, shot }) => {
     // 설정 답을 1.2초 늦춘다 (실제 인터넷처럼)
@@ -455,7 +455,7 @@ const groups = {
     await step("로그아웃하자마자 '비밀번호 찾기' → 맞는 화면", async () => { await tap('비밀번호 찾기'); await see('재설정 링크를 보내드려요'); });
   }],
   '두번째팀': ['?role=admin', async ({ p, tap, see, tab, btn, step, shot }) => {
-    await step('팀장이 다른 팀 만들기 → 새 팀으로 바뀌고 예전 팀으로 돌아옴', async () => { const teams = async () => { await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('내 팀'); await see('다른 팀 만들기 · 참여하기'); await p.waitForTimeout(500); }; await teams(); await tap('다른 팀 만들기 · 참여하기'); await see('어떻게 시작할까요?'); await p.waitForTimeout(500); await p.getByRole('radio', { name: /^팀 만들기/ }).filter({ visible: true }).tap(); await p.getByLabel('팀 이름', { exact: true }).filter({ visible: true }).fill('두번째 FC'); await p.waitForTimeout(300); await btn('팀 만들기').tap(); await see(/^팀을 만들었어요/); await p.waitForTimeout(800); await shot('두번째'); await tab('팀'); await see('두번째 FC'); await teams(); await tap(/^킥데이 FC/); await p.waitForTimeout(800); await tab('팀'); await see('강하준'); });
+    await step('팀장이 다른 팀 만들기 → 새 팀으로 바뀌고 예전 팀으로 돌아옴', async () => { const teams = async () => { await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('내 팀'); await see('다른 팀 만들기 · 참여하기'); await p.waitForTimeout(500); }; await teams(); await tap('다른 팀 만들기 · 참여하기'); await see('어떻게 시작할까요?'); await p.waitForTimeout(500); await p.getByRole('radio', { name: /^팀 만들기/ }).filter({ visible: true }).tap(); await p.getByLabel('팀 이름', { exact: true }).filter({ visible: true }).fill('두번째 FC'); await p.waitForTimeout(300); await btn('팀 만들기').tap(); await see(/^팀을 만들었어요/); await p.waitForTimeout(800); await shot('두번째'); await tab('팀'); await see('두번째 FC'); await teams(); await tap(/^킥데이 FC/); await p.waitForTimeout(800); await tab('팀'); await btn('팀 정보').tap(); await see('강하준'); });
   }],
   '처음-초대코드': ['?start=1', async (h) => {
     const { p, tap, see, tab, btn, step, shot } = h;

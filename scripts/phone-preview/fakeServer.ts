@@ -84,8 +84,8 @@ function seed(): Tables {
       ...PAST.map(([n, ago, total]) => ({ id: `s${n}`, match_id: g(n), team_id: 't1', total_amount: total, per_person: total / 10, surplus: 0, memo: `${new Date(day(-ago, 20) + 9 * H).getUTCMonth() + 1}월 구장비`, ...bank, status: 'done', created_by: leader, created_at: iso(day(1 - ago, 10)), completed_at: iso(day(4 - ago, 10)), booking_fee: null }))],
     settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) }))
       .concat(PAST.flatMap(([n, ago, total]) => m.slice(0, 10).map((id, i) => ({ id: `sh${n}-${i}`, settlement_id: `s${n}`, team_member_id: id, guest_name: null, amount: total / 10, exempt: false, marked_paid_at: iso(day(2 - ago, 10)), confirmed_at: iso(day(3 - ago, 10)) })))),
-    // 비용 화면(85·86): 다음 경기는 예상, 5는 정산과 이어진 구장비(나머지 20,000원은 그 밖의 비용), 6은 정산 전
-    match_bookings: [[1, 150000], [5, 130000], [6, 140000]].map(([n, fee]) => ({ match_id: g(n), team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee, booking_ref: null, memo: null, booking_url: null, created_by: leader, created_at: iso(now - 90 * H), updated_at: iso(now - 90 * H) })),
+    // 비용 화면(85·86): 다음 경기는 예상, 5는 정산과 이어진 구장비(나머지 20,000원은 그 밖의 비용), 4(이번 경기로 잡힌다)·6은 정산 전
+    match_bookings: [[1, 150000], [4, 150000], [5, 130000], [6, 140000]].map(([n, fee]) => ({ match_id: g(n), team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee, booking_ref: null, memo: null, booking_url: null, created_by: leader, created_at: iso(now - 90 * H), updated_at: iso(now - 90 * H) })),
     venues: [], venue_slots: [], waitlist: [], match_checkins: [],
     favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 150000, booking_url: null, created_by: leader, created_at: iso(now) }],
     match_games: RECORDS.flatMap((r) => noes(r).map((no) => ({ id: `${g(r[0])}-q${no}`, match_id: g(r[0]), game_no: no, created_by: leader, created_at: iso(r[1]), ended_at: no <= r[2] ? iso(r[1] + no * 12 * 60_000) : null }))),

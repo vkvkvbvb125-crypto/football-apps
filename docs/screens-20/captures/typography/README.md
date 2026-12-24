@@ -48,7 +48,7 @@ meta·label·link·control 은 칩·배지 높이를 안 바꾸려고 줄 높이
 ## 2차 — 앱 전체 (CEO: 같은 역할은 앱 전체에서 같은 굵기·크기)
 정산·일정·모든 시트/모달·로그인·회원가입·비밀번호·팀 설정·팀 시작·타이머까지 raw 글자 값(fontSize/fontWeight/letterSpacing/lineHeight)을 `...font.<역할>` 로 바꿨다 — 52개 파일, 약 420곳.
 크기·굵기 → 역할: 26 hero · 24 title · 21 screenTitle · 18~20 sheetTitle · 17 section · 16 itemTitle(굵게)/input · 15 rowTitle(굵게)/input · 14 cardTitle(굵게)/body · 13 control(굵게)/body · 12 overline(600 이상)/meta · 11 이하 label.
-새 단계 `overline` 12/600 — 입력칸 이름·작은 소제목. 12/700 라벨 72곳이 보조(400)로 가벼워지지 않게 따로 둠.
+새 단계 `overline` 12/600 — 입력칸 이름·작은 소제목. 12/600~700 라벨 약 80곳이 보조(400)로 가벼워지지 않게 따로 둠.
 raw 로 남긴 것: 큰 숫자 표시(홈 시각·인원·회비, 매치데이 스코어, 정산 1인당·내 회비, 타이머, 초대 코드, 숫자 띠 값, 일정 날짜 숫자)와 온보딩 애니메이션 안 글자(화면 폭에 맞춰 계산), 아바타 이니셜(원 크기 비례).
 캡처: `all-before/` · `all-after/` — 로그인, 설정, 정산(진행 중 정산 샘플 `&settle=1`), 정산 빈 화면, 일정, 경기 만들기 시트(`&open=create`), 참석 명단 시트, 홈, 팀, 매치데이 경기 후. 잘림·넘침 없음.
 

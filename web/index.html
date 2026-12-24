@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>KickDay — 우리 팀의 매주 그 시간</title>
+    <meta name="description" content="풋살 모임 운영을 돕는 앱. 참석 투표, 팀 분배, 회비 정산까지." />
+    <meta property="og:title" content="KickDay" />
+    <meta property="og:description" content="풋살 모임 운영을 돕는 앱" />
+    <meta name="theme-color" content="#123D30" />
+    <style>
+      /* 색은 앱 토큰(feature/kickday-kit-full docs/kickday-kit/native/tokens.ts) 그대로 */
+      :root {
+        color-scheme: dark;
+        --bg: #0e1113;
+        --raised: #292f33;
+        --forest: #123d30;
+        --text: #f7faf9;
+        --dim: #aeb9b5;
+        --mint: #45f5a5;
+        --on-mint: #062517;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+        word-break: keep-all;
+        overflow-wrap: break-word;
+        text-wrap: pretty;
+      }
+      main { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; }
+      .hero { background: var(--forest); padding: calc(24px + env(safe-area-inset-top)) 24px 16px; }
+      .brand { margin: 0; font: italic 800 32px/40px Arial, Helvetica, sans-serif; letter-spacing: -1px; }
+      .brand span { color: var(--mint); }
+      .tagline { margin: 0; color: var(--text); font-size: 16px; line-height: 24px; }
+      .ball { display: block; width: 280px; max-width: 100%; height: auto; margin: 8px auto 0; }
+      .panel { display: flex; flex-direction: column; padding: 32px 24px calc(16px + env(safe-area-inset-bottom)); }
+      h2 { margin: 0 0 8px; font-size: 28px; line-height: 40px; font-weight: 800; letter-spacing: -1px; }
+      p { margin: 0; color: var(--dim); font-size: 16px; line-height: 24px; }
+      .btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 56px;
+        margin-top: 8px;
+        border-radius: 16px;
+        font-size: 16px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .btn-primary { margin-top: 24px; background: var(--mint); color: var(--on-mint); }
+      .btn-ghost { background: var(--raised); color: var(--text); }
+      .note { margin-top: 24px; font-size: 14px; }
+      footer { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: auto; padding-top: 16px; }
+      footer a { display: flex; align-items: center; min-width: 44px; height: 48px; color: var(--dim); font-size: 14px; text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      a:focus-visible { outline: 2px solid var(--mint); outline-offset: 4px; }
+
+      /* 넓은 화면: 왼쪽은 할 일, 오른쪽은 공. 큰 폭에서도 글 줄 길이는 그대로 둔다 */
+      @media (min-width: 720px) {
+        main { grid-template: 1fr / minmax(400px, 5fr) 7fr; }
+        .hero { grid-column: 2; grid-row: 1; display: grid; place-items: center; padding: 24px; }
+        .id { position: absolute; top: 48px; left: max(40px, 6vw); }
+        .ball { width: min(624px, 100%, 100svh - 96px); margin: 0; }
+        .panel { grid-column: 1; grid-row: 1; padding: 160px 40px 40px max(40px, 6vw); }
+        .panel > :not(footer) { width: 100%; max-width: 416px; }
+        .panel h2 { margin-top: auto; font-size: 40px; line-height: 56px; letter-spacing: -1.5px; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="hero">
+        <div class="id">
+          <h1 class="brand"><span>Kick</span>Day</h1>
+          <p class="tagline">우리 팀의 매주 그 시간</p>
+        </div>
+        <img class="ball" src="/ball.webp" width="624" height="544" alt="" />
+      </div>
+
+      <div class="panel">
+        <h2 id="title">앱에서 열어주세요</h2>
+        <p id="desc">
+          이 링크는 KickDay 앱에서 열립니다. 앱이 설치되어 있으면 자동으로 열리고, 없으면 아래에서 설치할 수 있어요.
+        </p>
+
+        <a class="btn btn-primary" id="open" href="#">앱에서 열기</a>
+        <a class="btn btn-ghost" id="store" href="#">앱 설치하기</a>
+
+        <p class="note">
+          설치를 마치셨나요? 카카오톡으로 돌아가 링크를 한 번 더 눌러주세요.<br />
+          설치 직후에는 어떤 링크로 오셨는지 앱이 알 수 없어요.
+        </p>
+
+        <footer>
+          <a href="/terms">이용약관</a>
+          <a href="/privacy">개인정보처리방침</a>
+          <a href="/account-deletion">계정 삭제</a>
+        </footer>
+      </div>
+    </main>
+
+    <script>
+      // 앱 스킴으로 한 번 열어본다.
+      // 유니버설 링크가 걸려 있으면 이 페이지에 오기 전에 앱이 열리므로, 여기까지 왔다는 건
+      // (1) 앱이 없거나 (2) 유니버설 링크가 아직 검증되지 않았다는 뜻이다. 그래도 스킴은 시도해본다.
+      var path = location.pathname.replace(/^\/+/, '');
+      var appUrl = 'kickday://' + path + location.search;
+
+      var STORE = {
+        ios: 'https://apps.apple.com/app/id[APP_STORE_ID]',
+        android: 'https://play.google.com/store/apps/details?id=com.kickday.app',
+      };
+      var ua = navigator.userAgent || '';
+      var isIOS = /iPad|iPhone|iPod/.test(ua);
+      var storeUrl = isIOS ? STORE.ios : STORE.android;
+
+      document.getElementById('open').href = appUrl;
+      document.getElementById('store').href = storeUrl;
+
+      // 정산 링크로 들어온 경우엔 무엇을 하러 왔는지 알려준다
+      if (/^s\//.test(path)) {
+        document.getElementById('title').textContent = '정산 내역을 확인하세요';
+        document.getElementById('desc').textContent =
+          'KickDay 앱에서 이 경기의 정산 내역과 내가 낼 금액을 볼 수 있어요.';
+      }
+
+      // 자동 실행은 하지 않는다 — 앱이 없는 기기에서 "페이지를 열 수 없습니다" 경고창만 뜬다.
+      // 사용자가 버튼을 눌러 의사를 밝혔을 때만 시도한다.
+    </script>
+  </body>
+</html>

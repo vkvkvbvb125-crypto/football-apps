@@ -1,5 +1,6 @@
 // 참석·보류·불참 버튼 — 홈·일정·매치데이가 같은 모양·같은 상태 색을 쓴다 (시안 .hero .action, 순서 tokens.responses).
 // 아직 고르지 않았으면 '참석'이 주 버튼, 고르면 고른 버튼에 체크.
+import type { Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
@@ -16,6 +17,8 @@ interface Props {
   disabled?: boolean;
   /** 빗금 카드(.banner) 위에서는 비선택 버튼이 불투명한 면이다 (시안 28) */
   solid?: boolean;
+  /** 홈 안내가 짚을 '참석' 버튼 */
+  attendRef?: Ref<View>;
   onVote: (status: AttendanceStatus) => void;
 }
 
@@ -25,7 +28,7 @@ const OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'absent', label: '불참' },
 ];
 
-export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onVote }: Props) {
+export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, attendRef, onVote }: Props) {
   return (
     <View style={[styles.row, solid && styles.rowSolid]}>
       {OPTIONS.map((o) => {
@@ -36,6 +39,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onV
         return (
           <Pressable
             key={o.status}
+            ref={o.status === 'attend' ? attendRef : undefined}
             disabled={disabled}
             onPress={() => onVote(o.status)}
             accessibilityRole="button"

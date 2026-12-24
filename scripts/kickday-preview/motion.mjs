@@ -765,6 +765,84 @@ const tests = {
     assert.equal(await form.getByLabel('구장비 (원)').inputValue(), '150000');
     return '상세 → 예약 → 기록 → 연결, 만들기 → 예약 → 기록';
   },
+  // 진짜 손가락 자리를 눌러 본다 — 짚은 버튼도 하단 탭도 안내가 끝날 때까지 받지 않는다
+  async '홈 안내: 짚은 버튼을 눌러도 투표·이동 없음, 말풍선이 가리지 않음'() {
+    const steps = [['참석', '보류'], ['매치데이', '참석 명단'], ['정산', '일정'], ['일정', '정산']];
+    const seen = await Promise.all([[360, 756], [390, 844], [320, 568], [844, 390]].map(async ([w, h]) => {
+      const page = await open('role=admin&tour');
+      await page.setViewportSize({ width: w, height: h });
+      const bubble = page.getByRole('dialog', { name: '홈 안내' });
+      await bubble.waitFor();
+      for (const [i, [name]] of steps.entries()) {
+        await bubble.getByText(`${i + 1}/4`, { exact: true }).waitFor();
+        await page.waitForTimeout(700); // 다시 재서 따라올 때까지
+        const [b, t, view] = await page.evaluate((name) => {
+          const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+          const el = [...document.querySelectorAll('[role=button]')].find((e) => e.innerText.trim() === name && !e.closest('[role=dialog]'));
+          let s = el; while (s && getComputedStyle(s).overflowY !== 'auto') s = s.parentElement;
+          return [box(document.querySelector('[role=dialog]')), box(el), box(s)];
+        }, name);
+        const at = `${w}x${h} ${name}`;
+        assert.ok(b.l >= 0 && b.r <= w && b.t >= 0 && b.b <= h, `말풍선이 화면 밖 ${at} ${JSON.stringify(b)}`);
+        assert.ok(b.t >= t.b || b.b <= t.t, `말풍선이 버튼을 가림 ${at}`);
+        assert.ok(t.t >= view.t - 1 && t.b <= view.b + 1, `버튼이 스크롤 밖 ${at}`);
+        await page.mouse.click((t.l + t.r) / 2, (t.t + t.b) / 2);
+        await page.mouse.click(w * 0.5, h - 24); // 하단 '팀' 탭
+        await page.waitForTimeout(150);
+        assert.equal(await page.evaluate(() => globalThis.nav.getCurrentRoute().name), 'Home', `안내 중에 이동함 ${at}`);
+        assert.ok(await bubble.getByText(`${i + 1}/4`, { exact: true }).isVisible(), `뒤를 눌렀더니 넘어감 ${at}`);
+        assert.equal(await page.getByText('참석으로 저장했어요', { exact: false }).count(), 0, `안내 중에 투표됨 ${at}`);
+        if (i === 0) assert.ok(await page.evaluate(() => !!document.querySelector('[role=tablist]').closest('[aria-hidden=true]')), '낭독기가 뒤 화면을 읽음');
+        await bubble.getByRole('button', { name: i < 3 ? '다음' : '확인' }).click();
+      }
+      await bubble.waitFor({ state: 'detached' });
+      assert.equal(await page.evaluate(() => !!document.querySelector('[role=tablist]').closest('[aria-hidden=true]')), false);
+      await page.getByRole('button', { name: '참석', exact: true }).click(); // 끝나면 앱은 그대로 눌린다
+      await page.getByText('참석으로 저장했어요', { exact: false }).waitFor();
+      await page.close();
+      return `${w}x${h}`;
+    }));
+    return `${seen.join(' ')} 에서 4단계 모두`;
+  },
+  async '홈 안내: 새로 만든 팀에서 한 번, 다시 열면 없음, 설정에서 다시 보기'() {
+    const page = await open('start=team&tour');
+    const bubble = page.getByRole('dialog', { name: '홈 안내' });
+    await page.getByRole('radio', { name: /팀 만들기/ }).click();
+    await page.getByPlaceholder('예: 킥데이 FC').fill('새 팀');
+    await page.getByRole('button', { name: '팀 만들기', exact: true }).click();
+    await page.getByText(/팀을 만들었어요/).waitFor();
+    assert.equal(await bubble.count(), 0, '토스트와 겹쳐 뜸');
+    await bubble.getByText('경기를 만들면 참석을 받아요').waitFor();
+    assert.equal(await page.getByText(/팀을 만들었어요/).count(), 0, '토스트와 겹쳐 뜸');
+    await bubble.getByRole('button', { name: '건너뛰기' }).click();
+    await bubble.waitFor({ state: 'detached' });
+    await page.goto(`${origin}/?start=done&tour`); // 앱을 다시 연 것
+    await page.getByText('첫 경기를 잡아 볼까요?').waitFor();
+    await page.waitForTimeout(1500);
+    assert.equal(await bubble.count(), 0, '다시 열었더니 또 뜸');
+    await page.getByRole('tab', { name: '내 정보' }).click();
+    await page.getByRole('button', { name: '설정', exact: true }).click();
+    await page.getByRole('button', { name: '홈 안내 다시 보기' }).click();
+    await bubble.getByText('1/4', { exact: true }).waitFor();
+    // 나타남은 짧게, 움직임 줄이기에서는 바로
+    const fade = async (motion) => {
+      const p = await open('role=admin&tour', motion);
+      await p.getByRole('dialog', { name: '홈 안내' }).waitFor();
+      await p.waitForTimeout(400);
+      const out = await p.evaluate(() => new Promise((done) => {
+        const seen = []; const t0 = performance.now();
+        [...document.querySelectorAll('[role=dialog] [role=button]')].at(-1).click();
+        const step = () => { const d = document.querySelector('[role=dialog]'); if (d?.innerText.includes('2/4')) seen.push(+getComputedStyle(d).opacity); performance.now() - t0 < 900 ? requestAnimationFrame(step) : done(seen); };
+        step();
+      }));
+      await p.close();
+      return out;
+    };
+    const [moving, still] = [await fade('no-preference'), await fade('reduce')];
+    assert.ok(moving.some((o) => o < 1) && moving.at(-1) === 1, `나타남 없음 ${range(moving)}`);
+    assert.ok(still.filter((o) => o < 1).length <= 1, `움직임 줄이기인데 나타남 ${still.slice(0, 8)}`);
+    return `나타남 ${range(moving)}, 줄이기 ${range(still)}`;
+  },
 };
 const names = Object.keys(tests).filter((n) => n.includes(only));
 const results = await Promise.allSettled(names.map((n) => tests[n]()));

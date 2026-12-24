@@ -19,6 +19,7 @@ import { TERMS } from '../auth/terms';
 import { registerForPushNotifications } from '../notifications/services/pushService';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useWhistle } from '../timer/whistle';
+import { useTour } from '../tour/tourStore';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 
 const LABEL: Record<PermissionState, string> = { on: '허용됨', off: '꺼짐', unsupported: '휴대폰 앱에서만', unknown: '확인 못 함' };
@@ -82,6 +83,7 @@ export function AppSettingsScreen({ navigation }: any) {
         <ListGroup>{row('location', '위치 사용', '가까운 풋살장을 찾을 때만 사용해요.')}</ListGroup>
         <SectionTitle title="서비스 정보" />
         <ListGroup>
+          <ListRow icon="house" title="홈 안내 다시 보기" onPress={() => { useTour.getState().replay(); navigation.popTo('Main', { screen: 'Home' }); }} />
           <ListRow icon="file-text" title="이용약관" onPress={() => setDoc('tos')} />
           <ListRow icon="shield-check" title="개인정보처리방침" onPress={() => setDoc('privacy')} />
           <ListRow icon="info" title="앱 버전" value={Constants.expoConfig?.version ?? '확인 못 함'} />

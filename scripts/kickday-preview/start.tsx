@@ -1,6 +1,6 @@
 // 시작·로그인·팀 만들기(1~19) 미리보기 — 실제 RootNavigator 를 띄우고 로그인 서버만 화면 안의 가짜로 바꾼다. 가입·메일·간편 로그인은 실제로 일어나지 않는다.
 // 주소: ?start=fresh(처음 연 사람) | login | checking(불러오는 중) | perm | team(팀 없음) | recover | done(팀 있음)
-//       &auth=wrong|offline|exists|slow|unconfirmed &social=cancel|fail|none &link=<앱이 받은 주소> &code=wrong &deny(권한 거절) &teamfail
+//       &auth=wrong|offline|exists|slow|unconfirmed &social=cancel|fail|none &link=<앱이 받은 주소> &code=wrong &deny(권한 거절) &teamfail &tour(팀이 생기면 홈 안내도. 없으면 본 것으로 둔다)
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,6 +9,9 @@ import { handleIncomingUrl } from '../../src/features/auth/incomingUrl';
 import { useAuthStore } from '../../src/features/auth/stores/authStore';
 import { useOnboardingStore } from '../../src/features/onboarding/stores/onboardingStore';
 import { useTeamStore, } from '../../src/features/team/stores/teamStore';
+import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
+import { useSettlementStore } from '../../src/features/settlement/stores/settlementStore';
+import { STEPS } from '../../src/features/tour/tourStore';
 import { useAppFonts } from '../../src/lib/fonts';
 import { device } from '../../src/lib/permissions';
 import { supabase } from '../../src/lib/supabase';
@@ -20,6 +23,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
   const calls: Record<string, number> = ((globalThis as any).calls = {}); // 두 번 눌러도 한 번인지 세어 본다
   const session = { user: { id: 'u1', email: 'kickday@example.com' } } as any;
   if (start !== 'fresh') localStorage.setItem('futsalclub:onboarding_seen', 'true');
+  if (!params.has('tour')) localStorage.setItem('kickday.tour.u1', JSON.stringify(STEPS));
   let joined = start === 'done';
   const enter = () => useAuthStore.setState({ session, initialized: true, unreachable: false, notice: null });
   const reply = async (name: string, ok: () => unknown) => {
@@ -62,7 +66,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     return { data: id, error: null, status: 200 };
   }) as never;
   useTeamStore.setState({ activeTeam: null, memberships: [], members, loaded: start !== 'checking',
-    loadMemberships: async () => { if (start === 'checking') return; useTeamStore.setState((s) => ({ loaded: true, memberships: joined ? [mine] : [], activeTeam: joined ? (s.activeTeam ?? mine) : null })); if (joined) useTeamStore.setState({ members }); } });
+    loadMemberships: async () => { if (start === 'checking') return; useTeamStore.setState((s) => ({ loaded: true, memberships: joined ? [mine] : [], activeTeam: joined ? (s.activeTeam ?? mine) : null })); if (joined) useTeamStore.setState({ members }); if (joined && params.has('tour')) { useAttendanceStore.setState({ matches: [], loaded: true }); useSettlementStore.setState({ loaded: true }); } } });
   useAuthStore.setState({ session: null, initialized: false });
   for (const kind of ['notifications', 'location'] as const) {
     let granted = start !== 'perm';

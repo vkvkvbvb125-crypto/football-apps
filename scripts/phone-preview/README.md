@@ -1,0 +1,37 @@
+# 폰 웹 미리보기 (iPhone Safari)
+
+실제 `App.tsx` 를 웹으로 빌드해 링크·QR 로 연다. 서버 호출은 `fakeServer.ts` 가 브라우저 안(localStorage)에서 대신 받는다. 운영 Supabase·외부 API 에는 요청이 나가지 않는다.
+키·주소·빌드·로그는 저장소 밖 `%LOCALAPPDATA%\kickday-phone-preview` 에만 있다. **전체 링크와 키를 커밋하지 않는다.**
+
+## 명령 (저장소 루트에서)
+
+| 할 일 | 명령 |
+| --- | --- |
+| 내용 바꾸기 (주소 그대로) | `node scripts/phone-preview/preview.mjs update <커밋 또는 작업공간 폴더>` |
+| 켜기 (새 주소·새 키, 최대 72시간) | `node scripts/phone-preview/preview.mjs start` |
+| 주소·종료 시각 보기 | `node scripts/phone-preview/preview.mjs status` |
+| 끄기 | `node scripts/phone-preview/preview.mjs stop` |
+| 켜진 링크를 WebKit 으로 전부 눌러 보기 | `node scripts/phone-preview/verify.mjs [묶음 이름…]` |
+
+- 묶음이 끝날 때: `update ../butterfish` (커밋 안 한 변경까지 포함) 또는 `update feature/kickday-kit-full` (커밋된 것만). 그 작업공간은 읽기만 한다. 폰에서는 새로고침하면 된다.
+- 빌드 결과에 실제 `.env` 값·Supabase 주소·키 모양·소스맵이 있으면 교체하지 않고 멈춘다.
+- 패키지가 바뀐 커밋은 `pnpm install` 을 마친 작업공간 폴더로 지정한다.
+
+## 주소 값
+
+- `?role=admin` 팀장 · `?role=member` 팀원 (데이터는 따로 저장)
+- `&today=1` 다음 경기를 오늘로 → 매치데이 당일 화면(체크인·타이머·득점)
+- `&reset=1` 예시 데이터로 되돌리기
+
+## 먼저 끊기는 경우
+
+PC 꺼짐·재부팅·로그아웃·절전, 인터넷 끊김, cloudflared 종료. 다시 `start` 하면 주소와 키가 새로 바뀐다.
+
+## 준비 (새 PC 에서 한 번)
+
+1. `%LOCALAPPDATA%\kickday-phone-preview\bin\cloudflared.exe` — https://github.com/cloudflare/cloudflared/releases 의 `cloudflared-windows-amd64.exe`. 릴리스의 SHA256 과 서명(Cloudflare, Inc.)을 확인한다.
+2. `%LOCALAPPDATA%\kickday-phone-preview\tools` 에서 `npm i playwright qrcode jsqr pngjs` → `npx playwright install webkit`
+
+## 새 화면이 새 표·RPC 를 쓰면
+
+없는 표·함수는 실제 서버처럼 `PGRST205`·`PGRST202` 를 돌려준다. `fakeServer.ts` 의 `seed`·`FKS`·`rpc` 에 더하고, 모양이 바뀌면 `SEED_VERSION` 을 올린다.

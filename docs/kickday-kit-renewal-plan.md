@@ -46,25 +46,25 @@
 
 | # | ID | 화면 | 연결할 기존 라우트/컴포넌트 | 데이터 | 권한 | 상태 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | splash | 스플래시 | app.json splash + RootNavigator LoadingScreen | — | 모두 | 있음 |
-| 2 | loading | 불러오는 중 | RootNavigator `TeamLoading` | teamStore.loading | 모두 | 있음 |
-| 3 | intro1 | 서비스 소개 | `Onboarding` (OnboardingScenes) | onboardingStore | 비로그인 | 있음 |
-| 4 | intro2 | 팀 초대 안내 | `Onboarding` 장면 | — | 비로그인 | 있음 |
-| 5 | intro3 | 일정 안내 | `Onboarding` 장면 | — | 비로그인 | 있음 |
-| 6 | intro4 | 팀 편성 안내 | `Onboarding` 장면 (jersey PNG) | — | 비로그인 | 있음 |
-| 7 | intro5 | 정산 안내 | `Onboarding` 장면 (wallet PNG) | — | 비로그인 | 있음 |
-| 8 | intro6 | 시작 안내 | `Onboarding` 마지막 → markSeen | onboardingStore | 비로그인 | 있음 |
-| 9 | permissions | 권한 안내 | 신규 Onboarding 단계 (pushService·expo-location 요청 순서 이동) | 기기 권한 | 비로그인 | 부분 |
-| 10 | login | 로그인 | `Login` | authService(이메일·카카오·네이버) | 비로그인 | 있음 |
-| 11 | emailin | 이메일 로그인 | `Login` 이메일 폼 | authService | 비로그인 | 있음 |
-| 12 | socialin | 간편 로그인 | `Login` 소셜 버튼(kakao-login·naver-login 함수) | Edge Functions | 비로그인 | 있음 |
-| 13 | signupform | 회원가입 | `SignUp` | authService, terms | 비로그인 | 있음 |
-| 14 | termsdoc | 약관 보기 | TermsDocModal | terms.ts | 비로그인 | 있음 |
-| 15 | forgot | 비밀번호 찾기 | `ForgotPassword` | authService | 비로그인 | 있음 |
-| 16 | resetpw | 비밀번호 재설정 | `ResetPassword` | recoveryMode | 링크 세션 | 있음 |
-| 17 | teamstart | 팀 시작 | `TeamOnboarding` | teamService | 로그인·팀 없음 | 있음 |
-| 18 | makeclub | 팀 만들기 | TeamStartScreen 만들기 단계 | teams insert, 지역(home_place) | 로그인 | 있음 |
-| 19 | joinclub | 초대 코드 입력 | TeamStartScreen 참여 단계 + pendingInviteStore | invite_code | 로그인 | 있음 |
+| 1 | splash | 스플래시 | `Onboarding` 첫 장면(처음 여는 사람). 다시 여는 사람은 app.json splash → 2 | — | 모두 | ✅ 묶음 7 |
+| 2 | loading | 불러오는 중 | `LoadingScreen` (RootNavigator 로그인 확인·`TeamLoading`) | teamStore.loading | 모두 | ✅ 묶음 7 |
+| 3 | intro1 | 서비스 소개 | `Onboarding` 1장 | onboardingStore | 비로그인 | ✅ 묶음 7 |
+| 4 | intro2 | 팀 초대 안내 | `Onboarding` 2장 | — | 비로그인 | ✅ 묶음 7 |
+| 5 | intro3 | 일정 안내 | `Onboarding` 3장 | — | 비로그인 | ✅ 묶음 7 |
+| 6 | intro4 | 팀 편성 안내 | `Onboarding` 4장 | — | 비로그인 | ✅ 묶음 7 |
+| 7 | intro5 | 정산 안내 | `Onboarding` 5장 | — | 비로그인 | ✅ 묶음 7 |
+| 8 | intro6 | 시작 안내 | `Onboarding` 6장 → markSeen | onboardingStore | 비로그인 | ✅ 묶음 7 |
+| 9 | permissions | 권한 안내 | `PermissionsScreen` — 로그인 뒤 한 번(알림은 계정이 있어야 등록된다) | 기기 권한 | 로그인 | ✅ 묶음 7 |
+| 10 | login | 로그인 | `Login` | authService(이메일·카카오·네이버) | 비로그인 | ✅ 묶음 7 |
+| 11 | emailin | 이메일 로그인 | `EmailLogin` | authService | 비로그인 | ✅ 묶음 7 |
+| 12 | socialin | 간편 로그인 | `SocialLogin` (카카오·네이버·Google 중 설정된 것만) | Edge Functions | 비로그인 | ✅ 묶음 7 |
+| 13 | signupform | 회원가입 | `SignUp` | authService, terms | 비로그인 | ✅ 묶음 7 |
+| 14 | termsdoc | 약관 보기 | `TermsDocModal` | terms.ts | 비로그인 | ✅ 묶음 7 |
+| 15 | forgot | 비밀번호 찾기 | `ForgotPassword` | authService | 비로그인 | ✅ 묶음 7 |
+| 16 | resetpw | 비밀번호 재설정 | `ResetPassword` (재설정 링크로 열렸을 때만) | recoveryMode | 링크 세션 | ✅ 묶음 7 |
+| 17 | teamstart | 팀 시작 | `TeamStartScreen` | teamService | 로그인·팀 없음 | ✅ 묶음 7 |
+| 18 | makeclub | 팀 만들기 | `TeamStartScreen` 만들기 (`create_team` 함수) | teams insert, 지역(home_place) | 로그인 | ✅ 묶음 7 |
+| 19 | joinclub | 초대 코드 입력 | `TeamStartScreen` 참여 + pendingInviteStore | invite_code | 로그인 | ✅ 묶음 7 |
 | 20 | home | 팀장 홈 | `Main/Home` | attendance·team·notifications·announcements | A | ✅ 묶음 1 |
 | 21 | memberhome | 팀원 홈 | `Main/Home` (role 분기) | 같음 + settlement(내 몫) | M | ✅ 묶음 1 |
 | 22 | empty | 첫 경기 만들기 | Home 빈 상태 → `MatchForm`(정기 경기는 `{repeat}`) | matches 0건 | A(M은 안내문) | ✅ 묶음 1 |
@@ -175,6 +175,10 @@
 25. **자책골(39)**: 표에는 `match_goals.is_own_goal`이 있지만 저장 함수 `record_match_goal`에 받을 인자가 없다. 지금은 '점수만 기록 (자책골 등)'으로 상대 팀 점수만 올린다. 필요하면 `p_is_own_goal boolean default false`.
 26. **남은 시간 공유(41)**: 타이머는 팀장 기기에만 있어 팀원에게는 쿼터만 보인다. 필요하면 `match_games.ends_at timestamptz null`, `left_seconds int null`과 팀장만 쓰는 함수.
 27. **실제 경기 시간(40·42)**: 저장하지 않아 '진행한 쿼터'로 보인다. 26번을 만들면 함께 풀린다.
+28. **팀 만들기 요청 번호(18)**: `create_team`은 팀과 팀장을 한 번에 넣어 팀장 없는 팀은 생기지 않는다. 다만 저장된 뒤 답을 못 받으면 앱은 "내 팀 목록에 새로 생겼는지"로 확인한다. 확실히 하려면 `create_team(p_request_id uuid)`와 `teams.request_id uuid unique` — 같은 번호면 새로 만들지 않고 먼저 만든 팀을 돌려준다.
+29. **초대 코드로 팀 미리 보기(19)**: 참여하기 전에 팀 이름을 볼 수 없어 패키지의 팀 카드를 뺐다. 필요하면 코드를 받아 팀 이름·지역·인원만 주는 함수 `preview_team_by_invite(p_code)`. 코드를 마구 넣어 보지 못하게 횟수를 제한한다.
+30. **삭제된 팀의 초대 코드(19)**: 팀을 지우면 코드도 사라져 틀린 코드와 구분할 수 없다. 필요하면 `deleted_invites(code_hash, deleted_at)`를 남기고 `join_team_by_invite`가 다른 오류를 준다.
+31. **약관 동의 기록(12·13)**: 이메일 가입은 동의한 항목을 가입 정보에 남긴다. 간편 로그인은 남길 곳이 없다. 필요하면 `consents(user_id, doc, version, agreed_at)`.
 
 승인받을 서버 작업은 `docs/server-approval/README.md`에 모은다.
 
@@ -199,7 +203,7 @@
 | 4 | 팀·공지·투표 53–64 | 12 | ✅ |
 | 5 | 내 정보·설정·알림·오류 65–72, 87, 89 | 10 | ✅ |
 | 6 | 경기 당일 기록 38–44 | 7 | ✅ |
-| 7 | 시작·로그인·팀 만들기 1–19 | 19 | |
+| 7 | 시작·로그인·팀 만들기 1–19 | 19 | ✅ |
 | 8 | 팀 관리·모집·가입 신청·비용 82–86 | 5 | |
 | 9 | 공개 경기 73–81, 88 | 10 | |
 
@@ -351,6 +355,30 @@
 - 편성 저장은 전체를 지우고 다시 넣지 않는다. 새 편성을 먼저 넣고 빠진 사람만 지운다. 자리 맞바꾸기는 한 요청이다.
 - 화면이 열리거나 보관한 타이머를 읽는 것만으로 타이머와 소리가 시작되지 않는다(`useTimer`). 가던 타이머도 멈춘 채 묻는다. 다른 화면을 보는 사이 끝난 쿼터는 늦게 불지 않는다.
 - 점검: `check-record-loss`(기기 여러 대), `check-matchday-screen`, `check-timer-clock`(시간을 넣는 계산만), 기존 `check-matchday*`. **타이머 실행과 소리는 점검하지 않는다.**
+
+### 묶음 7
+
+| 패키지 | 앱 | 이유 |
+| --- | --- | --- |
+| 3~8 예시 날짜·금액 | 날짜는 다음 토요일로 계산. 이름·금액·초대 코드는 소개 그림 안의 예시 | 지난 날짜가 보이지 않게. 그림은 낭독기가 읽지 않는다 |
+| 9 권한 안내가 소개 다음 | 로그인 다음, 한 번만 | 알림은 계정에 등록된다. 켠 것만 '킥데이 시작하기'를 누를 때 기기에 묻는다. 거절하면 설정 화면에서 다시 켠다 |
+| 10 약관 문장 | '이용약관', '개인정보처리방침'을 누르면 14가 열린다 | 읽을 수 있어야 동의할 수 있다 |
+| 12 글자 로고, Apple | 각 서비스의 실제 표시. 설정된 수단만 | Apple은 iOS 단계로 미뤘다 |
+| 11·13·16 비밀번호 칸 | 보기 버튼, 비밀번호 조건 | 있던 기능 |
+| 13 동의 2개 | 5개와 '모두 동의' | 실제 약관 항목 수 |
+| 14 한 문서 | 위의 버튼으로 5개 문서를 오간다 | 가입 화면에서 한 번에 확인 |
+| 17 안내 문장 | '내 정보에서 다른 팀에도 참여할 수 있어요', 약관·탈퇴 링크 | 팀이 없는 사람도 탈퇴할 수 있어야 한다 |
+| 18 팀 이름만 | 활동 지역(선택), 종목 | 종목은 만든 뒤 바꿀 수 없다 |
+| 19 팀 카드 | 뺌 | 참여 전에 팀을 알려 주는 서버 기능이 없다(§4-29) |
+| 뺀 것 | 행성 구(Three.js)와 `three`·`expo-gl`·`expo-linear-gradient` | 패키지에 없고 다른 곳에서 쓰지 않는다 |
+| 65 '내 팀' | 팀 고르기 시트 | 17의 안내가 가리키는 곳. 팀 바꾸기 자리가 없었다 |
+
+- 틀린 비밀번호와 없는 계정은 서버가 일부러 같은 답을 준다. 같은 문장으로 말하고 회원가입·간편 로그인을 안내한다. 비밀번호 찾기는 가입 여부와 관계없이 같은 화면이다.
+- 초대: 로그인 전에 받은 코드는 7일 동안 기기에 두고, 처음 로그인한 계정에만 준다. 저절로 참여하지 않고 칸만 채운다.
+- 계정이 바뀌면 화면을 그리기 전에 앞 사람의 자료를 비운다. 연결이 끊긴 것은 로그아웃으로 보지 않는다(`sessionCleanup`).
+- 낱말 줄바꿈: 공통 `Text`에서 iOS `lineBreakStrategyIOS`, 웹 `word-break: keep-all`, Android 는 폭 없는 이음표(`lib/keepWords`).
+- 단계가 바뀔 때만 맨 위로: `lib/useTopOnChange`.
+- 점검: `check-auth`, `check-keep-words`, `motion.mjs`의 소개·권한·로그인·팀 만들기·단계 전환.
 
 ### 검수에서 찾아 고친 공통 규칙 (뒤 묶음에도 적용)
 - 팀장만 볼 자료(입금 계좌, 초대 코드, 실력, 남의 납부 상태)는 서비스에서 막는다. 팀원이면 요청이 나가지 않고, 묻는 칸에도 없다(`isTeamAdmin`, `check-role-access`). `teams`·`team_members`를 `*`로 읽지 않는다.

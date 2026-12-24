@@ -65,19 +65,27 @@ export async function fetchMyMemberships(): Promise<TeamMembership[]> {
     .filter((m): m is TeamMembership => m !== null);
 }
 
-export async function createTeam(name: string, sport: Sport) {
-  const { data, error } = await supabase.rpc('create_team', { p_name: name, p_sport: sport });
+/** 만든 팀의 번호. 팀과 팀장 자리는 서버 함수 하나(한 트랜잭션)가 함께 만든다 — 팀장 없는 팀은 남지 않는다 */
+export async function createTeam(name: string, sport: Sport): Promise<string> {
+  let { data, error } = await supabase.rpc('create_team', { p_name: name, p_sport: sport });
+  // 종목(20261219000300)이 아직 없는 서버 — 풋살은 종목 없이 만들고, 축구는 풋살로 바꿔 만들지 않고 알린다
+  if (error?.code === 'PGRST202') {
+    if (sport !== 'futsal') throw new Error('아직 축구팀은 만들 수 없어요. 준비되면 알려 드릴게요');
+    ({ data, error } = await supabase.rpc('create_team', { p_name: name }));
+  }
   if (error) throw error;
-  return data;
+  return data!.id;
 }
 
-export async function joinTeamByInvite(inviteCode: string) {
+/** 들어간 팀의 번호. 이미 들어가 있어도 같은 답이 온다 */
+export async function joinTeamByInvite(inviteCode: string): Promise<string> {
   const { data, error } = await supabase.rpc('join_team_by_invite', { p_invite_code: inviteCode });
   // 가입하는 사이 팀장이 계정을 지워 팀이 삭제되면 FK 오류(23503)
-  if (error?.code === '23503') throw new Error('방금 삭제된 팀이에요. 초대한 분에게 확인해주세요.');
+  if (error?.code === '23503') throw new Error('방금 삭제된 팀이에요. 초대한 분에게 확인해 주세요');
   if (error) throw error;
-  if (!data) throw new Error('초대코드가 올바르지 않아요. 다시 확인해주세요.');
-  return data;
+  // 틀린 코드. 서버의 null 은 칸이 모두 빈 줄로 오기도 한다. 예전에 삭제된 팀의 코드도 서버에는 남지 않아 같은 답이다
+  if (!data?.team_id) throw new Error('이 코드의 팀을 찾지 못했어요. 코드를 다시 확인해 주세요. 맞게 적었다면 삭제된 팀일 수 있으니 초대한 분에게 물어봐 주세요');
+  return data.team_id;
 }
 
 export interface TeamMemberWithProfile {

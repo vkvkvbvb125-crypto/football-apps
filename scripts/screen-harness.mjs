@@ -40,7 +40,9 @@ const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) =>
 export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event)).forEach((l) => l.fn(payload)));
 const appListeners = new Set();
 export const appState = (state) => [...appListeners].forEach((fn) => fn(state));
-export const real = { teamService: false }; // true 면 팀 서비스도 진짜 코드 — 어떤 칸을 묻는지 볼 때
+export const real = { teamService: false, auth: false }; // true 면 그 부분도 진짜 코드 — teamService 는 어떤 칸을 묻는지, auth 는 로그인 store·서비스를 볼 때
+export const browser = { open: async () => ({ type: 'cancel' }) }; // 간편 로그인 창
+globalThis.__browser = browser;
 export const notices = []; // notifyTeam 으로 보낸 알림 인자
 export const notifyReply = { fn: async () => ({ total: 1, pushed: 1 }) }; // 점검이 결과를 바꿔 끼운다
 export const push = { last: null, listener: null, cleared: 0, registered: [] }; // 눌러서 연 푸시
@@ -60,6 +62,8 @@ globalThis.__fake = {
   removeMember: (id) => wait('removeMember', id),
   searchPlaces: (query) => wait('searchPlaces', query),
   fetchMyMemberships: () => wait('fetchMyMemberships', '나'),
+  createTeam: (name) => wait('createTeam', name),
+  joinTeamByInvite: (code) => wait('joinTeamByInvite', code),
   updateMatch: (matchId) => wait('updateMatch', matchId),
   deleteMatch: (matchId) => wait('deleteMatch', matchId),
 };
@@ -114,7 +118,7 @@ globalThis.__host = (name) => {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/(\/lib|^\.)\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
+    if (/(\/lib|^\.)\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase, storedUserId = async () => null;');
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
     if (/^expo-notifications$/.test(spec)) return stub('const P = globalThis.__push, no = async () => {}; export const DEFAULT_ACTION_IDENTIFIER = "tap", IosAuthorizationStatus = { PROVISIONAL: 3 }, getLastNotificationResponse = () => P.last, clearLastNotificationResponse = () => { P.last = null; P.cleared++; }, addNotificationResponseReceivedListener = (fn) => ((P.listener = fn), { remove() { P.listener = null; } }), dismissAllNotificationsAsync = no, setBadgeCountAsync = no, getPermissionsAsync = no, requestPermissionsAsync = no;');
     if (/^expo-location$/.test(spec)) return stub('export const getForegroundPermissionsAsync = async () => {}, requestForegroundPermissionsAsync = async () => {};');
@@ -123,14 +127,18 @@ registerHooks({
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
     if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = (...a) => globalThis.__fake.notifyTeam(...a); export const notifyTeamOrTell = (...a) => void globalThis.__fake.notifyTeam(...a).catch(() => {}); export const notifyPromotion = async () => {}; export const registerForPushNotifications = async (id) => void globalThis.__push.registered.push(id), clearPushToken = async () => {}, subscribeToPushEvents = () => () => {};');
     if (/teamService$/.test(spec) && !real.teamService)
-      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchRemovalImpact, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no;');
+      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchRemovalImpact, fetchMyMemberships, createTeam, joinTeamByInvite } = f;');
     if (/placeService$/.test(spec)) return stub('export const searchPlaces = (q) => globalThis.__fake.searchPlaces(q);');
     // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
     if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(['HiringScreen', spec.split('/').pop()].map((n) => `export const ${n} = () => null;`).join('') );
-    if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const clearSessionData = () => {}; export const signOutWithCleanup = async () => {};');
-    if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, checkSeen() {}, markSeen() {} }; export const useOnboardingStore = (sel) => sel(s);');
-    if (/\/auth\/stores\/authStore$/.test(spec))
-      return stub('import { create } from "zustand"; export const useAuthStore = globalThis.__auth = create(() => ({ session: { user: { id: "u1", email: "me@example.com" } }, initialized: true, unreachable: false, recoveryMode: false, checkSession: async () => {}, signOut: async () => {} }));');
+    if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const signOutWithCleanup = async () => {};');
+    if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, askPermissions: false, checkSeen() {}, markSeen() {}, markAsked() {} }; export const useOnboardingStore = (sel) => sel(s);');
+    if (/^expo-auth-session\/build\/QueryParams$/.test(spec)) return { url: pathToFileURL(join(root, 'node_modules', `${spec}.js`)).href, shortCircuit: true };
+    if (/^expo-linking$/.test(spec)) return stub('export const createURL = (p) => `kickday://${p}`;');
+    if (/^expo-crypto$/.test(spec)) return stub('export const getRandomBytes = (n) => new Uint8Array(n).fill(7);');
+    if (/^expo-web-browser$/.test(spec)) return stub('export const maybeCompleteAuthSession = () => {}, openAuthSessionAsync = (...a) => globalThis.__browser.open(...a), openBrowserAsync = async () => {};');
+    if (/\/auth\/stores\/authStore$|^\.\/stores\/authStore$/.test(spec) && !real.auth)
+      return stub('import { create } from "zustand"; export const useAuthStore = globalThis.__auth = create(() => ({ session: { user: { id: "u1", email: "me@example.com" } }, initialized: true, unreachable: false, recovery: null, notice: null, lastUserId: null, checkSession: async () => {}, signOut: async () => {} }));');
     // 앱 코드(src)가 부르는 외부 패키지만 가짜로 (react·zustand 는 진짜)
     if (ctx.parentURL?.includes('/src/') && !spec.startsWith('.') && !spec.startsWith('node:') && !REAL.has(spec)) return stub(stubSource(spec));
     if (ctx.parentURL?.startsWith('data:')) ctx = { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href };

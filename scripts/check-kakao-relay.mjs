@@ -83,11 +83,13 @@ function loadSvc(browserResult) {
         auth: { async verifyOtp(o) { calls.verify.push(o); return { data: { session: 'SESSION' }, error: null }; } },
       },
     },
+    '../authErrors': { OFFLINE: '', LINK_EXPIRED: '', isOffline: () => false, authError: (e) => e },
     '../authRedirects': { EMAIL_CONFIRM_REDIRECT: '', PASSWORD_RESET_REDIRECT: '', signUpMetadata: () => ({}) },
   };
   const module = { exports: {} };
   vm.runInNewContext(svcJs, {
     module, exports: module.exports, URL, URLSearchParams, Error, Array, Promise,
+    setTimeout: () => 0, console: { warn() {} }, fetch: async () => ({ json: async () => ({}) }),
     process: { env: { EXPO_PUBLIC_KAKAO_REST_API_KEY: 'fake-key' } },
     require: (id) => { if (!(id in fake)) throw new Error(`stub 없음: ${id}`); return fake[id]; },
   });
@@ -98,41 +100,41 @@ const back = (q) => ({ type: 'success', url: `${scheme}://auth-callback?${q}` })
 // 정상: 인가·토큰 교환 모두 중계 주소, state는 32자리 hex(암호학적 난수 16바이트)
 {
   const { svc, calls } = loadSvc((st) => back(`code=c1&state=${st}`));
-  assert.equal(await svc.signInWithKakao(), 'SESSION');
+  assert.equal(await svc.signInWithSocial('kakao'), true);
   const u = new URL(calls.open[0].url);
   assert.equal(u.searchParams.get('redirect_uri'), RELAY, '인가 요청이 중계 주소를 써야 한다');
   assert.equal(calls.open[0].ret, `${scheme}://auth-callback`);
   assert.match(u.searchParams.get('state'), /^[0-9a-f]{32}$/);
-  assert.deepEqual(JSON.parse(JSON.stringify(calls.invoke)), [{ name: 'kakao-login', opts: { body: { code: 'c1', redirect_uri: RELAY } } }], '토큰 교환도 같은 중계 주소');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls.invoke)), [{ name: 'kakao-login', opts: { body: { code: 'c1', state: u.searchParams.get('state'), redirect_uri: RELAY } } }], '토큰 교환도 같은 중계 주소');
   // 매번 다른 state
   const again = loadSvc((st) => back(`code=c1&state=${st}`));
-  await again.svc.signInWithKakao();
+  await again.svc.signInWithSocial('kakao');
   assert.notEqual(new URL(again.calls.open[0].url).searchParams.get('state'), u.searchParams.get('state'));
 }
 
 // state 누락·불일치: 거부하고 토큰 교환을 부르지 않는다
 for (const q of ['code=c1', 'code=c1&state=', 'code=c1&state=wrong']) {
   const { svc, calls } = loadSvc(() => back(q));
-  await assert.rejects(svc.signInWithKakao(), /로그인 검증에 실패했습니다/, q);
+  await assert.rejects(svc.signInWithSocial('kakao'), /카카오로 로그인하지 못했어요/, q);
   assert.equal(calls.invoke.length, 0, `${q}: kakao-login을 부르면 안 된다`);
 }
 
 // 동의 화면에서 취소(access_denied): 취소로 끝나고(null) 토큰 교환을 부르지 않는다
 {
   const { svc, calls } = loadSvc((st) => back(`error=access_denied&error_description=User+denied&state=${st}`));
-  assert.equal(await svc.signInWithKakao(), null);
+  assert.equal(await svc.signInWithSocial('kakao'), false);
   assert.equal(calls.invoke.length, 0, 'access_denied에서 kakao-login을 부르면 안 된다');
 }
 // 그 밖의 오류는 오류로 올린다(역시 교환 없음)
 {
   const { svc, calls } = loadSvc((st) => back(`error=server_error&error_description=boom&state=${st}`));
-  await assert.rejects(svc.signInWithKakao(), /boom/);
+  await assert.rejects(svc.signInWithSocial('kakao'), /카카오로 로그인하지 못했어요/);
   assert.equal(calls.invoke.length, 0);
 }
 // 브라우저를 닫음: null, 교환 없음
 {
   const { svc, calls } = loadSvc(() => ({ type: 'cancel' }));
-  assert.equal(await svc.signInWithKakao(), null);
+  assert.equal(await svc.signInWithSocial('kakao'), false);
   assert.equal(calls.invoke.length, 0);
 }
 

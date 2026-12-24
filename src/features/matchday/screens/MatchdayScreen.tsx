@@ -1,6 +1,6 @@
 // 매치데이 — Kickday 시안 38(경기 전 편성)·39(경기 기록)·40(경기 종료)·41(팀원 경기 화면)·42(자동 종료)·43(기록 복구)·44(경기 없는 날).
 // 기록은 matchdayStore 가 기기에 먼저 보관하고 서버로 올린다. 이 화면은 어느 경기의 어느 단계를 보여 줄지만 정한다.
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
@@ -16,6 +16,7 @@ import { ToneChip } from '../../../components/ToneChip';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
+import { useTopOnChange } from '../../../lib/useTopOnChange';
 import { colors, font, radius, size } from '../../../theme';
 import { TeamBoard } from '../../assignment/components/TeamBoard';
 import { useAssignmentStore } from '../../assignment/stores/assignmentStore';
@@ -104,12 +105,18 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   }, [match?.id, isAdmin]);
   const nameOf = useCallback((id: string) => members.find((m) => m.id === id)?.displayName ?? '팀원', [members]);
 
+  // 편성 → 기록 → 점수 수정·결과로 넘어가면 맨 위부터. 득점처럼 같은 단계 안의 변화에서는 보던 자리 그대로
+  const scroll = useRef<ScrollView>(null);
+  // 팀원에게는 첫 기록이 오거나 시작 시각이 되면 기록 화면이다
+  const began = !!match && ((rec.matchId === match.id && (rec.goals.length > 0 || rec.quarters.length > 0)) || now >= Date.parse(match.match_date));
+  useTopOnChange([match?.id, phase, phase === 'day' && (isAdmin ? live : began), fixing].join(), scroll);
+
   if (!activeTeam || !teamId) return null;
 
   const frame = (title: string, right: React.ReactNode, body: React.ReactNode, sheets?: React.ReactNode) => (
     <ScreenGradient>
       <TabHeader title={title} hideTeam hideBell right={right} />
-      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>{body}</ScrollView>
+      <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>{body}</ScrollView>
       {sheets}
     </ScreenGradient>
   );
@@ -282,7 +289,6 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   }
 
   // 팀원 (시안 41) — 기록 버튼이 없고, 팀장이 적으면 실시간으로 바뀐다
-  const began = goals.length > 0 || quarters.length > 0 || now >= Date.parse(match.match_date);
   const mySide = groups.find((a) => a.team_member_id === me)?.group_label;
   return frame('매치데이', <View style={styles.role}><ToneChip tone="green" label="팀원" /></View>, began ? (
     <>

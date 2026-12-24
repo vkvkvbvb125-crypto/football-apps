@@ -4,7 +4,7 @@ import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '../../../lib/supabase';
-
+import { authError, isOffline, LINK_EXPIRED, OFFLINE } from '../authErrors';
 import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT, signUpMetadata } from '../authRedirects';
 
 // 웹에서 팝업으로 열린 카카오 인증 창이 리다이렉트 완료를 opener 창에 알리기 위해 필요 (네이티브에서는 no-op)
@@ -123,6 +123,40 @@ async function verifyWithTokenHash(tokenHash: string) {
   return data.session;
 }
 
+/** 간편 로그인 창이 떠 있는 동안 — 돌아오는 주소를 앱의 링크 처리(incomingUrl)가 메일 링크로 오해하지 않게 */
+let waiting = false;
+export const socialPending = () => waiting;
+
+/** 간편 로그인 창을 열고 돌아온 값을 받는다. 닫았거나 동의하지 않았으면 null */
+async function askProvider(url: string): Promise<Record<string, string> | null> {
+  waiting = true;
+  try {
+    // 브라우저가 돌아오길 기다리는 주소는 앱 스킴이다 — 중계 페이지가 https로 받아 kickday://로 넘긴다
+    const result = await WebBrowser.openAuthSessionAsync(url, redirectTo);
+    if (result.type !== 'success' || !result.url) return null;
+    const { params, errorCode } = QueryParams.getQueryParams(result.url);
+    if ([params.error, errorCode].includes('access_denied')) return null;
+    if (params.error || errorCode) throw new Error(params.error_description || params.error || errorCode!);
+    return params;
+  } finally {
+    // 주소가 바뀌었다는 알림이 이 응답보다 조금 늦게 올 수 있다
+    setTimeout(() => { waiting = false; }, 1000);
+  }
+}
+
+/** 받은 code 를 우리 함수로 보내 로그인한다 — 카카오·네이버 공통 */
+async function exchange(fn: 'kakao-login' | 'naver-login', authUrl: string, state: string, redirect_uri: string) {
+  const params = await askProvider(authUrl);
+  if (!params?.code) return null;
+  // 콜백에서 돌아온 state가 보낸 값과 같아야 받는다(CSRF·남이 보낸 code 주입 방지)
+  if (params.state !== state) throw new Error('state mismatch');
+  // 토큰 교환의 redirect_uri는 인가 때 쓴 값과 글자 하나까지 같아야 한다
+  const { data, error } = await supabase.functions.invoke(fn, { body: { code: params.code, state, redirect_uri } });
+  if (error) throw isOffline(error) ? error : await functionError(error);
+  if (!data?.token_hash) throw new Error('no token_hash');
+  return verifyWithTokenHash(data.token_hash);
+}
+
 /**
  * 카카오 — 브라우저로 카카오 인가 페이지를 연다(웹·네이티브 공통).
  *
@@ -133,136 +167,67 @@ async function verifyWithTokenHash(tokenHash: string) {
  * Supabase 내장 Kakao provider는 account_email 스코프를 강제로 포함시켜서
  * (비즈 인증 없이는 카카오 콘솔에서 설정 자체가 불가능) 직접 카카오와 인가 코드를 교환한다.
  */
-export async function signInWithKakao() {
-  if (!KAKAO_REST_API_KEY) {
-    throw new Error('EXPO_PUBLIC_KAKAO_REST_API_KEY 환경변수가 없습니다.');
-  }
-
-  // 콜백에서 돌아온 state가 이 값과 같아야 받는다(CSRF·남이 보낸 code 주입 방지)
+function signInWithKakao() {
   const state = randomState();
-  const authUrl =
-    `https://kauth.kakao.com/oauth/authorize?response_type=code` +
-    `&client_id=${encodeURIComponent(KAKAO_REST_API_KEY)}` +
-    `&redirect_uri=${encodeURIComponent(kakaoRedirectUri)}` +
-    `&scope=${encodeURIComponent('profile_nickname profile_image')}` +
-    `&state=${encodeURIComponent(state)}`;
-
-  // 브라우저가 돌아오길 기다리는 주소는 앱 스킴이다 — 중계 페이지가 https로 받아 kickday://로 넘긴다.
-  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
-  if (result.type !== 'success' || !result.url) {
-    return null;
-  }
-
-  const { params, errorCode } = QueryParams.getQueryParams(result.url);
-  if (errorCode) throw new Error(errorCode);
-  if (params.state !== state) throw new Error('로그인 검증에 실패했습니다.');
-  // 사용자가 동의 화면에서 취소하면 access_denied가 온다 — 실패가 아니라 취소다
-  if (params.error && params.error !== 'access_denied') {
-    throw new Error(params.error_description || params.error);
-  }
-
-  const code = params.code;
-  if (!code) return null;
-
-  const { data: fnData, error: fnError } = await supabase.functions.invoke('kakao-login', {
-    // 토큰 교환의 redirect_uri는 인가 때 쓴 값과 글자 하나까지 같아야 한다
-    body: { code, redirect_uri: kakaoRedirectUri },
-  });
-  if (fnError) throw await functionError(fnError);
-
-  const tokenHash = fnData?.token_hash;
-  if (!tokenHash) throw new Error('로그인 처리에 실패했습니다.');
-  return verifyWithTokenHash(tokenHash);
+  const query = new URLSearchParams({ response_type: 'code', client_id: KAKAO_REST_API_KEY!, redirect_uri: kakaoRedirectUri, scope: 'profile_nickname profile_image', state });
+  return exchange('kakao-login', `https://kauth.kakao.com/oauth/authorize?${query}`, state, kakaoRedirectUri);
 }
 
 /**
  * 네이버 — Supabase 내장 provider가 아니라 카카오와 같은 방식으로 직접 처리한다.
- * 인가 코드를 naver-login edge function에 넘기면 token_hash를 돌려준다.
- *
- * 동작 조건: EXPO_PUBLIC_NAVER_CLIENT_ID(.env) + naver-login 함수 배포 +
- *           NAVER_CLIENT_ID/NAVER_CLIENT_SECRET 시크릿.
+ * 동작 조건: EXPO_PUBLIC_NAVER_CLIENT_ID(.env) + naver-login 함수 배포 + NAVER_CLIENT_ID/NAVER_CLIENT_SECRET 시크릿.
  */
-export async function signInWithNaver() {
-  if (!NAVER_CLIENT_ID) {
-    throw new Error('네이버 로그인이 아직 설정되지 않았어요');
-  }
-  // 네이버는 state를 필수로 요구하고, 콜백에서 돌려준 값을 그대로 검증에 쓴다(CSRF 방지)
+function signInWithNaver() {
   const state = randomState();
-  const authUrl =
-    `https://nid.naver.com/oauth2.0/authorize?response_type=code` +
-    `&client_id=${encodeURIComponent(NAVER_CLIENT_ID)}` +
-    `&redirect_uri=${encodeURIComponent(naverRedirectUri)}` +
-    `&state=${encodeURIComponent(state)}`;
-
-  // 브라우저가 돌아오길 기다리는 주소는 여전히 앱 스킴이다 —
-  // 중계 페이지가 https로 받아 kickday://로 넘겨주기 때문이다.
-  const result = await WebBrowser.openAuthSessionAsync(authUrl, redirectTo);
-  if (result.type !== 'success' || !result.url) return null;
-
-  const { params, errorCode } = QueryParams.getQueryParams(result.url);
-  if (errorCode) throw new Error(errorCode);
-  if (!params.code) return null;
-  if (params.state !== state) throw new Error('로그인 검증에 실패했습니다.');
-
-  const { data: fnData, error: fnError } = await supabase.functions.invoke('naver-login', {
-    // 토큰 교환의 redirect_uri는 인가 때 쓴 값과 글자 하나까지 같아야 한다
-    body: { code: params.code, state, redirect_uri: naverRedirectUri },
-  });
-  if (fnError) throw await functionError(fnError);
-
-  const tokenHash = fnData?.token_hash;
-  if (!tokenHash) throw new Error('로그인 처리에 실패했습니다.');
-  return verifyWithTokenHash(tokenHash);
+  const query = new URLSearchParams({ response_type: 'code', client_id: NAVER_CLIENT_ID!, redirect_uri: naverRedirectUri, state });
+  return exchange('naver-login', `https://nid.naver.com/oauth2.0/authorize?${query}`, state, naverRedirectUri);
 }
 
-/**
- * Supabase 내장 OAuth(구글·애플).
- *
- * 카카오처럼 직접 인가 코드를 교환하지 않아도 되는 provider들이다 — Supabase 대시보드의
- * Authentication > Providers에서 켜고 키를 넣으면 그대로 동작한다. 그래서 SDK를 새로
- * 붙이지 않는다(설치·prebuild 없이 expo-web-browser만으로 끝난다).
- *
- * 네이버는 Supabase 내장 provider가 아니라 여기 없다 — 카카오처럼 edge function을
- * 하나 더 만들어야 붙는다.
- */
-export type OAuthProvider = 'google' | 'apple';
-
-export async function signInWithOAuth(provider: OAuthProvider) {
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo, skipBrowserRedirect: true },
-  });
+/** 구글 — Supabase 내장 OAuth. 대시보드의 Authentication > Providers 에서 켜면 동작한다. 애플은 iOS 단계에서 같은 길로 붙인다 */
+async function signInWithGoogle() {
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, skipBrowserRedirect: true } });
   if (error) throw error;
-  if (!data?.url) throw new Error('로그인 주소를 받지 못했습니다.');
+  const params = await askProvider(data.url!);
+  // 설정에 따라 토큰이 바로 오거나 코드로 온다 — 둘 다 받는다
+  return params && (await openSession(params));
+}
 
-  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-  if (result.type !== 'success' || !result.url) return null;
+async function openSession({ access_token, refresh_token, code }: Record<string, string>) {
+  if (!code && !(access_token && refresh_token)) return null;
+  const { data, error } = code ? await supabase.auth.exchangeCodeForSession(code) : await supabase.auth.setSession({ access_token, refresh_token });
+  if (error) throw error;
+  return data.session;
+}
 
-  const { params, errorCode } = QueryParams.getQueryParams(result.url);
-  if (errorCode) throw new Error(errorCode);
+export type Social = 'kakao' | 'naver' | 'google';
+const START = { kakao: signInWithKakao, naver: signInWithNaver, google: signInWithGoogle };
+export const SOCIAL_NAME: Record<Social, string> = { kakao: '카카오', naver: '네이버', google: 'Google' };
 
-  // provider에 따라 코드 교환(PKCE) 또는 토큰이 바로 온다 — 둘 다 받는다
-  if (params.access_token && params.refresh_token) {
-    const { data: sessionData, error: setError } = await supabase.auth.setSession({
-      access_token: params.access_token,
-      refresh_token: params.refresh_token,
-    });
-    if (setError) throw setError;
-    return sessionData.session;
+/** 로그인했으면 true, 사용자가 창을 닫거나 동의하지 않았으면 false. 실패하면 할 일을 적어 던진다 */
+export async function signInWithSocial(provider: Social): Promise<boolean> {
+  try {
+    return !!(await START[provider]());
+  } catch (err) {
+    if (isOffline(err)) throw new Error(OFFLINE);
+    console.warn('[auth]', provider, err instanceof Error ? err.message : String(err));
+    throw new Error(`${SOCIAL_NAME[provider]}로 로그인하지 못했어요. 잠시 뒤 다시 시도하거나 이메일로 로그인해 주세요`);
   }
-  if (params.code) {
-    const { data: sessionData, error: exchangeError } = await supabase.auth.exchangeCodeForSession(params.code);
-    if (exchangeError) throw exchangeError;
-    return sessionData.session;
+}
+
+let google: boolean | undefined;
+/** 지금 쓸 수 있는 간편 로그인만. 카카오·네이버는 앱 키가 들어 있을 때, 구글은 서버에서 켜져 있을 때 (서버에 묻지 못했으면 빼고, 다음에 다시 묻는다) */
+export async function readySocials(): Promise<Social[]> {
+  if (google === undefined) {
+    google = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
+      .then((r) => r.json()).then((s) => s?.external?.google === true).catch(() => undefined);
   }
-  return null;
+  return [KAKAO_REST_API_KEY && 'kakao', NAVER_CLIENT_ID && 'naver', google && 'google'].filter((x): x is Social => !!x);
 }
 
 /** 이메일 + 비밀번호 로그인 */
 export async function signInWithPassword(email: string, password: string) {
-  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-  if (error) throw error;
-  return data.session;
+  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  if (error) throw authError(error, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
 }
 
 /**
@@ -271,14 +236,14 @@ export async function signInWithPassword(email: string, password: string) {
  * Supabase 프로젝트에서 이메일 확인이 켜져 있으면 session이 null로 온다 —
  * 그건 실패가 아니라 "메일함을 확인하라"는 뜻이라 호출부가 구분할 수 있게 알려준다.
  */
-export async function signUpWithPassword(email: string, password: string, displayName: string) {
+export async function signUpWithPassword(email: string, password: string, displayName: string, agreed: string[]): Promise<{ needsEmailConfirm: boolean }> {
   const { data, error } = await supabase.auth.signUp({
     email: email.trim(),
     password,
-    options: { data: signUpMetadata(displayName), emailRedirectTo: emailConfirmRedirectTo },
+    options: { data: signUpMetadata(displayName, agreed), emailRedirectTo: emailConfirmRedirectTo },
   });
-  if (error) throw error;
-  return { session: data.session, needsEmailConfirm: !data.session };
+  if (error) throw authError(error, '가입하지 못했어요. 잠시 뒤 다시 시도해 주세요');
+  return { needsEmailConfirm: !data.session };
 }
 
 /**
@@ -287,36 +252,27 @@ export async function signUpWithPassword(email: string, password: string, displa
  * detectSessionInUrl을 꺼둔 클라이언트(lib/supabase.ts)라 자동으로 처리되지 않아 직접 읽는다.
  * provider 설정에 따라 토큰이 바로 오기도 하고(implicit) 코드로 오기도 한다(PKCE) — 둘 다 받는다.
  */
-export async function completeRecovery(url: string) {
-  const { params } = QueryParams.getQueryParams(url);
-
-  if (params.access_token && params.refresh_token) {
-    const { error } = await supabase.auth.setSession({
-      access_token: params.access_token,
-      refresh_token: params.refresh_token,
-    });
-    if (error) throw error;
-    return true;
+export async function completeRecovery(url: string): Promise<string> {
+  try {
+    const session = await openSession(QueryParams.getQueryParams(url).params);
+    if (session) return session.user.id;
+  } catch (err) {
+    if (isOffline(err)) throw new Error(OFFLINE);
   }
-  if (params.code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(params.code);
-    if (error) throw error;
-    return true;
-  }
-  return false;
+  throw new Error(LINK_EXPIRED); // 이미 쓴 링크와 만료된 링크는 서버가 같은 답을 준다
 }
 
 /** 재설정 화면에서 새 비밀번호를 저장한다 (세션이 이미 선 상태여야 한다) */
 export async function updatePassword(newPassword: string) {
   const { error } = await supabase.auth.updateUser({ password: newPassword });
-  if (error) throw error;
+  if (error) throw authError(error, '비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요');
 }
 
+/** 재설정 메일. 가입하지 않은 이메일이어도 똑같이 끝난다 — 화면이 가입 여부를 드러내지 않게 */
 export async function resetPassword(email: string) {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-    redirectTo: passwordResetRedirectTo,
-  });
-  if (error) throw error;
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: passwordResetRedirectTo });
+  // '몇 초 뒤에 다시'는 가입한 이메일일 때만 온다. 조금 전에 보낸 메일이 있다는 뜻이니 보낸 것으로 답한다
+  if (error && !/only request this after/i.test(error.message)) throw authError(error, '메일을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요');
 }
 
 /**

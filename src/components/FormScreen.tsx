@@ -8,6 +8,7 @@ import { PrimaryButton } from './PrimaryButton';
 import { StackHeader } from './StackHeader';
 import { Text } from './nativeText';
 import { useKeepFocused } from '../lib/useKeepFocused';
+import { useTopOnChange } from '../lib/useTopOnChange';
 import type { IconName } from '../kickday/Icon';
 import { colors, font, size } from '../theme';
 
@@ -16,17 +17,26 @@ interface Props {
   /** 'cancel' 은 제목 오른쪽 '취소', 'back' 은 제목 왼쪽 뒤로 버튼 */
   leave: 'cancel' | 'back';
   onLeave: () => void;
-  submitLabel: string;
+  /** 비우면 아래 버튼이 없다 — 아직 고를 것이 남은 화면(시안 17) */
+  submitLabel?: string;
   submitIcon?: IconName;
   submitting?: boolean;
-  onSubmit: () => void;
+  submittingLabel?: string;
+  onSubmit?: () => void;
+  /** 저장이 실패한 이유 — 키보드가 떠 있어도 보이게 버튼 바로 위에 둔다 */
+  error?: string;
   /** 저장 버튼 아래 작은 안내 */
   note?: string;
+  /** 저장 버튼 아래 다른 길 (회원가입 등) */
+  footer?: ReactNode;
+  /** 내용이 통째로 바뀌는 단계 이름 — 바뀌면 맨 위부터 보여 준다 */
+  step?: string;
   children: ReactNode;
 }
 
-export function FormScreen({ title, leave, onLeave, submitLabel, submitIcon, submitting, onSubmit, note, children }: Props) {
+export function FormScreen({ title, leave, onLeave, submitLabel, submitIcon, submitting, submittingLabel = '저장하는 중', onSubmit, error, note, footer, step = '', children }: Props) {
   const { scroll, body, onHeight } = useKeepFocused();
+  useTopOnChange(step, scroll);
 
   return (
     <SafeAreaView style={styles.root}>
@@ -43,8 +53,10 @@ export function FormScreen({ title, leave, onLeave, submitLabel, submitIcon, sub
           <View ref={body} collapsable={false} style={styles.body}>{children}</View>
         </ScrollView>
         <View style={styles.footer}>
-          <PrimaryButton label={submitLabel} icon={submitIcon} loading={submitting} loadingLabel="저장하는 중" onPress={onSubmit} />
+          {!!error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
+          {!!submitLabel && onSubmit && <PrimaryButton label={submitLabel} icon={submitIcon} loading={submitting} loadingLabel={submittingLabel} onPress={onSubmit} />}
           {!!note && <Text style={styles.note}>{note}</Text>}
+          {footer}
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -59,5 +71,6 @@ const styles = StyleSheet.create({
   cancelText: { color: colors.textMuted, ...font.body, lineHeight: 24 },
   body: { paddingHorizontal: size.inset, paddingBottom: 16 },
   footer: { paddingHorizontal: size.inset, paddingTop: 8, paddingBottom: 16 },
+  error: { marginBottom: 8, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
   note: { marginTop: 8, color: colors.textMuted, ...font.sub, fontSize: 12, lineHeight: 16, textAlign: 'center' },
 });

@@ -1,244 +1,178 @@
-// src/features/team/screens/TeamStartScreen.tsx — 로그인 직후 팀 선택 단계 (리디자인 적용판)
-// rn-code 원본은 팀 이름 입력이 없고(onCreate()만 호출) 초대 코드도 6칸 탭-삭제 전용
-// 목업이라, 실제 8자리 invite_code 스펙(supabase/schema.sql)과 teamStore API에 맞춰
-// 이름 입력 폼 + 실제 키보드 입력을 붙였다.
-import { useEffect, useRef, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+// 팀 시작 (시안 17~19) — 팀이 없으면 첫 화면, 팀이 있으면 '내 팀'이나 초대 링크에서 위에 얹혀 열린다(JoinTeam).
+// 초대 링크로 받은 코드는 채워 두기만 하고, 들어가는 것은 사용자가 누른다.
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Field, FieldButton, FieldLabel } from '../../../components/Field';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { FormScreen } from '../../../components/FormScreen';
+import { Lead } from '../../../components/Lead';
+import { ListGroup, ListRow } from '../../../components/ListGroup';
 import { Pressable } from '../../../components/Pressable';
-import type { TextInput as RNTextInput } from 'react-native';
-import { Text, TextInput } from '../../../components/nativeText';
-import { Field } from '../../../components/Field';
-import { PrimaryButton } from '../../../components/PrimaryButton';
-import { ScreenGradient } from '../../../components/ScreenGradient';
-import { glass, colors, alpha } from '../../../theme';
-import { useTeamStore } from '../stores/teamStore';
-import { useAuthStore } from '../../auth/stores/authStore';
+import { SearchField } from '../../../components/SearchField';
+import { Segmented } from '../../../components/Segmented';
+import { Sheet } from '../../../components/Sheet';
+import { SkeletonCards } from '../../../components/Skeleton';
+import { showToast } from '../../../components/Toast';
+import { Text } from '../../../components/nativeText';
+import { Icon, type IconName } from '../../../kickday/Icon';
+import { confirmThen } from '../../../lib/confirm';
 import { signOutWithCleanup } from '../../../lib/sessionCleanup';
-import { usePendingInviteStore } from '../stores/pendingInviteStore';
 import { SPORTS, type Sport } from '../../../lib/sport';
+import { errorText, useLock } from '../../../lib/useLock';
+import { colors, font } from '../../../theme';
 import { AccountLinks } from '../../account/AccountLinks';
+import { FieldError } from '../../auth/components/AuthFields';
+import { cleanCode, MIN_CODE, usePendingInvite } from '../stores/pendingInviteStore';
+import { useTeamStore } from '../stores/teamStore';
+import { useRegionSearch } from '../useRegionSearch';
+import type { Region } from '../utils/region';
 
-// 새 팀은 12자리, 2026-12 이전에 만든 팀은 8자리 초대코드
-const CODE_LENGTH = 12;
-const MIN_CODE_LENGTH = 8;
+type Way = 'create' | 'join';
+const WAYS: { key: Way; icon: IconName; title: string; sub: string }[] = [
+  { key: 'create', icon: 'shield-plus', title: '팀 만들기', sub: '우리 팀의 첫 일정을 등록해요.' },
+  { key: 'join', icon: 'users', title: '팀 참여하기', sub: '초대 코드를 입력해요.' },
+];
+const SPORT_OPTIONS = (Object.keys(SPORTS) as Sport[]).map((key) => ({ key, label: SPORTS[key].label }));
 
-export function TeamStartScreen() {
-  const [pick, setPick] = useState<'create' | 'join' | null>(null);
-  const [teamName, setTeamName] = useState('');
+export function TeamStartScreen({ navigation, route }: any) {
+  const pushed = route.name === 'JoinTeam';
+  const invite = usePendingInvite();
+  const [way, setWay] = useState<Way | null>(invite ? 'join' : null);
+  const [name, setName] = useState('');
   const [sport, setSport] = useState<Sport>('futsal');
-  const [code, setCode] = useState('');
-  const codeInputRef = useRef<RNTextInput>(null);
+  const [region, setRegion] = useState<Region | null>(null);
+  const [choosing, setChoosing] = useState(false);
+  const [code, setCode] = useState(invite ?? '');
+  const [tried, setTried] = useState(false);
+  const [error, setError] = useState('');
+  const lock = useLock();
+  const busy = lock.busy('team');
 
-  const session = useAuthStore((s) => s.session);
-  const loading = useTeamStore((s) => s.loading);
-  const error = useTeamStore((s) => s.error);
-  const createTeam = useTeamStore((s) => s.createTeam);
-  const joinTeam = useTeamStore((s) => s.joinTeam);
-
-  const pendingInviteCode = usePendingInviteStore((s) => s.code);
-  const clearPendingInvite = usePendingInviteStore((s) => s.clear);
-
+  const choose = (next: Way | null) => { setWay(next); setTried(false); setError(''); };
+  // 이 화면을 보는 동안 초대 링크를 눌렀다
   useEffect(() => {
-    if (pendingInviteCode) {
-      setPick('join');
-      setCode(pendingInviteCode);
-      clearPendingInvite();
-    }
-  }, [pendingInviteCode]);
+    if (!invite) return;
+    choose('join');
+    setCode(invite);
+  }, [invite]);
 
-  const userName = (session?.user.user_metadata as { full_name?: string } | undefined)?.full_name ?? '회원';
-
-  const handleCreate = () => {
-    if (!teamName.trim()) return;
-    createTeam(teamName.trim(), sport);
+  const submit = () => {
+    setTried(true);
+    if (way === 'create' ? !name.trim() : code.length < MIN_CODE) return;
+    void lock.run('team', async () => {
+      setError('');
+      const store = useTeamStore.getState();
+      try {
+        let done = '팀에 들어왔어요';
+        if (way === 'create') {
+          const saved = await store.createTeam(name.trim(), sport, region ? { placeName: region.name, address: region.name, latitude: region.latitude, longitude: region.longitude } : undefined);
+          done = saved ? '팀을 만들었어요' : '팀을 만들었어요. 활동 지역은 저장하지 못했으니 팀 설정에서 다시 골라 주세요';
+        } else if (await store.joinTeam(code)) done = '이미 들어가 있는 팀이에요';
+        const team = useTeamStore.getState().activeTeam?.team.name;
+        if (pushed) navigation.popTo('Main', { screen: 'Home' });
+        if (team) showToast({ message: `${done} · ${team}` });
+      } catch (e) {
+        setError(errorText(e, way === 'create' ? '팀을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요' : '팀에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요'));
+      }
+    });
   };
-
-  const handleJoin = () => {
-    if (code.trim().length < MIN_CODE_LENGTH) return;
-    joinTeam(code.trim());
+  const leave = () => {
+    if (busy) return;
+    if (pushed) return navigation.goBack();
+    if (way) return choose(null);
+    confirmThen('로그아웃', '로그아웃하고 로그인 화면으로 갈까요?', '로그아웃', () => void lock.run('team', signOutWithCleanup));
   };
 
   return (
-    <ScreenGradient>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.root}>
-        <Pressable onPress={signOutWithCleanup} style={styles.signOutRow}>
-          <Text style={styles.signOutText}>로그아웃</Text>
-        </Pressable>
-
-        <View style={{ gap: 8, paddingTop: 10 }}>
-          <View style={styles.greetRow}>
-            <Image
-              source={require('../../../../assets/kickday_logo.png')}
-              style={{ width: 26, height: 26 }}
-              resizeMode="contain"
-            />
-            <Text style={styles.greet}>{userName}님, 반가워요</Text>
-          </View>
-          <Text style={styles.title}>
-            마지막 단계예요{'\n'}
-            <Text style={{ color: colors.green }}>팀을 선택해주세요</Text>
-          </Text>
-        </View>
-
-        <Pressable onPress={() => setPick('create')} style={[styles.card, pick === 'create' && styles.cardOn]}>
-          <View style={styles.cardRow}>
-            <View style={[styles.icon, { backgroundColor: colors.greenSoft }]}>
-              <Ionicons name="add" size={20} color={colors.green} />
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={styles.cardTitle}>새 팀 만들기</Text>
-              <Text style={styles.cardSub}>내가 팀장이 되어 팀을 운영해요</Text>
-            </View>
-          </View>
-
-          {pick === 'create' && (
-            <View style={styles.inlineForm}>
-              <Field
-                placeholder="팀 이름 (예: 강남 풋살 모임)"
-                placeholderTextColor={colors.placeholder}
-                value={teamName}
-                onChangeText={setTeamName}
-                error={!!error}
-              />
-              {/* 종목은 팀 단위로 고정 — 정원·쿼터 시간·포지션 기본값이 여기서 정해진다 */}
-              <Text style={styles.sportLabel}>종목</Text>
-              <View style={styles.sportRow} accessibilityRole="radiogroup">
-                {(Object.keys(SPORTS) as Sport[]).map((key) => {
-                  const on = sport === key;
-                  return (
-                    <Pressable
-                      key={key}
-                      onPress={() => setSport(key)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on }}
-                      style={[styles.sportCard, on && styles.sportCardOn]}
-                    >
-                      <View style={styles.sportHead}>
-                        <Text style={[styles.sportName, on && { color: colors.green }]}>{SPORTS[key].label}</Text>
-                        <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={on ? colors.green : colors.textFaint} />
-                      </View>
-                      <Text style={styles.sportDesc}>{SPORTS[key].desc}</Text>
-                    </Pressable>
-                  );
-                })}
+    <FormScreen
+      title="내 팀 시작하기" leave="back" onLeave={leave} step={way ?? 'start'}
+      submitLabel={way === 'create' ? '팀 만들기' : way === 'join' ? '이 팀에 참여하기' : undefined}
+      submitting={busy} submittingLabel={way === 'create' ? '팀을 만드는 중' : '참여하는 중'}
+      onSubmit={submit} error={error}
+      footer={!way && (
+        <>
+          <Text style={styles.note}>팀을 만든 사람은 팀장이 돼요. 내 정보에서 다른 팀에도 참여할 수 있어요.</Text>
+          {!pushed && <AccountLinks />}
+        </>
+      )}
+    >
+      <Lead title="어떻게 시작할까요?" sub="팀에서 받은 코드가 있다면 바로 참여하세요." />
+      <View accessibilityRole="radiogroup">
+        {WAYS.map((w) => {
+          const on = way === w.key;
+          return (
+            <Pressable key={w.key} disabled={busy} onPress={() => choose(w.key)} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${w.title}, ${w.sub}`} scaleOnPress={false} style={[styles.choice, on && styles.choiceOn]}>
+              <View style={styles.mark}><Icon name={w.icon} size={20} color={colors.iconTile} /></View>
+              <View style={styles.grow}>
+                <Text style={styles.choiceTitle}>{w.title}</Text>
+                <Text style={styles.choiceSub}>{w.sub}</Text>
               </View>
-              <Text style={styles.sportNote}>종목은 팀을 만든 뒤 바꿀 수 없어요</Text>
-            </View>
-          )}
-        </Pressable>
+              <Icon name={on ? 'circle-check' : 'chevron-right'} size={20} color={on ? colors.green : colors.textBody} />
+            </Pressable>
+          );
+        })}
+      </View>
+      {way === 'create' && (
+        <>
+          <FieldLabel>팀 이름</FieldLabel>
+          <Field value={name} onChangeText={(t) => { setName(t); setError(''); }} editable={!busy} placeholder="예: 킥데이 FC" maxLength={30} accessibilityLabel="팀 이름" error={tried && !name.trim()} returnKeyType="done" />
+          {tried && !name.trim() && <FieldError>팀 이름을 적어 주세요</FieldError>}
+          <FieldLabel>활동 지역 (선택)</FieldLabel>
+          <FieldButton label="활동 지역" value={region?.name ?? '나중에 정하기'} onPress={() => setChoosing(true)} />
+          <FieldLabel>종목</FieldLabel>
+          <Segmented options={SPORT_OPTIONS} value={sport} onChange={setSport} accessibilityLabel="종목" />
+          <Text style={styles.hint}>{SPORTS[sport].desc}. 종목은 팀을 만든 뒤 바꿀 수 없어요.</Text>
+        </>
+      )}
+      {way === 'join' && (
+        <>
+          <FieldLabel>초대 코드</FieldLabel>
+          <Field value={code} onChangeText={(t) => { setCode(cleanCode(/code=([a-z0-9]+)/i.exec(t)?.[1] ?? t)); setError(''); }} editable={!busy} placeholder="팀장에게 받은 코드" autoCapitalize="none" autoCorrect={false} autoComplete="off" accessibilityLabel="초대 코드" error={(tried && code.length < MIN_CODE) || !!error} returnKeyType="done" onSubmitEditing={submit} />
+          {tried && code.length < MIN_CODE && <FieldError>{`초대 코드는 영문과 숫자 ${MIN_CODE}자리 이상이에요`}</FieldError>}
+          <Text style={styles.hint}>코드는 팀장이 팀원 초대에서 보낼 수 있어요. 받은 초대 링크를 눌러도 채워져요.</Text>
+        </>
+      )}
+      <Sheet visible={choosing} onClose={() => setChoosing(false)} title="활동 지역">
+        <RegionPicker onPick={(r) => { setRegion(r); setChoosing(false); }} picked={!!region} />
+      </Sheet>
+    </FormScreen>
+  );
+}
 
-        <Pressable onPress={() => setPick('join')} style={[styles.card, pick === 'join' && styles.cardOn]}>
-          <View style={styles.cardRow}>
-            <View style={[styles.icon, { backgroundColor: colors.fillMuted }]}>
-              <Ionicons name="arrow-forward" size={20} color={colors.textStrong} />
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={styles.cardTitle}>초대 코드로 참여</Text>
-              <Text style={styles.cardSub}>받은 초대 코드를 입력해요</Text>
-            </View>
-          </View>
-
-          {pick === 'join' && (
-            <>
-              <Pressable onPress={() => codeInputRef.current?.focus()} style={styles.codeRow}>
-                {Array.from({ length: CODE_LENGTH }).map((_, i) => (
-                  <View key={i} style={[styles.codeCell, i === code.length && styles.codeCellActive]}>
-                    <Text style={styles.codeText}>{code[i] ?? ''}</Text>
-                  </View>
-                ))}
-              </Pressable>
-              <TextInput
-                ref={codeInputRef}
-                value={code}
-                onChangeText={(t) => setCode(t.replace(/[^a-zA-Z0-9]/g, '').slice(0, CODE_LENGTH))}
-                autoFocus
-                autoCapitalize="none"
-                style={styles.hiddenInput}
-              />
-            </>
-          )}
-        </Pressable>
-
-        <View style={{ flex: 1 }} />
-
-        {!!error && <Text style={styles.errorText}>{error}</Text>}
-
-        <Text style={styles.note}>
-          팀은 나중에 여러 개 만들 수도 있어요.{'\n'}초대 링크를 받았다면 링크만 눌러도 바로 참여됩니다.
-        </Text>
-
-        {pick === 'join' ? (
-          <PrimaryButton label="참여하기" loading={loading} loadingLabel="참여 중…" disabled={code.length < MIN_CODE_LENGTH || loading} onPress={handleJoin} />
-        ) : pick === 'create' ? (
-          <PrimaryButton label="만들기" loading={loading} loadingLabel="만드는 중…" disabled={!teamName.trim() || loading} onPress={handleCreate} />
-        ) : null}
-
-        <AccountLinks />
-      </ScrollView>
-    </ScreenGradient>
+function RegionPicker({ onPick, picked }: { onPick: (r: Region | null) => void; picked: boolean }) {
+  const [query, setQuery] = useState('');
+  const { asked, found, retry } = useRegionSearch(query);
+  return (
+    <View style={styles.regions}>
+      <SearchField value={query} onChangeText={setQuery} label="활동 지역" placeholder="시·군·구로 검색" />
+      {!asked ? (
+        <>
+          <Text style={styles.none}>시·군·구 이름을 검색해 골라 주세요.</Text>
+          {picked && <ListRow icon="map-pin" title="나중에 정하기" onPress={() => onPick(null)} />}
+        </>
+      ) : found === 'loading' ? (
+        <SkeletonCards count={2} />
+      ) : found === 'failed' ? (
+        <ErrorRetry message="지역을 불러오지 못했어요" onRetry={retry} />
+      ) : found.length === 0 ? (
+        <Text style={styles.none}>일치하는 지역이 없어요.</Text>
+      ) : (
+        <ListGroup plain>{found.map((r) => <ListRow key={r.name} icon="map-pin" title={r.name} onPress={() => onPick(r)} />)}</ListGroup>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 34, gap: 18 },
-  signOutRow: { alignSelf: 'flex-end', justifyContent: 'center' },
-  signOutText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
-  greetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  greet: { flex: 1, color: colors.textDim, fontSize: 12, fontWeight: '700' },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.7, lineHeight: 34 },
-
-  card: {
-    padding: 16,
-    ...glass,
-  },
-  cardOn: { backgroundColor: alpha(colors.green, 0.09), borderColor: colors.greenDeep },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  cardSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500' },
-
-  inlineForm: { paddingTop: 14, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
-  sportLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginTop: 14, marginBottom: 8 },
-  sportRow: { flexDirection: 'row', gap: 8 },
-  sportCard: {
-    flex: 1,
-    minWidth: 0,
-    gap: 4,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.inputBg,
-  },
-  sportCardOn: { borderColor: colors.green, backgroundColor: alpha(colors.green, 0.09) },
-  sportHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
-  sportDesc: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
-  sportNote: { color: colors.textFaint, fontSize: 11.5, marginTop: 8 },
-
-  codeRow: {
-    flexDirection: 'row',
-    gap: 6,
-    paddingTop: 14,
-    marginTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  codeCell: {
-    flex: 1,
-    height: 48,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.inputBg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  codeCellActive: { borderColor: colors.green },
-  codeText: { color: colors.text, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  hiddenInput: { position: 'absolute', minWidth: 0, minHeight: 0, width: 0, height: 0, opacity: 0 },
-
-  errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
-  note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  grow: { flex: 1, minWidth: 0 },
+  // .choice
+  choice: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingVertical: 18, paddingHorizontal: 15, borderRadius: 19, borderWidth: 1, borderColor: colors.card, backgroundColor: colors.card },
+  choiceOn: { borderColor: colors.green, backgroundColor: colors.greenSurface },
+  mark: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.heroTop, alignItems: 'center', justifyContent: 'center' },
+  choiceTitle: { color: colors.text, ...font.cardTitle, fontSize: 15, lineHeight: 24 },
+  choiceSub: { color: colors.textBody, ...font.sub, lineHeight: 24 },
+  hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  note: { color: colors.textMuted, ...font.sub, lineHeight: 20 },
+  regions: { minHeight: 320 },
+  none: { paddingVertical: 24, color: colors.textMuted, ...font.body, lineHeight: 24, textAlign: 'center' },
 });

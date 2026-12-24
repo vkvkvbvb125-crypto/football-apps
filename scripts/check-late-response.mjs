@@ -16,7 +16,7 @@ const take = async (kind, key) => {
 };
 globalThis.__wait = wait;
 const user = { id: 'u1' };
-globalThis.__auth = { getState: () => ({ session: { user } }) };
+globalThis.__auth = { getState: () => ({ session: { user } }), subscribe() {} };
 const service = (names) => ({ shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(names.map((n) => `export const ${n} = (key) => globalThis.__wait(${JSON.stringify(n)}, key);`).join('\n'))}` });
 const STUBS = [
   [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'fetchRemovalImpact', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],

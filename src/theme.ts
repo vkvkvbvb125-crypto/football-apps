@@ -135,11 +135,6 @@ export function avatarColor(key: string) {
   return avatarPalette[h % avatarPalette.length];
 }
 
-/** 그라데이션 — 화면 바탕은 평평하다. 초록 카드는 components/ForestSurface 가 그린다 */
-export const gradients = {
-  title: [colors.green, colors.green, colors.green],
-} as const;
-
 export const radius = {
   tile: 12,
   card: layout.cardRadius,

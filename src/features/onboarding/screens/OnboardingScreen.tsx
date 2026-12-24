@@ -8,6 +8,7 @@ import { BallArt, Glow } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import { Icon } from '../../../kickday/Icon';
 import { KickdayLogo } from '../../../kickday/KickdayLogo';
 import { Kit } from '../../../kickday/Kit';
@@ -152,7 +153,7 @@ export function OnboardingScreen({ onDone, start = 0 }: { onDone: () => void; st
             <ScrollView key={page} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
               <Animated.View style={{ opacity: fade }}>
                 <View style={[styles.art, { minHeight: 264 * scale }]} aria-hidden importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>{shown.art(scale)}</View>
-                <Text accessibilityRole="header" style={styles.title}>{shown.head}{'\n'}<Text style={styles.accent}>{shown.accent}</Text></Text>
+                <Text accessibilityRole="header" style={styles.title}>{shown.head}{'\n'}<GradientText>{shown.accent}</GradientText></Text>
                 <Text style={styles.sub}>{shown.sub}</Text>
               </Animated.View>
             </ScrollView>
@@ -183,7 +184,6 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: size.inset, paddingBottom: 16 },
   art: { justifyContent: 'center' },
   title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
-  accent: { color: colors.green },
   sub: { marginTop: 8, color: colors.textBody, ...font.body, fontSize: 15, lineHeight: 24, textAlign: 'center' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 5, paddingVertical: 16 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.modalRaised },

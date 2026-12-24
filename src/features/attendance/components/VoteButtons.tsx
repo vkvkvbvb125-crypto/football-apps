@@ -2,10 +2,11 @@
 // 아직 고르지 않았으면 '참석'이 주 버튼, 고르면 고른 버튼에 체크.
 import type { Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { MintFace } from '../../../components/MintFace';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
-import { colors, font, size } from '../../../theme';
+import { colors, font, glow, size } from '../../../theme';
 import type { AttendanceStatus } from '../../../types/database';
 
 interface Props {
@@ -42,11 +43,13 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, att
             ref={o.status === 'attend' ? attendRef : undefined}
             disabled={disabled}
             onPress={() => onVote(o.status)}
+            needsOffscreenAlphaCompositing={disabled && !on}
             accessibilityRole="button"
             aria-selected={on}
             accessibilityState={{ selected: on, disabled }}
-            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, wait && styles.wait, disabled && !on && styles.disabled]}
+            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, main && !disabled && styles.glow, wait && styles.wait, disabled && !on && styles.disabled]}
           >
+            {main && <MintFace round={styles.btn.borderRadius} />}
             {on && !wait && <Icon name="check" size={16} color={ink} strokeWidth={2.6} />}
             <Text style={[styles.text, { color: ink }]}>{o.status === 'attend' ? attendLabel : o.label}</Text>
           </Pressable>
@@ -63,6 +66,7 @@ const styles = StyleSheet.create({
   solid: { minHeight: size.control, backgroundColor: colors.modalRaised },
   first: { flex: 1.15 },
   main: { backgroundColor: colors.greenFill },
+  glow: { boxShadow: glow.small },
   wait: { backgroundColor: colors.goldSoft },
   disabled: { opacity: 0.55 },
   text: { flexShrink: 1, textAlign: 'center', ...font.button, lineHeight: 24 },

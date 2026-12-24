@@ -13,6 +13,7 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { Segmented } from '../../../components/Segmented';
 import { TabHeader } from '../../../components/TabHeader';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import type { IconName } from '../../../kickday/Icon';
 import { useRefresh } from '../../../lib/useRefresh';
 import { useTopOnChange } from '../../../lib/useTopOnChange';
@@ -144,7 +145,7 @@ function ThisMatch({ match, settlement, fee, pending, unsure, navigation, toPay,
         <SectionTitle title="1인 부담액" />
         <ForestSurface>
           <Text style={styles.kicker}>{cost.total === null ? '구장비를 적으면 계산해 드려요' : cost.expected ? (cost.people > 0 ? `${cost.people}명 참석 기준 · 예상` : '아직 참석한 사람이 없어요') : `${cost.people}명이 나눠 내요`}</Text>
-          <Text style={styles.price}>{cost.total === null || cost.people === 0 ? '-' : won(cost.perPerson)}</Text>
+          {cost.total === null || cost.people === 0 ? <Text style={styles.price}>-</Text> : <GradientText style={styles.price}>{won(cost.perPerson)}</GradientText>}
         </ForestSurface>
         {children}
       </Appear>

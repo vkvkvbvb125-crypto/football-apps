@@ -6,6 +6,7 @@ import { BallArt, Glow } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import { KickdayLogo } from '../../../kickday/KickdayLogo';
 import { colors, font, size } from '../../../theme';
 import { TermsDocModal } from '../components/TermsDocModal';
@@ -39,7 +40,7 @@ export function LoginScreen({ navigation }: any) {
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <BallArt />
           <KickdayLogo size={44} />
-          <Text accessibilityRole="header" style={styles.title}>우리 팀의 <Text style={styles.accent}>매주 그 시간</Text></Text>
+          <Text accessibilityRole="header" style={styles.title}>우리 팀의 <GradientText>매주 그 시간</GradientText></Text>
           {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
           <PrimaryButton label="이메일로 로그인" icon="mail" onPress={() => go('EmailLogin')} style={styles.button} />
           {slot && (
@@ -66,7 +67,6 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: size.inset, paddingVertical: 16 },
   title: { marginTop: 24, marginBottom: 24, color: colors.text, ...font.lead, fontSize: 24, textAlign: 'center' },
-  accent: { color: colors.green },
   notice: { marginBottom: 16, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
   button: { alignSelf: 'stretch', marginBottom: 12 },
   slot: { alignSelf: 'stretch' },

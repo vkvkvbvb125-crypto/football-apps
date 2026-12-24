@@ -17,6 +17,7 @@ import { Sheet } from '../../../components/Sheet';
 import { StackHeader } from '../../../components/StackHeader';
 import { showToast } from '../../../components/Toast';
 import { Text } from '../../../components/nativeText';
+import { GradientText } from '../../../components/GradientText';
 import { confirmThen } from '../../../lib/confirm';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font, radius, raised } from '../../../theme';
@@ -217,7 +218,7 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
         </ListGroup>
         <View style={styles.share}>
           <Text style={styles.shareLabel}>1인당 금액</Text>
-          <Text style={styles.amount}>{perPerson > 0 ? `${perPerson.toLocaleString()}원` : '-'}</Text>
+          {perPerson > 0 ? <GradientText style={styles.amount}>{`${perPerson.toLocaleString()}원`}</GradientText> : <Text style={styles.amount}>-</Text>}
         </View>
         <Text style={styles.hint}>
           {attendees.length === 0

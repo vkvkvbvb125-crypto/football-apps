@@ -1,13 +1,11 @@
+import { afterId, readAllIn } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 
 type AssignmentRow = Database['public']['Tables']['team_assignments']['Row'];
 
 export async function fetchAssignments(matchIds: string[]): Promise<AssignmentRow[]> {
-  if (matchIds.length === 0) return [];
-  const { data, error } = await supabase.from('team_assignments').select('*').in('match_id', matchIds);
-  if (error) throw error;
-  return data ?? [];
+  return readAllIn(matchIds, (ids, after, size) => afterId(supabase.from('team_assignments').select('*', { count: 'exact' }).in('match_id', ids), after).order('id').limit(size));
 }
 
 export async function saveAssignments(

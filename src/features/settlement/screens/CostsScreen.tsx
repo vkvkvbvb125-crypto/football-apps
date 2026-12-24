@@ -16,6 +16,7 @@ import { Text } from '../../../components/nativeText';
 import type { IconName } from '../../../kickday/Icon';
 import { useRefresh } from '../../../lib/useRefresh';
 import { useTopOnChange } from '../../../lib/useTopOnChange';
+import { draftClearance } from '../../../kickday/navDraft';
 import { colors, font, size } from '../../../theme';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -105,7 +106,7 @@ function Costs({ navigation }: any) {
   return (
     <ScreenGradient>
       <TabHeader title="정산" hideTeam hideBell right={<IconButton icon="settings" label="정산 계좌 설정" onPress={() => navigation.navigate('SettlementAccount')} />} />
-      <ScrollView ref={scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
+      <ScrollView ref={scroll} contentContainerStyle={[styles.content, draftClearance()]} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Segmented solid options={[{ key: 'now', label: '이번 경기' }, { key: 'past', label: '내역' }] as const} value={tab} onChange={setTab} accessibilityLabel="정산 보기" />
         {body}
       </ScrollView>

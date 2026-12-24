@@ -22,6 +22,7 @@ import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
 import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
+import { draftClearance } from '../../../kickday/navDraft';
 import { colors, font, radius, size } from '../../../theme';
 import { matchStatus, matchTypeChip } from '../../attendance/components/ScheduleRow';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
@@ -139,7 +140,7 @@ export function DiscoverScreen({ navigation, route }: any) {
           ? <IconButton bare icon="search" label={searching ? '경기 검색 닫기' : '경기 검색'} onPress={() => { setSearching(!searching); setQuery(''); }} />
           : <IconButton bare icon="calendar-days" label="월간 일정" onPress={() => navigation.navigate('Attendance')} />}
       />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
+      <ScrollView contentContainerStyle={[styles.content, draftClearance()]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Segmented solid options={tabs} value={tab} onChange={setTab} accessibilityLabel="경기 목록" />
         {searching && <View style={styles.search}><SearchField autoFocus label="경기 검색" placeholder="경기 이름이나 구장" value={query} onChangeText={(t) => { setQuery(t); if (tab === 'mine') setTab('all'); }} maxLength={40} /></View>}
         {fromOpen && tab !== 'mine' ? (

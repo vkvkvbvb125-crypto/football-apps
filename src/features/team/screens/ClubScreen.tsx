@@ -13,6 +13,7 @@ import { TabHeader } from '../../../components/TabHeader';
 import { TeamCrest } from '../../../components/TeamCrest';
 import { Text } from '../../../components/nativeText';
 import { useRefresh } from '../../../lib/useRefresh';
+import { draftClearance } from '../../../kickday/navDraft';
 import { colors, font, size } from '../../../theme';
 import { ScheduleRow } from '../../attendance/components/ScheduleRow';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -54,7 +55,7 @@ function Club({ navigation }: any) {
   return (
     <ScreenGradient>
       <TabHeader title="팀 관리" hideTeam />
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
+      <ScrollView contentContainerStyle={[styles.content, draftClearance()]} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Appear index={0}>
           <SectionTitle title="내 팀" />
           <ForestSurface kind="bar">

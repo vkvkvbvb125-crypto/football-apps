@@ -19,6 +19,7 @@ import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { sportOf } from '../../../lib/sport';
 import { Icon, type IconName } from '../../../kickday/Icon';
+import { EvenIcon, draftClearance, navDraft } from '../../../kickday/navDraft';
 import { colors, font, raised, size } from '../../../theme';
 import { voteWithToast } from '../../attendance/voteToast';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -238,7 +239,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     <SafeAreaView style={styles.root} edges={['top']}>
       <TabHeader title="홈" brand onTeamPress={showLoading || showError ? () => navigation.navigate('Team') : undefined} />
       <ScrollView
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[styles.content, draftClearance()]}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}
       >
@@ -356,7 +357,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 ] as [IconName, string, () => void][]
               ).map(([icon, label, go]) => (
                 <Pressable key={label} style={styles.quickTile} onPress={go} accessibilityRole="button">
-                  <Icon name={icon} size={24} color={colors.iconTint} />
+                  {navDraft.on ? <EvenIcon name={QUICK_DRAFT[icon] ?? icon} color={colors.green} box={24} /> : <Icon name={icon} size={24} color={colors.iconTint} />}
                   <Text style={styles.quickText}>{label}</Text>
                 </Pressable>
               ))}
@@ -426,6 +427,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const LINK = '#c5d3cf';
+// 시안: 같은 곳으로 가는 탭과 같은 그림을 쓴다. 달력 두 개가 나란히 서는 것도 없앤다
+const QUICK_DRAFT: Partial<Record<IconName, IconName>> = { 'calendar-check': 'shirt', 'circle-dollar-sign': 'wallet' };
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },

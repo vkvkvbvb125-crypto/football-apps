@@ -1,12 +1,13 @@
 // 브라우저 안 가짜 서버 — supabase-js 가 보내는 요청(https://preview.invalid)을 네트워크에 내보내지 않고 localStorage 표로 답한다.
 // 스토어·서비스·화면은 실제 앱 코드 그대로다. 정원·대기 계산도 앱(capacity.ts)이 한다. 여기서는 저장과, 서버가 막는 규칙(총무 권한·투표 마감)만 흉내 낸다.
-// 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태) · ?start=1 (소개·로그인·가입·팀 만들기부터. 새로고침하면 다시 처음). 폰이 비행기 모드여도 끊긴 것으로 답한다
+// 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태) · ?start=1 (소개·로그인·가입·팀 만들기부터. 새로고침하면 다시 처음)
+// &fail=goal (처음 넣은 골이 한 번 끊긴 뒤 서버에서 거절됨) · &fail=team (팀은 만들어졌는데 답을 못 받음). 폰이 비행기 모드여도 끊긴 것으로 답한다
 // ponytail: PostgREST 중 앱이 쓰는 것만(eq·neq·in·lt·gt·lte·gte·is·not, order, limit, 관계 포함 조회). 새 표·RPC 를 쓰는 화면이 생기면 FKS·seed·rpc 에 더한다.
 type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 7; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 8; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 /** 처음 쓰는 사람 — 로그인도 팀도 없다 */
 export const start = params.get('start') === '1';
@@ -79,11 +80,13 @@ function seed(): Tables {
       ...[5, 6, ...PAST.map(([n]) => n), ...(today ? [10] : [])].flatMap((n) => votes(n, m.slice(0, 10))),
     ],
     team_assignments: teamed.flatMap((n) => m.slice(0, 10).map((id, i) => ({ id: `as${n}-${i}`, match_id: g(n), team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) }))),
-    settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, ...bank, status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null },
+    settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, ...bank, status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: 130000 },
       ...PAST.map(([n, ago, total]) => ({ id: `s${n}`, match_id: g(n), team_id: 't1', total_amount: total, per_person: total / 10, surplus: 0, memo: `${new Date(day(-ago, 20) + 9 * H).getUTCMonth() + 1}월 구장비`, ...bank, status: 'done', created_by: leader, created_at: iso(day(1 - ago, 10)), completed_at: iso(day(4 - ago, 10)), booking_fee: null }))],
     settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) }))
       .concat(PAST.flatMap(([n, ago, total]) => m.slice(0, 10).map((id, i) => ({ id: `sh${n}-${i}`, settlement_id: `s${n}`, team_member_id: id, guest_name: null, amount: total / 10, exempt: false, marked_paid_at: iso(day(2 - ago, 10)), confirmed_at: iso(day(3 - ago, 10)) })))),
-    match_bookings: [], venues: [], venue_slots: [], waitlist: [], match_checkins: [],
+    // 비용 화면(85·86): 다음 경기는 예상, 5는 정산과 이어진 구장비(나머지 20,000원은 그 밖의 비용), 6은 정산 전
+    match_bookings: [[1, 150000], [5, 130000], [6, 140000]].map(([n, fee]) => ({ match_id: g(n), team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee, booking_ref: null, memo: null, booking_url: null, created_by: leader, created_at: iso(now - 90 * H), updated_at: iso(now - 90 * H) })),
+    venues: [], venue_slots: [], waitlist: [], match_checkins: [],
     favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 150000, booking_url: null, created_by: leader, created_at: iso(now) }],
     match_games: RECORDS.flatMap((r) => noes(r).map((no) => ({ id: `${g(r[0])}-q${no}`, match_id: g(r[0]), game_no: no, created_by: leader, created_at: iso(r[1]), ended_at: no <= r[2] ? iso(r[1] + no * 12 * 60_000) : null }))),
     match_game_scores: RECORDS.flatMap((r) => noes(r).flatMap((no) => ['A', 'B'].map((l) => ({ game_id: `${g(r[0])}-q${no}`, group_label: l, score: r[3].filter((x) => x[0] === no && x[1] === l).length })))),
@@ -467,24 +470,36 @@ window.open = ((url?: string | URL, ...rest: string[]) => {
 }) as typeof window.open;
 
 const json = (data: any, status = 200) => new Response(JSON.stringify(data ?? null), { status, headers: { 'content-type': 'application/json' } });
+const fail = params.get('fail');
+const lost = () => new TypeError('Failed to fetch');
+// 처음 넣은 골 하나만: 첫 전송은 끊기고(기기에 보관), 다시 올리면 계속 거절한다 → 지워야 결과를 확정할 수 있다. 방금 넣은 골을 바로 거절하면 앱이 되돌려 버려 '거절된 골'이 남지 않는다
+const BAD = `kickday-preview-badgoal:${V}-g`;
+let teamLost = false;
 async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const text = await req.text();
   const body = text ? JSON.parse(text) : {};
   const [, area, , name, sub] = url.pathname.split('/');
   await new Promise((r) => setTimeout(r, 60));
-  if (!navigator.onLine || new URLSearchParams(location.search).get('offline') === '1') throw new TypeError('Failed to fetch');
+  if (!navigator.onLine || new URLSearchParams(location.search).get('offline') === '1') throw lost();
   try {
     if (area === 'auth') return auth(name, body);
     if (area === 'functions') return json(fn(name, body, load()));
     const t = load();
     if (name === 'rpc') {
+      if (fail === 'goal' && sub === 'record_match_goal') {
+        const bad = localStorage.getItem(BAD);
+        if (!bad) { localStorage.setItem(BAD, body.p_id); throw lost(); }
+        if (bad === body.p_id) throw new Reject(400, '미리보기에서 일부러 거절한 골이에요', 'P0001');
+      }
       const data = rpc(t, sub, body);
       save(t);
+      if (fail === 'team' && sub === 'create_team' && !teamLost) { teamLost = true; throw lost(); }
       return json(data);
     }
     return rest(t, req.method, name, url.searchParams, body, req.headers);
   } catch (e) {
+    if (e instanceof TypeError && e.message === 'Failed to fetch') throw e;
     if (e instanceof Reject) return json({ message: e.message, code: e.code, details: null, hint: null }, e.status);
     console.error('[preview]', e);
     return json({ message: String(e), code: 'PREVIEW' }, 400);

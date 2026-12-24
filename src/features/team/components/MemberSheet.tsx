@@ -79,10 +79,11 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
     );
   };
   // 무엇이 지워지는지는 실제 외래키 동작 그대로 적는다 (docs/server-approval/03 의 표, scripts/check-member-removal.mjs)
-  const remove = () =>
-    save(async () => {
-      const paid = await checkRemoval(member.id);
-      if (!isActiveTeam(teamId) || !lock.alive()) return;
+  const remove = async () => {
+    let paid = -1;
+    await save(async () => { paid = await checkRemoval(member.id); }, '정산 기록을 확인하지 못해 내보내지 않았어요. 다시 시도해 주세요');
+    // 확인 창은 저장 잠금을 푼 뒤에 띄운다 — 잠근 채 띄우면 바로 '내보내기'를 눌러도 무시된다
+    if (paid >= 0 && isActiveTeam(teamId) && lock.alive()) {
       const gone = ['참석 투표', '팀 나누기', '투표 응답', '체크인·MVP 기록', paid > 0 && `정산 납부 기록 ${paid}건`].filter(Boolean).join(', ');
       confirmThen(
         '팀에서 내보내기',
@@ -90,7 +91,8 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
         '내보내기',
         () => { if (isActiveTeam(teamId)) void save(() => removeMember(member.id), '내보내지 못했어요. 다시 시도해 주세요', `${member.displayName}님을 내보냈어요`); }
       );
-    }, '정산 기록을 확인하지 못해 내보내지 않았어요. 다시 시도해 주세요');
+    }
+  };
 
   return (
     <>

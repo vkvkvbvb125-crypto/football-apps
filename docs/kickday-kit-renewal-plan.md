@@ -83,13 +83,13 @@
 | 35 | deadline | 직접 마감 설정 | `MatchForm` 직접 설정 + DateTimeSheet | vote_deadline | A | ✅ 묶음 2 |
 | 36 | venue | 구장 검색 | VenuePicker(PlaceSearchModal.tsx) | venueService | A | ✅ 묶음 2 |
 | 37 | venuedetail | 구장 상세 | VenueDetailSheet | place | A | ✅ 묶음 2 |
-| 38 | ready | 경기 전 팀 편성 | `Matchday` 경기 전 + TeamSplitCard(코트 배치 pitchSlots) | assignmentStore | A(편성) / M 보기 | 있음 |
-| 39 | match | 경기 기록 | `Matchday` 당일 + TimerPanel·GoalRecorder | matchdayStore(goals·quarters) | A | 있음 |
-| 40 | result | 경기 종료 | `Matchday` 종료 후 → 정산 연결 | goals, mvp | 모두 | 있음 |
-| 41 | livemember | 팀원 경기 화면 | `Matchday` (role=member) | 실시간 점수(useTeamRealtime) | M | 있음 |
-| 42 | autoresult | 자동 종료 | `Matchday` autopost(기기 보관 모드) | matchdayStore | A | 있음 |
-| 43 | stuck | 기록 복구 | `Matchday` stuck 배너 | matchdayStore.stuck | A | 있음 |
-| 44 | nomatch | 경기 없는 날 | `Matchday` 빈 상태 | — | 모두 | 있음 |
+| 38 | ready | 경기 전 팀 편성 | `Matchday` 시작 전(AdminDay + TeamBoard, 코트 자리 pitchSlots) | assignmentStore | A(편성) / M 보기 | ✅ 묶음 6 |
+| 39 | match | 경기 기록 | `Matchday` 기록(RecordPanel·GoalSheet·GoalLog) | matchdayStore, timerStore | A | ✅ 묶음 6 |
+| 40 | result | 경기 종료 | `Matchday` 끝난 뒤(ResultPanel) → 이 경기 정산 | goals, mvp | 모두 | ✅ 묶음 6 |
+| 41 | livemember | 팀원 경기 화면 | `Matchday` (role=member) | 실시간 점수(useTeamRealtime) | M | ✅ 묶음 6 |
+| 42 | autoresult | 자동 종료 | `Matchday` 시작 후 4시간(matchdayPhase) | matchdayStore | 모두(수정은 A) | ✅ 묶음 6 |
+| 43 | stuck | 기록 복구 | `Matchday` 위 복구 시트 | timerStore, matchdayStore | A | ✅ 묶음 6 |
+| 44 | nomatch | 경기 없는 날 | `Matchday` 가까운 경기 없음 | matches | 모두 | ✅ 묶음 6 |
 | 45 | pay | 팀장 정산 | `Settlement` 팀장 화면 | settlementStore | A | ✅ 묶음 3 |
 | 46 | memberpay | 팀원 정산 | `Settlement` 팀원 화면 | settlementStore | M | ✅ 묶음 3 |
 | 47 | pastpay | 지난 정산 | `PastSettlements` | settlements | 모두 | ✅ 묶음 3 |
@@ -172,6 +172,9 @@
 
 23. **종류별 알림 설정(66)**: 저장할 곳도, 보낼 때 걸러 줄 서버도 없어 스위치를 뺐다. 필요하면 `notification_preferences(user_id, kind, enabled)`와 `notify-team`의 거르기.
 24. **프로필 고치기(65)**: 이름·사진을 바꾸는 화면이 패키지에도 앱에도 없다.
+25. **자책골(39)**: 표에는 `match_goals.is_own_goal`이 있지만 저장 함수 `record_match_goal`에 받을 인자가 없다. 지금은 '점수만 기록 (자책골 등)'으로 상대 팀 점수만 올린다. 필요하면 `p_is_own_goal boolean default false`.
+26. **남은 시간 공유(41)**: 타이머는 팀장 기기에만 있어 팀원에게는 쿼터만 보인다. 필요하면 `match_games.ends_at timestamptz null`, `left_seconds int null`과 팀장만 쓰는 함수.
+27. **실제 경기 시간(40·42)**: 저장하지 않아 '진행한 쿼터'로 보인다. 26번을 만들면 함께 풀린다.
 
 승인받을 서버 작업은 `docs/server-approval/README.md`에 모은다.
 
@@ -184,6 +187,7 @@
 - 내 정보(87): 톱니→앱 설정(66), 숫자·기록→89, 참여 경기→일정(27), 프로필과 팀 설정→마이페이지(65). 팀 탭의 '내 정보'도 65. 65에서 팀·일정·지난 정산·앱 설정·팀 설정(팀장). 66 '회원 탈퇴'→67.
 - 벨: 볼 알림이 있으면 68, 없으면 보던 화면 위에 69·70. 알림을 누르면 공지 목록·정산·일정으로. 푸시는 같은 팀이면 그 탭, 다른 팀이면 홈.
 - 로그인 확인이나 팀 목록을 못 불러오면 71, 연결이 끊기면 홈 탭이 72로 바뀐다.
+- 경기 당일(Matchday): 오늘·내일 경기면 38, 시작하면 39(팀원 41), 끝나면 40·42, 더 먼 경기뿐이면 44. 40 → 정산 만들기 또는 이미 만든 정산. 진행 중이면 홈 맨 위 줄과 경기 상세 버튼으로 돌아온다(`useLiveMatch`).
 
 ## 6. 작업 순서
 
@@ -194,7 +198,7 @@
 | 3 | 정산 45–52 | 8 | ✅ |
 | 4 | 팀·공지·투표 53–64 | 12 | ✅ |
 | 5 | 내 정보·설정·알림·오류 65–72, 87, 89 | 10 | ✅ |
-| 6 | 경기 당일 기록 38–44 | 7 | |
+| 6 | 경기 당일 기록 38–44 | 7 | ✅ |
 | 7 | 시작·로그인·팀 만들기 1–19 | 19 | |
 | 8 | 팀 관리·모집·가입 신청·비용 82–86 | 5 | |
 | 9 | 공개 경기 73–81, 88 | 10 | |
@@ -322,6 +326,31 @@
 - 탈퇴 요청의 답을 못 받으면 성공도 실패도 아니라고 말하고, 다시 누르면 계정이 남아 있는지 먼저 확인한다.
 - 묶음 2의 참석 명단(25): 미응답자가 나뿐이면 알림 버튼 대신 '나만 아직 투표하지 않았어요'.
 - 점검: `check-my-records`, `check-notice`, `check-offline`, `check-delete-account`, `check-my-screens`.
+
+### 묶음 6
+
+| 패키지 | 앱 | 이유 |
+| --- | --- | --- |
+| 38 '경기 시작'만 | '타이머 없이 기록하기', '팀 추가', '○팀 없애기', 체크인을 버튼 아래에 추가 | 있던 기능인데 자리가 없다. 시작 버튼은 코트 바로 다음에 두고 나머지를 그 아래로 |
+| 38 늘 시작 가능 | 경기 당일에만 시작 버튼 | 전날 잘못 누르지 않게 |
+| 38 두 팀 5명 | 세 팀부터, 또는 한 팀이 8명을 넘으면 팀별 목록 | 코트에 겹치지 않게 놓을 수 없다 |
+| 38 대외전 없음 | 우리 팀 명단 | 상대 선수는 자료가 없다 |
+| 39 + 를 누르면 바로 1점 | 득점자 → 도움을 고르는 시트. '점수만 기록' 가능 | 득점·도움 기록을 유지 |
+| 39 버튼 두 개 | '쿼터 종료', '시간 조정' 추가 | 쿼터와 타이머 기능 유지 |
+| 39 득점 취소 바로 | 한 번 묻는다. 목록에서 아무 골이나 지울 수 있다 | 잘못 누르면 점수가 바뀐다 |
+| 40·42 경기 시간 12분 | 진행한 쿼터 | 실제 시간은 저장하지 않는다(§4-27) |
+| 40 MVP 선정 완료 | 표 수와 내 표 | MVP는 팀원 투표다 |
+| 40 | 득점 기록, 팀 누적 기록 추가 | 있던 기능 |
+| 41 남은 시간 | '2쿼터 진행 중' | 남은 시간은 팀장 기기에만 있다(§4-26) |
+| 42 결과 확인하기 | '결과 확정하기'(팀장) | 자동 종료는 화면에서만 끝난 것으로 본다. 서버 상태는 팀장이 확정해야 바뀐다 |
+| 43 안내 한 줄 | 합쳐지는 것·남는 것·저장되지 않은 것을 줄마다 | 사실대로 알려야 한다 |
+| 뺀 것 | 행성 그림, 단계 막대, '지금 할 일', 날씨, 참석 투표 | 패키지에 없다. 날씨와 투표는 홈·경기 상세에 있다 |
+
+- 43에서 합쳐지는 것: 기기에만 있던 기록은 연결되면 서버 기록에 더한다(골마다 번호가 있어 두 번 들어가지 않는다). 두 기기에서 같은 골을 각각 눌렀으면 둘 다 남는다. 버려지는 것: 고르던 중의 골, 다른 기기에서 지운 골. 서버가 거절한 것은 기기에 남겨 '다시 시도'와 '기기에서 지우기'를 준다.
+- 득점·쿼터는 팀장일 때만 받는다. 기록 중 팀원이 되면 이미 넣은 골은 남기고 새 골은 받지 않는다고 알린다.
+- 편성 저장은 전체를 지우고 다시 넣지 않는다. 새 편성을 먼저 넣고 빠진 사람만 지운다. 자리 맞바꾸기는 한 요청이다.
+- 화면이 열리거나 보관한 타이머를 읽는 것만으로 타이머와 소리가 시작되지 않는다(`useTimer`). 가던 타이머도 멈춘 채 묻는다. 다른 화면을 보는 사이 끝난 쿼터는 늦게 불지 않는다.
+- 점검: `check-record-loss`(기기 여러 대), `check-matchday-screen`, `check-timer-clock`(시간을 넣는 계산만), 기존 `check-matchday*`. **타이머 실행과 소리는 점검하지 않는다.**
 
 ### 검수에서 찾아 고친 공통 규칙 (뒤 묶음에도 적용)
 - 팀장만 볼 자료(입금 계좌, 초대 코드, 실력, 남의 납부 상태)는 서비스에서 막는다. 팀원이면 요청이 나가지 않고, 묻는 칸에도 없다(`isTeamAdmin`, `check-role-access`). `teams`·`team_members`를 `*`로 읽지 않는다.

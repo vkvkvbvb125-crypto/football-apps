@@ -34,6 +34,7 @@ import type { MatchWithVotes } from '../../attendance/services/attendanceService
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
 import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/matchWhen';
 import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
+import { useLiveMatch } from '../../matchday/useLiveMatch';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -124,13 +125,14 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const announcements = useAnnouncementsStore((s) => s.announcements);
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
   const polls = usePollsStore((s) => s.polls);
-  const loadPolls = usePollsStore((s) => s.loadPolls);
   const hidden = useHidden((s) => s.ids);
+  const loadPolls = usePollsStore((s) => s.loadPolls);
   const { width } = useWindowDimensions();
 
   // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
   const timeSize = Math.min(56, Math.max(45, (width * 52) / 360));
 
+  const live = useLiveMatch();
   const [venueOpen, setVenueOpen] = useState(false);
   const loadAll = () =>
     activeTeam
@@ -281,6 +283,14 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <>
             {/* 로딩(시안 24)에는 인사말이 없어 카드가 아래로 옮겨 간다 — 새 자리에서 다른 카드처럼 떠오르게 해 튀어 보이지 않게 */}
             <Appear index={0}>{hello}</Appear>
+            {/* 경기 중에 다른 화면을 봐도 돌아갈 수 있게 — 진행 중일 때만 */}
+            {live && (
+              <Appear index={0} style={styles.live}>
+                <ListGroup>
+                  <ListRow icon="timer" title={activeTeam.role === 'admin' ? '진행 중인 경기 기록하기' : '진행 중인 경기 보기'} sub={live.line ?? '지금 경기가 진행 중이에요'} onPress={() => navigation.navigate('Matchday')} />
+                </ListGroup>
+              </Appear>
+            )}
             <Appear index={0}><ForestSurface kind="hero">
               {showVenue ? (
                 <Pressable onPress={() => setVenueOpen(true)} accessibilityRole="button" accessibilityLabel="구장 정보 보기" style={styles.venueBtn}>
@@ -418,6 +428,7 @@ const styles = StyleSheet.create({
   mint: { color: colors.green },
   card: { ...raised, backgroundColor: colors.card, borderRadius: 19 },
 
+  live: { marginBottom: 16 },
   hello: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.3, marginTop: 4, marginBottom: 16 },
 
   // 경기 카드 — 공은 카드 모서리에 붙는다(.proball 47% · 최대 158)

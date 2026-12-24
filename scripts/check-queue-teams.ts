@@ -32,3 +32,20 @@ assert.equal(count('B'), 3);
 const three = splitTeams({ 상: ['1'], 중: ['2'], 하: ['3'], 미지정: ['4', '5'] }, ['A', 'B', 'C']);
 assert.deepEqual(['A', 'B', 'C'].map((l) => three.filter((x) => x.groupLabel === l).length), [2, 2, 1]);
 console.log('queue/teams ok');
+
+// 코트 자리: 이름표(가로 48·세로 56)가 겹치지 않고 코트 안에 있다. 5명은 시안 좌표 그대로
+{
+  const { PITCH_MAX, pitchSlots } = await import('../src/features/assignment/utils/pitchSlots.ts');
+  assert.deepEqual([...pitchSlots(5, 0, false), ...pitchSlots(5, 1, false)], [[50, 15], [25, 25], [75, 25], [37, 38], [63, 38], [37, 61], [63, 61], [25, 73], [75, 73], [50, 83]]);
+  for (let a = 0; a <= PITCH_MAX; a++) for (let b = 0; b <= PITCH_MAX; b++) {
+    const roomy = Math.max(a, b) > 5;
+    const [w, h] = [288, roomy ? 464 : 368];
+    const at = [...pitchSlots(a, 0, roomy), ...pitchSlots(b, 1, roomy)].map(([x, y]) => [(x / 100) * w, (y / 100) * h]);
+    assert.equal(at.length, a + b);
+    at.forEach(([x, y], i) => {
+      assert.ok(x >= 24 && x <= w - 24 && y >= 28 && y <= h - 28, `${a}:${b} 밖으로`);
+      at.slice(i + 1).forEach(([u, v]) => assert.ok(Math.abs(x - u) >= 48 || Math.abs(y - v) >= 36, `${a}:${b} 겹침 ${x},${y} ${u},${v}`));
+    });
+  }
+  console.log('pitch slots ok');
+}

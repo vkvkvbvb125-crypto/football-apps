@@ -7,13 +7,15 @@ import {
   isMatchOver,
   matchdayPhase,
   mvpWinners,
-  nextAction,
   pickMatchdayMatch,
   scoreBySide,
-  splitMatches,
+  canOpenMatchday,
+  isNear,
+  runningScores,
+  sideLabel,
+  winnerOf,
   OPP,
   US,
-  type NextActionInput,
 } from '../src/features/matchday/utils/matchday.ts';
 
 // 2026-12-20 20:00 KST = 11:00Z
@@ -44,15 +46,10 @@ assert.equal(pickMatchdayMatch([prev, { ...game, status: 'completed' as const },
 assert.equal(pickMatchdayMatch([], kst(20, 9)), null);
 assert.equal(pickMatchdayMatch([prev], kst(25, 9)), null); // 오래 전에 끝난 경기만 있으면 없음
 
-// ── 다른 경기 팀 나누기 ──
-{
-  const yes = { votes: [{ status: 'attend' }] };
-  const list = [
-    { ...m('later', kst(27, 20)), ...yes }, { ...next, ...yes }, { ...game, ...yes }, { ...prev, ...yes },
-    { ...m('ext', kst(24, 20)), ...yes, match_type: 'external' as const }, { ...m('none', kst(25, 20)), votes: [{ status: 'absent' }] },
-  ];
-  assert.deepEqual(splitMatches(list, 'g', kst(20, 9)).map((x) => x.id), ['next', 'later']);
-}
+// ── 상세에서 여는 경기 · 준비 화면을 먼저 보일 만큼 가까운가 ──
+assert.equal(canOpenMatchday(next, kst(1, 9)), true); // 먼 경기도 미리 팀을 나눌 수 있다
+assert.deepEqual([canOpenMatchday(prev, kst(19, 12)), canOpenMatchday(prev, kst(21, 12))], [true, false]);
+assert.deepEqual([kst(21, 23, 59), kst(22, 0), kst(23, 1)].map((t) => isNear(next, t)), [false, true, true]); // 한국 날짜로 내일부터
 
 // ── 편 / 점수 / 쿼터 ──
 assert.deepEqual(goalSides({ team_count: 2 }), ['A', 'B']);
@@ -79,20 +76,10 @@ assert.deepEqual(mvpWinners([]), []);
 assert.deepEqual(mvpWinners([{ candidate_id: 'a' }, { candidate_id: 'b' }, { candidate_id: 'a' }]), ['a']);
 assert.deepEqual(mvpWinners([{ candidate_id: 'a' }, { candidate_id: 'b' }]).sort(), ['a', 'b']);
 
-// ── 지금 할 일 ──
-const base: NextActionInput = {
-  phase: 'pre', isAdmin: false, myVote: null, voteClosed: false, hasAssignments: false,
-  checkedIn: false, amConfirmed: false, myMvpVoted: false, hasSettlement: false,
-};
-assert.equal(nextAction(base), 'vote');
-assert.equal(nextAction({ ...base, voteClosed: true }), 'wait');
-assert.equal(nextAction({ ...base, myVote: 'attend', isAdmin: true }), 'split');
-assert.equal(nextAction({ ...base, phase: 'day', amConfirmed: true }), 'checkin');
-assert.equal(nextAction({ ...base, phase: 'day', amConfirmed: true, checkedIn: true, isAdmin: true }), 'split');
-assert.equal(nextAction({ ...base, phase: 'day', hasAssignments: true }), 'record');
-assert.equal(nextAction({ ...base, phase: 'post' }), 'mvp');
-assert.equal(nextAction({ ...base, phase: 'post', myMvpVoted: true, isAdmin: true }), 'settle');
-assert.equal(nextAction({ ...base, phase: 'post', myMvpVoted: true }), 'report');
+// ── 결과 화면 ──
+assert.deepEqual([winnerOf({ A: 3, B: 2 }, ['A', 'B']), winnerOf({ A: 1, B: 1 }, ['A', 'B']), winnerOf({}, ['A', 'B']), winnerOf({ A: 1, C: 4 }, ['A', 'B', 'C'])], ['A', null, null, 'C']);
+assert.deepEqual(runningScores([{ side: 'A', quarter: 1 }, { side: 'B', quarter: 1 }, { side: 'A', quarter: 2 }], ['A', 'B']), ['1 : 0', '1 : 1', '2 : 1']);
+assert.deepEqual([sideLabel('A', false), sideLabel(US, true), sideLabel(OPP, true, 'FC 왕십리'), sideLabel(OPP, true, null)], ['A팀', '우리 팀', 'FC 왕십리', '상대']);
 
 // 단계 'post' 와 "경기 끝남"(MVP 투표·종료 처리 허용) 은 같은 판정 — 시간 경과만으로도 끝남
 {

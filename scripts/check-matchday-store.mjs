@@ -890,7 +890,7 @@ await scenario('(m1) 기기 쓰기가 늦으면 끝날 때까지 저장이 끝�
     try {
       assert.equal(done, false, '기기에 쓰기 전에 저장 완료로 처리');
       assert.deepEqual([md().goals.length, md().available, md().device], [2, false, 'saving']);
-      assert.doesNotMatch(localNotice(md()), /유지/);
+      assert.doesNotMatch(localNotice(md()), /보관했/);
     } finally {
       g.open();
     }
@@ -898,7 +898,7 @@ await scenario('(m1) 기기 쓰기가 늦으면 끝날 때까지 저장이 끝�
   });
   await settle();
   assert.equal(md().device, 'saved');
-  assert.match(localNotice(md()), /유지/);
+  assert.match(localNotice(md()), /보관했/);
   const app = await restart('m1');
   await app.useMatchdayStore.getState().load('m1');
   assert.ok(app.useMatchdayStore.getState().goals.some((x) => x.scorer_id === 'kim'), '재시작 뒤 유지');
@@ -912,7 +912,7 @@ await scenario('(m2) 기기 쓰기가 실패하면 화면 값은 두고 저장�
     assert.equal(md().goals.length, 2, '화면 값 유지');
     assert.equal(md().device, 'failed', '실패를 알리지 않음');
     assert.match(localNotice(md()), /아직 기기에 저장되지 않/);
-    assert.doesNotMatch(localNotice(md()), /유지/);
+    assert.doesNotMatch(localNotice(md()), /보관했/);
     await md().load('m2other'); // 다른 경기로 옮겨도 알림은 남는다
     assert.equal(md().device, 'failed');
     const lost = await import(`${STORE_URL}?m2lost`);

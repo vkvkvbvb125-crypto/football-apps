@@ -66,6 +66,8 @@ interface State {
   voteMvp: (candidateId: string) => Promise<void>;
   /** 기기에 보관한 기록을 서버에 다시 올리기 — 거절됐던 것도 한 번 더 보낸다 */
   retry: () => Promise<void>;
+  /** 서버가 받지 않은 이 경기 기록을 기기에서 지운다 */
+  discard: () => Promise<void>;
 }
 
 /** 기록 변경 묶음 */
@@ -402,6 +404,13 @@ export const useMatchdayStore = create<State>((set, get) => {
     await saved; // 서버에 못 올렸으면 기기 저장이 끝나야 끝난 것이다
   };
 
+  /** 득점·쿼터는 팀장만 적는다. 기록하던 중 팀원이 됐으면 새로 받지 않고 알린다 — 서버도 거절한다 */
+  const notAdmin = () => {
+    if (team()?.role === 'admin') return false;
+    set({ error: '이제 팀장이 아니라서 기록하지 않았어요' });
+    return true;
+  };
+
   /** 조회 순번 — 먼저 보낸 조회가 늦게 끝나면 더 새 조회 결과를 덮지 않게 버린다 */
   let sent = 0;
   let applied = 0;
@@ -472,10 +481,15 @@ export const useMatchdayStore = create<State>((set, get) => {
       await get().load(matchId);
     },
 
+    discard: async () => {
+      const key = shownKey();
+      if (key) await change(key, (b) => ({ ...b, rejected: NONE, reason: '' }));
+    },
+
     addGoal: async (g) => {
       const t = team();
       const matchId = get().matchId;
-      if (!t || !matchId) return;
+      if (!t || !matchId || notAdmin()) return;
       const row: GoalRow = {
         id: uuid(),
         match_id: matchId,
@@ -497,6 +511,7 @@ export const useMatchdayStore = create<State>((set, get) => {
       // 서버가 거절해 이 기기에만 있는 골 — 지울 것이 서버에 없다
       if (b.rejected.goals.some((x) => x.id === goalId) && ![...(b.seen?.goals ?? []), ...b.pending.goals].some((x) => x.id === goalId))
         return change(key, (x) => ({ ...x, rejected: without(x.rejected, { removedGoals: [goalId] }) }));
+      if (notAdmin()) return;
       // 아직 저장 중인 골이면 그 저장이 끝난 뒤 삭제 차례가 온다
       await write(t.team.id, matchId, { removedGoals: [goalId] });
     },
@@ -504,7 +519,7 @@ export const useMatchdayStore = create<State>((set, get) => {
     endQuarter: async (quarter) => {
       const t = team();
       const matchId = get().matchId;
-      if (!t || !matchId) return;
+      if (!t || !matchId || notAdmin()) return;
       await write(t.team.id, matchId, { quarters: [{ match_id: matchId, quarter, ended_at: now() }] });
     },
 

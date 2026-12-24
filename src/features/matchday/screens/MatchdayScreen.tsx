@@ -1,556 +1,405 @@
-// src/features/matchday/screens/MatchdayScreen.tsx — 가운데 행성 버튼 = 매치데이
-// 경기 하나의 하루를 단계(경기 전 → 당일 → 종료 후)에 따라 자동으로 바꿔 보여 준다. 경기 중엔 점수·타이머가 맨 위, 카드는 누르는 곳에만.
-// 기존 기능을 그대로 재사용: 참석 투표(attendanceStore·VoteButtons·capacity), 날씨(HomeScreen useMatchWeather),
-// 팀 나누기(assignmentStore·TeamSplitCard), 타이머(TimerPanel), 정산(settlementStore → 정산 화면으로 이동).
-// 새로 더한 것: 체크인·득점/도움·쿼터 종료·MVP 기록(matchdayStore, 서버에 테이블 없으면 기기 안에서만).
-import { useEffect, useMemo, useRef, useState } from 'react';
+// 매치데이 — Kickday 시안 38(경기 전 편성)·39(경기 기록)·40(경기 종료)·41(팀원 경기 화면)·42(자동 종료)·43(기록 복구)·44(경기 없는 날).
+// 기록은 matchdayStore 가 기기에 먼저 보관하고 서버로 올린다. 이 화면은 어느 경기의 어느 단계를 보여 줄지만 정한다.
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Pressable } from '../../../components/Pressable';
-import { Text } from '../../../components/nativeText';
-import { ScreenGradient } from '../../../components/ScreenGradient';
-import { TabHeader } from '../../../components/TabHeader';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
-import { PlanetStill } from '../../../components/PlanetStill';
-import { glass, colors, radius, size, tones } from '../../../theme';
-import { useTeamStore } from '../../team/stores/teamStore';
-import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
+import { ForestSurface } from '../../../components/ForestSurface';
+import { SectionTitle } from '../../../components/ListGroup';
+import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { ScreenGradient } from '../../../components/ScreenGradient';
+import { Sheet } from '../../../components/Sheet';
+import { TabHeader } from '../../../components/TabHeader';
+import { showToast } from '../../../components/Toast';
+import { ToneChip } from '../../../components/ToneChip';
+import { Text } from '../../../components/nativeText';
+import { Icon } from '../../../kickday/Icon';
+import { confirmThen } from '../../../lib/confirm';
+import { colors, font, radius, size } from '../../../theme';
+import { TeamBoard } from '../../assignment/components/TeamBoard';
 import { useAssignmentStore } from '../../assignment/stores/assignmentStore';
+import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
+import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
+import { resolveCapacity } from '../../attendance/utils/capacity';
+import { matchWhen } from '../../attendance/utils/matchWhen';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
-import { voteWithToast } from '../../attendance/voteToast';
-import { VoteButtons } from '../../attendance/components/VoteButtons';
-import { matchTypeChip } from '../../attendance/components/ScheduleRow';
-import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
-import { GROUP_COLOR, TeamSplitCard } from '../../assignment/components/TeamSplitCard';
-import { TimerPanel } from '../../timer/components/TimerPanel';
-import { StatStrip } from '../../../components/StatStrip';
-import { ddayLabel, useMatchWeather } from '../../home/screens/HomeScreen';
-import { sportOf } from '../../../lib/sport';
+import { useTeamStore } from '../../team/stores/teamStore';
+import { clockKey, useTimerStore } from '../../timer/timerStore';
+import { AdminDay, FinishSheet } from '../components/AdminDay';
+import { ArenaTop, ScoreBoard, type Side } from '../components/Arena';
+import { GoalLog } from '../components/GoalLog';
+import { ScoreFix, type RecordView } from '../components/RecordPanel';
+import { ResultPanel } from '../components/ResultPanel';
 import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
-import { GoalLog, GoalPad, sideLabel, type SidePlayer } from '../components/GoalRecorder';
-import {
-  OPP,
-  US,
-  currentQuarter,
-  goalSides,
-  localNotice,
-  matchdayPhase,
-  mvpWinners,
-  nextAction,
-  pickMatchdayMatch,
-  scoreBySide,
-  splitMatches,
-  type MatchdayPhase,
-  type NextActionKey,
-} from '../utils/matchday';
-
-const PHASES: { key: MatchdayPhase; label: string }[] = [
-  { key: 'pre', label: '경기 전' },
-  { key: 'day', label: '경기 당일' },
-  { key: 'post', label: '경기 후' },
-];
-
-const ACTION_COPY: Record<NextActionKey, { title: string; icon: 'hand-left-outline' | 'shuffle' | 'checkmark-circle-outline' | 'football-outline' | 'trophy-outline' | 'card-outline' | 'document-text-outline' | 'time-outline' }> = {
-  vote: { title: '참석 여부를 알려주세요', icon: 'hand-left-outline' },
-  split: { title: '팀을 나눠주세요', icon: 'shuffle' },
-  checkin: { title: '도착했으면 체크인', icon: 'checkmark-circle-outline' },
-  record: { title: '경기 기록 중', icon: 'football-outline' },
-  mvp: { title: '오늘의 MVP를 뽑아주세요', icon: 'trophy-outline' },
-  settle: { title: '정산을 만들어주세요', icon: 'card-outline' },
-  report: { title: '경기 리포트', icon: 'document-text-outline' },
-  wait: { title: '경기를 기다리는 중', icon: 'time-outline' },
-};
+import { US, canOpenMatchday, currentQuarter, goalSides, isNear, localNotice, matchdayPhase, pickMatchdayMatch, scoreBySide, sideLabel } from '../utils/matchday';
 
 const MINUTE = 60_000;
 
-export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
+export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
-  const isAdmin = activeTeam?.role === 'admin';
-  const me = activeTeam?.membershipId;
-
-  const matches = useAttendanceStore((s) => s.matches);
-  const matchesLoaded = useAttendanceStore((s) => s.loaded);
-  const matchesError = useAttendanceStore((s) => s.error);
-  const loadMatches = useAttendanceStore((s) => s.loadMatches);
-  const updateMatchStatus = useAttendanceStore((s) => s.updateMatchStatus);
-
+  const { matches, loaded: matchesLoaded, error: matchesError, loadMatches } = useAttendanceStore();
   const assignments = useAssignmentStore((s) => s.assignments);
-  const splitError = useAssignmentStore((s) => s.error);
   const loadAssignments = useAssignmentStore((s) => s.loadAssignments);
-  const randomize = useAssignmentStore((s) => s.randomize);
-
-  const settlementCurrent = useSettlementStore((s) => s.current);
-  const settlementPast = useSettlementStore((s) => s.past);
-  const loadSettlements = useSettlementStore((s) => s.load);
-
+  const { current, others, past, load: loadSettlements } = useSettlementStore();
+  const clocks = useTimerStore((s) => s.clocks);
+  const setClock = useTimerStore((s) => s.set);
   const rec = useMatchdayStore();
-  const scrollRef = useRef<ScrollView>(null);
 
-  // 단계가 시간에 따라 저절로 넘어가도록 1분마다 다시 판정
+  const teamId = activeTeam?.team.id;
+  const me = activeTeam?.membershipId ?? '';
+  const isAdmin = activeTeam?.role === 'admin';
+
   const [now, setNow] = useState(() => Date.now());
+  // 1분마다 단계를 다시 보고, 못 올린 기록을 올린다. 팀원은 놓친 점수를 이때 메운다
   useEffect(() => {
     const id = setInterval(() => {
       setNow(Date.now());
-      // 통신이 끊겨 기기에 보관한 기록을 자동으로 다시 올린다
       const s = useMatchdayStore.getState();
-      if (s.available === false && s.matchId) void s.load(s.matchId);
+      const watching = useTeamStore.getState().activeTeam?.role !== 'admin' && navigation.isFocused();
+      if (s.matchId && (s.available !== true || watching)) void s.load(s.matchId);
       void flushStoredRecords();
     }, MINUTE);
     return () => clearInterval(id);
   }, []);
 
-  useEffect(() => {
+  const reload = async () => {
     if (!activeTeam) return;
-    (async () => {
-      await loadMatches();
-      await loadAssignments();
-    })();
     loadMembers();
     loadSettlements(activeTeam.team.id, activeTeam.membershipId);
-    // 지난 경기·다른 경기의 기기 보관 기록도 진입 때마다 올려 본다
-    void flushStoredRecords();
-  }, [activeTeam?.team.id]);
+    void flushStoredRecords(); // 지난 경기·다른 경기에 남은 기록도
+    await loadMatches();
+    await loadAssignments();
+  };
+  useEffect(() => void reload(), [teamId]);
 
-  const match = useMemo(() => pickMatchdayMatch(matches, now), [matches, now]);
+  // 경기 상세에서 연 경기. 화면을 떠나면 잊고, 이 기기에서 타이머가 가는 동안에는 그 경기를 떠나지 않는다
+  const asked = (route.params as { matchId?: string } | undefined)?.matchId;
+  useEffect(() => navigation.addListener('blur', () => navigation.setParams({ matchId: undefined })), [navigation]);
+  const picked = useMemo(() => pickMatchdayMatch(matches, now), [matches, now]);
+  const running = !!teamId && !!picked && clocks[clockKey(teamId, picked.id)]?.endAt != null;
+  const wanted = running ? undefined : matches.find((m) => m.id === asked && canOpenMatchday(m, now));
+  const match = wanted ?? (picked && matchdayPhase(picked, now) === 'pre' && !isNear(picked, now) ? null : picked);
   const phase = match ? matchdayPhase(match, now) : null;
 
   useEffect(() => {
-    if (match) rec.load(match.id);
+    if (match) void rec.load(match.id);
   }, [match?.id]);
+  // 끝난 경기의 타이머는 이어 갈 일이 없다
+  useEffect(() => {
+    if (match && teamId && phase === 'post') setClock(clockKey(teamId, match.id), null);
+  }, [match?.id, phase]);
 
-  const weather = useMatchWeather(match && phase !== 'post' ? match : null);
+  const [live, setLive] = useState(false);
+  const [lineup, setLineup] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const [fixing, setFixing] = useState(false);
+  // 경기·역할이 바뀌면 열어 둔 것을 닫는다 — 다른 경기에 적거나, 팀장이 아닌데 고치는 일이 없게
+  useEffect(() => {
+    setLineup(false);
+    setFinishing(false);
+    setFixing(false);
+  }, [match?.id, isAdmin]);
+  const nameOf = useCallback((id: string) => members.find((m) => m.id === id)?.displayName ?? '팀원', [members]);
 
-  const capacity = match?.capacity ?? sportOf(activeTeam?.team).capacity;
-  const cap = match ? resolveCapacity(match.votes, capacity, members.length, me) : null;
-  const myVote = match?.votes.find((v) => v.team_member_id === me)?.status ?? null;
-  const voteClosed = !!match && (match.status !== 'open' || (!!match.vote_deadline && Date.parse(match.vote_deadline) <= now));
-  const nameOf = (id: string | null) => members.find((m) => m.id === id)?.displayName ?? '게스트';
+  if (!activeTeam || !teamId) return null;
 
-  const recMine = rec.matchId === match?.id;
-  const goals = recMine ? rec.goals : [];
-  const quarters = recMine ? rec.quarters : [];
-  const checkins = recMine ? rec.checkins : [];
-  const mvpVotes = recMine ? rec.mvpVotes : [];
-  const checkedIn = new Set(checkins.map((c) => c.team_member_id));
-  const matchAssignments = assignments.filter((a) => a.match_id === match?.id);
-  const otherSplits = splitMatches(matches, match?.id, now);
-  const sides = match ? goalSides(match) : [];
-  const score = scoreBySide(goals, sides, recMine ? rec.unlisted : {});
-  const quarter = currentQuarter(quarters);
-  const external = sides.includes(OPP);
-  const players: SidePlayer[] = external
-    ? (cap?.confirmed ?? []).map((id) => ({ id, name: nameOf(id), side: US }))
-    : matchAssignments.map((a) => ({ id: a.team_member_id, name: nameOf(a.team_member_id), side: a.group_label }));
-  const myMvp = mvpVotes.find((v) => v.voter_id === me)?.candidate_id ?? null;
-  const settlement = [settlementCurrent, ...settlementPast].find((s) => s?.matchId === match?.id) ?? null;
-
-  const action =
-    match && phase
-      ? nextAction({
-          phase,
-          isAdmin: !!isAdmin,
-          myVote,
-          voteClosed,
-          hasAssignments: external || matchAssignments.length > 0,
-          checkedIn: !!me && checkedIn.has(me),
-          amConfirmed: !!me && !!cap?.confirmed.includes(me),
-          myMvpVoted: !!myMvp,
-          hasSettlement: !!settlement,
-        })
-      : null;
-
-  if (!activeTeam) return null;
-
-  const body = () => {
-    if (!matchesLoaded && matches.length === 0) return <LoadingState />;
-    if (matchesError && matches.length === 0)
-      return <EmptyState title="경기 정보를 불러오지 못했어요" subtitle="네트워크 상태를 확인한 뒤 다시 시도해주세요" actionLabel="다시 시도" onAction={loadMatches} />;
-    if (!match || !phase || !cap)
-      return (
-        <EmptyState
-          title="예정된 경기가 없어요"
-          subtitle={isAdmin ? '경기를 만들면 여기서 경기 하루를 이어서 진행해요' : '팀장이 경기를 만들면 여기에 보여드릴게요'}
-          actionLabel={isAdmin ? '경기 만들기' : '일정 보기'}
-          onAction={() => navigation.navigate(isAdmin ? 'MatchForm' : 'Attendance')}
-        />
-      );
-
-    const d = new Date(match.match_date);
-    const timeLabel = d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
-    const dateLabel = d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
-    const copy = ACTION_COPY[action!];
-    const actionSub: Record<NextActionKey, string> = {
-      vote: match.vote_deadline ? `투표 마감 ${ddayLabel(match.vote_deadline)}` : '정원이 차면 대기로 들어가요',
-      split: `확정 ${cap.attendCount}명 · 실력 균형 자동 분배`,
-      // 시각·장소는 맨 위 한 줄에 이미 있다 — 여기서 다시 말하지 않는다
-      checkin: '구장에 도착하면 눌러 주세요',
-      record: isAdmin ? '득점자 → 도움 순서로 두 번 탭' : `${quarter}쿼터 · 실시간 스코어`,
-      mvp: '함께 뛴 사람 중 한 명을 골라요',
-      settle: `확정 참석 ${cap.attendCount}명 기준으로 나눠요`,
-      report: settlement ? `정산 ${settlement.status === 'done' ? '완료' : '진행 중'}` : '정산은 팀장이 만들어요',
-      wait: myVote === 'attend' ? (cap.myWaitPosition > 0 ? `대기 ${cap.myWaitPosition}번` : '참석 확정') : '응답 완료',
-    };
-    const actionButton: Partial<Record<NextActionKey, { label: string; onPress: () => void }>> = {
-      split: isAdmin ? { label: '랜덤 분배', onPress: () => randomize(match.id) } : undefined,
-      checkin: me ? { label: '체크인', onPress: () => rec.toggleCheckin(me) } : undefined,
-      settle: { label: '정산으로', onPress: () => navigation.navigate('Settlement') },
-    };
-    const btn = actionButton[action!];
-
-    const tint = (s: string, i: number) => (s === OPP ? colors.blue : GROUP_COLOR[i % GROUP_COLOR.length]);
-    const labels = sides.map((s) => sideLabel(s, external, match.opponent_name));
-    const arrived = cap.confirmed.filter((id) => checkedIn.has(id)).length;
-    const voteUi = (
-      <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => voteWithToast(match.id, st)} />
-    );
-    const nowText = (
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text style={styles.nowLabel}>지금 할 일</Text>
-        <Text style={styles.nowTitle}>{copy.title}</Text>
-        <Text style={styles.sub}>{actionSub[action!]}</Text>
-      </View>
-    );
-    // 누를 것이 있으면 카드, 안내뿐이면 카드 없이 한 줄
-    const nowCard = action === 'mvp' ? null : action === 'vote' || btn ? (
-      <View style={styles.card}>
-        {nowText}
-        {action === 'vote' && voteUi}
-        {!!btn && <Pressable onPress={btn.onPress} style={styles.solid}><Text style={styles.solidText}>{btn.label}</Text></Pressable>}
-      </View>
-    ) : nowText;
-
-    return (
-      <View style={styles.stack}>
-        <View style={{ gap: 12 }}>
-          <View style={styles.steps} accessibilityRole="progressbar" accessibilityLabel={`매치데이 단계: ${PHASES.find((p) => p.key === phase)!.label}`}>
-            {PHASES.map((p, i) => {
-              const at = PHASES.findIndex((x) => x.key === phase);
-              return (
-                <View key={p.key} style={[styles.step, { borderTopColor: i === at ? colors.green : i < at ? colors.neutralLine : colors.border }]}>
-                  {i < at && <Ionicons name="checkmark" size={14} color={colors.textMuted} />}
-                  <Text style={[styles.stepText, i <= at && { color: i === at ? colors.text : colors.textMuted }]}>{p.label}</Text>
-                </View>
-              );
-            })}
-          </View>
-          {phase !== 'pre' && (
-            <Text style={styles.sub}>
-              <Text style={styles.today}>{ddayLabel(match.match_date)}</Text>  {dateLabel} {timeLabel} · {match.location ?? '장소 미정'}
-            </Text>
-          )}
-        </View>
-
-        {rec.available === false && (
-          <View style={styles.notice}>
-            <Ionicons name="cloud-offline-outline" size={16} color={tones.amber.fg} />
-            <Text style={styles.noticeText}>{localNotice(rec)}</Text>
-            <Pressable onPress={rec.retry} accessibilityRole="button"><Text style={styles.noticeAction}>다시 시도</Text></Pressable>
-          </View>
-        )}
-        {rec.device === 'failed' && <Text style={styles.errorText}>기록이 아직 기기에 저장되지 않았어요 · 지금 앱을 닫으면 사라질 수 있어요</Text>}
-        {!!rec.error && <Text style={styles.errorText}>{rec.error}</Text>}
-        {rec.stuckElsewhere > 0 && <Text style={styles.errorText}>다른 경기 기록 {rec.stuckElsewhere}건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요</Text>}
-        {rec.stuck + rec.stuckElsewhere > 0 && rec.available !== false && (
-          <Pressable onPress={rec.retry} accessibilityRole="button" style={{ alignSelf: 'center' }}><Text style={styles.noticeAction}>다시 시도</Text></Pressable>
-        )}
-        {!!splitError && <Text style={styles.errorText}>{splitError}</Text>}
-
-        {phase === 'pre' && (
-          <>
-            <View>
-              <View style={styles.planet}><PlanetStill size={96} glow /></View>
-              <View style={styles.badge}><Text style={styles.badgeText}>{ddayLabel(match.match_date)}</Text></View>
-              <Text style={styles.poster}>{timeLabel}</Text>
-              <Text style={styles.posterDate}>{dateLabel}</Text>
-              <Text style={[styles.sub, { marginTop: 8 }]}>{match.location ?? '장소 미정'} · <Text style={{ color: tones[matchTypeChip(match).tone].fg }}>{matchTypeChip(match).label}</Text>{weather ? ` · ${weather}` : ''}</Text>
-            </View>
-            {nowCard}
-            <View style={{ gap: 14 }}>
-              <Text style={styles.h2}>참석 현황</Text>
-              <View style={styles.baseline}>
-                <Text style={styles.big}>{cap.attendCount}</Text>
-                <Text style={styles.unit}>/ {capacity}명 확정</Text>
-              </View>
-              <View style={styles.track}><View style={[styles.fill, { width: `${Math.min(1, cap.attendCount / Math.max(1, capacity)) * 100}%` }]} /></View>
-              <StatStrip items={[['대기', `${cap.waitlist.length}명`], ['불참', `${cap.absentCount}명`], ['미응답', `${cap.pendingCount}명`], ['마감', match.vote_deadline ? ddayLabel(match.vote_deadline) : '없음']]} />
-              {cap.waitlist.length > 0 && <Text style={[styles.sub, { color: colors.textMuted }]}>대기: {cap.waitlist.map((id, i) => `${i + 1}. ${nameOf(id)}`).join('  ')}</Text>}
-            </View>
-            {action !== 'vote' && !voteClosed && <View style={styles.card}>{voteUi}</View>}
-            {!external && <TeamSplitCard match={match} />}
-          </>
-        )}
-
-        {phase === 'day' && (
-          <>
-            {/* 킥오프 전 체크인이 지금 할 일이면 그 카드가 맨 위(화면의 주 버튼 하나), 아니면 점수·타이머가 맨 위 */}
-            {action === 'checkin' && nowCard}
-            <TimerPanel
-              primary={!btn}
-              key={match.id}
-              initialQuarterMinutes={match.quarter_minutes}
-              quarter={quarter}
-              onQuarterEnd={() => {}}
-              sides={sides.map((s, i) => ({ key: s, label: labels[i], tint: tint(s, i), score: score[s] ?? 0, scorers: scorerNames(goals, s, nameOf) }))}
-              isAdmin={!!isAdmin}
-              scoreKey={`${match.id}:${recMine ? rec.available : null}`}
-              onEndQuarter={() => rec.endQuarter(quarter)}
-            />
-            {action !== 'checkin' && nowCard}
-            {isAdmin && <GoalPad sides={sides} players={players} opponentName={match.opponent_name} nameOf={nameOf} onGoal={(g) => rec.addGoal({ ...g, quarter })} />}
-            <View style={{ gap: 12 }}>
-              <GoalLog sides={sides} goals={goals} isAdmin={!!isAdmin} opponentName={match.opponent_name} nameOf={nameOf} onUndo={rec.removeGoal} />
-              {isAdmin && (
-                <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={styles.ghost}><Text style={styles.ghostText}>경기 종료</Text></Pressable>
-              )}
-            </View>
-            <View style={styles.card}>
-              <View style={styles.between}>
-                <Text style={styles.cardTitle}>체크인</Text>
-                <Text style={styles.count}>{arrived} / {cap.confirmed.length}</Text>
-              </View>
-              <View style={styles.chips}>
-                {cap.confirmed.map((id) => {
-                  const on = checkedIn.has(id);
-                  return (
-                    <Pressable key={id} disabled={!(isAdmin || id === me)} onPress={() => rec.toggleCheckin(id)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${nameOf(id)} 체크인`} style={[styles.chip, on && styles.chipOn]}>
-                      <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={15} color={on ? colors.green : colors.textFaint} />
-                      <Text style={[styles.chipText, on && { color: colors.text }]}>{nameOf(id)}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-              {!!weather && <Text style={[styles.sub, { color: colors.textMuted }]}>경기 시각 날씨 {weather}</Text>}
-            </View>
-            {!external && <TeamSplitCard match={match} />}
-          </>
-        )}
-
-        {phase === 'post' && (
-          <PostMatch
-            sides={sides} score={score} external={external} opponentName={match.opponent_name} goals={goals}
-            quarters={quarters.length} checkinCount={checkins.length}
-            candidates={(checkins.length > 0 ? checkins.map((c) => c.team_member_id) : cap.confirmed).filter((id) => id !== me)}
-            myMvp={myMvp} mvpVotes={mvpVotes} nameOf={nameOf} onVote={rec.voteMvp}
-            settlementLabel={
-              settlement
-                ? `${settlement.status === 'done' ? '정산 완료' : '정산 진행 중'} · 1인 ${settlement.perPerson.toLocaleString()}원${isAdmin ? ` · 미납 ${settlement.shares.filter((x) => !x.paid).length}명` : ''}`
-                : isAdmin ? '아직 정산이 없어요 · 확정 참석자 기준으로 만들어요' : '팀장이 정산을 만들면 알려드릴게요'
-            }
-            onSettle={() => navigation.navigate('Settlement')}
-            records={rec.memberRecords}
-            labels={labels}
-            tints={sides.map(tint)}
-            now={action === 'mvp' ? { title: copy.title, sub: actionSub.mvp } : null}
-            nowCard={nowCard}
-            finish={isAdmin && match.status !== 'completed' ? (
-              <Pressable onPress={() => updateMatchStatus(match.id, 'completed')} style={styles.ghost}><Text style={styles.ghostText}>경기 종료 처리</Text></Pressable>
-            ) : null}
-          />
-        )}
-
-        {otherSplits.map((m) => (
-          <TeamSplitCard key={m.id} match={m} title={new Date(m.match_date).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} />
-        ))}
-      </View>
-    );
-  };
-
-  return (
+  const frame = (title: string, right: React.ReactNode, body: React.ReactNode, sheets?: React.ReactNode) => (
     <ScreenGradient>
-      <TabHeader title="매치데이" />
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        {body()}
-      </ScrollView>
+      <TabHeader title={title} hideTeam hideBell right={right} />
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>{body}</ScrollView>
+      {sheets}
     </ScreenGradient>
   );
+
+  if (!match || !phase) {
+    if (matches.length === 0 && !matchesLoaded) return frame('매치데이', null, <LoadingState />);
+    if (matches.length === 0 && matchesError)
+      return frame('매치데이', null, <View style={styles.scene}><EmptyState large icon="cloud-off" title="경기를 불러오지 못했어요" subtitle="네트워크를 확인하고 다시 시도해 주세요." actionLabel="다시 시도" actionIcon="refresh-cw" onAction={reload} /></View>);
+    // 시안 44
+    const coming = matches.filter((m) => matchdayPhase(m, now) === 'pre').sort((a, b) => Date.parse(a.match_date) - Date.parse(b.match_date));
+    const next = coming[0];
+    const when = next && matchWhen(next.match_date);
+    const detail = (id: string) => navigation.navigate('MatchDetail', { matchId: id });
+    return frame('매치데이', null, (
+      <>
+        <View style={styles.scene}>
+          <EmptyState
+            large
+            icon="timer"
+            title={next ? '오늘은 경기가 없어요' : '예정된 경기가 없어요'}
+            subtitle={when ? `다음 경기는 ${when.monthDay} ${when.weekday}요일이에요.` : isAdmin ? '경기를 만들면 여기서 편성하고 기록해요.' : '팀장이 경기를 만들면 여기에 보여요.'}
+            actionLabel={next ? '다음 경기 확인' : isAdmin ? '경기 만들기' : '일정 보기'}
+            onAction={() => (next ? detail(next.id) : navigation.navigate(isAdmin ? 'MatchForm' : 'Attendance'))}
+          />
+        </View>
+        {next && (
+          <>
+            <SectionTitle title="예정 경기" action={coming.length > 2 ? '전체 보기' : undefined} onAction={() => navigation.navigate('Attendance')} />
+            {coming.slice(0, 2).map((m, i) => (
+              <View key={m.id} style={i > 0 && styles.line}><ScheduleRow match={m} memberCount={members.length} myId={me} showMonth={matchWhen(m.match_date).month !== new Date(now).getMonth() + 1} onPress={() => detail(m.id)} /></View>
+            ))}
+          </>
+        )}
+      </>
+    ));
+  }
+
+  const recMine = rec.matchId === match.id;
+  const known = recMine && rec.available !== null;
+  // 처음 읽는 중 — 0 : 0 이나 '시작 전'을 잠깐 보였다가 바뀌지 않게
+  if (!known && !(recMine && rec.error) && phase !== 'pre') return frame(phase === 'post' ? '경기 결과' : '매치데이', null, <LoadingState />);
+
+  const goals = recMine ? rec.goals : [];
+  const quarters = recMine ? rec.quarters : [];
+  const unlisted = recMine ? rec.unlisted : {};
+  const external = match.match_type === 'external';
+  const { confirmed } = resolveCapacity(match.votes, match.capacity, members.length, me);
+  const groups = assignments.filter((a) => a.match_id === match.id);
+  const keys = goalSides(match);
+  const score = scoreBySide(goals, keys, unlisted);
+  const sides: Side[] = keys.map((k) => ({ key: k, label: sideLabel(k, external, match.opponent_name), letter: external ? undefined : k, score: score[k] ?? 0 }));
+  const sideOf = (id: string) => (external ? 0 : keys.indexOf(groups.find((a) => a.team_member_id === id)?.group_label ?? ''));
+  const when = matchWhen(match.match_date);
+  const type = matchTypeChip(match).label;
+  const headcount = keys.map((k) => groups.filter((a) => a.group_label === k).length);
+  const versus = !external && headcount.every((n) => n > 0) ? headcount.join(' vs ') : `참석 ${confirmed.length}명`;
+  const lastQuarter = Math.max(1, ...quarters.map((q) => q.quarter), ...goals.map((g) => g.quarter));
+  const view: RecordView = {
+    sides, goals, unlisted, nameOf,
+    quarter: phase === 'post' ? lastQuarter : currentQuarter(quarters),
+    scoreKey: `${match.id}:${recMine ? rec.available : null}`,
+    info: `${new Date(match.match_date).getMonth() + 1}.${when.day} · ${type}`,
+    playersOf: (side) => {
+      const team = external ? (side === US ? confirmed : []) : groups.filter((a) => a.group_label === side).map((a) => a.team_member_id);
+      return (team.length > 0 || side !== US && external ? team : confirmed).map((id) => ({ id, name: nameOf(id) })); // 아직 나누지 않았으면 참석자 전체에서
+    },
+  };
+
+  const openDetail = () => navigation.navigate('MatchDetail', { matchId: match.id });
+  const board = (edit: boolean, bare = false) => external ? (
+    <View style={styles.squad}>
+      <Text style={styles.squadTitle}>우리 팀 <Text style={styles.squadCount}>{confirmed.length}명</Text></Text>
+      <Text style={styles.squadNames}>{confirmed.length > 0 ? confirmed.map(nameOf).join(' · ') : '아직 참석한 사람이 없어요'}</Text>
+    </View>
+  ) : (
+    <TeamBoard key={match.id} match={match} confirmed={confirmed} edit={edit} bare={bare} scored={goals.map((g) => g.side)} />
+  );
+  const bar = (
+    <ForestSurface kind="bar">
+      <View style={styles.barTop}>
+        <Text style={styles.barTime}>{when.date} {when.time}</Text>
+        <Text style={styles.barTeams}>{versus.toUpperCase()}</Text>
+      </View>
+      <View style={styles.barPlace}>
+        <View style={styles.pin}><Icon name="map-pin" size={16} color={colors.textBody} /></View>
+        <Text style={styles.barPlaceText}>{match.location || '장소 미정'} · {type}</Text>
+      </View>
+    </ForestSurface>
+  );
+  const checkin = <Checkin confirmed={confirmed} me={me} isAdmin={isAdmin} nameOf={nameOf} />;
+  const notice = <RecordNotice loadFailed={recMine && !known && !!rec.error} />;
+
+  const infoButton = (
+    <Pressable onPress={openDetail} accessibilityRole="button" style={styles.info}>
+      <Icon name="info" size={16} color={colors.textBody} />
+      <Text style={styles.infoText}>경기 정보</Text>
+    </Pressable>
+  );
+  const finishSheet = (
+    <FinishSheet
+      visible={finishing}
+      onClose={() => setFinishing(false)}
+      v={view}
+      matchId={match.id}
+      onDone={() => {
+        setFixing(false);
+        setClock(clockKey(teamId, match.id), null);
+        loadSettlements(teamId, me); // 이 경기가 '정산할 경기'에 들어오게
+        showToast({ message: '경기를 끝냈어요' });
+      }}
+    />
+  );
+
+  if (phase === 'post') {
+    const settled = [current, ...others, ...past].some((s) => s?.matchId === match.id);
+    return frame(fixing ? '점수 수정' : '경기 결과', <PrimaryButton quiet compact label="일정 보기" onPress={() => navigation.navigate('Attendance')} />, (
+      <>
+        {notice}
+        {fixing && isAdmin ? (
+          <ScoreFix v={view} onDone={() => setFixing(false)} />
+        ) : (
+          <ResultPanel
+            v={view} match={match} isAdmin={isAdmin} me={me} confirmed={confirmed} sideOf={sideOf} settled={settled}
+            onFix={() => setFixing(true)}
+            onFinish={() => setFinishing(true)}
+            onSettle={() => (settled ? navigation.navigate('Settlement') : navigation.navigate('SettlementForm', { matchId: match.id }))}
+          />
+        )}
+      </>
+    ), isAdmin && finishSheet);
+  }
+
+  if (phase === 'pre') {
+    return frame('매치데이', infoButton, (
+      <>
+        {bar}
+        {notice}
+        {board(isAdmin)}
+        <View style={styles.grow} />
+        <Text style={styles.hint}>{isAdmin ? '경기 당일이 되면 여기서 경기를 시작할 수 있어요.' : '팀장이 팀을 바꾸면 여기에도 바로 보여요.'}</Text>
+      </>
+    ));
+  }
+
+  if (isAdmin) {
+    return frame('매치데이', live ? external ? infoButton : <PrimaryButton quiet compact label="팀 편성" onPress={() => setLineup(true)} /> : infoButton, (
+      <>
+        {live && notice}
+        <AdminDay
+          key={match.id}
+          v={view}
+          timerKey={clockKey(teamId, match.id)}
+          minutes={match.quarter_minutes}
+          known={known}
+          ready={<>{bar}{notice}{board(true)}</>}
+          extra={checkin}
+          onFinish={() => setFinishing(true)}
+          onLive={setLive}
+        />
+      </>
+    ), (
+      <>
+        {finishSheet}
+        <Sheet visible={lineup} onClose={() => setLineup(false)} title="오늘의 팀 편성">
+          {board(true)}
+          <PrimaryButton label="기록으로 돌아가기" onPress={() => setLineup(false)} style={styles.back} />
+        </Sheet>
+      </>
+    ));
+  }
+
+  // 팀원 (시안 41) — 기록 버튼이 없고, 팀장이 적으면 실시간으로 바뀐다
+  const began = goals.length > 0 || quarters.length > 0 || now >= Date.parse(match.match_date);
+  const mySide = groups.find((a) => a.team_member_id === me)?.group_label;
+  return frame('매치데이', <View style={styles.role}><ToneChip tone="green" label="팀원" /></View>, began ? (
+    <>
+      {notice}
+      <ScoreBoard sides={sides} scoreKey={view.scoreKey} top={<ArenaTop stamp="LIVE" info={`${type} · ${versus}`} />}>
+        <Text style={styles.quarter}>{view.quarter}쿼터<Text style={styles.quarterSub}> 진행 중</Text></Text>
+      </ScoreBoard>
+      <SectionTitle title={mySide ? `내 팀 · ${mySide}팀` : external ? '함께 뛰는 사람' : '오늘의 팀 편성'} />
+      {board(false, true)}
+      <Text style={styles.hintLeft}>팀장이 기록한 점수와 쿼터가 바로 보여요. 남은 시간은 팀장 기기에서만 볼 수 있어요.</Text>
+      <SectionTitle title="득점 기록" />
+      <GoalLog sides={sides} goals={goals} unlisted={unlisted} nameOf={nameOf} />
+      {checkin}
+    </>
+  ) : (
+    <>
+      {bar}
+      {notice}
+      {board(false)}
+      <Text style={styles.hint}>경기가 시작되면 여기에 점수가 보여요.</Text>
+      {checkin}
+    </>
+  ));
 }
 
-interface PostProps {
-  sides: string[]; score: Record<string, number>; external: boolean; opponentName?: string | null;
-  goals: { side: string; scorer_id: string | null; scorer_guest?: string | null; assist_id: string | null; own_goal?: boolean }[];
-  quarters: number; checkinCount: number; candidates: string[]; myMvp: string | null; mvpVotes: { candidate_id: string }[];
-  nameOf: (id: string | null) => string; onVote: (id: string) => void; settlementLabel: string; onSettle: () => void;
-  records: { team_member_id: string; goals: number; assists: number; mvps: number }[];
-  labels: string[]; tints: string[]; now: { title: string; sub: string } | null; nowCard: React.ReactNode; finish: React.ReactNode;
-}
-
-// 점수 아래 팀별 득점자 (예: 박도윤 2 · 이서준) — 큰 숫자 아래가 비어 보이지 않게. 많이 넣은 순 3명까지
-type GoalLike = { side: string; scorer_id: string | null; scorer_guest?: string | null; own_goal?: boolean };
-function scorerNames(goals: GoalLike[], side: string, nameOf: (id: string) => string) {
-  const n = new Map<string, number>();
-  goals.filter((g) => g.side === side && (g.scorer_id || g.scorer_guest)).forEach((g) => {
-    const name = `${g.scorer_guest ?? nameOf(g.scorer_id!)}${g.own_goal ? '(자책)' : ''}`;
-    n.set(name, (n.get(name) ?? 0) + 1);
-  });
-  return [...n].sort((x, y) => y[1] - x[1]).slice(0, 3).map(([name, c]) => (c > 1 ? `${name} ${c}` : name));
-}
-
-function PostMatch(p: PostProps) {
-  const winners = mvpWinners(p.mvpVotes);
-  const count = (id: string) => p.mvpVotes.filter((v) => v.candidate_id === id).length;
-  const top = Math.max(...p.sides.map((s) => p.score[s] ?? 0));
-  const leaders = p.sides.filter((s) => (p.score[s] ?? 0) === top);
-  const total = p.sides.reduce((n, s) => n + (p.score[s] ?? 0), 0);
-  const result = leaders.length > 1 ? '무승부' : `${sideLabel(leaders[0], p.external, p.opponentName)} 승리`;
-  const tally = new Map<string, { g: number; a: number }>();
-  p.goals.forEach((g) => {
-    if (g.scorer_id && !g.own_goal) tally.set(g.scorer_id, { g: (tally.get(g.scorer_id)?.g ?? 0) + 1, a: tally.get(g.scorer_id)?.a ?? 0 });
-    if (g.assist_id) tally.set(g.assist_id, { g: tally.get(g.assist_id)?.g ?? 0, a: (tally.get(g.assist_id)?.a ?? 0) + 1 });
-  });
-  const ranked = [...tally].sort((a, b) => b[1].g - a[1].g || b[1].a - a[1].a).slice(0, 5);
-  const leaderboard = (key: 'goals' | 'assists' | 'mvps') => [...p.records].filter((r) => r[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 3);
-
+/** 체크인 — 시안에 자리가 없어 편성·기록 아래에 둔다. 본인이 누르거나 팀장이 대신 누른다 */
+function Checkin({ confirmed, me, isAdmin, nameOf }: { confirmed: string[]; me: string; isAdmin: boolean; nameOf: (id: string) => string }) {
+  const { checkins, toggleCheckin } = useMatchdayStore();
+  const here = new Set(checkins.map((c) => c.team_member_id));
+  if (confirmed.length === 0) return null;
+  const mine = confirmed.includes(me);
   return (
     <>
-      <View style={{ gap: 14 }}>
-        <View style={styles.final}>
-          {p.sides.map((s, i) => (
-            <View key={s} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-              {i > 0 && <Text style={[styles.colon, { marginTop: 24 }]}>:</Text>}
-              <View style={{ alignItems: 'center', minWidth: 92 }}>
-                <Text style={{ color: p.tints[i], fontSize: 15, fontWeight: '800' }}>{p.labels[i]}</Text>
-                <Text style={styles.finalNum}>{p.score[s] ?? 0}</Text>
-                {scorerNames(p.goals, s, p.nameOf).map((t) => <Text key={t} style={styles.scorer} numberOfLines={1}>{t}</Text>)}
-              </View>
-            </View>
-          ))}
-        </View>
-        <Text style={styles.result}>{total === 0 ? '기록된 골이 없어요' : result}</Text>
-      </View>
-
-      {p.finish}
-      {p.nowCard}
-
-      <View style={styles.card}>
-        {!!p.now && (
-          <View style={{ gap: 3 }}>
-            <Text style={styles.nowLabel}>지금 할 일</Text>
-            <Text style={styles.nowTitle}>{p.now.title}</Text>
-            <Text style={styles.sub}>{p.now.sub}</Text>
-          </View>
-        )}
-        <View style={styles.between}>
-          <Text style={styles.cardTitle}>MVP 투표</Text>
-          <Text style={styles.count}>{p.mvpVotes.length}표</Text>
-        </View>
-        {winners.length > 0 && <Text style={styles.lead}>{winners.map(p.nameOf).join(', ')} {winners.length > 1 ? '공동 선두' : '선두'}</Text>}
+      <SectionTitle title="체크인" count={confirmed.filter((id) => here.has(id)).length} />
+      <View style={styles.checkin}>
+        {mine && !here.has(me) && <PrimaryButton quiet label="도착했어요" onPress={() => void toggleCheckin(me)} />}
         <View style={styles.chips}>
-          {p.candidates.map((id) => {
-            const on = p.myMvp === id;
+          {confirmed.map((id) => {
+            const on = here.has(id);
             return (
-              <Pressable key={id} onPress={() => p.onVote(id)} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${p.nameOf(id)} MVP 투표`} style={[styles.chip, on && styles.chipOn]}>
-                {on && <Ionicons name="trophy" size={14} color={colors.green} />}
-                <Text style={[styles.chipText, on && { color: colors.text }]}>{p.nameOf(id)}</Text>
-                {count(id) > 0 && <Text style={styles.chipCount}>{count(id)}</Text>}
+              <Pressable key={id} disabled={!(isAdmin || id === me)} onPress={() => void toggleCheckin(id)} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={`${nameOf(id)} 체크인`} style={[styles.chip, on && styles.chipOn]}>
+                <Icon name={on ? 'circle-check' : 'circle'} size={16} color={on ? colors.green : colors.textMuted} />
+                <Text style={[styles.chipText, on && styles.chipTextOn]}>{nameOf(id)}</Text>
               </Pressable>
             );
           })}
         </View>
       </View>
-
-      <View style={{ gap: 14 }}>
-        <Text style={styles.h2}>경기 리포트</Text>
-        <StatStrip items={[['골', `${total}`], ['저장된 쿼터', `${p.quarters}`], ['체크인', `${p.checkinCount}명`]]} />
-        <View>
-          {ranked.map(([id, t]) => (
-            <View key={id}>
-              <View style={styles.rule} />
-              <View style={styles.rank}>
-                <Text style={styles.rankName}>{p.nameOf(id)}</Text>
-                <Text style={styles.rankVal}>{t.g > 0 ? `${t.g}골` : ''}{t.g > 0 && t.a > 0 ? ' · ' : ''}{t.a > 0 ? `${t.a}도움` : ''}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>정산</Text>
-        <Text style={[styles.sub, { color: colors.textMuted }]}>{p.settlementLabel}</Text>
-        <Pressable onPress={p.onSettle} style={styles.ghost}><Text style={styles.ghostText}>정산 화면으로</Text></Pressable>
-      </View>
-
-      {p.records.some((r) => r.goals + r.assists + r.mvps > 0) && (
-        <View style={{ gap: 10 }}>
-          <Text style={styles.h2}>팀 누적 기록</Text>
-          <View>
-            {(['goals', 'assists', 'mvps'] as const).map((k, i) => {
-              const list = leaderboard(k);
-              if (list.length === 0) return null;
-              return (
-                <View key={k}>
-                  {i > 0 && <View style={styles.rule} />}
-                  <View style={styles.rank}>
-                    <Text style={styles.rankKey}>{k === 'goals' ? '득점' : k === 'assists' ? '도움' : 'MVP'}</Text>
-                    <Text style={styles.rankName}>{list.map((r) => `${p.nameOf(r.team_member_id)} ${r[k]}`).join(' · ')}</Text>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-      )}
     </>
   );
 }
 
+/** 기록이 서버에 없거나 다 올라가지 않았을 때만 보이는 안내 — 어디에 남아 있는지 사실대로 */
+function RecordNotice({ loadFailed }: { loadFailed: boolean }) {
+  const rec = useMatchdayStore();
+  const lines = [
+    rec.available === false && localNotice(rec),
+    loadFailed && '이전 기록을 아직 불러오지 못했어요. 지금 기록하면 이 기기에 보관했다가 연결되면 합쳐요.',
+    rec.device === 'failed' && '기록이 아직 기기에 저장되지 않았어요. 지금 앱을 닫으면 사라질 수 있어요.',
+    !loadFailed && rec.error,
+    rec.stuckElsewhere > 0 && `다른 경기 기록 ${rec.stuckElsewhere}건을 서버에 올리지 못했어요. 이 기기에만 남아 있어요.`,
+  ].filter(Boolean) as string[];
+  if (lines.length === 0) return null;
+  return (
+    <View style={styles.notice} accessibilityRole="alert">
+      <View style={styles.noticeBody}>{lines.map((t) => <Text key={t} style={styles.noticeText}>{t}</Text>)}</View>
+      <View style={styles.noticeRow}>
+        <Pressable onPress={() => void rec.retry()} accessibilityRole="button" style={styles.noticeButton}><Text style={styles.noticeAction}>다시 시도</Text></Pressable>
+        {rec.stuck > 0 && (
+          <Pressable
+            onPress={() => confirmThen('기기 기록 지우기', `서버가 받지 않은 기록 ${rec.stuck}건을 이 기기에서 지울까요? 점수에서도 빠지고 되돌릴 수 없어요.`, '지우기', () => void rec.discard())}
+            accessibilityRole="button"
+            style={styles.noticeButton}
+          >
+            <Text style={styles.noticeAction}>기기에서 지우기</Text>
+          </Pressable>
+        )}
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 20, paddingBottom: size.tabBarClearance },
-  stack: { gap: 24 },
-  rule: { height: 1, backgroundColor: colors.divider },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  errorText: { color: colors.danger, fontSize: 13, textAlign: 'center' },
-  sub: { color: colors.textBody, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  today: { color: colors.green, backgroundColor: colors.greenSoft, borderRadius: radius.chip, paddingHorizontal: 7, paddingVertical: 2, fontWeight: '800' },
-
-  steps: { flexDirection: 'row', gap: 6 },
-  step: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderTopWidth: 3, paddingTop: 7 },
-  stepText: { color: colors.textFaint, fontSize: 13, fontWeight: '700' },
-
-  planet: { position: 'absolute', right: 10, top: 10 },
-  badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft },
-  badgeText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  poster: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
-  posterDate: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
-
-  nowLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
-  nowTitle: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.6 },
-  solid: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
-  solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
-  ghost: { height: 50, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
-  ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
-
-  notice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: tones.amber.line },
-  noticeText: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  noticeAction: { color: tones.amber.fg, fontSize: 13, fontWeight: '800', paddingVertical: 13 },
-
-  card: { padding: 16, gap: 14, ...glass },
-  cardTitle: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
-  h2: { color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8 },
-  count: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
-  unit: { color: colors.textMuted, fontSize: 16, fontWeight: '700' },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
-
+  body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 16 },
+  scene: { flex: 1, justifyContent: 'center', marginHorizontal: -16 },
+  role: { minHeight: 44, justifyContent: 'center' },
+  line: { borderTopWidth: 1, borderTopColor: colors.border },
+  grow: { flex: 1 },
+  info: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 },
+  infoText: { color: colors.textBody, ...font.sub, fontWeight: '600', lineHeight: 24 },
+  // .prebar
+  barTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  barTime: { flexShrink: 1, color: colors.text, ...font.section, ...font.num },
+  barTeams: { color: colors.green, fontSize: 11, lineHeight: 24, fontWeight: '800', letterSpacing: 0.9, ...font.num },
+  barPlace: { flexDirection: 'row', alignItems: 'flex-start', gap: 4 },
+  pin: { height: 24, justifyContent: 'center' },
+  barPlaceText: { flexShrink: 1, color: colors.textBody, ...font.sub, lineHeight: 24 },
+  hint: { marginTop: 16, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
+  hintLeft: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  quarter: { marginTop: 8, color: colors.text, fontSize: 28, lineHeight: 40, fontWeight: '700', letterSpacing: -1.2, textAlign: 'center', ...font.num },
+  quarterSub: { color: colors.textMuted, ...font.sub },
+  squad: { marginTop: 16, padding: 16, borderRadius: radius.card, backgroundColor: colors.card },
+  squadTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
+  squadCount: { color: colors.green, ...font.num },
+  squadNames: { marginTop: 8, color: colors.textBody, ...font.body, lineHeight: 24 },
+  back: { marginTop: 16 },
+  checkin: { gap: 8, padding: 16, borderRadius: radius.card, backgroundColor: colors.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 12, borderRadius: 13, backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
-  chipOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
-  chipText: { color: colors.textBody, fontSize: 14.5, fontWeight: '700' },
-  chipCount: { color: colors.textStrong, fontSize: 14, fontWeight: '800' },
-
-  final: { flexDirection: 'row', justifyContent: 'center' },
-  scorer: { color: colors.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 19, maxWidth: 120 },
-  finalNum: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
-  colon: { color: colors.text, fontSize: 48, lineHeight: 92, fontWeight: '700' },
-  result: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
-  rank: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 },
-  rankKey: { width: 40, color: colors.textFaint, fontSize: 13.5, fontWeight: '800' },
-  rankName: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
-  rankVal: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
-  lead: { color: colors.textStrong, fontSize: 15, fontWeight: '700' },
+  chip: { minHeight: size.touch, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, borderRadius: radius.control, backgroundColor: colors.modalRaised },
+  chipOn: { backgroundColor: colors.greenSurface },
+  chipText: { color: colors.textBody, ...font.control, lineHeight: 24 },
+  chipTextOn: { color: colors.text },
+  // 안내(.little 과 같은 꼴, 주의 색)
+  notice: { marginVertical: 8, paddingHorizontal: 16, paddingTop: 8, borderRadius: 13, backgroundColor: '#3A2F21' },
+  noticeBody: { gap: 4 },
+  noticeText: { color: '#FFCD87', ...font.sub, lineHeight: 24 },
+  noticeRow: { flexDirection: 'row', gap: 16 },
+  noticeButton: { minHeight: 44, justifyContent: 'center' },
+  noticeAction: { color: colors.text, ...font.sub, fontWeight: '800', lineHeight: 24 },
 });

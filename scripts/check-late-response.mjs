@@ -33,7 +33,7 @@ registerHooks({
   resolve(spec, ctx, next) {
     const hit = STUBS.find(([re]) => re.test(spec));
     if (hit) return service(hit[1]);
-    if (/assignmentService$/.test(spec)) return code("export const fetchAssignments = (ids) => globalThis.__wait('fetchAssignments', ids.join()); export const saveAssignments = (id) => globalThis.__wait('saveAssignments', id); export const updateAssignment = saveAssignments; export const groupLabelsFor = () => ['A', 'B'];");
+    if (/assignmentService$/.test(spec)) return code("export const fetchAssignments = (ids) => globalThis.__wait('fetchAssignments', ids.join()); export const saveAssignments = (id) => globalThis.__wait('saveAssignments', id); export const placeMembers = saveAssignments; export const groupLabelsFor = () => ['A', 'B'];");
     if (/async-storage$/.test(spec)) return { url: 'data:text/javascript,export default { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };', shortCircuit: true }; // 오프라인 일정 보관
     if (/\/lib\/supabase$/.test(spec)) return code('export const supabase = globalThis.__supabase;');
     if (/authStore$/.test(spec)) return code('export const useAuthStore = globalThis.__auth;');
@@ -65,7 +65,7 @@ for (const [name, store, load, fetch, keyOf, field, write] of [
   ['멤버', useTeamStore, () => useTeamStore.getState().loadMembers(), 'fetchTeamMembers', (t) => t, 'members', ['updateMemberSkillTag', () => useTeamStore.getState().updateMemberSkillTag('x', '상')]],
   ['공지', useAnnouncementsStore, () => useAnnouncementsStore.getState().loadAnnouncements(), 'fetchAnnouncements', (t) => t, 'announcements', ['deleteAnnouncement', () => useAnnouncementsStore.getState().deleteAnnouncement('x')]],
   ['투표', usePollsStore, () => usePollsStore.getState().loadPolls(), 'fetchPolls', (t) => t, 'polls', ['deletePoll', () => usePollsStore.getState().deletePoll('x')]],
-  ['팀 편성', useAssignmentStore, () => useAssignmentStore.getState().loadAssignments(), 'fetchAssignments', team, 'assignments', ['saveAssignments', () => useAssignmentStore.getState().moveMember('x', 'y')]],
+  ['팀 편성', useAssignmentStore, () => useAssignmentStore.getState().loadAssignments(), 'fetchAssignments', team, 'assignments', ['saveAssignments', () => useAssignmentStore.getState().place('x', [])]],
 ]) {
   const enter = (id) => { go(id); useAttendanceStore.setState({ teamId: id, matches: [{ id: team(id), team_id: id, votes: [], team_count: 2 }] }); };
   const row = (id) => [{ id: `m-${id}`, role: 'admin', match_id: team(id) }]; // 멤버 조회에는 늘 내 행이 들어 있다

@@ -109,6 +109,5 @@ export async function updateMatchTeamCount(matchId: string, teamCount: number) {
 }
 
 export async function updateMatchStatus(matchId: string, status: Database['public']['Tables']['matches']['Row']['status']) {
-  const { error } = await supabase.from('matches').update({ status }).eq('id', matchId);
-  if (error) throw error;
+  await changedRows(supabase.from('matches').update({ status }).eq('id', matchId).select('id')); // 팀장이 아니게 됐으면 0행
 }

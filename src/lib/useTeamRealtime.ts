@@ -11,12 +11,22 @@ import { useAttendanceStore } from '../features/attendance/stores/attendanceStor
 import { useAssignmentStore } from '../features/assignment/stores/assignmentStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useBookingStore } from '../features/booking/bookingStore';
-import { useMatchdayStore } from '../features/matchday/stores/matchdayStore';
+import { flushStoredRecords, useMatchdayStore } from '../features/matchday/stores/matchdayStore';
+import { useOnline } from './online';
 
 export function useTeamRealtime() {
   const teamId = useTeamStore((s) => s.activeTeam?.team.id);
   const membershipId = useTeamStore((s) => s.activeTeam?.membershipId);
   const isAdmin = useTeamStore((s) => s.activeTeam?.role === 'admin');
+
+  // 연결이 돌아오면 기기에 보관한 경기 기록부터 바로 올린다 (어느 화면을 보고 있든)
+  const online = useOnline((s) => s.online);
+  useEffect(() => {
+    if (!online) return;
+    const { matchId, load } = useMatchdayStore.getState();
+    if (matchId) void load(matchId);
+    void flushStoredRecords();
+  }, [online]);
 
   useEffect(() => {
     if (!teamId || !membershipId) return;

@@ -21,7 +21,8 @@ import { useAuthStore } from '../../auth/stores/authStore';
 import { openBookingUrl } from '../../booking/BookingScreen';
 import { useBookingStore } from '../../booking/bookingStore';
 import { VenueInfoSheet } from '../../home/components/VenueInfoSheet';
-import { pickMatchdayMatch } from '../../matchday/utils/matchday';
+import { useLiveMatch } from '../../matchday/useLiveMatch';
+import { canOpenMatchday } from '../../matchday/utils/matchday';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
@@ -80,6 +81,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   if (found) last.current = found;
   const match = found ?? (deleting && last.current?.team_id === activeTeam?.team.id ? last.current : undefined);
   const forecast = useForecast(match);
+  const live = useLiveMatch()?.match.id === matchId;
 
   if (!activeTeam || !match) {
     return (
@@ -232,8 +234,8 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
             </ListGroup>
           </>
         )}
-        {pickMatchdayMatch(matches, Date.now())?.id === match.id && (
-          <PrimaryButton icon="timer" label="매치데이 열기" onPress={() => navigation.popTo('Main', { screen: 'Matchday' })} style={styles.matchday} />
+        {canOpenMatchday(match, Date.now()) && (
+          <PrimaryButton icon="timer" label={live ? '진행 중인 경기로 돌아가기' : '매치데이 열기'} onPress={() => isActiveTeamMatch(match.id) && navigation.popTo('Main', { screen: 'Matchday', params: { matchId: match.id } })} style={styles.matchday} />
         )}
       </ScrollView>
 

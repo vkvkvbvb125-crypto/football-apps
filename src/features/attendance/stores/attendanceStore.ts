@@ -32,7 +32,8 @@ interface AttendanceState {
   createMatches: (inputs: Omit<CreateMatchInput, 'teamId' | 'createdBy'>[]) => Promise<string[]>;
   /** 저장됐으면 true (실패하면 오류는 error 에) */
   updateMatch: (matchId: string, input: UpdateMatchInput) => Promise<boolean>;
-  updateMatchStatus: (matchId: string, status: MatchStatus) => Promise<void>;
+  /** 바뀌었으면 true (실패하면 오류는 error 에) */
+  updateMatchStatus: (matchId: string, status: MatchStatus) => Promise<boolean>;
   /** 취소됐으면 true */
   deleteMatch: (matchId: string) => Promise<boolean>;
   vote: (matchId: string, status: AttendanceStatus) => Promise<void>;
@@ -152,9 +153,14 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     const teamId = useTeamStore.getState().activeTeam?.team.id;
     try {
       await updateMatchStatusRequest(matchId, status);
-      if (isActiveTeam(teamId)) await get().loadMatches();
+      if (isActiveTeam(teamId)) {
+        set((s) => ({ matches: s.matches.map((m) => (m.id === matchId ? { ...m, status } : m)) })); // 다시 불러오기가 실패해도 바뀐 것은 보이게
+        await get().loadMatches();
+      }
+      return true;
     } catch (err) {
       if (isActiveTeam(teamId)) set({ error: errorText(err, '경기 상태 변경에 실패했습니다.') });
+      return false;
     }
   },
   deleteMatch: async (matchId) => {

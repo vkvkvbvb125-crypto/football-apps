@@ -77,7 +77,7 @@ async function shoot(spec) {
   await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   const errors = [];
   page.on('pageerror', (e) => errors.push(`오류 ${e.message.slice(0, 160)}`));
-  await page.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') });
+  await page.clock.install({ time: new Date(new URLSearchParams(query).get('now') ?? '2026-12-24T10:00:00+09:00') });
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort()); // 서버·운영 DB 에 닿지 않는다
   await page.goto(`${origin}/?${query}`);
   await page.locator('[role=tablist],[role=heading]').first().waitFor({ timeout: 12000 });

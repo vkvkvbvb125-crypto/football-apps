@@ -1,7 +1,7 @@
 // src/features/attendance/screens/AttendanceScreen.tsx — 리디자인 v3 (캘린더 + 상세카드 + 이후 일정 목록)
 // 캘린더/모달 컴포넌트(CalendarGrid, TimeWheelPicker, DeadlinePicker, PlaceSearchModal)와
 // store API는 기존 그대로 사용합니다.
-// 경기 만들기는 홈 화면 버튼 → openCreate 파라미터로만 진입한다 (이 화면 자체엔 FAB 없음).
+// 경기 만들기: 제목 줄의 '경기 추가'(팀장) 또는 홈 빈 화면 → openCreate 파라미터. 특정 날짜로 열기: date 파라미터(ISO).
 //
 // 정원/대기명단은 utils/capacity.ts로 서버 데이터 없이 계산한다 (정원 기본값은 팀 종목 — src/lib/sport.ts).
 // 실내/실외 태그는 place_category 텍스트에 "실내"가 포함되는지로 추정한다 — 정확한 실내/실외 컬럼이
@@ -21,6 +21,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { EmptyState } from '../../../components/EmptyState';
+import { PrimaryButton } from '../../../components/PrimaryButton';
 import { TabHeader } from '../../../components/TabHeader';
 import { glass, colors, radius, shadow, font, size } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -32,7 +33,6 @@ import { CalendarGrid } from '../components/CalendarGrid';
 import { TimeWheelPicker } from '../components/TimeWheelPicker';
 import { DeadlinePicker } from '../components/DeadlinePicker';
 import { PlaceSearchModal } from '../components/PlaceSearchModal';
-import { RosterSheet, type RosterMember } from '../components/RosterSheet';
 import { MatchDetailCard, type WaitlistEntry } from '../components/MatchDetailCard';
 import { toMatchWeatherBlockData } from '../components/MatchWeatherBlock';
 import { ScheduleRow, matchTypeChip, resolveBadge } from '../components/ScheduleRow';
@@ -105,7 +105,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
   const [selectedPlace, setSelectedPlace] = useState<SelectedPlace | null>(null);
   const [quarterMinutesText, setQuarterMinutesText] = useState('10');
   const [deadlineText, setDeadlineText] = useState('');
-  const [rosterMatch, setRosterMatch] = useState<MatchWithVotes | null>(null);
   const [bookingMatch, setBookingMatch] = useState<MatchWithVotes | null>(null);
   const bookings = useBookingStore((s) => s.byMatch);
   const favorites = useBookingStore((s) => s.favorites);
@@ -123,9 +122,8 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
 
   useEffect(() => {
     if (activeTeam) loadMatches();
-    // 팀이 바뀌면 이전 팀 경기로 열린 예약 시트·명단 시트·경기 만들기 시트를 닫는다 (이전 팀 구장·대관비·링크·명단이 새 팀에 남지 않게)
+    // 팀이 바뀌면 이전 팀 경기로 열린 예약 시트·경기 만들기 시트를 닫는다 (이전 팀 구장·대관비·링크가 새 팀에 남지 않게)
     setBookingMatch(null);
-    setRosterMatch(null);
     setCreateSheetVisible(false);
     // 이전 팀 경기로 열린 수정 모달·수정/삭제 메뉴도 닫는다 (M-3)
     setModalVisible(false);
@@ -231,6 +229,13 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     if (isAdmin && (route.params as { openCreate?: boolean } | undefined)?.openCreate) {
       handleOpenCreate();
       navigation.setParams({ openCreate: undefined });
+    }
+    const date = (route.params as { date?: string } | undefined)?.date;
+    if (date) {
+      const d = new Date(date);
+      setSelectedDate(d);
+      setMonthOffset(monthOffsetFor(d));
+      navigation.setParams({ date: undefined });
     }
   }, [route.params, isAdmin]);
 
@@ -365,34 +370,13 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
     });
   };
 
-  const rosterMembers: RosterMember[] = useMemo(() => {
-    if (!rosterMatch) return [];
-    return members.map((m) => {
-      const v = rosterMatch.votes.find((vote) => vote.team_member_id === m.id);
-      return {
-        id: m.id,
-        name: m.displayName,
-        position: m.skillTag ? `실력 ${m.skillTag}` : null,
-        role: m.role,
-        status: v?.status ?? 'pending',
-        isMe: m.id === activeTeam?.membershipId,
-      };
-    });
-  }, [rosterMatch, members, activeTeam]);
-
-  const rosterMatchLabel = useMemo(() => {
-    if (!rosterMatch) return '';
-    const d = new Date(rosterMatch.match_date);
-    const base = `${d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' })} ${d.toLocaleTimeString(
-      'ko-KR',
-      { hour: '2-digit', minute: '2-digit', hour12: false }
-    )}`;
-    return rosterMatch.location ? `${base} · ${rosterMatch.location}` : base;
-  }, [rosterMatch]);
-
   return (
     <ScreenGradient>
-      <TabHeader title="일정" />
+      <TabHeader
+        title="일정"
+        hideTeam
+        right={isAdmin ? <PrimaryButton compact icon="plus" label="경기 만들기" onPress={handleOpenCreate} /> : undefined}
+      />
 
       {!activeTeam ? (
         <EmptyState
@@ -487,7 +471,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
                       isAdmin={!!isAdmin}
                       onPress={() => selectedMatch.team_id === activeTeam.team.id && setBookingMatch(selectedMatch)}
                     />
-                    <Pressable onPress={() => isActiveTeamMatch(selectedMatch.id) && setRosterMatch(selectedMatch)} style={styles.rosterLinkRow}>
+                    <Pressable onPress={() => isActiveTeamMatch(selectedMatch.id) && navigation.navigate('Roster', { matchId: selectedMatch.id })} style={styles.rosterLinkRow}>
                       <Text style={styles.rosterLinkText}>참석 명단 보기</Text>
                       <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
                     </Pressable>
@@ -497,6 +481,9 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             ) : (
               <View style={styles.noMatchHint}>
                 <Text style={styles.noMatchHintText}>이 날짜엔 경기가 없어요</Text>
+                {isAdmin && upcomingMatches.length > 0 && selectedDate >= new Date(new Date().setHours(0, 0, 0, 0)) && (
+                  <PrimaryButton compact icon="plus" label="이날 경기 만들기" onPress={handleOpenCreate} />
+                )}
               </View>
             )}
 
@@ -661,16 +648,6 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
         />
       )}
 
-      <RosterSheet
-        visible={!!rosterMatch && rosterMatch.team_id === activeTeam?.team.id}
-        onClose={() => setRosterMatch(null)}
-        matchLabel={rosterMatchLabel}
-        capacity={rosterMatch?.capacity ?? sport.capacity}
-        deadlineLabel={rosterMatch?.vote_deadline ? ddayLabel(rosterMatch.vote_deadline) : undefined}
-        members={rosterMembers}
-        isAdmin={isAdmin ?? false}
-      />
-
       <CreateMatchSheet
         key={selectedDate.toISOString()}
         visible={createSheetVisible}
@@ -703,6 +680,7 @@ const styles = StyleSheet.create({
   rosterLinkText: { color: colors.textBody, fontSize: 14, fontWeight: '600' },
 
   noMatchHint: {
+    gap: 8,
     marginHorizontal: 20,
     marginTop: 16,
     padding: 16,

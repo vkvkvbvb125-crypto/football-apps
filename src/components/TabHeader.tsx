@@ -1,19 +1,18 @@
 // src/components/TabHeader.tsx — 리디자인 적용판
 // 화면 제목 + 팀명 + 알림 벨(배지). 알림 목록 패널은 이 컴포넌트가 자체적으로 들고 있다
 // (전용 알림함 화면이 생기기 전까지는 여기서 조회/표시/전체 읽음 처리까지 담당).
-import { useEffect, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from './Modal';
 import { SkeletonCards } from './Skeleton';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
-import { colors, shadow } from '../theme';
+import { colors, font, shadow, size } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { KickdayLogo } from '../kickday/KickdayLogo';
 import { Icon } from '../kickday/Icon';
-import { color as kd, layout as kdLayout } from '../kickday/tokens';
+import { IconButton } from './IconButton';
 
 interface TabHeaderProps {
   title: string;
@@ -23,17 +22,24 @@ interface TabHeaderProps {
   inset?: number;
   /** 본문이 팀 이름을 큰 제목으로 이미 보여 줄 때(팀 탭) 머리의 팀 이름을 뺀다 */
   hideTeam?: boolean;
-  /** Kickday-Kit 홈 머리(.framehead): 제목 대신 로고, 벨은 원 + 안 읽음 점 */
+  /** 홈 머리(.framehead): 제목 대신 로고 */
   brand?: boolean;
+  /** 로고 머리 오른쪽에 팀 이름을 보이고, 누르면 부른다 (시안 23·24) */
+  onTeamPress?: () => void;
+  /** 벨 왼쪽에 놓는 화면 동작 버튼 */
+  right?: ReactNode;
+  /** 알림 목록을 화면에서도 열 수 있게 할 때 [열림, 바꾸기] */
+  panel?: [boolean, (open: boolean) => void];
 }
 
-export function TabHeader({ title, compact, inset, hideTeam, brand }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, right, panel }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
   const load = useNotificationsStore((s) => s.load);
   const markAllRead = useNotificationsStore((s) => s.markAllRead);
-  const [panelVisible, setPanelVisible] = useState(false);
+  const own = useState(false);
+  const [panelVisible, setPanelVisible] = panel ?? own;
 
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
@@ -41,14 +47,15 @@ export function TabHeader({ title, compact, inset, hideTeam, brand }: TabHeaderP
     load();
   }, []);
 
-  const handleOpenBell = () => {
+  // 벨이든 화면의 '전체 보기'든 열리는 순간 새로 불러오고 읽음으로 바꾼다
+  useEffect(() => {
+    if (!panelVisible) return;
     load();
-    setPanelVisible(true);
     markAllRead();
-  };
+  }, [panelVisible]);
 
   return (
-    <View style={[styles.wrap, brand && styles.brandWrap, inset != null && { paddingHorizontal: inset }]}>
+    <View style={[styles.wrap, inset != null && { paddingHorizontal: inset }]}>
       {brand ? (
         <View style={styles.titleRow}>
           <KickdayLogo />
@@ -60,15 +67,16 @@ export function TabHeader({ title, compact, inset, hideTeam, brand }: TabHeaderP
         </View>
       )}
 
-      <Pressable onPress={handleOpenBell} style={brand ? styles.brandBell : styles.bell} accessibilityRole="button" accessibilityLabel={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : "알림"}>
-        {brand ? <Icon name="bell" size={22} color={kd.text} /> : <Ionicons name="notifications-outline" size={20} color={colors.textStrong} />}
-        {brand && unreadCount > 0 && <View style={styles.dot} />}
-        {!brand && unreadCount > 0 && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-          </View>
-        )}
-      </Pressable>
+      {brand && onTeamPress && !!teamName && (
+        <Pressable onPress={onTeamPress} style={styles.teamButton} accessibilityRole="button" accessibilityLabel={`${teamName} 팀 보기`}>
+          <Text style={styles.teamButtonText} numberOfLines={1}>{teamName}</Text>
+          <Icon name="chevron-down" size={16} color={colors.textBody} />
+        </Pressable>
+      )}
+      {right}
+      <IconButton icon="bell" label={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : '알림'} onPress={() => setPanelVisible(true)}>
+        {unreadCount > 0 && <View style={styles.dot} />}
+      </IconButton>
 
       <Modal visible={panelVisible} transparent animationType="fade" onRequestClose={() => setPanelVisible(false)}>
         <Pressable scaleOnPress={false} style={styles.overlay} onPress={() => setPanelVisible(false)}>
@@ -104,40 +112,16 @@ export function TabHeader({ title, compact, inset, hideTeam, brand }: TabHeaderP
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 72, paddingHorizontal: size.inset },
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
   titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  title: { color: colors.text, fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.8 },
+  title: { color: colors.text, ...font.screenTitle },
   titleCompact: { fontSize: 17 },
   team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
 
-  bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
-  badge: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 3,
-    borderRadius: 10,
-    backgroundColor: colors.danger,
-    borderWidth: 2,
-    borderColor: colors.bgRoot,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  badgeText: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
-  // .framehead 높이 68 · 좌우 18, .ico 42 원 + .dot 6 (테두리 2)
-  brandWrap: { minHeight: 68, paddingTop: 0, paddingBottom: 0, paddingHorizontal: kdLayout.inset },
-  brandBell: { width: 42, height: 42, borderRadius: 21, backgroundColor: kd.card, alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: 7, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: kd.accent, borderWidth: 2, borderColor: kd.card },
+  teamButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 2, maxWidth: 144 },
+  teamButtonText: { flexShrink: 1, color: colors.textBody, fontSize: 12, lineHeight: 24, fontWeight: '600' },
+  dot: { position: 'absolute', top: 7, right: 7, width: 10, height: 10, borderRadius: 5, backgroundColor: colors.green, borderWidth: 2, borderColor: colors.card },
 
   overlay: { flex: 1 },
   panel: {

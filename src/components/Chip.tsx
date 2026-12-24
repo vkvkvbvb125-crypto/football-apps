@@ -1,7 +1,6 @@
 // 선택형 칩·세그먼트·토글 한 벌. 어느 화면이든 같은 글자(font.control)·높이(44)·모서리(radius.control)를 쓰고,
-// 선택/비선택은 면 그라데이션과 글자 색으로만 구분한다 — 선택해도 글자 크기·굵기는 바뀌지 않는다.
+// 선택/비선택은 면·선과 글자 색으로만 구분한다 — 선택해도 글자 크기·굵기는 바뀌지 않는다.
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { chipTones, font, radius, size, type ChipTone } from '../theme';
@@ -27,9 +26,8 @@ export function Chip({ label, onPress, selected = false, tone = 'green', sub, of
       onPress={onPress}
       role={role}
       aria-checked={role === 'button' ? undefined : selected}
-      style={[styles.chip, { borderColor: t.line }, style]}
+      style={[styles.chip, { borderColor: t.line, backgroundColor: t.fill[0] }, style]}
     >
-      <LinearGradient colors={t.fill} style={StyleSheet.absoluteFill} />
       {/* 기본 크기에선 한 줄, 글자를 키우면 잘리지 않고 두 줄로 */}
       <Text style={[styles.label, { color: !selected && offColor ? offColor : t.text }]} numberOfLines={2}>
         {label}

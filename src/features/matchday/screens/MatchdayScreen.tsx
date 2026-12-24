@@ -204,7 +204,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
     const labels = sides.map((s) => sideLabel(s, external, match.opponent_name));
     const arrived = cap.confirmed.filter((id) => checkedIn.has(id)).length;
     const voteUi = (
-      <VoteButtons large myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => voteWithToast(match.id, st)} />
+      <VoteButtons myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} onVote={(st) => voteWithToast(match.id, st)} />
     );
     const nowText = (
       <View style={{ flex: 1, gap: 3 }}>
@@ -359,7 +359,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
   };
 
   return (
-    <ScreenGradient glow>
+    <ScreenGradient>
       <TabHeader title="매치데이" />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {body()}

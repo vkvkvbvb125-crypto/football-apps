@@ -51,7 +51,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: '#07100D' }}>
+      <View style={{ flex: 1, backgroundColor: '#0E1113' }}>
         <RootNavigator />
         <ToastHost />
         <StatusBar style="light" />

@@ -24,13 +24,13 @@ const styles = StyleSheet.create({
   text: { color: colors.danger, fontSize: 13, textAlign: 'center' },
   button: {
     minHeight: size.touch,
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     borderRadius: radius.button,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.borderControl,
-    backgroundColor: colors.fillSubtle,
+    borderColor: colors.modalRaised,
+    backgroundColor: colors.modalRaised,
   },
-  buttonText: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
+  buttonText: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
 });

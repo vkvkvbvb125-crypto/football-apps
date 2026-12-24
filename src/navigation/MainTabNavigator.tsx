@@ -1,6 +1,6 @@
 // src/navigation/MainTabNavigator.tsx — Kickday-Kit 탭바 (docs/kickday-kit/native/Kickday.ts TabBar + web/theme.css .foot)
 // 바닥 고정 평면 바, 아이콘+라벨 5개: 홈·경기·팀·정산·내 정보 (tokens.tabs 순서).
-// 매치데이는 탭바에서만 숨긴 라우트로 남긴다 — 홈 '매치데이' 링크와 푸시(screen: 'Matchday')가 그대로 들어온다.
+// 월간 일정(Attendance)·매치데이는 탭바에 없는 라우트다 — 홈 버튼과 푸시(screen 이름)가 그대로 들어온다.
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { AttendanceScreen } from '../features/attendance/screens/AttendanceScree
 import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
+import { DiscoverScreen } from '../features/open/OpenScreens';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useTeamRealtime } from '../lib/useTeamRealtime';
@@ -23,11 +24,14 @@ const Tab = createBottomTabNavigator();
 // 탭 라벨(tokens.tabs) → 라우트·아이콘 (web/prototype.js nav: house·calendar-check·users·wallet·user-round)
 const BAR: Record<KickTab, { route: string; icon: IconName }> = {
   홈: { route: 'Home', icon: 'house' },
-  경기: { route: 'Attendance', icon: 'calendar-check' },
+  경기: { route: 'Discover', icon: 'calendar-check' },
   팀: { route: 'Team', icon: 'users' },
   정산: { route: 'Settlement', icon: 'wallet' },
   '내 정보': { route: 'Profile', icon: 'user-round' },
 };
+
+// 탭바에 없는 화면에서 켜 둘 탭 (web/prototype.js: calendar→경기, match→팀)
+const PARENT: Record<string, string> = { Attendance: 'Discover', Matchday: 'Team' };
 
 /** 미납 = 입금 확인도, 입금했어요 표시도 없는 몫 (홈·정산 화면의 '미납'과 같은 기준) */
 function useUnpaidCount() {
@@ -39,17 +43,17 @@ function KickdayTabBar({ state, navigation }: BottomTabBarProps) {
   const unpaid = useUnpaidCount();
   const current = state.routes[state.index].name;
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: Math.max(12, insets.bottom) }]}>
+    <View accessibilityRole="tablist" style={[styles.bar, { paddingBottom: Math.max(8, insets.bottom) }]}>
       {tabs.map((label) => {
         const { route, icon } = BAR[label];
         const target = state.routes.find((r) => r.name === route);
         if (!target) return null;
-        const focused = current === route;
+        const focused = (PARENT[current] ?? current) === route;
         const tint = focused ? color.accent : color.secondary;
         const showBadge = route === 'Settlement' && unpaid > 0;
         const onPress = () => {
           const event = navigation.emit({ type: 'tabPress', target: target.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route, target.params);
+          if (current !== route && !event.defaultPrevented) navigation.navigate(route, target.params);
         };
         return (
           <Pressable
@@ -90,6 +94,7 @@ export function MainTabNavigator() {
       }
     >
       <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Discover" component={DiscoverScreen} />
       <Tab.Screen name="Attendance" component={AttendanceScreen} />
       <Tab.Screen name="Team" component={TeamHomeScreen} />
       <Tab.Screen name="Settlement" component={SettlementScreen} />
@@ -100,9 +105,9 @@ export function MainTabNavigator() {
 }
 
 const styles = StyleSheet.create({
-  // .foot: 배경 #131719, 위 선 #262E30, 위 7 · 아래 12(안전 영역이 더 크면 그만큼)
-  bar: { flexDirection: 'row', backgroundColor: color.tab, borderTopWidth: 1, borderTopColor: '#262E30', paddingTop: 7, paddingHorizontal: '2%' },
-  item: { flex: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  // .foot: 배경 #131719, 위 선 #262E30, 위 7→8 · 아래 12→8(안전 영역이 더 크면 그만큼)
+  bar: { flexDirection: 'row', backgroundColor: color.tab, borderTopWidth: 1, borderTopColor: '#262E30', paddingTop: 8, paddingHorizontal: '2%' },
+  item: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: 4 },
   label: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
   labelOn: { fontWeight: '700' },
   badge: {

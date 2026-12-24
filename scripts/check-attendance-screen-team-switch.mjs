@@ -1,5 +1,5 @@
 // 일정 화면(실제 AttendanceScreen 컴포넌트) 팀 전환 점검: node scripts/check-attendance-screen-team-switch.mjs   (Node 22.15+/24)
-// 실제 AttendanceScreen·BookingSheet·RosterSheet 와 attendance/booking/team store 를 react-test-renderer 로 렌더한다.
+// 실제 AttendanceScreen·BookingSheet·RosterScreen(명단은 따로 여는 화면) 과 attendance/booking/team store 를 react-test-renderer 로 렌더한다.
 // react-native·expo 등 네이티브 패키지만 이름 그대로의 호스트 요소로 바꾸고, supabase·attendanceService·알림·인증은 응답 시점을 조절하는 가짜 (네트워크·DB 미접속).
 // (M-2) A팀 경기 예약 시트·명단을 연 채 B팀 전환 → B팀 일정 조회가 지연·실패해도 A팀 경기 예약 버튼·시트·명단이 보이지 않고 예약 RPC 는 0회
 // (M-3) A팀 경기 수정 모달·수정/삭제 메뉴·취소 확인 창을 연 채 B팀 전환 → 모달·메뉴가 닫히고, 남은 버튼·확인 창으로 A팀 경기 수정·취소 요청이 가지 않음
@@ -119,7 +119,7 @@ const React = await import('react');
 const { act, create } = (await import('react-test-renderer')).default;
 const { AttendanceScreen } = await import('../src/features/attendance/screens/AttendanceScreen.tsx');
 const { BookingSheet } = await import('../src/features/booking/BookingSheet.tsx');
-const { RosterSheet } = await import('../src/features/attendance/components/RosterSheet.tsx');
+const { RosterScreen } = await import('../src/features/attendance/screens/RosterScreen.tsx');
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 
@@ -131,15 +131,24 @@ const match = (id, team_id) => ({
   id, team_id, match_date: today.toISOString(), status: 'open', vote_deadline: null, location: `${team_id}-ground`,
   place_category: null, address: null, latitude: null, longitude: null, capacity: 12, quarter_minutes: 10, votes: [],
 });
+const navs = []; // 화면이 부른 이동 [이름, 파라미터]
 const matchA = match('matchA', 'A');
 const matchB = match('matchB', 'B');
 
 const texts = (r) => r.root.findAll((n) => typeof n.type === 'string').flatMap((n) => n.props.children).filter((c) => typeof c === 'string');
 const bookingButtons = (r) => r.root.findAll((n) => n.type === 'Pressable' && texts({ root: n }).includes('구장 예약 기록'));
+// 명단 화면을 그 경기로 열어 둔 것처럼 그려, 경기 정보가 보이는지 본다
+const rosterShows = async (matchId) => {
+  let s;
+  await act(async () => { s = create(React.createElement(RosterScreen, { navigation: { goBack() {} }, route: { params: { matchId } } })); });
+  const t = texts(s);
+  await act(async () => s.unmount());
+  assert.ok(t.includes('참석 확정') !== t.includes('경기를 찾을 수 없어요'), '명단 화면은 명단 아니면 못 찾음 안내');
+  return t.includes('참석 확정');
+};
 const assertNoTeamA = (r, label) => {
   assert.equal(r.root.findAllByType(BookingSheet).length, 0, `${label}: A팀 경기 예약 시트가 보이면 안 됨`);
   assert.equal(bookingButtons(r).length, 0, `${label}: A팀 경기 구장 예약 기록 버튼이 보이면 안 됨`);
-  assert.equal(r.root.findByType(RosterSheet).props.visible, false, `${label}: A팀 경기 명단 시트가 남으면 안 됨 (L-1)`);
   assert.ok(!texts(r).some((t) => t.includes('A-ground')), `${label}: A팀 경기 정보가 B팀 화면에 보이면 안 됨`);
   assert.equal(rpcCalls.length, 0, `${label}: 예약 저장 RPC 가 호출되면 안 됨`);
 };
@@ -149,7 +158,7 @@ const openThenSwitch = async () => {
   useTeamStore.setState({ activeTeam: membership('A'), members: [] });
   let r;
   await act(async () => {
-    r = create(React.createElement(AttendanceScreen, { navigation: { navigate() {}, setParams() {} }, route: { params: {} } }));
+    r = create(React.createElement(AttendanceScreen, { navigation: { navigate: (...a) => navs.push(a), setParams() {} }, route: { params: {} } }));
   });
   await act(async () => (await take('fetchMatches', 'A')).resolve([matchA]));
   const [button] = bookingButtons(r);
@@ -159,10 +168,12 @@ const openThenSwitch = async () => {
   assert.equal(r.root.findAllByType(BookingSheet).length, 1, '대조: A팀에서는 예약 시트가 열려야 함');
   assert.equal(r.root.findByType(BookingSheet).props.teamId, 'A');
   await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('참석 명단 보기')).props.onPress());
-  assert.equal(r.root.findByType(RosterSheet).props.visible, true, '대조: A팀에서는 명단 시트가 열려야 함');
+  assert.deepEqual(navs.at(-1), ['Roster', { matchId: 'matchA' }], '대조: A팀에서는 명단 화면이 열려야 함');
+  assert.equal(await rosterShows('matchA'), true, '대조: A팀에서는 명단이 보여야 함');
 
   await act(async () => useTeamStore.setState({ activeTeam: membership('B') }));
   const reqB = await take('fetchMatches', 'B'); // B팀 일정 조회 — 아직 응답 없음(지연)
+  assert.equal(await rosterShows('matchA'), false, '열어 둔 A팀 명단 화면이 전환 뒤에도 보이면 안 됨 (L-1)');
   return { r, reqB, staleOnPress };
 };
 
@@ -213,7 +224,7 @@ const renderA = async () => {
   useTeamStore.setState({ activeTeam: membership('A'), members: [] });
   let r;
   await act(async () => {
-    r = create(React.createElement(AttendanceScreen, { navigation: { navigate() {}, setParams() {} }, route: { params: {} } }));
+    r = create(React.createElement(AttendanceScreen, { navigation: { navigate: (...a) => navs.push(a), setParams() {} }, route: { params: {} } }));
   });
   await act(async () => (await take('fetchMatches', 'A')).resolve([matchA]));
   return r;
@@ -304,7 +315,7 @@ const switchAndTry = async (r, label, stale) => {
   useTeamStore.setState({ activeTeam: membership('B'), members: [] });
   let r;
   await act(async () => {
-    r = create(React.createElement(AttendanceScreen, { navigation: { navigate() {}, setParams() {} }, route: { params: {} } }));
+    r = create(React.createElement(AttendanceScreen, { navigation: { navigate: (...a) => navs.push(a), setParams() {} }, route: { params: {} } }));
   });
   await act(async () => (await take('fetchMatches', 'B')).resolve([matchB]));
   await act(async () => bookingButtons(r)[0].props.onPress());
@@ -326,8 +337,9 @@ const switchAndTry = async (r, label, stale) => {
   const r = await renderA();
   const staleOpenRoster = r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('참석 명단 보기')).props.onPress;
   const staleOpenMenu = r.root.find((n) => typeof n.props?.onOpenMenu === 'function').props.onOpenMenu;
+  navs.length = 0;
   const assertHidden = (label) => {
-    assert.equal(r.root.findByType(RosterSheet).props.visible, false, `${label}: A팀 명단이 B팀 화면에 다시 보이면 안 됨`);
+    assert.equal(navs.length, 0, `${label}: A팀 명단이 B팀 화면에 다시 보이면 안 됨`);
     assert.equal(menuModal(r).props.visible, false, `${label}: A팀 수정/삭제 메뉴가 B팀 화면에 다시 보이면 안 됨`);
   };
   await act(async () => useTeamStore.setState({ activeTeam: membership('B') }));
@@ -339,7 +351,9 @@ const switchAndTry = async (r, label, stale) => {
   assertHidden('지연 콜백 (조회 뒤, A팀 경기 섞여 옴)');
   // 대조: B팀 경기의 명단·메뉴는 열린다
   await act(async () => r.root.find((n) => n.type === 'Pressable' && texts({ root: n }).includes('참석 명단 보기')).props.onPress());
-  assert.equal(r.root.findByType(RosterSheet).props.visible, true, '대조: B팀 명단은 열려야 함');
+  assert.deepEqual(navs, [['Roster', { matchId: 'matchB' }]], '대조: B팀 명단은 열려야 함');
+  assert.equal(await rosterShows('matchA'), false, 'B팀 활성 중에는 A팀 경기 명단이 보이면 안 됨');
+  assert.equal(await rosterShows('matchB'), true, '대조: B팀 명단은 보여야 함');
   await act(async () => r.root.find((n) => typeof n.props?.onOpenMenu === 'function').props.onOpenMenu());
   assert.equal(menuModal(r).props.visible, true, '대조: B팀 메뉴는 열려야 함');
   await act(async () => r.unmount());

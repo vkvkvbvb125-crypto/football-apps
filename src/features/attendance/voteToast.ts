@@ -5,17 +5,19 @@ import { useTeamStore } from '../team/stores/teamStore';
 import { useAttendanceStore } from './stores/attendanceStore';
 import type { AttendanceStatus } from '../../types/database';
 
-const LABEL: Record<AttendanceStatus, string> = { attend: '참석', absent: '불참', undecided: '미정' };
+const LABEL: Record<AttendanceStatus, string> = { attend: '참석', absent: '불참', undecided: '보류' };
 
 function myVote(matchId: string) {
   const me = useTeamStore.getState().activeTeam?.membershipId;
   return useAttendanceStore.getState().matches.find((m) => m.id === matchId)?.votes.find((v) => v.team_member_id === me)?.status;
 }
 
-export async function voteWithToast(matchId: string, status: AttendanceStatus) {
+export async function voteWithToast(matchId: string, status: AttendanceStatus, quietOnSuccess = false) {
   if (myVote(matchId) === status) return; // 같은 버튼 다시 누름 — vote도 아무것도 안 한다
   const team = useTeamStore.getState().activeTeam?.team.id;
   await useAttendanceStore.getState().vote(matchId, status);
   if (useTeamStore.getState().activeTeam?.team.id !== team) return; // 그 사이 팀을 바꿨다 — 이전 팀 결과는 알리지 않는다
-  showToast({ message: myVote(matchId) === status ? `${LABEL[status]}으로 바꿨어요` : '투표를 저장하지 못했어요. 다시 눌러 주세요' });
+  const saved = myVote(matchId) === status;
+  if (saved && quietOnSuccess) return; // 화면이 저장 결과를 따로 보여 준다
+  showToast({ message: saved ? `${LABEL[status]}${status === 'undecided' ? '로' : '으로'} 바꿨어요` : '투표를 저장하지 못했어요. 다시 눌러 주세요' });
 }

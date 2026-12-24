@@ -480,7 +480,7 @@ await scenario('(h) 득점자 없이 점수만 있는 판·게스트 득점도 �
   const { scoreBySide } = await import('../src/features/matchday/utils/matchday.ts');
   const guest = { id: 'gg', group_label: 'US', scorer_member_id: null, scorer_guest_name: '용병', assist_member_id: null, assist_guest_name: null, is_own_goal: false, created_at: 'x' };
   respond = (q) => ({
-    data: q.op !== 'select' ? null : q.table === 'match_games' ? [{ game_no: 1, ended_at: 'x', match_game_scores: [{ group_label: 'US', score: 3 }, { group_label: 'OPP', score: 2 }], match_goals: [guest] }] : [],
+    data: q.op !== 'select' ? q.row : q.table === 'match_games' ? [{ game_no: 1, ended_at: 'x', match_game_scores: [{ group_label: 'US', score: 3 }, { group_label: 'OPP', score: 2 }], match_goals: [guest] }] : [],
     error: null,
   });
   await md().load('h');

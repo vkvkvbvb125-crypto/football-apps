@@ -5,6 +5,7 @@ import { React, act, alerts, button, create, flush, nav, navs, pending, shows, s
 
 globalThis.require = () => 1; // useTimer 의 소리 파일 — 플레이어도 가짜라 소리가 나면 오류로 멈춘다
 nav.isFocused = () => true;
+const { ToastHost } = await import('../src/components/Toast.tsx');
 const { MatchdayScreen } = await import('../src/features/matchday/screens/MatchdayScreen.tsx');
 const { MatchDetailScreen } = await import('../src/features/attendance/screens/MatchDetailScreen.tsx');
 const { useMatchdayStore } = await import('../src/features/matchday/stores/matchdayStore.ts');
@@ -42,8 +43,8 @@ async function open(role, { match = matchAt(-0.3), goals = [goal(1, 'A', 'm1')],
     useAssignmentStore.setState({ loaded: true, error: null, loadAssignments: noop, assignments: members.map((m, i) => ({ id: `a${i}`, match_id: 'g1', team_member_id: m.id, group_label: 'AB'[i % 2] })) });
     useSettlementStore.setState({ load: noop, current: null, others: [], past: [] });
     useTimerStore.setState({ load: noop, clocks: { [key]: saved ? { ...saved, left: 300_000, endAt: null } : null }, interrupted: { [key]: saved || undefined } });
-    useMatchdayStore.setState({ teamId: 'A', matchId: 'g1', available: true, goals, quarters: [], checkins: [], mvpVotes: [], unlisted: {}, memberRecords: [], pending: 0, stuck: 0, stuckElsewhere: 0, device: 'saved', error: null,
-      load: noop, retry: noop, addGoal: async (g) => void added.push(g), removeGoal: async (id) => void removed.push(id), endQuarter: noop, ...rec });
+    useMatchdayStore.setState({ teamId: 'A', matchId: 'g1', available: true, goals, quarters: [], checkins: [], mvpVotes: [], unlisted: {}, memberRecords: [], pending: 0, stuck: 0, unsent: [], noTables: false, stuckElsewhere: 0, device: 'saved', error: null,
+      load: async () => true, retry: noop, discard: async (id) => useMatchdayStore.setState((s) => ({ unsent: s.unsent.filter((u) => u.id !== id), goals: s.goals.filter((g) => g.id !== id) })), addGoal: async (g) => void added.push(g), removeGoal: async (id) => void removed.push(id), endQuarter: noop, ...rec });
   });
   navs.length = alerts.length = added.length = removed.length = statuses.length = 0;
   finishOk = true;
@@ -85,7 +86,7 @@ await check('39 팀장 — 화면이 열려도 타이머는 멈춰 있고, 득�
   if (added.length === 0) await press(r, '도움 없음', 3);
   assert.equal(added.length, 1); assert.deepEqual(added[0], { side: 'A', scorerId: 'm1', assistId: null, quarter: 1 });
   await press(r, 'B팀 득점 추가');
-  await press(r, '점수만 기록 (자책골 등)', 3);
+  await press(r, '점수만 기록', 3);
   assert.equal(added.length, 2); assert.equal(added[1].scorerId, null);
   await close(r);
 });
@@ -130,10 +131,104 @@ await check('40 종료 — 확인 뒤 한 번만 저장, 실패하면 그대로,
   assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
   stopped(); await close(r);
 });
-await check('40 종료 확인 — 못 올린 기록이 있으면 몇 건인지 말한다', async () => {
-  const r = await open('admin', { rec: { available: false, pending: 2 } });
+const stuckGoal = { id: 'go2', goal: goal(2, 'B', 'm2'), remove: false, stuck: true, reason: '팀장만 기록할 수 있어요' };
+for (const [name, match, openSheet] of [['40 종료', undefined, '경기 종료'], ['42 자동 종료 뒤 확정', matchAt(-4.5), '결과 확정하기']])
+  await check(`${name} — 서버가 거절한 골이 점수에 남아 있으면 확정하지 않고, 무엇을 정리할지 보여 준다`, async () => {
+    const r = await open('admin', { ...(match && { match }), goals: [goal(1, 'A', 'm1'), goal(2, 'B', 'm2')], rec: { stuck: 1, unsent: [stuckGoal] } });
+    await press(r, openSheet);
+    assert.ok(!has(r, '결과 확정') || match, '정리 전에 확정 버튼이 보임');
+    assert.ok(shows(r, '서버가 받지 않은 골') && shows(r, '팀장만 기록할 수 있어요') && has(r, '다시 올리기'), all(r));
+    assert.equal(statuses.length, 0);
+    await press(r, '거절된 선수2 득점 지우기'); await act(async () => alerts.at(-1).buttons.at(-1).onPress());
+    await act(async () => { await button(r, '결과 확정')(); await flush(); });
+    assert.deepEqual(statuses, [['g1', 'completed']]);
+    await close(r);
+  });
+await check('43 이대로 경기 종료 — 거절된 골이 있으면 여기서도 확정하지 않는다', async () => {
+  const r = await open('admin', { rec: { stuck: 1, unsent: [stuckGoal] }, clock: { quarter: 1, minutes: 10, left: 400_000, endAt: null } });
+  await press(r, '이대로 경기 종료');
+  assert.ok(shows(r, '서버가 받지 않은 골') && !has(r, '결과 확정')); assert.equal(statuses.length, 0);
+  await close(r);
+});
+await check('40 종료 — 확정 직전에 서버 점수를 다시 읽는다: 못 읽으면 멈추고, 점수가 달라졌으면 다시 묻는다', async () => {
+  let read = async () => false;
+  const r = await open('admin', { rec: { load: () => read() } });
+  await press(r, '경기 종료'); await press(r, '결과 확정');
+  assert.equal(statuses.length, 0); assert.ok(shows(r, '서버에 저장된 점수를 확인하지 못했어요'), all(r));
+  read = async () => { useMatchdayStore.setState({ goals: [goal(1, 'A', 'm1'), goal(2, 'B', 'm2')] }); return true; };
+  await press(r, '결과 확정');
+  assert.equal(statuses.length, 0); assert.ok(shows(r, '점수가 바뀌었어요'), all(r));
+  await press(r, '결과 확정');
+  assert.equal(statuses.length, 1);
+  await close(r);
+});
+await check('40 종료 — 확인하는 사이 새로 거절되면 확정하지 않는다', async () => {
+  const r = await open('admin');
   await press(r, '경기 종료');
-  assert.match(texts(r).join(''), /아직 서버에 못 올린 기록이 ?2건/);
+  await act(async () => useMatchdayStore.setState({ load: async () => (useMatchdayStore.setState({ unsent: [{ ...stuckGoal, id: 'go1', goal: goal(1, 'A', 'm1') }], stuck: 1 }), true) }));
+  await press(r, '결과 확정');
+  assert.equal(statuses.length, 0); assert.ok(shows(r, '서버가 받지 않은 골'));
+  await close(r);
+});
+await check('40 종료 — 기록 저장 공간이 없는 서버에서는 점수가 이 기기에만 남는다고 알리고 끝낼 수 있다', async () => {
+  const r = await open('admin', { rec: { available: false, noTables: true, pending: 1, unsent: [{ ...stuckGoal, stuck: false }], load: async () => false } });
+  await press(r, '경기 종료');
+  assert.ok(shows(r, '점수는 이 기기에만 남아요'), all(r));
+  await press(r, '결과 확정');
+  assert.equal(statuses.length, 1);
+  await close(r);
+});
+// 자동 종료는 시계를 돌리지 않고 경기 시각을 4시간 반 전으로 바꾼 예시로 만든다
+const autoEnd = (...more) => act(async () => { useAttendanceStore.setState({ matches: [matchAt(-4.5), ...more] }); await flush(); });
+await check('자동 종료 — 득점자를 고르던 중이면 창이 남고, 고른 대로 그 경기 그 쿼터에 기록된다', async () => {
+  const r = await open('admin');
+  await press(r, 'A팀 득점 추가');
+  await autoEnd();
+  assert.ok(shows(r, '누가 넣었나요?') && shows(r, '그사이 경기가 끝났어요'), all(r));
+  await press(r, '선수1 득점'); await press(r, '도움 없음', 3);
+  assert.deepEqual(added, [{ side: 'A', scorerId: 'm1', assistId: null, quarter: 1 }]);
+  assert.equal(statuses.length, 0); stopped(); await close(r);
+});
+await check('자동 종료 — 도움을 고르던 중에도 고른 득점자가 남고, 같은 날 다음 경기로 넘어가지 않는다', async () => {
+  const r = await open('admin');
+  await press(r, 'A팀 득점 추가'); await press(r, '선수1 득점');
+  await autoEnd({ ...matchAt(1), id: 'g2' });
+  assert.ok(shows(r, '선수1 득점 · 도움을 준 선수를 고르세요'), all(r));
+  await press(r, '선수3 도움');
+  assert.deepEqual(added, [{ side: 'A', scorerId: 'm1', assistId: 'm3', quarter: 1 }]);
+  await close(r);
+});
+await check('쿼터 종료와 겹침 — 다른 기기가 쿼터를 넘겨도 고르던 골은 연 때의 쿼터에 들어간다', async () => {
+  const r = await open('admin');
+  await press(r, 'A팀 득점 추가');
+  await act(async () => useMatchdayStore.setState({ quarters: [{ match_id: 'g1', quarter: 1, ended_at: '2026-12-20T00:10:00Z' }] }));
+  assert.ok(shows(r, '1쿼터에 기록돼요'), all(r));
+  await press(r, '점수만 기록');
+  assert.equal(added[0]?.quarter, 1);
+  await close(r);
+});
+await check('점수 수정과 겹침 — 자동 종료된 경기를 고치던 중 다른 기기가 확정해도 고르던 창이 남는다', async () => {
+  const r = await open('admin', { match: matchAt(-4.5) });
+  await press(r, '점수 수정'); await press(r, 'B팀 득점 추가');
+  await act(async () => { useAttendanceStore.setState({ matches: [matchAt(-4.5, { status: 'completed' })] }); await flush(); });
+  assert.ok(shows(r, '누가 넣었나요?'));
+  await press(r, '선수2 득점'); await press(r, '도움 없음');
+  assert.equal(added.length, 1);
+  await close(r);
+});
+await check('고르던 중 팀장이 아니게 됨 — 창을 닫고 기록하지 않았다고 알린다', async () => {
+  const r = await open('admin');
+  await press(r, 'A팀 득점 추가'); await press(r, '선수1 득점');
+  await act(async () => { useTeamStore.setState({ activeTeam: membership('A', 'member') }); await flush(); });
+  assert.ok(!shows(r, '도움을 준 선수')); assert.equal(added.length, 0);
+  let host; await act(async () => { host = create(React.createElement(ToastHost)); });
+  assert.ok(shows(host, '고르던 골은 기록하지 않았어요'), all(host)); await close(host);
+  await close(r);
+});
+await check('자책골 — 저장되지 않는 구분을 저장되는 것처럼 말하지 않는다', async () => {
+  const r = await open('admin');
+  await press(r, 'A팀 득점 추가');
+  assert.ok(shows(r, '자책골이라는 표시는 남지 않아요'), all(r));
   await close(r);
 });
 await check('40 팀원 — 결과는 보이고 정산하기·점수 수정은 없다', async () => {

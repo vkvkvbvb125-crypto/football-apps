@@ -162,8 +162,8 @@ export async function fetchMemberRecords(teamId: string): Promise<MemberRecord[]
   return data ?? [];
 }
 
-/** 골 저장 + 점수 +1 (서버 함수 하나). 같은 id 가 이미 있으면 아무것도 더하지 않는다 — 바로 저장·보관 기록 올리기 공용 */
-export async function recordGoal(userId: string, g: GoalRow): Promise<{ id: string; created_at: string }> {
+/** 골 저장 + 점수 +1 (서버 함수 하나). 같은 id 가 이미 있으면 아무것도 더하지 않는다 — 바로 저장·보관 기록 올리기 공용. 이미 취소한 골이면 null */
+export async function recordGoal(userId: string, g: GoalRow): Promise<{ id: string; created_at: string } | null> {
   const { data } = await writeAs(userId, (pin) =>
     pin(
       supabase.rpc('record_match_goal', {
@@ -172,7 +172,7 @@ export async function recordGoal(userId: string, g: GoalRow): Promise<{ id: stri
       })
     )
   );
-  return data?.id ? data : g; // 이미 취소한 골이면 서버가 빈 행을 준다 — 다음 조회 때 화면에서 빠진다
+  return data?.id ? data : null; // 이미 취소한 골이면 서버가 빈 행을 준다
 }
 
 /** 골 취소 + 점수 -1. 취소한 id 는 서버가 기억해, 보관본이 늦게 다시 올라와도 되살아나지 않는다 */

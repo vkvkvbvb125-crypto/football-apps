@@ -30,6 +30,7 @@ import { clockKey, useTimerStore } from '../../timer/timerStore';
 import { AdminDay, FinishSheet } from '../components/AdminDay';
 import { ArenaTop, ScoreBoard, type Side } from '../components/Arena';
 import { GoalLog } from '../components/GoalLog';
+import { GoalSheet } from '../components/GoalSheet';
 import { ScoreFix, type RecordView } from '../components/RecordPanel';
 import { ResultPanel } from '../components/ResultPanel';
 import { flushStoredRecords, useMatchdayStore } from '../stores/matchdayStore';
@@ -83,7 +84,11 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   const picked = useMemo(() => pickMatchdayMatch(matches, now), [matches, now]);
   const running = !!teamId && !!picked && clocks[clockKey(teamId, picked.id)]?.endAt != null;
   const wanted = running ? undefined : matches.find((m) => m.id === asked && canOpenMatchday(m, now));
-  const match = wanted ?? (picked && matchdayPhase(picked, now) === 'pre' && !isNear(picked, now) ? null : picked);
+  // 득점자를 고르는 동안에는 그 경기를 붙잡는다 — 자동으로 끝나 다음 경기로 넘어갈 때도 고르던 골을 마저 넣을 수 있게.
+  // 쿼터와 선수는 연 때의 것이다. 시트는 frame 이 단계와 상관없이 같은 자리에 그려, 단계가 바뀌어도 고르던 득점자가 남는다
+  const [adding, setAdding] = useState<{ n: number; open: boolean; matchId: string; over: boolean; quarter: number; side: Side; players: { id: string; name: string }[] } | null>(null);
+  const held = adding?.open ? matches.find((m) => m.id === adding.matchId) : undefined;
+  const match = held ?? wanted ?? (picked && matchdayPhase(picked, now) === 'pre' && !isNear(picked, now) ? null : picked);
   const phase = match ? matchdayPhase(match, now) : null;
 
   useEffect(() => {
@@ -103,6 +108,10 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
     setLineup(false);
     setFinishing(false);
     setFixing(false);
+    if (adding?.open && (!isAdmin || adding.matchId !== match?.id)) {
+      setAdding({ ...adding, open: false });
+      showToast({ message: `${isAdmin ? '경기가 바뀌어' : '이제 팀장이 아니라서'} 고르던 골은 기록하지 않았어요` });
+    }
   }, [match?.id, isAdmin]);
   const nameOf = useCallback((id: string) => members.find((m) => m.id === id)?.displayName ?? '팀원', [members]);
 
@@ -119,6 +128,21 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
       <TabHeader title={title} hideTeam hideBell right={right} />
       <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>{body}</ScrollView>
       {sheets}
+      {adding && (
+        <GoalSheet
+          key={adding.n}
+          visible={adding.open}
+          side={adding.side.key}
+          label={adding.side.label}
+          players={adding.players}
+          note={phase === 'post' && !adding.over ? `그사이 경기가 끝났어요. 이 골은 ${adding.quarter}쿼터에 기록돼요.` : phase === 'day' && currentQuarter(rec.quarters) !== adding.quarter ? `그사이 쿼터가 넘어갔어요. 이 골은 ${adding.quarter}쿼터에 기록돼요.` : undefined}
+          onGoal={(g) => {
+            void rec.addGoal({ ...g, quarter: adding.quarter });
+            if (phase === 'post' && !adding.over) showToast({ message: `끝난 경기 ${adding.quarter}쿼터에 득점을 기록했어요` });
+          }}
+          onClose={() => setAdding((a) => a && { ...a, open: false })}
+        />
+      )}
     </ScreenGradient>
   );
 
@@ -184,9 +208,10 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
     quarter: phase === 'post' ? lastQuarter : currentQuarter(quarters),
     scoreKey: `${match.id}:${recMine ? rec.available : null}`,
     info: `${new Date(match.match_date).getMonth() + 1}.${when.day} · ${type}`,
-    playersOf: (side) => {
-      const team = external ? (side === US ? confirmed : []) : groups.filter((a) => a.group_label === side).map((a) => a.team_member_id);
-      return (team.length > 0 || side !== US && external ? team : confirmed).map((id) => ({ id, name: nameOf(id) })); // 아직 나누지 않았으면 참석자 전체에서
+    onScore: (side) => {
+      const team = external ? (side.key === US ? confirmed : []) : groups.filter((a) => a.group_label === side.key).map((a) => a.team_member_id);
+      const players = (team.length > 0 || side.key !== US && external ? team : confirmed).map((id) => ({ id, name: nameOf(id) })); // 아직 나누지 않았으면 참석자 전체에서
+      setAdding((a) => ({ n: (a?.n ?? 0) + 1, open: true, matchId: match.id, over: phase === 'post', quarter: view.quarter, side, players }));
     },
   };
 

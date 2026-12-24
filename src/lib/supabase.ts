@@ -14,9 +14,21 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// supabase-js 의 기본값과 같은 이름이다 — 바꾸면 모두 로그아웃된다
+const AUTH_KEY = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+/** 기기에 남아 있는 로그인의 계정 번호. 로그아웃하거나 서버가 로그인을 거절하면 supabase-js 가 지운다 */
+export const storedUserId = async (): Promise<string | null> => {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(AUTH_KEY)) ?? 'null')?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+};
+
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: AsyncStorage,
+    storageKey: AUTH_KEY,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: false,

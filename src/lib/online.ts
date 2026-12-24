@@ -6,7 +6,7 @@ import { create } from 'zustand';
 
 export const OFFLINE_MESSAGE = '인터넷에 연결되지 않아 보내지 못했어요. 연결되면 다시 눌러 주세요.';
 const RETRY_MS = 15_000;
-const PROBE_TIMEOUT_MS = 5_000;
+const PROBE_TIMEOUT_MS = [5_000, 10_000]; // 답이 늦는 것만으로는 끊긴 것이 아니다 — 더 길게 한 번 더 기다려 본다
 
 export const useOnline = create(() => ({ online: true }));
 const isOnline = () => useOnline.getState().online;
@@ -19,23 +19,30 @@ function setOnline(online: boolean) {
   useOnline.setState({ online });
 }
 
+/** 서버가 답한 횟수 */
+let answers = 0;
 let probing: Promise<boolean> | null = null;
 /** 서버에 닿는지 지금 확인한다. 어떤 응답이든 오면 연결된 것이다 */
 export function probe(): Promise<boolean> {
   probing ??= (async () => {
-    const ctl = new AbortController();
-    const stop = setTimeout(() => ctl.abort(), PROBE_TIMEOUT_MS);
-    try {
-      await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/health`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' }, signal: ctl.signal });
-      setOnline(true);
-    } catch {
-      setOnline(false);
-    } finally {
-      clearTimeout(stop);
-      probing = null;
+    const seen = answers;
+    for (const wait of PROBE_TIMEOUT_MS) {
+      const ctl = new AbortController();
+      const stop = setTimeout(() => ctl.abort(), wait);
+      try {
+        await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/health`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' }, signal: ctl.signal });
+        setOnline(true);
+        return true;
+      } catch {
+        if (answers !== seen) return isOnline(); // 기다리는 사이 다른 요청이 답을 받았다
+        if (!ctl.signal.aborted || !isOnline()) break; // 바로 실패했거나 이미 끊긴 상태면 더 기다리지 않는다
+      } finally {
+        clearTimeout(stop);
+      }
     }
-    return isOnline();
-  })();
+    setOnline(false);
+    return false;
+  })().finally(() => { probing = null; });
   return probing;
 }
 
@@ -48,6 +55,7 @@ export const onlineFetch: typeof fetch = async (input, init) => {
   if (!isOnline() && isWrite(url, init?.method ?? 'GET') && !(await probe())) throw new Error(OFFLINE_MESSAGE);
   try {
     const res = await fetch(input, init);
+    answers++;
     setOnline(true);
     return res;
   } catch (err) {

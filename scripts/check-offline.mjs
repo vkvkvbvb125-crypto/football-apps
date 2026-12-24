@@ -63,7 +63,7 @@ const raw = storage.get('kickday.schedule');
 assert.ok(raw, '일정을 보관하지 않음');
 assert.doesNotMatch(raw, /SECRET|비밀/, '계좌·남의 투표·초대 코드가 기기에 남음');
 const disk = JSON.parse(raw);
-assert.deepEqual([Object.keys(disk).sort(), Object.keys(disk.matches[0]).sort()], [['matches', 'savedAt', 'teamId', 'teamName', 'userId'], ['id', 'location', 'match_date', 'myVote', 'opponent_name']]);
+assert.deepEqual([Object.keys(disk).sort(), Object.keys(disk.matches[0]).sort()], [['format', 'matches', 'membershipId', 'savedAt', 'teamId', 'teamName', 'userId'], ['id', 'location', 'match_date', 'myVote', 'opponent_name']]);
 assert.deepEqual(disk.matches.map((m) => [m.id, m.location, m.myVote]), [['soon', '잠실', 'attend'], ['late', null, 'attend']], '지난 경기·다른 팀 경기를 보관함');
 
 // 투표가 막히면 까닭을 알린다
@@ -85,6 +85,46 @@ assert.deepEqual(labels, ['다시 연결'], '오프라인 화면에 저장하는
 assert.ok(shows(await screen(SavedScheduleScreen, { teamId: 'B' }), '저장된 경기가 없어요'), '다른 팀 일정이 보임');
 
 await act(async () => { mounted.splice(0).forEach((r) => r.unmount()); });
+
+// ── 3-1. 주인 확인: 지금 로그인한 사람의 지금 소속일 때만. 확인할 수 없으면 보여 주지 않는다 ──
+const NONE = { memberships: [], activeTeam: null, loaded: false, membershipsFailed: false };
+const sees = async (authState, teamState, device = disk) => {
+  await act(async () => {
+    storage.set('kickday.schedule', typeof device === 'string' ? device : JSON.stringify(device));
+    S.useSavedSchedule.setState({ saved: undefined });
+    auth.setState({ session: null, initialized: true, unreachable: false, lastUserId: null, ...authState });
+    useTeamStore.setState({ ...NONE, ...teamState });
+    await settle();
+  });
+  const list = await screen(SavedScheduleScreen);
+  const link = await screen(ConnectionErrorScreen);
+  const seen = [shows(list, '잠실'), shows(link, '저장된 일정 보기')];
+  await act(async () => { mounted.splice(0).forEach((r) => r.unmount()); });
+  assert.equal(seen[0], seen[1], '71 과 72 가 서로 다르게 판단함');
+  return seen[0];
+};
+const signedIn = (id) => ({ session: { user: { id } } });
+const mineNow = { memberships: [team('A')], loaded: true };
+assert.equal(await sees(signedIn('u1'), mineNow), true);
+assert.equal(await sees(signedIn('u2'), mineNow), false, '다른 계정으로 로그인했는데 앞사람 일정이 보임');
+assert.equal(await sees({}, mineNow), false, '로그아웃했거나 서버가 로그인을 거절했는데 보임');
+assert.equal(await sees(signedIn('u1'), { memberships: [team('B')], loaded: true }), false, '나간 팀의 일정이 보임');
+assert.equal(await sees(signedIn('u1'), { loaded: true }), false, '속한 팀이 없는데 보임');
+assert.equal(await sees(signedIn('u1'), { memberships: [{ ...team('A'), membershipId: 'again' }], loaded: true }), false, '나갔다 다시 들어온 팀의 옛 일정이 보임');
+// 연결이 없을 때: 팀 목록을 아직 못 읽었으면 저장할 때 확인된 소속까지, 세션을 새로 못 받으면 기기에 남은 로그인으로 확인한다
+assert.equal(await sees(signedIn('u1'), { loaded: true, membershipsFailed: true }), true);
+assert.equal(await sees({ unreachable: true, lastUserId: 'u1' }, {}), true, '만료된 로그인을 새로 받지 못했을 뿐인데 내 일정이 안 보임');
+assert.equal(await sees({ unreachable: true, lastUserId: 'u2' }, {}), false);
+assert.equal(await sees({ unreachable: true, lastUserId: null }, {}), false, '누구인지 모르는데 보임');
+assert.equal(await sees({ initialized: false, lastUserId: undefined }, {}), false, '확인하기 전에 보임');
+// 예전 형식·깨진 값은 보여 주지 않고 지운다
+const { format, membershipId, ...legacy } = disk;
+for (const bad of [legacy, { ...disk, membershipId: undefined }, { ...disk, userId: '' }, { ...disk, matches: null }, { ...disk, matches: [null] }, { ...disk, matches: [{ id: 'x', match_date: '언젠가' }] }, { ...disk, savedAt: 'x' }, [], 'null', '{"깨진', '"글"']) {
+  assert.equal(await sees(signedIn('u1'), mineNow, bad), false, `주인을 확인할 수 없는 값이 보임: ${JSON.stringify(bad)}`);
+  if (bad !== 'null') assert.ok(!storage.has('kickday.schedule'), '쓸 수 없는 값이 기기에 남음');
+}
+await act(async () => { auth.setState({ ...signedIn('u1'), initialized: true }); useTeamStore.setState({ ...NONE, ...mineNow, activeTeam: team('A') }); await S.saveSchedule(disk); await settle(); });
+pending.length = 0;
 
 // ── 4. 지우기: 팀에서 나감 · 다른 계정 · 로그아웃(계정 삭제도 같은 길) ──
 const has = () => storage.has('kickday.schedule');
@@ -126,10 +166,77 @@ assert.equal((await root({ session: null }))[0], 'Login');
 assert.deepEqual(await root({}, {}), ['TeamOnboarding']);
 const main = await root({}, { activeTeam: team('A'), memberships: [team('A')], membershipsFailed: true });
 for (const name of ['Main', 'MyPage', 'Records', 'AppSettings', 'Notifications', 'Members', 'PastSettlements', 'TeamSettings']) assert.ok(main.includes(name), `${name} 화면이 걸려 있지 않음`);
+// 끊긴 채 처음 열면: 서버 라이브러리가 다시 시도하는 동안(약 7초) 기다리지 않고 바로 71. 연결되면 누르지 않아도 이어진다
+{
+  const names = (r) => r.root.findAll((n) => n.type === 'Stack.Screen').map((n) => n.props.name);
+  const boot = async (authState) => {
+    pending.length = 0;
+    up = false;
+    auth.setState({ session: null, initialized: false, unreachable: false, lastUserId: 'u1', ...authState });
+    useTeamStore.setState({ ...NONE });
+    useOnline.setState({ online: true });
+    let r;
+    await act(async () => { r = create(React.createElement(RootNavigator)); await settle(); });
+    return r;
+  };
+  // 로그인은 살아 있고 팀 목록 조회가 다시 시도하느라 답이 없다
+  let r = await boot({ session: user, initialized: true });
+  assert.deepEqual(names(r), ['TeamLoading']);
+  await act(async () => { await rest('GET').catch(() => {}); await settle(); }); // 첫 요청이 실패함
+  assert.deepEqual(names(r), ['ConnectionError', 'SavedSchedule'], '끊긴 것을 알고도 로딩에 머묾');
+  const before = pending.filter((p) => p.kind === 'fetchMyMemberships').length;
+  up = true;
+  await act(async () => { await probe(); await settle(); });
+  assert.equal(pending.filter((p) => p.kind === 'fetchMyMemberships').length, before + 1, '연결됐는데 스스로 이어 가지 않음');
+  await act(async () => { pending.filter((p) => p.kind === 'fetchMyMemberships').at(-1).resolve([team('A')]); await settle(); });
+  assert.equal(names(r)[0], 'Main');
+  // 멈춰 있던 옛 조회가 뒤늦게 실패해도 보던 화면을 내리지 않는다
+  await act(async () => { pending.filter((p) => p.kind === 'fetchMyMemberships')[0].reject(new Error('늦은 실패')); await settle(); });
+  assert.equal(names(r)[0], 'Main');
+  await act(async () => r.unmount());
+  // 로그인 확인부터 막힘 → 연결되면 다시 확인한다
+  let checks = 0;
+  r = await boot({ checkSession: async () => void checks++ });
+  await act(async () => { await probe(); await settle(); });
+  assert.equal(names(r)[0], 'ConnectionError');
+  up = true;
+  await act(async () => { await probe(); await settle(); });
+  assert.equal(checks, 1);
+  await act(async () => r.unmount());
+}
+// 느린 연결: 답이 늦는 것만으로 끊긴 것으로 보지 않는다. 두 번 기다려도 답이 없을 때만 끊긴 것이다
+{
+  const [realTimeout, answer] = [globalThis.setTimeout, globalThis.fetch];
+  globalThis.setTimeout = (fn, ms, ...a) => realTimeout(fn, ms >= 1000 ? ms / 100 : ms, ...a); // 5초·10초를 50·100ms 로
+  const slow = (ms) => (_u, init) => new Promise((ok, no) => { const t = realTimeout(() => ok({ ok: true, status: 200 }), ms); init?.signal?.addEventListener('abort', () => { clearTimeout(t); no(new Error('abort')); }); });
+  useOnline.setState({ online: true });
+  const seen = [];
+  const off = useOnline.subscribe((s) => seen.push(s.online));
+  globalThis.fetch = slow(80); // 8초 걸려 답한다
+  assert.deepEqual([await probe(), seen], [true, []], '느린 연결을 끊김으로 봄');
+  globalThis.fetch = slow(100000);
+  const waitingProbe = probe();
+  await new Promise((ok) => realTimeout(ok, 20));
+  const hold = globalThis.fetch;
+  globalThis.fetch = answer; // 확인하는 사이 다른 요청이 답을 받았다
+  await rest('GET');
+  globalThis.fetch = hold;
+  assert.deepEqual([await waitingProbe, seen], [true, []], '다른 요청이 됐는데 끊김으로 봄');
+  assert.deepEqual([await probe(), seen], [false, [false]], '아무 답이 없는데 연결된 것으로 봄');
+  off();
+  globalThis.setTimeout = realTimeout;
+  globalThis.fetch = answer;
+  await probe();
+  assert.equal(online(), true);
+}
+useTeamStore.setState({ ...NONE, ...mineNow, activeTeam: team('A') });
+
 // 확인하지 못한 동안에는 저장해 둔 일정을 지우지 않고, 정말 로그아웃된 상태면 지운다
 await S.saveSchedule(disk);
 await root({ session: null, unreachable: true });
 assert.ok(has(), '연결이 안 됐을 뿐인데 저장된 일정을 지움');
+useTeamStore.setState(NONE);
+auth.setState({ session: null, unreachable: true, lastUserId: 'u1' });
 const seventyOne = await screen(ConnectionErrorScreen);
 assert.ok(shows(seventyOne, '저장된 일정 보기'));
 await act(async () => { mounted.splice(0).forEach((r) => r.unmount()); });

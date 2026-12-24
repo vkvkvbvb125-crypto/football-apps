@@ -115,7 +115,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       if (seq !== membershipSeq) return;
       const current = memberships.find((m) => isActiveTeam(m.team.id)); // 다시 읽어도 보던 팀 그대로
       set({ memberships, activeTeam: current ?? memberships[0] ?? null, loaded: true, membershipsFailed: false });
-      void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId)); // 나간 팀의 일정은 기기에서도 지운다
+      void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId && m.membershipId === s.membershipId)); // 나간 팀의 일정은 기기에서도 지운다
       void readMembers(false); // 방금 읽은 역할이니 명단과 달라도 되묻지 않는다
     } catch (err) {
       if (seq === membershipSeq) set({ error: errorText(err, '팀 정보를 불러오지 못했습니다.'), loaded: true, membershipsFailed: true });

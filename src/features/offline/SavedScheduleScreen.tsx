@@ -1,6 +1,5 @@
 // 오프라인 (시안 72) — 기기에 보관한 마지막 일정. 투표·저장 버튼은 두지 않는다.
 // 홈 탭은 연결이 끊긴 동안 이 화면으로 바뀌고, 전체 오류(71)의 '저장된 일정 보기'도 이리로 온다.
-import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState, LoadingState } from '../../components/EmptyState';
@@ -9,24 +8,22 @@ import { ListGroup, ListRow, SectionTitle } from '../../components/ListGroup';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Text } from '../../components/nativeText';
 import { probe, useOnline } from '../../lib/online';
-import { loadSchedule, savedAtLabel, upcoming, useSavedSchedule } from '../../lib/savedSchedule';
+import { savedAtLabel, upcoming } from '../../lib/savedSchedule';
 import { useLock } from '../../lib/useLock';
 import { Icon } from '../../kickday/Icon';
 import { KickdayLogo } from '../../kickday/KickdayLogo';
 import { chipTones, colors, font, radius, size } from '../../theme';
 import { daysUntil, matchWhen } from '../attendance/utils/matchWhen';
 import { reconnect } from './reconnect';
+import { useMySchedule } from './useMySchedule';
 
 const ANSWER = { attend: '참석', absent: '불참', undecided: '보류' } as const;
 
-/** teamId: 지금 보고 있는 팀의 일정만 보여 준다 (없으면 저장된 그대로) */
+/** teamId: 지금 보고 있는 팀의 일정만 보여 준다 (없으면 내 것이면 보여 준다) */
 export function SavedScheduleScreen({ teamId }: { teamId?: string }) {
   const online = useOnline((s) => s.online);
-  const stored = useSavedSchedule((s) => s.saved);
+  const stored = useMySchedule();
   const lock = useLock();
-  useEffect(() => {
-    void loadSchedule();
-  }, []);
 
   const saved = stored && (!teamId || stored.teamId === teamId) ? stored : null;
   const [next, ...rest] = upcoming(saved?.matches ?? []);

@@ -35,7 +35,7 @@ import { AppSettingsScreen } from '../features/account/AppSettingsScreen';
 import { ConnectionErrorScreen } from '../features/offline/ConnectionErrorScreen';
 import { SavedScheduleScreen } from '../features/offline/SavedScheduleScreen';
 import { reconnect } from '../features/offline/reconnect';
-import { useOnline } from '../lib/online';
+import { probe, useOnline } from '../lib/online';
 import { clearSchedule, keepScheduleIf } from '../lib/savedSchedule';
 import { clearSessionData } from '../lib/sessionCleanup';
 import { ScreenBackground } from '../components/ScreenBackground';
@@ -43,6 +43,7 @@ import { colors } from '../theme';
 import { useReduceMotion } from '../lib/motion';
 import { showToast } from '../components/Toast';
 
+const SLOW_MS = 5000;
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<any>();
 
@@ -109,10 +110,20 @@ export function RootNavigator() {
   }, [userId]);
 
   // 로그인 확인이나 팀 목록부터 막혔다 — 로그인 화면이나 '팀 만들기'로 보내지 않고 연결 오류(71)를 보여 준다
-  const stuck = unreachable || (!authInitialized && !online) || (!!session && !activeTeam && membershipsFailed);
-  // 연결이 돌아오면 누르지 않아도 멈춘 데부터 다시 불러온다
+  // 끊긴 것이 확인되면 서버 라이브러리가 스스로 다시 시도하는 동안(약 7초)에도 기다리지 않는다
+  const waiting = !authInitialized || (!!session && !teamLoaded);
+  const stuck = unreachable || (waiting && !online) || (!!session && !activeTeam && membershipsFailed);
+  // 오래 걸리면 느린 것인지 끊긴 것인지 확인한다 — 답이 오면 느린 것이니 계속 기다린다
   useEffect(() => {
-    if (online && stuck) void reconnect();
+    if (!waiting) return;
+    const t = setTimeout(() => void probe(), SLOW_MS);
+    return () => clearTimeout(t);
+  }, [waiting]);
+  // 연결이 돌아오면 누르지 않아도 멈춘 데부터 다시 불러온다
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) void reconnect();
+    wasOnline.current = online;
   }, [online]);
   // 앱을 열었더니 로그아웃된 상태 — 앞사람의 일정을 기기에 남기지 않는다 (연결이 안 돼 모르는 것이면 둔다)
   useEffect(() => {

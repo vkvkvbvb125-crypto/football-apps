@@ -51,6 +51,18 @@ usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [
     responses: ['m2', 'm3', 'm4', 'm5', 'm6'].map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: i % 2, updated_at: iso('2026-12-23T12:00:00+09:00') })) } as never,
 ] });
 
+// 점검용 상태: &state=voted|waiting|absent|dues|long|empty|error (기본 = 투표 전)
+const state = params.get('state');
+const withMyVote = (status: 'attend' | 'absent', votes = match.votes) => ({ ...match, votes: [...votes, { id: 'mine', match_id: 'g1', team_member_id: 'm1', status, updated_at: iso('2026-12-24T11:00:00+09:00') }] });
+if (state === 'voted') useAttendanceStore.setState({ matches: [withMyVote('attend', match.votes.slice(0, 6)), later] as never });
+if (state === 'waiting') useAttendanceStore.setState({ matches: [withMyVote('attend'), later] as never });
+if (state === 'absent') useAttendanceStore.setState({ matches: [withMyVote('absent'), later] as never });
+if (state === 'long') useAttendanceStore.setState({ matches: [{ ...match, match_date: iso('2026-12-26T22:30:00+09:00'), location: '서울특별시 송파구 잠실종합운동장 실내 풋살파크 A구장', capacity: 22 }, { ...later, location: '성수 하이퍼풋살 스타디움 옥상 2구장', opponent_name: '왕십리 유나이티드 풋살클럽' }] as never });
+if (state === 'empty') useAttendanceStore.setState({ matches: [] });
+if (state === 'error') useAttendanceStore.setState({ matches: [], loaded: true, error: '연결 실패' } as never);
+if (state === 'dues') useSettlementStore.setState({ current: { id: 's1', memo: '12월 19일 구장비', perPerson: 12000, bankName: '카카오뱅크', accountNo: '3333-00-0000000',
+  shares: members.slice(0, 10).map((m, i) => ({ id: `s${i}`, memberId: m.id, name: m.displayName, amount: 12000, paid: i > 0 && i < 6, markedPaid: i === 6, isMe: i === 0 })) } as never });
+
 function Preview() {
   useAppFonts();
   return (

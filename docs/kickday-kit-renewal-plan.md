@@ -177,6 +177,12 @@
 - 실행: package.json `main`을 잠시 `scripts/kickday-preview/index.tsx`로 바꾸고 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 EXPO_PUBLIC_SUPABASE_ANON_KEY=preview npx expo export -p web --output-dir <dist>`(끝나면 main 되돌리기) → `NAME=old|mixed node scripts/kickday-preview/capture.mjs <dist> <out> docs/kickday-kit/screens <chromium-headless-shell.exe> [playwright-core 경로]`. `home-<번호>-old.png`와 `-mixed.png`가 같은 폴더에 있으면 3열 비교 `home-<번호>-compare3.png`를 만든다. 기존 홈은 `git checkout 46be2c3 -- src/features/home/screens/HomeScreen.tsx` 상태에서 `NAME=old`로 찍는다.
 - 실기기(Android/iOS) 확인은 웹 캡처와 별도로 필요.
 
+## 7-1. 홈 최종 다듬기 (2026-12-24, 925cbde 이후 — §8과 다르면 이 절이 우선)
+
+- 네 번째 탭 이름은 **정산**으로 확정(CEO). §5·§8의 '기록' 확인 항목은 끝났다.
+- 아바타는 성 한 글자(두 글자는 겹침에 가려 잘림), 머리글 좌우 여백 16, 이후 일정 시각 '오후 8:00', '이번 달 팀/나' → '12월 팀/내 참석', 참석 패널 안 가로선 제거(`StatStrip bare`, 홈만), 긴 장소 이름 줄바꿈, 폭 320 겹침·넘침 수정, '이후 일정' 제목 간격을 '팀 소식'과 같게.
+- 실제 홈 캡처: `docs/kickday-home-final/` (412×915 @3x, 웹 렌더링 + 예시 데이터). 만드는 법은 `scripts/kickday-preview/shots.mjs` 머리말.
+
 ## 8. 인수인계 (2026-12-24, 섞은 버전 기준)
 
 ### 끝난 것

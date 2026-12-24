@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
 import { colors } from '../theme';
 
-export function StatStrip({ items }: { items: [label: string, value: string, accent?: boolean | string][] }) {
+/** bare: 카드 안에서 쓸 때 위아래 선·여백을 뺀다 (홈) */
+export function StatStrip({ items, bare }: { items: [label: string, value: string, accent?: boolean | string][]; bare?: boolean }) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, bare && styles.bare]}>
       {items.map(([label, value, accent], i) => (
         <View key={label} style={[styles.cell, i > 0 ? styles.line : { paddingLeft: 0 }]}>
           <Text style={styles.label} numberOfLines={1}>{label}</Text>
@@ -18,6 +19,7 @@ export function StatStrip({ items }: { items: [label: string, value: string, acc
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.divider, paddingVertical: 12 },
+  bare: { borderTopWidth: 0, borderBottomWidth: 0, paddingVertical: 0 },
   cell: { flex: 1, gap: 4, paddingHorizontal: 12 },
   line: { borderLeftWidth: 1, borderLeftColor: colors.divider },
   label: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },

@@ -3,7 +3,7 @@
 // 패키지에서: 카드 질감(테두리 안쪽 옅은 초록 선 + 오른쪽 위 빛)·큰 모서리, 넓은 여백, 큰 글자 위계, 아바타 색(facePalette), 채운 초록 버튼은 화면에 하나.
 // 노란 강조(colors.alert)는 마감·독촉·정산에만. 간격은 8의 배수, 누르는 곳은 44 이상.
 import { useEffect, useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SkeletonCards } from '../../../components/Skeleton';
 import { useRefresh } from '../../../lib/useRefresh';
@@ -17,7 +17,6 @@ import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { colors, radius, alpha, size, statusTone, tones, facePalette } from '../../../theme';
-import { initialOf } from '../../../components/Avatar';
 import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -49,6 +48,9 @@ export function ddayLabel(iso: string) {
   const d = dayDiff(iso);
   return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
+
+/** 홈 안에서는 시각을 한 가지로 — '오후 8:00' */
+const clock = (d: Date) => d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
 
 /** 경기 날씨 한 줄 (기존 weatherService 그대로 사용) */
 export function useMatchWeather(match?: MatchWithVotes | null) {
@@ -102,14 +104,14 @@ function HeroTexture() {
   );
 }
 
-/** 참석자 묶음 — 패키지 아바타 색(facePalette), 겹침 -8 */
+/** 참석자 묶음 — 패키지 아바타 색(facePalette)과 성 한 글자. 두 글자는 겹침(-8)에 가려 잘린다 */
 function Faces({ people, max = 4 }: { people: { id: string; name: string }[]; max?: number }) {
   const rest = people.length - Math.min(people.length, max);
   return (
     <View style={styles.faces} accessibilityLabel={`참석자 ${people.length}명`}>
       {people.slice(0, max).map((p, i) => (
         <View key={p.id} style={[styles.face, i > 0 && styles.faceOverlap, { backgroundColor: facePalette[i % 5][0] }]}>
-          <Text maxFontSizeMultiplier={1} style={[styles.faceText, { color: facePalette[i % 5][1] }]}>{initialOf(p.name)}</Text>
+          <Text maxFontSizeMultiplier={1} style={[styles.faceText, { color: facePalette[i % 5][1] }]}>{Array.from(p.name.trim())[0]}</Text>
         </View>
       ))}
       {rest > 0 && (
@@ -149,6 +151,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const polls = usePollsStore((s) => s.polls);
   const loadPolls = usePollsStore((s) => s.loadPolls);
 
+  const { width } = useWindowDimensions();
   const [rosterOpen, setRosterOpen] = useState(false);
   const { refreshing, onRefresh } = useRefresh(() =>
     activeTeam
@@ -312,7 +315,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   return (
     <ScreenGradient glow>
-      <TabHeader title="홈" />
+      <TabHeader title="홈" inset={16} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         {showLoading ? (
           <SkeletonCards count={2} tall />
@@ -334,14 +337,18 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <View style={styles.dday}><Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text></View>
                 <Text style={styles.meta}>다음 경기</Text>
               </View>
-              <Text style={styles.time}>{d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })}</Text>
+              {/* 360보다 좁은 폭에서 '오후 10:30'이 행성 구와 겹치지 않게 한 단계 작게 */}
+              <Text style={[styles.time, width < 360 && { fontSize: 40 }]}>{clock(d)}</Text>
               <Text style={styles.date}>{d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })}</Text>
-              <View style={[styles.line, { marginTop: 8 }]}>
-                <Ionicons name="location-outline" size={15} color={colors.textMuted} />
-                <Text style={styles.meta}>{next.location ?? '장소 미정'}</Text>
-                <View style={styles.tick} />
-                <Text style={[styles.meta, { color: tones[matchTypeChip(next).tone].fg }]}>{matchTypeChip(next).label}</Text>
-                {!!nextWeather && <><View style={styles.tick} /><Text style={styles.meta}>{nextWeather}</Text></>}
+              {/* 한 문단으로 이어 써서 장소 이름이 길어도 아이콘·구분선만 따로 떨어지지 않는다 */}
+              <View style={styles.place}>
+                <Ionicons name="location-outline" size={15} color={colors.textMuted} style={{ marginTop: 2 }} />
+                <Text style={[styles.meta, { lineHeight: 20 }]}>
+                  {next.location ?? '장소 미정'}
+                  <Text style={styles.sep}>{'  |  '}</Text>
+                  <Text style={{ color: tones[matchTypeChip(next).tone].fg }}>{matchTypeChip(next).label}</Text>
+                  {!!nextWeather && <><Text style={styles.sep}>{'  |  '}</Text>{nextWeather}</>}
+                </Text>
               </View>
             </Pressable>
 
@@ -361,7 +368,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
             {/* 참석 현황 — 패키지 패널 질감 */}
             <View style={[styles.panel, styles.section]}>
-              <View style={styles.between}>
+              <View style={[styles.between, { flexWrap: 'wrap' }]}>
                 <View style={styles.baseline}>
                   <Text style={styles.big}>{attend}</Text>
                   <Text style={styles.bigUnit}>/ {capacity}명 참석</Text>
@@ -371,10 +378,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <View style={styles.track}><View style={[styles.trackFill, { width: `${pct * 100}%` }]} /></View>
               {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식). 모집 %는 위 '10 / 10명'과 같은 정보라 뺐다 */}
               <StatStrip
+                bare
                 items={[
                   ['미투표', `${pending}명`],
                   next.vote_deadline ? ['투표 마감', ddayLabel(next.vote_deadline), colors.alert] : ['대기', `${nextCap?.waitlist.length ?? 0}명`],
-                  [isAdmin ? '이번 달 팀' : '이번 달 나', matchesLoaded && !showError ? `${monthRate}%` : '–'],
+                  [`${new Date().getMonth() + 1}월 ${isAdmin ? '팀' : '내'} 참석`, matchesLoaded && !showError ? `${monthRate}%` : '–'],
                 ]}
               />
               {/* 총무 관리 — 참석 현황 바로 아래에 붙여 미투표 숫자와 독촉 버튼을 한 곳에. 주 버튼(내 응답)과 겹치지 않게 테두리 버튼 */}
@@ -479,7 +487,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <View style={styles.list}>
             <View style={styles.between}>
               <Text style={styles.h2}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
+              <Pressable onPress={() => navigation.navigate('Attendance')} style={styles.more}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
             </View>
             <View style={styles.group}>
             {later.map((m, i) => {
@@ -496,7 +504,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                       <Text style={[styles.small, { color: colors.textMuted }]}>{at.getMonth() + 1}월 {at.toLocaleDateString('ko-KR', { weekday: 'short' }).replace('요일', '')}</Text>
                     </View>
                     <View style={styles.newsBody}>
-                      <Text style={styles.newsTitle}>{at.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false })}</Text>
+                      <Text style={styles.newsTitle}>{clock(at)}</Text>
                       <Text style={styles.meta}>{m.location ?? '장소 미정'}</Text>
                       <View style={styles.line}>
                         <Text style={[styles.small, { color: tones[matchTypeChip(m).tone].fg }]}>{matchTypeChip(m).label}</Text>
@@ -556,7 +564,10 @@ const styles = StyleSheet.create({
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   rule: { height: 1, backgroundColor: colors.divider },
   ruleSoft: { height: 1, backgroundColor: colors.borderSoft },
-  tick: { width: 1, height: 11, backgroundColor: colors.neutralLine, marginHorizontal: 4 },
+  place: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  sep: { color: colors.neutralLine },
+  // 터치 영역 44는 두고 줄 높이만 제목(28)에 맞춘다 — '팀 소식'과 제목·카드 간격이 같게
+  more: { justifyContent: 'center', marginVertical: -8 },
 
   // 패키지 히어로 질감: 테두리 안쪽 옅은 초록 선(#69ffab29 ≈ 초록 16%) + HeroTexture
   hero: { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: alpha(colors.green, 0.16), padding: 16 },
@@ -582,7 +593,7 @@ const styles = StyleSheet.create({
   solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
 
   section: { gap: 16 },
-  big: { color: colors.text, fontSize: 60, lineHeight: 64, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  big: { color: colors.text, fontSize: 60, lineHeight: 64, fontWeight: '800', letterSpacing: -2.5 },
   bigUnit: { color: colors.textBody, fontSize: 16, fontWeight: '700' },
   track: { height: 8, borderRadius: 4, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
   trackFill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
@@ -591,7 +602,7 @@ const styles = StyleSheet.create({
   faceOverlap: { marginLeft: -8 },
   faceText: { fontSize: 11, fontWeight: '800', letterSpacing: -0.3 },
 
-  amount: { color: colors.text, fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  amount: { color: colors.text, fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1 },
   account: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600', textAlign: 'right' },
 
   list: { gap: 8 },

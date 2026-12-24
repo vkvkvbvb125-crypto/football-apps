@@ -166,7 +166,8 @@ export const React = await import('react');
 export const { act, create } = (await import('react-test-renderer')).default;
 
 export const navs = []; // 화면이 부른 이동 [이름, 파라미터]
-export const texts = (r) => r.root.findAll((n) => typeof n.type === 'string').flatMap((n) => n.props.children).filter((c) => typeof c === 'string');
+// 강조 글자(GradientText)는 글자마다 나뉘어 있어 낭독 문구로 한 덩어리로도 읽는다 — '보이면 안 되는 금액' 점검이 놓치지 않게
+export const texts = (r) => r.root.findAll((n) => typeof n.type === 'string').flatMap((n) => (n.type === 'Text' ? [n.props.accessibilityLabel, n.props.children].flat() : n.props.children)).filter((c) => typeof c === 'string');
 export const nav = { navigate: (...a) => navs.push(a), popTo: (...a) => navs.push(a), goBack: () => navs.push(['goBack']), setParams() {}, addListener: () => () => {} };
 export const render = async (Screen, params = {}) => {
   let r;

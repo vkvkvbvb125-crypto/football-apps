@@ -1,7 +1,7 @@
 // 브라우저 안 가짜 서버 — supabase-js 가 보내는 요청(https://preview.invalid)을 네트워크에 내보내지 않고 localStorage 표로 답한다.
 // 스토어·서비스·화면은 실제 앱 코드 그대로다. 정원·대기 계산도 앱(capacity.ts)이 한다. 여기서는 저장과, 서버가 막는 규칙(총무 권한·투표 마감)만 흉내 낸다.
 // 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태) · ?start=1 (소개·로그인·가입·팀 만들기부터. 새로고침하면 다시 처음)
-// &fail=goal (처음 넣은 골이 한 번 끊긴 뒤 서버에서 거절됨) · &fail=team (팀은 만들어졌는데 답을 못 받음). 폰이 비행기 모드여도 끊긴 것으로 답한다
+// &fail=goal (처음 넣은 골이 한 번 끊긴 뒤 서버에서 거절됨) · &fail=team (팀은 만들어졌는데 답을 못 받음) · &open=1 (공개 경기·가입 신청 서버가 생긴 뒤의 모습 → open.ts). 폰이 비행기 모드여도 끊긴 것으로 답한다
 // ponytail: PostgREST 중 앱이 쓰는 것만(eq·neq·in·lt·gt·lte·gte·is·not, order, limit, 관계 포함 조회). 새 표·RPC 를 쓰는 화면이 생기면 FKS·seed·rpc 에 더한다.
 type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
@@ -13,11 +13,13 @@ const params = new URLSearchParams(location.search);
 export const start = params.get('start') === '1';
 const role = start || params.get('role') === 'member' ? 'member' : 'admin';
 const today = !start && params.get('today') === '1';
-const V = start ? 'start' : `${role}${today ? '-today' : ''}`; // 팀장·팀원 화면은 데이터를 따로 가진다
+/** 아직 없는 서버(공개 경기·가입 신청)가 있는 것처럼 — 자료도 따로 가진다 */
+export const opened = !start && params.get('open') === '1';
+const V = start ? 'start' : `${role}${today ? '-today' : ''}${opened ? '-open' : ''}`; // 팀장·팀원 화면은 데이터를 따로 가진다
 const DB_KEY = `kickday-preview:${V}`;
 const USER = start ? 'u0' : 'u1';
-const H = 3600_000;
-const iso = (t: number) => new Date(t).toISOString();
+export const H = 3600_000;
+export const iso = (t: number) => new Date(t).toISOString();
 if (start) {
   // 넣은 이름·이메일·비밀번호가 이 폰에 남지 않게 저장소를 통째로 메모리로 바꾼다. 새로고침하면 사라져 처음부터 시작하고, 팀장·팀원 화면의 저장소와도 섞이지 않는다
   const m = new Map<string, string>();
@@ -118,7 +120,7 @@ if (params.get('reset') === '1') {
 }
 // 당일 화면은 날이 바뀌면 새로 만든다 — 어제 연 '오늘 경기'가 남지 않게. 켜 둔 채 자정을 넘길 때는 그대로 둔다
 if (today && (() => { try { return JSON.parse(localStorage.getItem(DB_KEY) ?? 'null')?.d !== DAY; } catch { return true; } })()) forget();
-function load(): Tables {
+export function load(): Tables {
   try {
     const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? 'null');
     if (saved?.v === SEED_VERSION) return saved.t;
@@ -128,7 +130,7 @@ function load(): Tables {
   save(t);
   return t;
 }
-const save = (t: Tables) => localStorage.setItem(DB_KEY, JSON.stringify({ v: SEED_VERSION, d: DAY, t }));
+export const save = (t: Tables) => localStorage.setItem(DB_KEY, JSON.stringify({ v: SEED_VERSION, d: DAY, t }));
 
 // ── 표 사이 관계 [자식, 열, 부모] — 관계 포함 조회와 삭제 연쇄에 같이 쓴다 ──
 const FKS: [string, string, string][] = [
@@ -154,11 +156,11 @@ class Reject extends Error {
   constructor(public status: number, message: string, public code = 'P0001') { super(message); }
 }
 const denied = () => new Reject(403, 'new row violates row-level security policy', '42501');
-const uid = () => crypto.randomUUID();
+export const uid = () => crypto.randomUUID();
 /** 그 팀에서 나 */
 const meIn = (t: Tables, team: string) => t.team_members.find((x) => x.user_id === USER && x.team_id === team);
 const isMe = (t: Tables, member: string) => t.team_members.some((x) => x.id === member && x.user_id === USER);
-const isAdmin = (t: Tables, team: string) => meIn(t, team)?.role === 'admin';
+export const isAdmin = (t: Tables, team: string) => meIn(t, team)?.role === 'admin';
 const matchTeam = (t: Tables, match: string) => t.matches.find((x) => x.id === match)?.team_id;
 const teamOf = (t: Tables, table: string, r: Row): string => (table === 'teams' ? r.id : r.team_id)
   ?? matchTeam(t, r.match_id ?? t.match_games.find((x) => x.id === r.game_id)?.match_id) ?? t.settlements.find((x) => x.id === r.settlement_id)?.team_id ?? t.venues.find((x) => x.id === r.venue_id)?.team_id;

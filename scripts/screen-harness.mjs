@@ -101,10 +101,10 @@ globalThis.__host = (name) => {
     useNavigation: () => nav,
     useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
-    // 공용 눌림·토스트·뼈대 애니메이션용 — 점검은 화면 상태만 보므로 움직임은 아무것도 안 한다
+    // 공용 눌림·토스트·뼈대 애니메이션용 — 점검은 화면 상태만 보므로 움직임 없이 끝 값만 value 에 남긴다
     Animated: (() => {
-      const run = () => ({ start: (cb) => cb?.({ finished: true }), stop() {} });
-      return { Value: class { setValue() {} interpolate() { return 0; } }, timing: run, spring: run, sequence: run, loop: run, createAnimatedComponent: (c) => c, View: 'Animated.View' };
+      const run = (v, to) => ({ start: (cb) => { if (typeof to?.toValue === 'number' && v) v.value = to.toValue; cb?.({ finished: true }); }, stop() {} });
+      return { Value: class { constructor(v) { this.value = v; } setValue(v) { this.value = v; } interpolate() { return 0; } }, timing: run, spring: run, sequence: run, loop: run, createAnimatedComponent: (c) => c, View: 'Animated.View' };
     })(),
     Modal: (p) => (p.visible === false ? null : createElement('Modal', p)), // 진짜처럼 닫힌 시트는 아무것도 그리지 않는다
     Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },

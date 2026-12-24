@@ -1,12 +1,12 @@
-// src/navigation/MainTabNavigator.tsx — 떠 있는 둥근 유리 탭바, 가운데는 행성 (예전 시안: origin/feature/split-layout, CEO 최종 지시)
-// 아이콘+라벨 5개: 홈·경기·팀·정산·내 정보 (tokens.tabs 순서). 선택된 탭만 민트 빛 알약, 가운데 '팀'은 고리 안의 행성. 규칙: docs/design/nav-icons
+// src/navigation/MainTabNavigator.tsx — 떠 있는 둥근 유리 탭바, 선택한 탭 뒤로 유리 물방울이 미끄러진다 (예전 시안: origin/feature/split-layout, CEO 최종 지시)
+// 아이콘+라벨 5개: 홈·경기·팀·정산·내 정보 (tokens.tabs 순서). 다섯 탭이 같은 모양이고 선택된 탭만 물방울과 민트색. 규칙: docs/design/nav-icons
 // 월간 일정(Attendance)·매치데이는 탭바에 없는 라우트다 — 홈 버튼과 푸시(screen 이름)가 그대로 들어온다.
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { BlurTargetView, BlurView } from 'expo-blur';
-import { createRef, useEffect, useRef, useState, type RefObject } from 'react';
-import { Image, Keyboard, Platform, StyleSheet, View, type ImageStyle } from 'react-native';
+import { createRef, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { Animated, Keyboard, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Pressable } from '../components/Pressable';
 import { Text } from '../components/nativeText';
 import { HomeScreen } from '../features/home/screens/HomeScreen';
@@ -21,7 +21,7 @@ import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { dueCount, useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useTeamRealtime } from '../lib/useTeamRealtime';
-import { useReduceMotion, springs } from '../lib/motion';
+import { reduceMotion, useReduceMotion, springs } from '../lib/motion';
 import { EvenIcon, type IconName } from '../kickday/Icon';
 import { color, tabs, type KickTab } from '../kickday/tokens';
 import { alpha } from '../theme';
@@ -65,21 +65,45 @@ function Glass({ target }: { target?: RefObject<View | null> }) {
   );
 }
 
-/** 선택된 탭 뒤의 유리 알약과 은은한 민트 빛 */
-function Lit() {
+// 웹에서만: 물방울 뒤를 한 번 더 흐린다
+const webBlur = Platform.OS === 'web' ? ({ backdropFilter: 'blur(18px) saturate(140%)' } as unknown as ViewStyle) : null;
+
+/** 선택된 탭 뒤의 유리 물방울. 탭을 옮기면 미끄러지고, 처음 자리 잡을 때와 '동작 줄이기'에서는 바로 놓인다 */
+function Bubble({ index, itemW }: { index: number; itemW: number }) {
+  const width = Math.min(BUBBLE_W, itemW);
+  const to = BAR_PAD + index * itemW + (itemW - width) / 2;
+  const x = useRef(new Animated.Value(to)).current;
+  const placed = useRef(false);
+  useEffect(() => {
+    if (!placed.current || reduceMotion()) x.setValue(to);
+    else Animated.spring(x, { toValue: to, ...springs.toggle, useNativeDriver: true }).start();
+    placed.current = true;
+  }, [to, x]);
   return (
-    <View pointerEvents="none" style={styles.lit}>
+    <Animated.View pointerEvents="none" style={[styles.bubble, webBlur, { width, transform: [{ translateX: x }] }]}>
       <Svg width="100%" height="100%">
         <Defs>
-          <RadialGradient id="tabLit" cx="50%" cy="42%" r="62%">
-            <Stop offset="0" stopColor={color.accent} stopOpacity={0.34} />
-            <Stop offset="1" stopColor={color.accent} stopOpacity={0.06} />
-          </RadialGradient>
+          <LinearGradient id="tabBubble" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor="#fff" stopOpacity={0.2} />
+            <Stop offset="0.5" stopColor="#fff" stopOpacity={0.06} />
+            <Stop offset="1" stopColor="#8CFFC8" stopOpacity={0.08} />
+          </LinearGradient>
         </Defs>
-        <Rect width="100%" height="100%" fill="url(#tabLit)" />
+        <Rect width="100%" height="100%" fill="url(#tabBubble)" />
       </Svg>
-    </View>
+    </Animated.View>
   );
+}
+
+/** 선택된 그림은 1.12배로 살짝 커진다 (예전 시안과 같음) */
+function Grow({ on, children }: { on: boolean; children: ReactNode }) {
+  const scale = useRef(new Animated.Value(on ? 1.12 : 1)).current;
+  useEffect(() => {
+    const toValue = on ? 1.12 : 1;
+    if (reduceMotion()) scale.setValue(toValue);
+    else Animated.spring(scale, { toValue, ...springs.toggle, useNativeDriver: true }).start();
+  }, [on, scale]);
+  return <Animated.View style={[styles.icon, { transform: [{ scale }] }]}>{children}</Animated.View>;
 }
 
 /** 글자를 치는 동안은 떠 있는 바가 쓰던 칸을 가리지 않게 치운다 */
@@ -97,16 +121,20 @@ export function KickdayTabBar({ state, navigation, blurTarget }: BottomTabBarPro
   const typing = useKeyboardShown();
   const isAdmin = useTeamStore((s) => s.activeTeam?.role === 'admin');
   const unpaid = useSettlementStore((s) => dueCount(s, isAdmin));
+  const [width, setWidth] = useState(0);
+  const itemW = (width - BAR_PAD * 2) / tabs.length;
   const current = state.routes[state.index].name;
+  const owner = PARENT[current] ?? current;
   if (typing) return null;
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, { bottom: barBottom(insets.bottom) }]}>
+    <View accessibilityRole="tablist" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={[styles.bar, { bottom: barBottom(insets.bottom) }]}>
       <Glass target={blurTarget} />
+      {width > 0 && <Bubble index={tabs.findIndex((t) => BAR[t].route === owner)} itemW={itemW} />}
       {tabs.map((label) => {
         const { route, icon } = BAR[label];
         const target = state.routes.find((r) => r.name === route);
         if (!target) return null;
-        const focused = (PARENT[current] ?? current) === route;
+        const focused = owner === route;
         const tint = focused ? color.accent : color.secondary;
         const showBadge = route === 'Settlement' && unpaid > 0;
         const onPress = () => {
@@ -123,22 +151,14 @@ export function KickdayTabBar({ state, navigation, blurTarget }: BottomTabBarPro
             onPress={onPress} // onLongPress 를 달면 0.5초 넘게 누른 뒤 뗄 때 onPress 가 오지 않는다
             style={styles.item}
           >
-            {focused && <Lit />}
-            {route === 'Team' ? (
-              // 행성은 늘 보이지만, 선택되지 않으면 고리도 빛도 가라앉는다
-              <View style={[styles.ring, focused && styles.ringOn]}>
-                <Image source={require('../../assets/planet.png')} accessible={false} fadeDuration={0} style={[styles.planet, !focused && styles.planetOff] as ImageStyle[]} />
-              </View>
-            ) : (
-              <View style={styles.icon}>
-                <EvenIcon name={icon} box={22} color={tint} fill={focused ? '#45f5a522' : 'none'} />
-                {showBadge && (
-                  <View style={[styles.badge, { width: unpaid > 99 ? 29 : unpaid > 9 ? 21 : 17 }]}>
-                    <Text maxFontSizeMultiplier={1} style={styles.badgeText}>{unpaid > 99 ? '99+' : unpaid}</Text>
-                  </View>
-                )}
-              </View>
-            )}
+            <Grow on={focused}>
+              <EvenIcon name={icon} box={22} color={tint} fill={focused ? '#45f5a522' : 'none'} />
+              {showBadge && (
+                <View style={[styles.badge, { width: unpaid > 99 ? 29 : unpaid > 9 ? 21 : 17 }]}>
+                  <Text maxFontSizeMultiplier={1} style={styles.badgeText}>{unpaid > 99 ? '99+' : unpaid}</Text>
+                </View>
+              )}
+            </Grow>
             <Text maxFontSizeMultiplier={LABEL.max} style={[styles.label, { color: tint }, focused && styles.labelOn]}>{label}</Text>
           </Pressable>
         );
@@ -176,19 +196,16 @@ export function MainTabNavigator() {
   );
 }
 
-const RING = 44; // 예전 48 — 아래에 이름표가 들어가게 줄였다. 행성도 같은 비율(34 → 31)
+const BAR_PAD = 6;
+const BUBBLE_W = 66; // 예전 60 — '내 정보'가 둥근 아랫변에 닿지 않게 넓혔다
 
 const styles = StyleSheet.create({
   scene: { flex: 1, backgroundColor: color.bg }, // 바탕이 칠해져 있어야 Android 흐림이 투명 대신 화면색을 흐린다
-  bar: { position: 'absolute', left: 18, right: 18, bottom: 0, minHeight: BAR_H, paddingHorizontal: 6, flexDirection: 'row', borderRadius: BAR_H / 2, boxShadow: '0 8px 18px rgba(0,0,0,0.38)' },
+  bar: { position: 'absolute', left: 18, right: 18, bottom: 0, minHeight: BAR_H, paddingHorizontal: BAR_PAD, flexDirection: 'row', borderRadius: BAR_H / 2, boxShadow: '0 8px 18px rgba(0,0,0,0.38)' },
   glass: { ...StyleSheet.absoluteFill, borderRadius: BAR_H / 2, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.16)' },
-  item: { flex: 1, minHeight: BAR_H, alignItems: 'center', paddingTop: 5, paddingBottom: 4 },
-  lit: { position: 'absolute', top: 5, bottom: 3, left: 1, right: 1, borderRadius: 24 /* 바와 같은 둥글기면 '내 정보'가 아랫변에 닿는다 */, overflow: 'hidden', borderWidth: 1, borderColor: alpha(color.accent, 0.3) },
-  icon: { marginTop: 14, marginBottom: 9 }, // 고리(44)와 같은 자리를 써서 다섯 이름표가 한 줄에 선다
-  ring: { width: RING, height: RING, marginBottom: 1, borderRadius: RING / 2, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#47605A', backgroundColor: '#070B0C' },
-  ringOn: { borderColor: color.accent, boxShadow: `0 0 12px ${alpha(color.accent, 0.6)}` },
-  planet: { width: 31, height: 31 },
-  planetOff: { opacity: 0.6 },
+  bubble: { position: 'absolute', left: 0, top: 5, bottom: 5, borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.24)', backgroundColor: 'rgba(255,255,255,0.08)' /* 예전 0.05 — 바가 더 어두워진 만큼 */ },
+  item: { flex: 1, minHeight: BAR_H, alignItems: 'center', justifyContent: 'center' },
+  icon: { marginBottom: 5 },
   label: { fontSize: LABEL.size, lineHeight: LABEL.line, fontWeight: '600' },
   labelOn: { fontWeight: '700' },
   // 왼쪽을 고정해 두 자리·99+ 는 바깥으로 자란다 — 지갑을 덮지 않는다

@@ -554,6 +554,10 @@ export interface Database {
         // 틀린 코드면 null (실패 횟수 기록 때문에 예외 대신 null을 돌려준다)
         Returns: Database['public']['Tables']['team_members']['Row'] | null;
       };
+      /** 내가 팀장인 팀들의 초대 코드 (docs/server-approval/04 — 적용 전 서버엔 없음) */
+      team_invite_codes: { Args: Record<string, never>; Returns: { team_id: string; invite_code: string }[] };
+      /** 팀원별 실력, 팀장만 (docs/server-approval/04) */
+      team_member_skills: { Args: { p_team_id: string }; Returns: { team_member_id: string; skill_tag: SkillTag | null }[] };
       create_settlement: {
         Args: {
           p_match_id: string;

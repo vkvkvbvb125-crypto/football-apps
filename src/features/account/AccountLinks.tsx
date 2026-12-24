@@ -1,39 +1,35 @@
-// 약관·개인정보처리방침 링크 + 계정 삭제 (스토어 정책: 앱 안에서 계정 삭제 가능해야 함)
+// 팀이 없는 첫 화면의 약관·계정 삭제 줄 — 설정(66)에 들어갈 수 없는 상태에서도 볼 수 있어야 한다(스토어 정책)
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import * as WebBrowser from 'expo-web-browser';
 import { Pressable } from '../../components/Pressable';
 import { Text } from '../../components/nativeText';
-import { colors } from '../../theme';
+import { colors, size } from '../../theme';
+import { TermsDocModal } from '../auth/components/TermsDocModal';
+import { TERMS } from '../auth/terms';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 
-export const TERMS_URL = 'https://kickday.app/terms';
-export const PRIVACY_URL = 'https://kickday.app/privacy';
-
 export function AccountLinks() {
-  const [confirming, setConfirming] = useState(false);
-
+  const [doc, setDoc] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const link = (label: string, onPress: () => void, danger = false) => (
+    <Pressable onPress={onPress} accessibilityRole="button" style={styles.touch}>
+      <Text style={[styles.link, danger && styles.danger]}>{label}</Text>
+    </Pressable>
+  );
   return (
     <View style={styles.row}>
-      <Pressable onPress={() => WebBrowser.openBrowserAsync(TERMS_URL)} accessibilityRole="link" hitSlop={8}>
-        <Text style={styles.link}>이용약관</Text>
-      </Pressable>
-      <Text style={styles.dot}>·</Text>
-      <Pressable onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL)} accessibilityRole="link" hitSlop={8}>
-        <Text style={styles.link}>개인정보처리방침</Text>
-      </Pressable>
-      <Text style={styles.dot}>·</Text>
-      <Pressable onPress={() => setConfirming(true)} accessibilityRole="button" hitSlop={8}>
-        <Text style={[styles.link, styles.danger]}>계정 삭제</Text>
-      </Pressable>
-      {confirming && <DeleteAccountSheet onClose={() => setConfirming(false)} />}
+      {link('이용약관', () => setDoc('tos'))}
+      {link('개인정보처리방침', () => setDoc('privacy'))}
+      {link('회원 탈퇴', () => setLeaving(true), true)}
+      <TermsDocModal doc={TERMS.find((t) => t.key === doc) ?? null} onClose={() => setDoc(null)} />
+      {leaving && <DeleteAccountSheet onClose={() => setLeaving(false)} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 12 },
+  row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  touch: { minHeight: size.touch, minWidth: size.touch, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
   link: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
   danger: { color: colors.danger },
-  dot: { color: colors.textDim, fontSize: 12 },
 });

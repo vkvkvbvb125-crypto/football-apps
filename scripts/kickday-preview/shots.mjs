@@ -80,7 +80,7 @@ async function shoot(spec) {
   await page.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') });
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort()); // 서버·운영 DB 에 닿지 않는다
   await page.goto(`${origin}/?${query}`);
-  await page.locator('[role=tablist]').first().waitFor({ timeout: 12000 });
+  await page.locator('[role=tablist],[role=heading]').first().waitFor({ timeout: 12000 });
   await page.evaluate(() => document.fonts.ready);
   const settle = async () => { await page.clock.runFor(1500); await page.waitForTimeout(500); };
   await settle();

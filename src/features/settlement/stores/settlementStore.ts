@@ -3,7 +3,7 @@
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
 import { fetchTeamAccount, missingTable, upsertTeamSettings } from '../../team/services/teamSettingsService';
-import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, isTeamAdmin, onRoleChange, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 
 export interface ShareRow {
   id: string;
@@ -79,6 +79,8 @@ interface State {
   markPaid: (shareId: string, on: boolean) => Promise<void>;
   /** 팀장: 입금 확인 (여러 명 한 번에) */
   confirmPaid: (shareIds: string[]) => Promise<void>;
+  /** 팀장: 잘못 누른 입금 확인을 되돌린다. 팀원이 보냈다고 알린 표시는 남아 '확인 대기'로 간다 */
+  undoPaid: (settlementId: string, shareId: string) => Promise<void>;
   complete: (settlementId: string) => Promise<void>;
   /** 다른 진행 중 정산을 펼친다 */
   pick: (settlementId: string) => void;
@@ -310,6 +312,17 @@ export const useSettlementStore = create<State>((set, get) => ({
     set(patchShares(shareIds, { paid: true }));
   },
 
+  async undoPaid(settlementId, shareId) {
+    // 그 사이 다른 팀장이 정산을 끝냈으면 끝난 정산에 미납이 생기지 않게 막는다
+    const { data: now, error: readError } = await supabase.from('settlements').select('status').eq('id', settlementId).single();
+    if (readError) throw readError;
+    if (now.status !== 'open') throw new Error('이미 끝난 정산이라 되돌릴 수 없어요. 화면을 당겨 새로고침해 주세요');
+    const { data, error } = await supabase.from('settlement_shares').update({ confirmed_at: null }).eq('id', shareId).select('id');
+    if (error) throw error;
+    assertUpdated(data, 1);
+    set(patchShares([shareId], { paid: false }));
+  },
+
   async complete(settlementId) {
     const { data, error } = await supabase
       .from('settlements')
@@ -335,6 +348,7 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async loadAccount(teamId) {
+    if (!isTeamAdmin(teamId)) return;
     const seq = ++accountSeq;
     let account: Account | null = null;
     try {
@@ -342,13 +356,13 @@ export const useSettlementStore = create<State>((set, get) => ({
     } catch {
       // 못 읽으면 등록 안 한 것처럼 — 화면이 지난 정산 계좌를 대신 제안한다
     }
-    if (seq === accountSeq && isActiveTeam(teamId)) set({ account });
+    if (seq === accountSeq && isTeamAdmin(teamId)) set({ account });
   },
 
   async saveAccount(teamId, account) {
     await upsertTeamSettings(teamId, account);
     // 그새 팀을 바꿨으면 새 팀이 떠나보낸 조회까지 취소하지 않는다 — 취소하면 새 팀 계좌 화면이 로딩에서 멈춘다
-    if (!isActiveTeam(teamId)) return;
+    if (!isTeamAdmin(teamId)) return;
     accountSeq++; // 저장 전에 떠난 조회가 옛 계좌를 되살리지 않게
     set({ account });
   },
@@ -362,9 +376,16 @@ export function nextAccount(s: Pick<State, 'account' | 'current' | 'past'>): Acc
 }
 
 // 새 팀 화면이 불러오기를 시작하기 전에도 이전 팀 계좌·금액이 보이지 않게
-onTeamSwitch(() => {
+const clear = () => {
   loadSeq++;
   loadedTeamId = null;
   accountSeq++;
   useSettlementStore.setState({ current: null, others: [], account: undefined, past: [], pendingMatches: [], loaded: false, loading: false, error: null });
+};
+onTeamSwitch(clear);
+// 팀장이 팀원이 되면 계좌와 남의 납부 상태를 지우고(가고 있던 조회도 버리고) 새 역할이 볼 수 있는 것만 다시 읽는다
+onRoleChange(() => {
+  clear();
+  const { team, membershipId } = useTeamStore.getState().activeTeam!;
+  void useSettlementStore.getState().load(team.id, membershipId);
 });

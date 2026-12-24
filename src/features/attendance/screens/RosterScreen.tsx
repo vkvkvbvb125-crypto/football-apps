@@ -65,11 +65,12 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
   const when = matchWhen(match.match_date);
   const shown = lists[tab];
 
+  const remindIds = lists.pending.map((m) => m.userId).filter((id) => id !== myUserId); // 내게는 보내지 않는다
+
   const remindPending = async () => {
-    const userIds = lists.pending.map((m) => m.userId);
     setRemind('sending');
     try {
-      const result = await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 참석 투표 독촉`, `${when.monthDay} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`, myUserId, userIds, 'Attendance');
+      const result = await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 참석 투표 독촉`, `${when.monthDay} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`, myUserId, remindIds, 'Attendance');
       setRemind(result.pushed > 0 ? 'sent' : 'idle');
       showToast({ message: notifyMessage(result), duration: 4000 });
     } catch {
@@ -122,7 +123,9 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
       <View style={styles.footer}>
         {members.length === 0 ? null : lists.pending.length === 0 ? (
           <Text style={styles.done}>모든 팀원이 투표했어요.</Text>
-        ) : isAdmin ? (
+        ) : !isAdmin ? null : remindIds.length === 0 ? (
+          <Text style={styles.done}>나만 아직 투표하지 않았어요.</Text>
+        ) : (
           <PrimaryButton
             icon="bell"
             label="미응답자에게 알림 보내기"
@@ -130,10 +133,10 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
             loading={remind === 'sending'}
             done={remind === 'sent'}
             disabled={remind === 'sent'}
-            accessibilityLabel={remind === 'sent' ? '미응답자에게 알림을 보냈어요' : `미응답자 ${lists.pending.length}명에게 알림 보내기`}
+            accessibilityLabel={remind === 'sent' ? '미응답자에게 알림을 보냈어요' : `미응답자 ${remindIds.length}명에게 알림 보내기`}
             onPress={remindPending}
           />
-        ) : null}
+        )}
       </View>
     </SafeAreaView>
   );

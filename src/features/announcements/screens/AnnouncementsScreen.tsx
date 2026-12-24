@@ -28,12 +28,12 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
   const members = useTeamStore((s) => s.members);
   const { announcements, loaded, error, loadAnnouncements } = useAnnouncementsStore();
   const { polls, error: pollError, loadPolls, deletePoll } = usePollsStore();
-  const swipe = useDeferredDelete(deletePoll, '투표');
   const [sheet, setSheet] = useState<'write' | 'poll' | null>(null);
   const [voting, setVoting] = useState<string | null>(null);
   const reload = () => Promise.all([loadAnnouncements(), loadPolls()]);
   const { refreshing, onRefresh } = useRefresh(reload);
   const teamId = activeTeam?.team.id;
+  const swipe = useDeferredDelete(deletePoll, '투표', teamId);
   useEffect(() => {
     setSheet(null);
     setVoting(null);

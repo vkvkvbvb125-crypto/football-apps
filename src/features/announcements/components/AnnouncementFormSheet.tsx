@@ -6,7 +6,7 @@ import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Sheet } from '../../../components/Sheet';
 import { SwitchRow } from '../../../components/SwitchRow';
-import { showToast } from '../../../components/Toast';
+import { showToast, tell } from '../../../components/Toast';
 import { Text } from '../../../components/nativeText';
 import { confirmThen } from '../../../lib/confirm';
 import { errorText, useLock } from '../../../lib/useLock';
@@ -53,10 +53,10 @@ function Body({ editing, onClose, onDeleted, setDirty }: Props & { setDirty: (on
       try {
         await job();
         if (!isActiveTeam(teamId)) return;
-        after();
+        if (lock.alive()) after();
         showToast({ message: done });
       } catch (e) {
-        if (isActiveTeam(teamId)) setError(errorText(e, failed));
+        if (isActiveTeam(teamId)) (lock.alive() ? setError : tell)(errorText(e, failed));
       }
     });
   };

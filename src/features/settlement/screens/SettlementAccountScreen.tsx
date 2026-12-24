@@ -23,7 +23,7 @@ export function SettlementAccountScreen({ navigation }: NativeStackScreenProps<a
   const teamId = activeTeam?.team.id;
   useEffect(() => {
     if (teamId && !known) loadAccount(teamId);
-  }, [teamId]);
+  }, [teamId, activeTeam?.role]);
 
   if (!teamId || activeTeam.role !== 'admin' || !known) {
     return (

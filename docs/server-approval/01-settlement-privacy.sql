@@ -3,6 +3,7 @@
 -- 앞서 필요한 것: 20260727_kickday_redesign, 20261218_security_rls. 여러 번 실행해도 결과가 같다.
 -- 점검: node scripts/check-settlement-privacy.mjs (로컬 pglite)
 begin;
+set local lock_timeout = '5s'; -- 오래 걸리는 저장 뒤에 줄 서서 모두를 막지 않게. 걸리면 아무것도 바뀌지 않으니 다시 실행한다
 
 -- 옮기는 동안 새 계좌가 끼어들지 않게 쓰기만 잠깐 막는다 (읽기는 된다)
 lock table settlements, team_settings in share row exclusive mode;
@@ -35,22 +36,23 @@ create policy "settlement_accounts_select" on settlement_accounts for select usi
       is_team_admin(s.team_id)
       or (s.status = 'open' and exists (
         select 1 from settlement_shares x join team_members tm on tm.id = x.team_member_id
-        where x.settlement_id = s.id and tm.user_id = auth.uid() and not x.exempt
+        where x.settlement_id = s.id and tm.team_id = s.team_id and tm.user_id = auth.uid() and not x.exempt
       ))
     )
 ));
 drop policy if exists "team_accounts_select" on team_accounts;
 create policy "team_accounts_select" on team_accounts for select using (is_team_admin(team_id));
 
--- 2. 이미 있는 계좌를 옮기고 원래 칸을 비운다
+-- 2. 이미 있는 계좌를 옮기고 원래 칸을 비운다.
+--    다시 실행할 때 원래 칸에 값이 있으면 트리거가 없던 사이에 쓴 더 새로운 값이다 — 버리지 않고 덮어쓴다
 insert into settlement_accounts (settlement_id, bank_name, account_no, account_holder)
   select id, bank_name, account_no, account_holder from settlements
   where coalesce(bank_name, account_no, account_holder) is not null
-  on conflict (settlement_id) do nothing;
+  on conflict (settlement_id) do update set bank_name = excluded.bank_name, account_no = excluded.account_no, account_holder = excluded.account_holder;
 insert into team_accounts (team_id, bank_name, account_no, account_holder)
   select team_id, bank_name, account_no, account_holder from team_settings
   where coalesce(bank_name, account_no, account_holder) is not null
-  on conflict (team_id) do nothing;
+  on conflict (team_id) do update set bank_name = excluded.bank_name, account_no = excluded.account_no, account_holder = excluded.account_holder;
 update settlements set bank_name = null, account_no = null, account_holder = null
   where coalesce(bank_name, account_no, account_holder) is not null;
 update team_settings set bank_name = null, account_no = null, account_holder = null
@@ -62,10 +64,15 @@ update team_settings set bank_name = null, account_no = null, account_holder = n
 create or replace function public.stash_settlement_account()
 returns trigger
 language plpgsql security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if coalesce(new.bank_name, new.account_no, new.account_holder) is not null then
+    -- 이미 있는 정산 id 로 insert ... on conflict do nothing 을 보내면 행은 안 들어가도 이 트리거는 돈다.
+    -- 막지 않으면 다른 팀 팀장이 남의 정산 계좌를 자기 계좌로 바꿔 놓을 수 있다. (고치기는 update 로만, 원래 표의 정책이 확인한다)
+    if tg_op = 'INSERT' and exists (select 1 from settlements where id = new.id) then
+      raise exception '이미 있는 정산이에요.' using errcode = '42501';
+    end if;
     insert into settlement_accounts as a values (new.id, new.bank_name, new.account_no, new.account_holder)
     on conflict (settlement_id) do update set
       bank_name = coalesce(excluded.bank_name, a.bank_name),
@@ -80,7 +87,7 @@ $$;
 create or replace function public.stash_team_account()
 returns trigger
 language plpgsql security definer
-set search_path = public
+set search_path = public, pg_temp
 as $$
 begin
   if coalesce(new.bank_name, new.account_no, new.account_holder) is not null then
@@ -109,6 +116,15 @@ drop policy if exists "settlement_shares_select_own" on settlement_shares;
 create policy "settlement_shares_select_own" on settlement_shares for select using (exists (
   select 1 from team_members tm where tm.id = settlement_shares.team_member_id and tm.user_id = auth.uid()
 ));
+-- 팀장이 다른 팀 사람을 자기 정산에 넣지 못하게 (create_settlement 는 이미 확인하지만 표에 직접 쓰는 길이 있었다)
+drop policy if exists "settlement_shares_write_admin" on settlement_shares;
+create policy "settlement_shares_write_admin" on settlement_shares for all
+  using (exists (select 1 from settlements s where s.id = settlement_shares.settlement_id and is_team_admin(s.team_id)))
+  with check (exists (
+    select 1 from settlements s where s.id = settlement_shares.settlement_id and is_team_admin(s.team_id)
+      and (settlement_shares.team_member_id is null
+        or exists (select 1 from team_members tm where tm.id = settlement_shares.team_member_id and tm.team_id = s.team_id))
+  ));
 
 commit;
 

@@ -39,6 +39,7 @@ globalThis.__fake = {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
+    if (/async-storage$/.test(spec)) return { url: 'data:text/javascript,export default { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };', shortCircuit: true }; // 오프라인 일정 보관
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); export const createMatch = (i) => globalThis.__fake.createMatch(i); const f = globalThis.__fake; export const castVote = (m) => f.castVote(m), deleteMatch = (m) => f.deleteMatch(m), updateMatch = (m) => f.updateMatch(m), updateMatchStatus = (m) => f.updateMatchStatus(m);');

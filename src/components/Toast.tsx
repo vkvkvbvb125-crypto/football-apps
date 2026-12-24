@@ -33,6 +33,8 @@ const useToastStore = create<ToastState>((set, get) => ({
 }));
 
 export const showToast = (t: ToastInput) => useToastStore.getState().show(t);
+/** 시트가 닫힌 뒤 도착한 실패 — 안에 적을 곳이 없어 토스트로 알린다 */
+export const tell = (message: string) => showToast({ message, duration: 3500 });
 export const hideToast = () => useToastStore.setState({ toast: null });
 
 export function ToastHost() {

@@ -1,0 +1,140 @@
+// 오프라인 점검 (시안 71·72): node scripts/check-offline.mjs   (서버·기기 저장소는 가짜)
+// 끊기면 저장을 보내지 않고 이유를 알리는지, 기기에 남는 것이 무엇인지, 언제 지우는지, 로그인 확인이 막혔을 때 어느 화면인지.
+import assert from 'node:assert/strict';
+import { React, act, create, flush, nav, pending, shows, storage, take } from './screen-harness.mjs';
+
+process.env.EXPO_PUBLIC_SUPABASE_URL = 'http://server';
+let up = true;
+const sent = [];
+globalThis.fetch = async (url, init) => { sent.push(`${init?.method ?? 'GET'} ${url}`); if (!up) throw new TypeError('Network request failed'); return { ok: true, status: 200 }; };
+
+const { onlineFetch, probe, useOnline, OFFLINE_MESSAGE } = await import('../src/lib/online.ts');
+const S = await import('../src/lib/savedSchedule.ts');
+const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
+const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
+const { voteWithToast } = await import('../src/features/attendance/voteToast.ts');
+const { errorText } = await import('../src/lib/useLock.ts');
+const { clearSessionData } = await import('../src/lib/sessionCleanup.ts');
+const { SavedScheduleScreen } = await import('../src/features/offline/SavedScheduleScreen.tsx');
+const { ConnectionErrorScreen } = await import('../src/features/offline/ConnectionErrorScreen.tsx');
+const { RootNavigator } = await import('../src/navigation/RootNavigator.tsx');
+const auth = globalThis.__auth;
+const settle = async () => { for (let i = 0; i < 8; i++) await flush(); };
+const online = () => useOnline.getState().online;
+const rest = (method, path = 'attendance_votes') => onlineFetch(`http://server/rest/v1/${path}`, { method });
+
+// ── 1. 연결 상태와 저장 막기 ──
+await rest('GET');
+assert.equal(online(), true);
+up = false;
+await assert.rejects(rest('GET'));
+await settle();
+assert.equal(online(), false, '요청도 확인도 실패했는데 연결된 것으로 봄');
+sent.length = 0;
+for (const send of [() => rest('POST'), () => rest('PATCH'), () => rest('DELETE'), () => rest('POST', 'rpc/delete_my_account'), () => onlineFetch('http://server/functions/v1/notify-team', { method: 'POST' })]) await assert.rejects(send(), (e) => e.message === OFFLINE_MESSAGE);
+assert.deepEqual(sent.filter((s) => !/health/.test(s)), [], '오프라인인데 저장이 나감');
+assert.equal(errorText({ message: `Error: ${OFFLINE_MESSAGE}` }, '다른 문구'), OFFLINE_MESSAGE, '화면이 이유를 보여 주지 못함');
+// 다시 닿으면 다음 저장은 그대로 나간다 (먼저 확인하고 보낸다)
+up = true;
+await rest('POST');
+assert.deepEqual([online(), sent.at(-1)], [true, 'POST http://server/rest/v1/attendance_votes']);
+// 요청 하나만 실패하고 서버에는 닿으면 오프라인이 아니다
+const ok = globalThis.fetch;
+globalThis.fetch = async (url, init) => { if (/rest/.test(url)) throw new TypeError('끊김'); return ok(url, init); };
+await assert.rejects(rest('GET'));
+await settle();
+assert.equal(online(), true);
+globalThis.fetch = ok;
+
+// ── 2. 기기에 남는 것: 경기 시각·장소·상대와 내 응답만 ──
+const inDays = (d) => new Date(Date.now() + d * 86400_000).toISOString();
+const vote = (id, status = 'attend') => ({ id: `v${id}`, team_member_id: id, status, updated_at: inDays(-1) });
+const match = (id, team, d, more = {}) => ({ id, team_id: team, match_date: inDays(d), location: '잠실', address: '비밀 주소', location_pending: false, opponent_name: null, status: 'open', capacity: 10, votes: [vote('me'), vote('SECRET-MEMBER', 'absent')], account_no: 'SECRET-ACCOUNT', settlement: { paid: 'SECRET-PAID' }, ...more });
+const team = (id) => ({ team: { id, name: `${id}팀`, sport: 'futsal', invite_code: 'SECRET-CODE' }, membershipId: 'me', role: 'admin' });
+const load = async (id, matches) => {
+  useTeamStore.setState({ activeTeam: team(id), memberships: [team(id)], members: [] });
+  await settle();
+  void useAttendanceStore.getState().loadMatches();
+  (await take('fetchMatches', id)).resolve(matches);
+  await settle();
+};
+await load('A', [match('late', 'A', 5, { location_pending: true }), match('soon', 'A', 2), match('old', 'A', -3), match('other', 'B', 1)]);
+const raw = storage.get('kickday.schedule');
+assert.ok(raw, '일정을 보관하지 않음');
+assert.doesNotMatch(raw, /SECRET|비밀/, '계좌·남의 투표·초대 코드가 기기에 남음');
+const disk = JSON.parse(raw);
+assert.deepEqual([Object.keys(disk).sort(), Object.keys(disk.matches[0]).sort()], [['matches', 'savedAt', 'teamId', 'teamName', 'userId'], ['id', 'location', 'match_date', 'myVote', 'opponent_name']]);
+assert.deepEqual(disk.matches.map((m) => [m.id, m.location, m.myVote]), [['soon', '잠실', 'attend'], ['late', null, 'attend']], '지난 경기·다른 팀 경기를 보관함');
+
+// 투표가 막히면 까닭을 알린다
+const toasts = [];
+const { ToastHost } = await import('../src/components/Toast.tsx');
+let host;
+await act(async () => { host = create(React.createElement(ToastHost)); });
+useOnline.setState({ online: false });
+await act(async () => { await voteWithToast('soon', 'absent'); await settle(); });
+assert.ok(shows(host, OFFLINE_MESSAGE), '오프라인 투표 실패 이유가 없음');
+
+// ── 3. 화면 72: 저장 시각, 보관한 경기, 투표 버튼 없음. 다른 팀 것은 보여 주지 않는다 ──
+const mounted = [];
+const screen = async (C, props = {}) => { let r; await act(async () => { r = create(React.createElement(C, { navigation: nav, ...props })); await settle(); }); mounted.push(r); return r; };
+const seventyTwo = await screen(SavedScheduleScreen, { teamId: 'A' });
+assert.ok(shows(seventyTwo, '오프라인') && shows(seventyTwo, S.savedAtLabel(disk.savedAt)) && shows(seventyTwo, '잠실'));
+const labels = seventyTwo.root.findAll((n) => n.type === 'Pressable').map((n) => n.props.accessibilityLabel);
+assert.deepEqual(labels, ['다시 연결'], '오프라인 화면에 저장하는 버튼이 있음');
+assert.ok(shows(await screen(SavedScheduleScreen, { teamId: 'B' }), '저장된 경기가 없어요'), '다른 팀 일정이 보임');
+
+await act(async () => { mounted.splice(0).forEach((r) => r.unmount()); });
+
+// ── 4. 지우기: 팀에서 나감 · 다른 계정 · 로그아웃(계정 삭제도 같은 길) ──
+const has = () => storage.has('kickday.schedule');
+const reread = async (list) => { void useTeamStore.getState().loadMemberships(); (await take('fetchMyMemberships', '나')).resolve(list); await settle(); };
+useOnline.setState({ online: true });
+await reread([team('A'), team('B')]);
+assert.ok(has(), '그대로인 팀인데 지움');
+await reread([team('B')]);
+assert.deepEqual([has(), S.useSavedSchedule.getState().saved], [false, null], '나간 팀 일정이 기기에 남음');
+await load('A', [match('soon', 'A', 2)]);
+await S.keepScheduleIf((s) => s.userId === 'u1');
+assert.ok(has());
+await S.keepScheduleIf((s) => s.userId === 'u2');
+assert.ok(!has(), '다른 계정이 앞사람의 일정을 볼 수 있음');
+// 로그아웃 직전에 떠난 저장이 뒤늦게 끝나도 되살아나지 않는다
+const slow = globalThis.__storage.setItem;
+globalThis.__storage.setItem = async (...a) => { await new Promise((r) => setTimeout(r, 20)); return slow(...a); };
+void S.saveSchedule(disk);
+clearSessionData();
+await new Promise((r) => setTimeout(r, 60));
+globalThis.__storage.setItem = slow;
+assert.ok(!has(), '로그아웃 뒤 일정이 되살아남');
+
+// ── 5. 전체 오류(71): 로그인 확인·팀 목록이 막히면 로그인 화면이나 팀 만들기로 보내지 않는다 ──
+const user = { user: { id: 'u1' } };
+const root = async (authState, teamState) => {
+  pending.length = 0;
+  auth.setState({ session: user, initialized: true, unreachable: false, ...authState });
+  let r;
+  await act(async () => { r = create(React.createElement(RootNavigator)); });
+  await act(async () => { useTeamStore.setState({ activeTeam: null, memberships: [], loaded: true, membershipsFailed: false, ...teamState }); await settle(); });
+  const names = r.root.findAll((n) => n.type === 'Stack.Screen').map((n) => n.props.name);
+  await act(async () => r.unmount());
+  return names;
+};
+assert.deepEqual(await root({ session: null, unreachable: true }), ['ConnectionError', 'SavedSchedule'], '연결이 끊겼을 뿐인데 로그인 화면');
+assert.deepEqual(await root({}, { membershipsFailed: true }), ['ConnectionError', 'SavedSchedule'], "팀을 못 불러왔을 뿐인데 '팀 만들기'");
+assert.equal((await root({ session: null }))[0], 'Login');
+assert.deepEqual(await root({}, {}), ['TeamOnboarding']);
+const main = await root({}, { activeTeam: team('A'), memberships: [team('A')], membershipsFailed: true });
+for (const name of ['Main', 'MyPage', 'Records', 'AppSettings', 'Notifications', 'Members', 'PastSettlements', 'TeamSettings']) assert.ok(main.includes(name), `${name} 화면이 걸려 있지 않음`);
+// 확인하지 못한 동안에는 저장해 둔 일정을 지우지 않고, 정말 로그아웃된 상태면 지운다
+await S.saveSchedule(disk);
+await root({ session: null, unreachable: true });
+assert.ok(has(), '연결이 안 됐을 뿐인데 저장된 일정을 지움');
+const seventyOne = await screen(ConnectionErrorScreen);
+assert.ok(shows(seventyOne, '저장된 일정 보기'));
+await act(async () => { mounted.splice(0).forEach((r) => r.unmount()); });
+await root({ session: null });
+assert.ok(!has(), '로그아웃된 채 열었는데 일정이 남음');
+await probe();
+console.log('check-offline OK');
+process.exit(0); // 다시 확인하는 타이머를 기다리지 않는다

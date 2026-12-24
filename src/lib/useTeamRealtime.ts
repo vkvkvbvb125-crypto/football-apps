@@ -36,6 +36,8 @@ export function useTeamRealtime() {
         const { matchId, load } = useMatchdayStore.getState();
         if (matchId) load(matchId);
       });
+    // 다른 기기에서 팀장이 바뀌거나 내보내졌는지 — 역할이 바뀌면 각 store 가 팀장만 보는 자료를 지운다
+    const reloadMe = () => later('me', () => useTeamStore.getState().loadMemberships());
     useBookingStore.getState().load(teamId);
 
     const byTeam = `team_id=eq.${teamId}`;
@@ -52,6 +54,10 @@ export function useTeamRealtime() {
         reloadBookings();
         reloadSettlements();
       });
+    // 내 멤버 행 (publication 에 넣는 SQL 은 docs/server-approval/04 — 그 전에는 앱으로 돌아올 때와 멤버 목록을 읽을 때 알아챈다)
+    channel.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'team_members', filter: `id=eq.${membershipId}` }, reloadMe);
+    // 지워진 행은 조건으로 거를 수 없고 id 만 실려 온다
+    channel.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'team_members' }, (p) => { if ((p.old as { id?: string }).id === membershipId) reloadMe(); });
     if (isAdmin) channel.on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter: byTeam }, reloadSettlements);
     channel.subscribe();
     // 매치데이 기록 테이블은 따로 구독 — 마이그레이션 전 서버에서 없는 테이블 구독이 실패해도 위 채널(투표·정산)은 살아 있게
@@ -67,6 +73,7 @@ export function useTeamRealtime() {
 
     const appState = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
+      reloadMe();
       reloadMatches();
       reloadSettlements();
       reloadBookings();

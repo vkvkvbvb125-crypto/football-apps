@@ -13,6 +13,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 // ── 응답을 test 가 직접 풀어 주는 가짜들 ──
 export const pending = [];
 export const rpcCalls = [];
+export const authCalls = []; // auth.signOut 인자
 export const alerts = []; // Alert.alert 로 뜬 확인 창 { title, buttons }
 const wait = (kind, key, row, asked) => new Promise((resolve, reject) => pending.push({ kind, key, row, asked, resolve, reject }));
 export const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -33,12 +34,24 @@ const query = (table) => {
   };
   return b;
 };
+export const channels = []; // 실시간 구독 [{ name, on: [[이름, 조건, 함수]] }]
+const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) => (c.listens.push({ ...cond, fn }), c), subscribe: () => c }; channels.push(c); return c; };
+/** 서버가 보낸 실시간 변경을 흉내 낸다 */
+export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event)).forEach((l) => l.fn(payload)));
+const appListeners = new Set();
+export const appState = (state) => [...appListeners].forEach((fn) => fn(state));
+export const real = { teamService: false }; // true 면 팀 서비스도 진짜 코드 — 어떤 칸을 묻는지 볼 때
 export const notices = []; // notifyTeam 으로 보낸 알림 인자
 export const notifyReply = { fn: async () => ({ total: 1, pushed: 1 }) }; // 점검이 결과를 바꿔 끼운다
+export const push = { last: null, listener: null, cleared: 0, registered: [] }; // 눌러서 연 푸시
+globalThis.__push = push;
+export const storage = new Map(); // 기기 저장소(AsyncStorage)
+globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k) };
 globalThis.__fake = {
   notifyTeam: (...a) => (notices.push(a), notifyReply.fn()),
-  supabase: { from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
+  supabase: { auth: { getUser: () => wait('auth', 'getUser'), signOut: async (o) => (authCalls.push(o), { error: null }), getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) }, channel, removeChannel: (c) => channels.splice(channels.indexOf(c), 1), from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
   fetchMatches: (teamId) => wait('fetchMatches', teamId),
+  fetchRemovalImpact: (id) => wait('fetchRemovalImpact', id),
   fetchTeamMembers: (teamId) => wait('fetchTeamMembers', teamId),
   updateTeamHomeLocation: (teamId) => wait('updateTeamHomeLocation', teamId),
   updateTeamName: (teamId, name) => wait('updateTeamName', teamId, name),
@@ -74,11 +87,12 @@ globalThis.__host = (name) => {
   const special = {
     StyleSheet: { create: (s) => s, flatten: (s) => s, hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} },
     Platform: { OS: 'ios', select: (o) => o.ios ?? o.native ?? o.default },
-    Alert: { alert: (title, _message, buttons) => alerts.push({ title, buttons }) },
-    Linking: { openURL: async () => {} },
+    Alert: { alert: (title, message, buttons) => alerts.push({ title, message, buttons }) },
+    Linking: { openURL: async () => {}, openSettings: async () => {} },
     createNativeStackNavigator: () => ({ Navigator: 'Stack.Navigator', Screen: 'Stack.Screen' }),
     createNavigationContainerRef: () => ({ current: null }),
-    AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+    AppState: { currentState: 'active', addEventListener: (_e, fn) => (appListeners.add(fn), { remove: () => appListeners.delete(fn) }) },
+    useNavigation: () => nav,
     useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
     // 공용 눌림·토스트·뼈대 애니메이션용 — 점검은 화면 상태만 보므로 움직임은 아무것도 안 한다
@@ -100,19 +114,23 @@ globalThis.__host = (name) => {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
+    if (/(\/lib|^\.)\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
+    if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
+    if (/^expo-notifications$/.test(spec)) return stub('const P = globalThis.__push, no = async () => {}; export const DEFAULT_ACTION_IDENTIFIER = "tap", IosAuthorizationStatus = { PROVISIONAL: 3 }, getLastNotificationResponse = () => P.last, clearLastNotificationResponse = () => { P.last = null; P.cleared++; }, addNotificationResponseReceivedListener = (fn) => ((P.listener = fn), { remove() { P.listener = null; } }), dismissAllNotificationsAsync = no, setBadgeCountAsync = no, getPermissionsAsync = no, requestPermissionsAsync = no;');
+    if (/^expo-location$/.test(spec)) return stub('export const getForegroundPermissionsAsync = async () => {}, requestForegroundPermissionsAsync = async () => {};');
+    if (/^expo-constants$/.test(spec)) return stub('export default { expoConfig: { version: "1.0.0" } };');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
-    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = (...a) => globalThis.__fake.notifyTeam(...a); export const notifyTeamOrTell = (...a) => void globalThis.__fake.notifyTeam(...a).catch(() => {}); export const notifyPromotion = async () => {}; export const registerForPushNotifications = async () => false, subscribeToPushEvents = () => () => {};');
-    if (/teamService$/.test(spec))
-      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no;');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = (...a) => globalThis.__fake.notifyTeam(...a); export const notifyTeamOrTell = (...a) => void globalThis.__fake.notifyTeam(...a).catch(() => {}); export const notifyPromotion = async () => {}; export const registerForPushNotifications = async (id) => void globalThis.__push.registered.push(id), clearPushToken = async () => {}, subscribeToPushEvents = () => () => {};');
+    if (/teamService$/.test(spec) && !real.teamService)
+      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchRemovalImpact, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no;');
     if (/placeService$/.test(spec)) return stub('export const searchPlaces = (q) => globalThis.__fake.searchPlaces(q);');
     // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
     if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(['HiringScreen', spec.split('/').pop()].map((n) => `export const ${n} = () => null;`).join('') );
     if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const clearSessionData = () => {}; export const signOutWithCleanup = async () => {};');
     if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, checkSeen() {}, markSeen() {} }; export const useOnboardingStore = (sel) => sel(s);');
     if (/\/auth\/stores\/authStore$/.test(spec))
-      return stub('const s = { session: { user: { id: "u1" } }, initialized: true, recoveryMode: false }; export const useAuthStore = Object.assign((sel) => sel(s), { getState: () => s, subscribe: () => () => {} });');
+      return stub('import { create } from "zustand"; export const useAuthStore = globalThis.__auth = create(() => ({ session: { user: { id: "u1", email: "me@example.com" } }, initialized: true, unreachable: false, recoveryMode: false, checkSession: async () => {}, signOut: async () => {} }));');
     // 앱 코드(src)가 부르는 외부 패키지만 가짜로 (react·zustand 는 진짜)
     if (ctx.parentURL?.includes('/src/') && !spec.startsWith('.') && !spec.startsWith('node:') && !REAL.has(spec)) return stub(stubSource(spec));
     if (ctx.parentURL?.startsWith('data:')) ctx = { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href };
@@ -140,7 +158,7 @@ export const { act, create } = (await import('react-test-renderer')).default;
 
 export const navs = []; // 화면이 부른 이동 [이름, 파라미터]
 export const texts = (r) => r.root.findAll((n) => typeof n.type === 'string').flatMap((n) => n.props.children).filter((c) => typeof c === 'string');
-export const nav = { navigate: (...a) => navs.push(a), popTo: (...a) => navs.push(a), goBack: () => navs.push(['goBack']), setParams() {} };
+export const nav = { navigate: (...a) => navs.push(a), popTo: (...a) => navs.push(a), goBack: () => navs.push(['goBack']), setParams() {}, addListener: () => () => {} };
 export const render = async (Screen, params = {}) => {
   let r;
   await act(async () => { r = create(React.createElement(Screen, { navigation: nav, route: { params } })); });

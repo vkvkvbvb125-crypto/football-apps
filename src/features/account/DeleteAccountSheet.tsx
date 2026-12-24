@@ -1,15 +1,26 @@
-// 계정 삭제 확인 시트 — 내가 팀장인 팀마다 누구에게 넘어가는지 / 팀이 삭제되는지 보여 주고 삭제한다.
+// 회원 탈퇴 확인 (시안 67) — 팀마다 누구에게 넘어가는지 / 팀이 삭제되는지 보여 주고, 한 번 더 물은 뒤 지운다.
 // 판단은 서버(account_deletion_plan)가 한다. 화면이 보여 준 계획을 삭제 요청에 그대로 돌려보내,
 // 그 사이 팀장·멤버가 바뀌었으면 서버가 PLAN_CHANGED 로 거부하고 여기서 새 계획을 다시 보여 준다.
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
+// 점검: node scripts/check-delete-account.mjs (예시 응답만 쓴다)
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { ErrorRetry } from '../../components/ErrorRetry';
+import { ListGroup, ListRow } from '../../components/ListGroup';
 import { Pressable } from '../../components/Pressable';
+import { PrimaryButton } from '../../components/PrimaryButton';
+import { Sheet } from '../../components/Sheet';
+import { Pulse, Skeleton } from '../../components/Skeleton';
 import { ToneChip } from '../../components/ToneChip';
 import { Text } from '../../components/nativeText';
+import { confirmThen } from '../../lib/confirm';
+import { OFFLINE_MESSAGE } from '../../lib/online';
 import { supabase } from '../../lib/supabase';
-import { colors, font, glass, radius, size, tones } from '../../theme';
+import { useLock } from '../../lib/useLock';
+import { colors, font, size } from '../../theme';
 import type { AccountDeletionTeam } from '../../types/database';
+import { useSettlementStore } from '../settlement/stores/settlementStore';
+import { useTeamStore } from '../team/stores/teamStore';
 
 function teamNote(t: AccountDeletionTeam): string {
   if (t.action === 'handover') {
@@ -21,11 +32,27 @@ function teamNote(t: AccountDeletionTeam): string {
     : '나 혼자인 팀이라 팀과 모든 기록이 삭제돼요.';
 }
 
+const UNSURE = '연결이 끊겨 탈퇴됐는지 확인하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';
+
+/** 서버에 이 계정이 더 없는가 — 삭제는 됐는데 응답을 못 받았을 때 */
+async function accountGone() {
+  const { error } = await supabase.auth.getUser();
+  return error?.code === 'user_not_found';
+}
+/** 서버 계정은 이미 없으니 기기 세션만 지운다. 세션이 사라지면 RootNavigator 가 자료를 비우고 로그인 화면으로 간다 */
+const leave = () => supabase.auth.signOut({ scope: 'local' });
+
 export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
+  const navigation = useNavigation<any>();
+  const memberships = useTeamStore((s) => s.memberships);
+  const activeTeam = useTeamStore((s) => s.activeTeam);
+  const settlement = useSettlementStore((s) => s.current);
   const [plan, setPlan] = useState<AccountDeletionTeam[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [notice, setNotice] = useState('');
-  const [deleting, setDeleting] = useState(false);
+  const unsure = useRef(false);
+  const lock = useLock();
+  const deleting = lock.busy('delete');
 
   const load = async () => {
     setPlan(null);
@@ -35,116 +62,101 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
     else setPlan(data);
   };
   useEffect(() => {
-    load();
+    void load();
+    if (activeTeam) void useSettlementStore.getState().load(activeTeam.team.id, activeTeam.membershipId);
   }, []);
 
-  const handleDelete = async () => {
+  const remove = (seen: AccountDeletionTeam[]) =>
+    lock.run('delete', async () => {
+      setNotice('');
+      if (unsure.current && (await accountGone())) return void (await leave());
+      const { error, status } = await supabase.rpc('delete_my_account', { p_plan: seen });
+      if (!error) return void (await leave());
+      if (error.message.includes('PLAN_CHANGED')) {
+        setNotice('그 사이 팀의 팀장이나 멤버가 바뀌었어요. 아직 아무것도 삭제하지 않았으니 바뀐 내용을 다시 확인해 주세요.');
+        return load();
+      }
+      if (error.message.includes(OFFLINE_MESSAGE)) return setNotice('인터넷에 연결되지 않아 탈퇴하지 않았어요. 연결되면 다시 눌러 주세요.');
+      if (status > 0 && status < 502) return setNotice('탈퇴하지 못했어요. 계정과 팀은 그대로예요. 잠시 후 다시 시도해 주세요.');
+      // 서버의 답을 받지 못했다(끊김·중간 서버 오류) — 지워졌는지 아닌지 단정하지 않는다
+      if (await accountGone()) return void (await leave());
+      unsure.current = true;
+      setNotice(UNSURE);
+    });
+
+  const lost = plan?.filter((t) => t.action === 'delete') ?? [];
+  const ask = () => {
     if (!plan || deleting) return;
-    setNotice('');
-    setDeleting(true);
-    const { error } = await supabase.rpc('delete_my_account', { p_plan: plan });
-    if (!error) {
-      // 서버 계정은 이미 없음 → 기기 세션만 지운다 (세션이 사라지면 RootNavigator가 로그인 화면으로)
-      await supabase.auth.signOut({ scope: 'local' });
-      return;
-    }
-    if (error.message.includes('PLAN_CHANGED')) {
-      setNotice('그 사이 팀의 팀장이나 멤버가 바뀌었어요. 아직 아무것도 삭제하지 않았으니 바뀐 내용을 다시 확인해주세요.');
-      await load();
-    } else {
-      setNotice('계정을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
-    }
-    setDeleting(false);
+    const teams = lost.length ? `${lost.map((t) => t.team_name).join(', ')} 팀과 그 팀의 모든 기록도 함께 삭제돼요. ` : '';
+    confirmThen('회원 탈퇴', `계정을 삭제할까요? ${teams}되돌릴 수 없어요.`, lost.length ? '계정과 팀 삭제' : '계정 삭제', () => void remove(plan));
   };
 
   const close = () => {
     if (!deleting) onClose();
   };
-  const losesTeam = !!plan?.some((t) => t.action === 'delete');
-  const losesSharedTeam = !!plan?.some((t) => t.action === 'delete' && t.other_members > 0);
-  const blocked = !plan || deleting;
+  const goTo = (go: () => void) => () => {
+    if (deleting) return;
+    onClose();
+    go();
+  };
+  const losesOthers = lost.some((t) => t.action === 'delete' && t.other_members > 0);
+  const here = lost.find((t) => t.team_id === activeTeam?.team.id && t.action === 'delete' && t.other_members > 0);
+  const asMember = plan ? memberships.filter((m) => m.role !== 'admin' && !plan.some((t) => t.team_id === m.team.id)) : [];
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={close}>
-      <View style={styles.overlay}>
-        <Pressable scaleOnPress={false} style={styles.backdrop} onPress={close} accessibilityRole="button" accessibilityLabel="닫기" />
-        <View style={styles.sheet}>
-          <View style={styles.handle} />
-          <Text style={styles.title}>계정을 삭제할까요?</Text>
-          <Text style={styles.body}>
-            프로필, 팀 멤버 정보, 출석 투표, 내 정산 내역이 모두 지워져요. <Text style={styles.strong}>삭제하면 되돌릴 수 없어요.</Text>
-          </Text>
+    <Sheet visible onClose={close} title="정말 탈퇴하시겠어요?">
+      <Text style={styles.text}>탈퇴 전에 {memberships.some((m) => m.role === 'admin') ? '팀장 권한과 ' : ''}남은 정산을 확인해 주세요. 내 정보와 참석 투표, 내 정산 내역이 모두 지워지고 되돌릴 수 없어요.</Text>
+      {!!notice && <Text style={styles.notice} accessibilityRole="alert">{notice}</Text>}
 
-          <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
-            {!!notice && <Text style={styles.notice} accessibilityRole="alert">{notice}</Text>}
-            {loadFailed ? (
-              <ErrorRetry message="팀이 어떻게 되는지 확인하지 못했어요" onRetry={load} />
-            ) : !plan ? (
-              <ActivityIndicator color={colors.green} accessibilityLabel="불러오는 중" />
-            ) : (
-              plan.map((t) => (
-                <View key={t.team_id} style={styles.team}>
-                  <View style={styles.teamHead}>
-                    <Text style={styles.teamName}>{t.team_name}</Text>
-                    <ToneChip tone={t.action === 'delete' ? 'red' : 'green'} label={t.action === 'delete' ? '팀 삭제' : '팀 유지'} />
-                  </View>
-                  <Text style={styles.body}>{teamNote(t)}</Text>
-                </View>
-              ))
-            )}
-            {losesSharedTeam && <Text style={styles.hint}>팀을 남기고 싶다면 삭제하기 전에 멤버 목록에서 다른 멤버를 팀장으로 임명해주세요.</Text>}
-          </ScrollView>
-
-          <View style={styles.footer}>
-            <Pressable accessibilityRole="button" onPress={close} disabled={deleting} style={[styles.btn, styles.cancel]}>
-              <Text style={styles.cancelText}>취소</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: blocked, busy: deleting }}
-              onPress={handleDelete}
-              disabled={blocked}
-              style={[styles.btn, styles.delete, blocked && { opacity: 0.6 }]}
-            >
-              <Text style={styles.deleteText}>{deleting ? '삭제 중…' : losesTeam ? '계정과 팀 삭제' : '계정 삭제'}</Text>
-            </Pressable>
-          </View>
-        </View>
+      <View style={styles.teams}>
+        {loadFailed ? (
+          <ErrorRetry message="팀이 어떻게 되는지 확인하지 못했어요" onRetry={load} />
+        ) : !plan ? (
+          <Pulse><View style={styles.wait} accessibilityLabel="불러오는 중"><Skeleton width="45%" height={16} /><Skeleton width="85%" /></View></Pulse>
+        ) : (
+          <>
+            {plan.map((t) => <Team key={t.team_id} name={t.team_name} gone={t.action === 'delete'} note={teamNote(t)} />)}
+            {asMember.map((m) => <Team key={m.team.id} name={m.team.name} note="팀은 그대로 남고, 멤버 목록에서 나만 빠져요." />)}
+          </>
+        )}
       </View>
-    </Modal>
+      {losesOthers && !here && <Text style={styles.notice}>팀을 남기려면 탈퇴하기 전에 다른 멤버를 팀장으로 지정해 주세요.</Text>}
+
+      <ListGroup plain>
+        {here && <ListRow icon="shield" tile={false} title="팀장 권한 넘기기" sub={`${here.team_name} · 다른 멤버를 팀장으로 지정하면 팀이 남아요`} onPress={goTo(() => navigation.navigate('Members'))} />}
+        {settlement && <ListRow icon="wallet" tile={false} title="진행 중인 정산 확인" sub={settlement.memo || activeTeam?.team.name} onPress={goTo(() => navigation.popTo('Main', { screen: 'Settlement' }))} />}
+      </ListGroup>
+
+      <PrimaryButton label="계속 이용하기" onPress={close} disabled={deleting} style={styles.stay} />
+      <Pressable onPress={ask} disabled={!plan || deleting} accessibilityRole="button" accessibilityState={{ disabled: !plan || deleting, busy: deleting }} style={[styles.leave, (!plan || deleting) && styles.off]}>
+        <Text style={styles.leaveText}>{deleting ? '탈퇴하는 중' : '회원 탈퇴'}</Text>
+      </Pressable>
+    </Sheet>
+  );
+}
+
+function Team({ name, note, gone = false }: { name: string; note: string; gone?: boolean }) {
+  return (
+    <View style={styles.team}>
+      <View style={styles.teamHead}>
+        <Text style={styles.teamName}>{name}</Text>
+        <View><ToneChip tone={gone ? 'red' : 'green'} label={gone ? '팀 삭제' : '팀 유지'} /></View>
+      </View>
+      <Text style={styles.text}>{note}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: colors.overlay },
-  backdrop: { ...StyleSheet.absoluteFill },
-  sheet: {
-    maxHeight: '90%',
-    backgroundColor: colors.card,
-    borderTopWidth: 1,
-    borderColor: colors.border,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 26,
-    gap: 14,
-  },
-  handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
-  title: { color: colors.text, ...font.sheetTitle },
-  body: { color: colors.textBody, ...font.body, lineHeight: 20 },
-  strong: { color: colors.danger, fontWeight: '800' },
-  notice: { color: colors.goldText, ...font.body, lineHeight: 20 },
-  hint: { color: colors.textDim, ...font.meta, lineHeight: 18 },
-  scroll: { flexGrow: 0, flexShrink: 1 },
-  list: { gap: 12 },
-  team: { ...glass, padding: 14, gap: 8 },
+  text: { color: colors.textBody, ...font.sub, lineHeight: 20 },
+  notice: { marginTop: 8, color: colors.goldText, ...font.sub, lineHeight: 20 },
+  teams: { gap: 8, marginTop: 16, marginBottom: 8 },
+  wait: { gap: 8, padding: 16 },
+  team: { gap: 4, padding: 12, borderRadius: 12, backgroundColor: colors.modalRaised },
   teamHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  teamName: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '800' },
-  footer: { flexDirection: 'row', gap: 8 },
-  btn: { flex: 1, minHeight: size.control, borderRadius: radius.pill, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  cancel: { backgroundColor: colors.cardAlt, borderColor: colors.border },
-  cancelText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
-  delete: { backgroundColor: tones.red.bg, borderColor: tones.red.line },
-  deleteText: { color: colors.danger, fontSize: 14, fontWeight: '800' },
+  teamName: { flex: 1, color: colors.text, ...font.cardTitle, lineHeight: 24 },
+  stay: { marginTop: 16 },
+  leave: { minHeight: size.touch, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  off: { opacity: 0.6 },
+  leaveText: { color: colors.danger, ...font.sub, lineHeight: 24 },
 });

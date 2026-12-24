@@ -169,6 +169,7 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
   const members = useTeamStore((x) => x.members);
   const fee = useBookingStore((x) => x.byMatch[s.matchId]?.fee);
   const confirmPaid = useSettlementStore((x) => x.confirmPaid);
+  const undoPaid = useSettlementStore((x) => x.undoPaid);
   const complete = useSettlementStore((x) => x.complete);
   const { busy, act } = useAct();
   const [filter, setFilter] = useState<Status | null>(null);
@@ -190,9 +191,12 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
   const confirm = (x: ShareRow) => {
     const save = () => act(x.id, () => confirmPaid([x.id]), `${nameOf(x)}님 입금을 확인했어요`, '입금 확인을 저장하지 못했어요. 다시 눌러 주세요');
     if (x.markedPaid) return void save();
-    // 되돌리는 기능이 없어서, 보냈다고 알리지 않은 사람은 한 번 더 묻는다
+    // 보냈다고 알리지 않은 사람은 한 번 더 묻는다
     confirmThen('납부 처리', `${nameOf(x)}님은 아직 송금했다고 알리지 않았어요. ${won(x.amount)}을 받은 것으로 처리할까요?`, '납부 처리', save);
   };
+  const undo = (x: ShareRow) =>
+    confirmThen('입금 확인 되돌리기', `${nameOf(x)}님의 ${won(x.amount)} 입금 확인을 취소할까요? ${x.markedPaid ? '확인 대기로' : '미납으로'} 돌아가요.`, '되돌리기', () =>
+      void act(x.id, () => undoPaid(s.id, x.id), `${nameOf(x)}님 입금 확인을 되돌렸어요`, '되돌리지 못했어요. 다시 눌러 주세요'));
   const confirmAll = () => {
     const ids = by.marked.map((x) => x.id);
     confirmThen('모두 입금 확인', `${ids.length}명이 보낸 ${won(by.marked.reduce((t, x) => t + x.amount, 0))}을 모두 받았나요?`, '모두 확인', () => void act('all', () => confirmPaid(ids), `${ids.length}명 입금을 확인했어요`, '입금 확인을 저장하지 못했어요. 다시 눌러 주세요'));
@@ -246,7 +250,10 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
                 <Text style={styles.sub}>{won(x.amount)}</Text>
               </View>
               {tab === 'paid' ? (
-                <View style={styles.done}><Icon name="check" size={16} color={colors.green} /><Text style={styles.doneText}>완료</Text></View>
+                <>
+                  <View style={styles.done}><Icon name="check" size={16} color={colors.green} /><Text style={styles.doneText}>완료</Text></View>
+                  {s.status === 'open' && <PrimaryButton compact quiet label="되돌리기" accessibilityLabel={`${nameOf(x)} 입금 확인 되돌리기`} loading={busy(x.id)} loadingLabel="저장 중" disabled={busy('complete')} onPress={() => undo(x)} />}
+                </>
               ) : (
                 <PrimaryButton
                   compact
@@ -271,7 +278,7 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
       {extra}
       <View style={styles.space} />
       {allPaid ? (
-        <PrimaryButton label="정산 완료" icon="check-check" loading={busy('complete')} loadingLabel="저장하는 중" onPress={() => act('complete', () => complete(s.id), '정산을 완료했어요. 지난 내역에서 볼 수 있어요', '완료하지 못했어요. 다시 눌러 주세요')} />
+        <PrimaryButton label="정산 완료" icon="check-check" loading={busy('complete')} loadingLabel="저장하는 중" disabled={s.shares.some((x) => busy(x.id))} onPress={() => act('complete', () => complete(s.id), '정산을 완료했어요. 지난 내역에서 볼 수 있어요', '완료하지 못했어요. 다시 눌러 주세요')} />
       ) : remindIds.length > 0 ? (
         <PrimaryButton quiet icon="bell" label={reminded ? '미납자에게 알림을 보냈어요' : `미납 ${remindIds.length}명에게만 알림 보내기`} done={reminded} disabled={reminded} loading={busy('remind')} loadingLabel="보내는 중" onPress={remind} />
       ) : (

@@ -1,6 +1,5 @@
 // 시작·로그인·초대·팀 만들기 점검: node scripts/check-auth.mjs — 로그인 서버와 팀 서비스만 가짜, 나머지는 실제 코드. 가입·메일·간편 로그인은 일어나지 않는다.
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
 import { browser, flush, pending, real, storage, take } from './screen-harness.mjs';
 
 real.auth = true;
@@ -64,11 +63,29 @@ assert.equal(await auth.signInWithSocial('naver'), false);
 browser.open = async () => ({ type: 'success', url: 'kickday://auth-callback?error=server_error&error_description=boom' });
 await assert.rejects(auth.signInWithSocial('naver'), /네이버로 로그인하지 못했어요/);
 assert.ok(!(await auth.readySocials()).includes('google'));
-// 비공개 테스트에서는 키가 있어도 네이버 버튼이 없고(authService 의 SHOW_NAVER), 화면 글에도 네이버를 적지 않는다. 로그인 코드는 위처럼 그대로 돈다.
-// 다시 켤 때는 이 묶음을 '보인다'로 바꾼다
-assert.deepEqual(auth.knownSocials().list, ['kakao']);
-for (const dir of ['screens', 'components']) for (const f of readdirSync(new URL(`../src/features/auth/${dir}/`, import.meta.url))) {
-  assert.ok(!/네이버/.test(readFileSync(new URL(`../src/features/auth/${dir}/${f}`, import.meta.url), 'utf8')), `${f}: 숨긴 네이버를 글로 말함`);
+// 키가 있으면 카카오 · 네이버 · Google 순으로 모두 보인다. 구글은 서버에서 켜져 있을 때
+assert.deepEqual(auth.knownSocials().list, ['kakao', 'naver']);
+// 네이버: 등록한 중계 주소로 네이버를 열고, 돌아온 code 를 같은 주소와 함께 우리 함수로 보내 로그인한다. state 가 다르면 보내지 않는다
+{
+  const asked = [], sent = [];
+  sb.functions = { invoke: async (fn, { body }) => (sent.push([fn, body]), { data: { token_hash: 'th' }, error: null }) };
+  answer.verify = { data: { session: user('N') }, error: null };
+  const back = (change = '') => async (url) => { asked.push(new URL(url)); return { type: 'success', url: `kickday://auth-callback?code=c1&state=${asked.at(-1).searchParams.get('state')}${change}` }; };
+  browser.open = back();
+  assert.equal(await auth.signInWithSocial('naver'), true);
+  const [u] = asked, state = u.searchParams.get('state'), redirect_uri = 'https://kickday.app/auth/naver';
+  assert.deepEqual([u.origin + u.pathname, u.searchParams.get('client_id'), u.searchParams.get('redirect_uri')], ['https://nid.naver.com/oauth2.0/authorize', 'n', redirect_uri]);
+  assert.deepEqual(sent, [['naver-login', { code: 'c1', state, redirect_uri }]]);
+  assert.deepEqual(calls.at(-1), ['verify', { token_hash: 'th', type: 'magiclink' }]);
+  browser.open = back('x');
+  await assert.rejects(auth.signInWithSocial('naver'), /네이버로 로그인하지 못했어요/);
+  assert.equal(sent.length, 1, 'state 가 다른데 로그인을 요청함');
+}
+{
+  const no = globalThis.fetch;
+  globalThis.fetch = async () => ({ json: async () => ({ external: { google: true } }) });
+  assert.deepEqual(await auth.readySocials(), ['kakao', 'naver', 'google']);
+  globalThis.fetch = no;
 }
 // 간편 로그인에서 돌아온 주소를 메일 링크로 오해하지 않는다. 창이 닫히고 잠시 뒤부터 다시 받는다
 await handleIncomingUrl('kickday://auth-callback#error=server_error');

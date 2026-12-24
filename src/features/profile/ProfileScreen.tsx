@@ -13,6 +13,7 @@ import { Text } from '../../components/nativeText';
 import { useRefresh } from '../../lib/useRefresh';
 import { Icon, type IconName } from '../../kickday/Icon';
 import { colors, font, raised, size } from '../../theme';
+import { TabBarSpace } from '../../navigation/TabBarSpace';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useRecordsStore } from './recordsStore';
 
@@ -85,6 +86,7 @@ export function ProfileScreen({ navigation }: any) {
         <ListGroup>
           <ListRow icon="circle-user-round" title="프로필과 팀 설정" onPress={() => navigation.navigate('MyPage')} />
         </ListGroup>
+        <TabBarSpace />
       </ScrollView>
     </ScreenGradient>
   );

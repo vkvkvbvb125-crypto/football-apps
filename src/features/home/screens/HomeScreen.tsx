@@ -18,9 +18,9 @@ import { Text } from '../../../components/nativeText';
 import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { sportOf } from '../../../lib/sport';
-import { Icon, type IconName } from '../../../kickday/Icon';
-import { EvenIcon, draftClearance, navDraft } from '../../../kickday/navDraft';
+import { EvenIcon, Icon, type IconName } from '../../../kickday/Icon';
 import { colors, font, raised, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { voteWithToast } from '../../attendance/voteToast';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -239,7 +239,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     <SafeAreaView style={styles.root} edges={['top']}>
       <TabHeader title="홈" brand onTeamPress={showLoading || showError ? () => navigation.navigate('Team') : undefined} />
       <ScrollView
-        contentContainerStyle={[styles.content, draftClearance()]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}
       >
@@ -349,15 +349,15 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             <Appear index={0} style={styles.quick}>
               {(
                 [
-                  // 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
-                  openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['calendar-check', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
+                  // 탭과 같은 곳으로 가면 탭과 같은 그림을 쓴다. 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
+                  openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['shirt', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
                   ['users', '팀 관리', () => navigation.navigate(isAdmin ? 'Club' : 'Team')],
-                  ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement')],
+                  ['wallet', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement')],
                   ['calendar-days', '일정', () => navigation.navigate('Attendance')],
                 ] as [IconName, string, () => void][]
               ).map(([icon, label, go]) => (
                 <Pressable key={label} style={styles.quickTile} onPress={go} accessibilityRole="button">
-                  {navDraft.on ? <EvenIcon name={QUICK_DRAFT[icon] ?? icon} color={colors.green} box={24} /> : <Icon name={icon} size={24} color={colors.iconTint} />}
+                  <EvenIcon name={icon} box={24} color={colors.green} />
                   <Text style={styles.quickText}>{label}</Text>
                 </Pressable>
               ))}
@@ -420,6 +420,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             )}
           </>
         )}
+        <TabBarSpace />
       </ScrollView>
       {next && showVenue && <VenueInfoSheet match={next} capacity={capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} />}
     </SafeAreaView>
@@ -427,8 +428,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 }
 
 const LINK = '#c5d3cf';
-// 시안: 같은 곳으로 가는 탭과 같은 그림을 쓴다. 달력 두 개가 나란히 서는 것도 없앤다
-const QUICK_DRAFT: Partial<Record<IconName, IconName>> = { 'calendar-check': 'shirt', 'circle-dollar-sign': 'wallet' };
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },

@@ -13,6 +13,7 @@ import { useLock } from '../../lib/useLock';
 import { Icon } from '../../kickday/Icon';
 import { KickdayLogo } from '../../kickday/KickdayLogo';
 import { chipTones, colors, font, radius, size } from '../../theme';
+import { TabBarSpace } from '../../navigation/TabBarSpace';
 import { daysUntil, matchWhen } from '../attendance/utils/matchWhen';
 import { reconnect } from './reconnect';
 import { useMySchedule } from './useMySchedule';
@@ -74,6 +75,7 @@ export function SavedScheduleScreen({ teamId }: { teamId?: string }) {
             )}
           </>
         )}
+        <TabBarSpace />
       </ScrollView>
     </SafeAreaView>
   );

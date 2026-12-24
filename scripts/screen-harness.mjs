@@ -47,6 +47,7 @@ export const notices = []; // notifyTeam 으로 보낸 알림 인자
 export const notifyReply = { fn: async () => ({ total: 1, pushed: 1 }) }; // 점검이 결과를 바꿔 끼운다
 export const push = { last: null, listener: null, cleared: 0, registered: [] }; // 눌러서 연 푸시
 globalThis.__push = push;
+export const keyboard = new Map(); // 키보드 알림을 듣는 함수 — keyboard.get('keyboardDidShow')()
 export const storage = new Map(); // 기기 저장소(AsyncStorage)
 globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k) };
 globalThis.__fake = {
@@ -107,6 +108,7 @@ globalThis.__host = (name) => {
     })(),
     Modal: (p) => (p.visible === false ? null : createElement('Modal', p)), // 진짜처럼 닫힌 시트는 아무것도 그리지 않는다
     Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },
+    Keyboard: { addListener: (ev, fn) => (keyboard.set(ev, fn), { remove: () => keyboard.delete(ev) }) },
     DarkTheme: { colors: {} },
     PanResponder: { create: () => ({ panHandlers: {} }) },
     AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }), announceForAccessibility() {} },

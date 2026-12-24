@@ -13,8 +13,8 @@ import { TabHeader } from '../../../components/TabHeader';
 import { TeamCrest } from '../../../components/TeamCrest';
 import { Text } from '../../../components/nativeText';
 import { useRefresh } from '../../../lib/useRefresh';
-import { draftClearance } from '../../../kickday/navDraft';
 import { colors, font, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { ScheduleRow } from '../../attendance/components/ScheduleRow';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { recruiting } from '../../recruit/recruitService';
@@ -55,7 +55,7 @@ function Club({ navigation }: any) {
   return (
     <ScreenGradient>
       <TabHeader title="팀 관리" hideTeam />
-      <ScrollView contentContainerStyle={[styles.content, draftClearance()]} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Appear index={0}>
           <SectionTitle title="내 팀" />
           <ForestSurface kind="bar">
@@ -98,6 +98,7 @@ function Club({ navigation }: any) {
         </Appear>
         <View style={styles.space} />
         <PrimaryButton label="매치데이 열기" icon="timer" onPress={() => navigation.navigate('Matchday')} />
+        <TabBarSpace />
       </ScrollView>
       <InviteSheet visible={inviting} onClose={() => setInviting(false)} />
     </ScreenGradient>

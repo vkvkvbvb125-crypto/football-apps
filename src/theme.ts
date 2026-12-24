@@ -121,7 +121,7 @@ export const size = {
   touch: layout.minTarget,
   control: layout.buttonHeight, // 입력칸·버튼
   controlLg: layout.buttonHeight,
-  tabBarClearance: 24, // 탭바는 바닥에 고정돼 내용과 겹치지 않는다 — 마지막 항목 아래 여백만
+  tabBarClearance: 24, // 탭 화면 마지막 항목과 떠 있는 탭바 사이. 바 자체의 자리는 navigation/TabBarSpace
 } as const;
 
 export const font = {

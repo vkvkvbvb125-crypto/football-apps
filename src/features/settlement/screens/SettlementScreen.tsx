@@ -20,8 +20,8 @@ import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
 import { errorText, useLock } from '../../../lib/useLock';
 import { useTopOnChange } from '../../../lib/useTopOnChange';
-import { draftClearance } from '../../../kickday/navDraft';
 import { colors, font, raised, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
 import { matchWhen } from '../../attendance/utils/matchWhen';
@@ -134,7 +134,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
       />
       <ScrollView
         ref={scroll}
-        contentContainerStyle={[styles.content, draftClearance()]}
+        contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />}
       >
@@ -146,6 +146,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
         ) : (
           <MySettlement key={current.id} s={current} navigation={navigation} extra={extra} />
         )}
+        <TabBarSpace />
       </ScrollView>
     </ScreenGradient>
   );

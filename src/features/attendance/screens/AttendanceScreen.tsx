@@ -16,6 +16,7 @@ import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
 import { useRefresh } from '../../../lib/useRefresh';
 import { colors, font, raised, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { CalendarGrid, dateKey } from '../components/CalendarGrid';
 import { MonthNavigator } from '../components/MonthNavigator';
@@ -167,6 +168,7 @@ export function AttendanceScreen({ navigation, route }: BottomTabScreenProps<any
             )}
           </>
         )}
+        <TabBarSpace />
       </ScrollView>
     </ScreenGradient>
   );

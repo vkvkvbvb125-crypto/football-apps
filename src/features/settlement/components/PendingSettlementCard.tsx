@@ -35,7 +35,7 @@ export function PendingSettlementCard({
     <View style={[styles.card, overdue && styles.cardOverdue]}>
       <View style={styles.head}>
         <View style={[styles.badge, overdue ? styles.badgeOverdue : styles.badgeNormal]}>
-          <Text style={[styles.badgeText, overdue && { color: colors.gold }]}>
+          <Text style={[styles.badgeText, overdue && { color: colors.yellow }]}>
             {overdue ? `${daysSince}일 지남` : '정산 미등록'}
           </Text>
         </View>

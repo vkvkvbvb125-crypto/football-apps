@@ -41,7 +41,7 @@ export function resolveBadge(p: {
 
 export const BADGE_TONE: Record<MatchBadge, { bg: string; fg: string }> = {
   '정원 마감': { bg: colors.fillMuted, fg: colors.textStrong }, // 초록은 주 버튼·선택일에만 — 상태는 흰·회색 위계로
-  '마감 임박': { bg: colors.fillMuted, fg: colors.textStrong }, // DESIGN.md: 새 색 대신 밝은 글자
+  '마감 임박': { bg: colors.fillMuted, fg: colors.yellow }, // 주의 = 노란 글씨 (면은 그대로)
   '투표 마감': { bg: colors.fillSubtle, fg: colors.textMuted },
   '모집중': { bg: colors.fillMuted, fg: colors.textMuted },
 };

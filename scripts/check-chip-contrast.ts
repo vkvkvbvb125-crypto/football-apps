@@ -30,6 +30,12 @@ for (const [name, t] of Object.entries(fills)) {
     assert.ok(s >= 4.5, `${name} 보조 글자 대비 ${s.toFixed(2)} < 4.5 (${bg})`);
   }
 }
+// 노란 글씨 강조(colors.yellow)는 앱의 어두운 초록 면 어디서나 4.5:1 이상
+for (const bg of [colors.bgRoot, colors.bgScreen, colors.card, colors.modal, colors.modalRaised, colors.heroTop, colors.greenSurface, chipTones.off.fill[0], colors.fieldBg]) {
+  const r = ratio(colors.yellow, bg);
+  rows.push(`yellow ${bg}: 글자 ${r.toFixed(2)}`);
+  assert.ok(r >= 4.5, `yellow 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
+}
 // 비선택 칩 면이 시트(card)·모달(modal) 면보다 밝아야 묻히지 않는다
 for (const surface of [colors.card, colors.modal]) {
   assert.ok(lum(chipTones.off.fill[1]) > lum(surface), `비선택 칩이 ${surface} 면보다 어둡다`);

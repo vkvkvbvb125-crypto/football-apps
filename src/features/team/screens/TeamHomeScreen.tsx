@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  sectionLink: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  sectionLink: { color: colors.yellow, fontSize: 12, fontWeight: '600' },
   empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   memberName: { color: colors.textStrong, fontSize: 15, fontWeight: '700', lineHeight: 20 },

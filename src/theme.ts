@@ -36,6 +36,10 @@ export const colors = {
   textFaint: '#8FA69D',
   placeholder: '#899F95',
 
+  // 노란 글씨 강조 (CEO 지시 2026-12-24) — 글자에만. 행동 유도 링크·주의/남은 일·마감·금액 강조.
+  // 면·버튼·테두리·아이콘 타일에는 쓰지 않는다. 어두운 초록 면 모두 4.5:1 이상 (check-chip-contrast): card 10.89 · heroTop 7.10
+  yellow: '#FFC94D',
+
   // 상태
   danger: '#F87171',
   gold: '#D2A34C',

@@ -403,7 +403,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                       onPress={() => setSelectedShareIds(Object.fromEntries(markedShares.map((s) => [s.id, true])))}
                       style={({ pressed }) => [styles.filterChip, pressed && styles.pressed]}
                     >
-                      <Text style={[styles.filterText, { color: colors.gold }]}>입금 표시 {markedShares.length}명 선택</Text>
+                      <Text style={[styles.filterText, { color: colors.yellow }]}>입금 표시 {markedShares.length}명 선택</Text>
                     </Pressable>
                   )}
                   {selectedIds.length > 0 && (
@@ -623,7 +623,7 @@ function BookingLinkLine({ fee, linkedFee }: { fee?: number; linkedFee: number |
   return (
     <View style={styles.linkRow}>
       <Ionicons name={synced ? 'link' : 'alert-circle-outline'} size={14} color={synced ? colors.green : colors.gold} />
-      <Text style={[styles.linkText, { color: synced ? colors.green : colors.gold }]}>{text}</Text>
+      <Text style={[styles.linkText, { color: synced ? colors.green : colors.yellow }]}>{text}</Text>
     </View>
   );
 }

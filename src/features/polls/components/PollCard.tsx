@@ -59,7 +59,9 @@ export function PollCard({ poll, selfMemberId, isAdmin, onVote, onDelete }: Poll
       </View>
 
       <Text style={styles.footer}>
-        {totalVotes}명 참여{deadlineLabel ? ` · 마감 ${deadlineLabel}${deadlinePassed ? ' (종료)' : ''}` : ''}
+        {totalVotes}명 참여
+        {!!deadlineLabel && ' · '}
+        {!!deadlineLabel && <Text style={!deadlinePassed && { color: colors.yellow }}>마감 {deadlineLabel}{deadlinePassed ? ' (종료)' : ''}</Text>}
       </Text>
     </View>
   );

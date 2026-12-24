@@ -210,7 +210,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
       <View style={{ flex: 1, gap: 3 }}>
         <Text style={styles.nowLabel}>지금 할 일</Text>
         <Text style={styles.nowTitle}>{copy.title}</Text>
-        <Text style={styles.sub}>{actionSub[action!]}</Text>
+        <Text style={[styles.sub, action === 'vote' && !!match.vote_deadline && { color: colors.yellow }]}>{actionSub[action!]}</Text>
       </View>
     );
     // 누를 것이 있으면 카드, 안내뿐이면 카드 없이 한 줄
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
 
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: tones.amber.line },
   noticeText: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  noticeAction: { color: tones.amber.fg, fontSize: 13, fontWeight: '800', paddingVertical: 16 },
+  noticeAction: { color: colors.yellow, fontSize: 13, fontWeight: '800', paddingVertical: 16 },
 
   card: { padding: 16, gap: 16, ...glass },
   cardTitle: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },

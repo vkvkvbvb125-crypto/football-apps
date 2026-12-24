@@ -187,7 +187,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   // 고른 답은 버튼 면이 이미 보여 준다 — 제목에서 다시 말하지 않는다 (대기만 버튼으로 안 보여 따로 적는다)
   const voteHint =
     myWait > 0 ? `대기 ${myWait}번 · 참석자가 빠지면 자동으로 참석돼요` : myVote ? '내 응답 · 언제든 바꿀 수 있어요' : '내 응답 · 아직 투표하지 않았어요';
-  const voteHintColor = myWait > 0 ? tones[statusTone.waiting].fg : colors.textBody;
+  const voteHintColor = myWait > 0 ? tones[statusTone.waiting].fg : myVote ? colors.textBody : colors.yellow; // 아직 안 함 = 남은 일
 
   // 내 회비: 진행 중인 정산에서 아직 확인 안 된 내 몫 (총무 본인 몫 포함)
   const myShare = current?.shares.find((s) => s.isMe && !s.paid) ?? null;
@@ -429,7 +429,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <View style={styles.list}>
             <View style={[styles.between, styles.alignBase]}>
               <Text style={styles.h2}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
+              <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.yellow }]}>전체보기 ›</Text></Pressable>
             </View>
             {later.map((m, i) => {
               const at = new Date(m.match_date);
@@ -454,7 +454,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                     </View>
                     <View style={{ alignItems: 'flex-end', gap: 3 }}>
                       <Text style={styles.count}>{a}/{cap}</Text>
-                      <Text style={styles.small}>{badge}</Text>
+                      <Text style={[styles.small, badge === '마감 임박' && { color: colors.yellow }]}>{badge}</Text>
                     </View>
                   </Pressable>
                 </View>
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   newsBody: { flex: 1, minWidth: 0, gap: 3 },
   newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   // 목록 행 안 글자 버튼 — 초록은 주 버튼에만 쓰고 여기는 밝은 흰 글자
-  join: { color: colors.text, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
+  join: { color: colors.yellow, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
   match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
   day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },

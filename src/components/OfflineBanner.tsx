@@ -37,6 +37,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: tones.amber.line,
   },
-  title: { color: colors.textStrong, ...font.cardTitle },
+  title: { color: colors.yellow, ...font.cardTitle }, // 눈에 띄어야 하는 상태 — 노란 글씨
   sub: { color: colors.textMuted, ...font.meta },
 });

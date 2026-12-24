@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 100" role="img" aria-label="Kickday">
+<defs>
+<linearGradient id="main" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8dffc2"/><stop offset="1" stop-color="#14e795"/></linearGradient>
+<linearGradient id="tail" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#015e4e"/><stop offset="1" stop-color="#5bffcb"/></linearGradient>
+</defs>
+<path fill="url(#tail)" d="M39.6 72 60.5 53 90.2 98H60.5Z"/>
+<path fill="url(#main)" d="M0 96 30.8 7H58.3L31.9 57 80.3 7H110L34.1 78 0 99Z"/>
+</svg>

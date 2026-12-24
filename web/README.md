@@ -11,7 +11,7 @@ Cloudflare Pages에 이 폴더를 그대로 올린다. 두 가지 일을 한다.
 |---|---|---|
 | `.well-known/apple-app-site-association` | `[APPLE_TEAM_ID]` | Apple Developer → Membership (10자리) |
 | `.well-known/assetlinks.json` | `[ANDROID_SHA256_FINGERPRINT]` | `npx eas credentials` → Android → 업로드 키의 SHA-256 |
-| `index.html` | `var APP_STORE_ID = ''` | App Store Connect에서 앱을 만들면 나오는 숫자. 비어 있는 동안 iOS의 설치 버튼은 링크 없이 「iOS 앱 출시 예정」으로 보인다 |
+| `index.html` | `[APP_STORE_ID]` | App Store Connect에서 앱을 만들면 나오는 숫자. 비어 있는 동안 iOS의 「앱 설치하기」는 없는 주소로 간다 |
 
 값을 못 채운 채로 올려도 사이트는 뜬다. 다만 링크를 눌렀을 때 앱이 자동으로 열리지 않고
 안내 페이지가 뜬다 — 인증에 실패하면 OS가 그냥 브라우저로 보낸다.
@@ -39,6 +39,7 @@ npx wrangler deploy
 ```bash
 # 계정 삭제 페이지 — 랜딩 페이지가 오면 아직 안 올라간 것이다
 curl -sL https://kickday.app/delete-account | grep -c "무엇이 지워지나"   # 1이어야 한다
+curl -sL https://kickday.app/account-deletion | grep -c "삭제되는 정보"   # 1이어야 한다
 
 # 약관 시행일 — [시행일]이 보이면 옛 배포본이다
 curl -sL https://kickday.app/privacy | grep -o "이 방침은 [^부]*부터"

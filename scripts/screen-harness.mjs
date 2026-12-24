@@ -35,9 +35,9 @@ const query = (table) => {
   return b;
 };
 export const channels = []; // 실시간 구독 [{ name, on: [[이름, 조건, 함수]] }]
-const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) => (c.listens.push({ ...cond, fn }), c), subscribe: () => c }; channels.push(c); return c; };
-/** 서버가 보낸 실시간 변경을 흉내 낸다 */
-export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event)).forEach((l) => l.fn(payload)));
+const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) => (c.listens.push({ ...cond, fn }), c), subscribe: (fn) => ((c.status = fn ?? (() => {})), c) }; channels.push(c); return c; };
+/** 서버가 보낸 실시간 변경을 흉내 낸다. 진짜 서버처럼, 조건(filter)을 건 구독에는 삭제가 오지 않는다 */
+export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event) && !(event === 'DELETE' && l.filter)).forEach((l) => l.fn(payload)));
 const appListeners = new Set();
 export const appState = (state) => [...appListeners].forEach((fn) => fn(state));
 export const real = { teamService: false, auth: false }; // true 면 그 부분도 진짜 코드 — teamService 는 어떤 칸을 묻는지, auth 는 로그인 store·서비스를 볼 때
@@ -123,7 +123,7 @@ registerHooks({
   resolve(spec, ctx, next) {
     if (/(\/lib|^\.)\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase, storedUserId = async () => null;');
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
-    if (/^expo-notifications$/.test(spec)) return stub('const P = globalThis.__push, no = async () => {}; export const DEFAULT_ACTION_IDENTIFIER = "tap", IosAuthorizationStatus = { PROVISIONAL: 3 }, getLastNotificationResponse = () => P.last, clearLastNotificationResponse = () => { P.last = null; P.cleared++; }, addNotificationResponseReceivedListener = (fn) => ((P.listener = fn), { remove() { P.listener = null; } }), dismissAllNotificationsAsync = no, setBadgeCountAsync = no, getPermissionsAsync = no, requestPermissionsAsync = no;');
+    if (/^expo-notifications$/.test(spec)) return stub('const P = globalThis.__push, no = async () => {};  export const setNotificationHandler = () => {}, addNotificationReceivedListener = () => ({ remove() {} }); export const DEFAULT_ACTION_IDENTIFIER = "tap", IosAuthorizationStatus = { PROVISIONAL: 3 }, getLastNotificationResponse = () => P.last, clearLastNotificationResponse = () => { P.last = null; P.cleared++; }, addNotificationResponseReceivedListener = (fn) => ((P.listener = fn), { remove() { P.listener = null; } }), dismissAllNotificationsAsync = no, setBadgeCountAsync = no, getPermissionsAsync = no, requestPermissionsAsync = no;');
     if (/^expo-location$/.test(spec)) return stub('const L = globalThis.__location; export const getForegroundPermissionsAsync = async () => L.permission, requestForegroundPermissionsAsync = async () => L.permission, hasServicesEnabledAsync = async () => L.services, getCurrentPositionAsync = async () => ({ coords: L.coords });');
     if (/^expo-constants$/.test(spec)) return stub('export default { expoConfig: { version: "1.0.0" } };');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))

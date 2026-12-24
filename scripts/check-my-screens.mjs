@@ -100,7 +100,7 @@ assert.deepEqual([await press(r, '공지사항'), await press(r, '정산 요청'
 assert.deepEqual(read, ['1', '2', '3', '4']);
 
 // ── 푸시: 팀을 다 불러온 뒤에 한 번만 이동. 꺼져 있다 열린 경우와 켜져 있을 때 모두 ──
-const tap = (d, how = 'tap') => ({ actionIdentifier: how, notification: { request: { content: { data: d } } } });
+const tap = (d, how = 'tap', title = '') => ({ actionIdentifier: how, notification: { request: { content: { data: d, title } } } });
 const went = [];
 const Host = ({ ready, teamId }) => { usePushNavigation({ navigate: (...a) => went.push(a) }, ready, teamId); return null; };
 push.last = tap({ teamId: 'A', screen: 'Settlement' });
@@ -111,9 +111,23 @@ assert.deepEqual(went, [], '팀을 불러오기 전에 이동함');
 await act(async () => r.update(React.createElement(Host, { ready: true, teamId: 'A' })));
 assert.deepEqual(went.splice(0), [['Main', { screen: 'Settlement' }, { pop: true }]]);
 assert.equal(push.last, null, '다시 열면 같은 푸시로 또 이동함');
-for (const [d, to] of [[{ teamId: 'A', screen: 'Attendance' }, 'Attendance'], [{ teamId: 'A', screen: 'Team' }, 'Team'], [{ teamId: 'B', screen: 'Settlement' }, 'Home'], [{ teamId: 'A', screen: '모름' }, undefined]]) {
+for (const [d, to] of [[{ teamId: 'A', screen: 'Attendance' }, 'Attendance'], [{ teamId: '나간 팀', screen: 'Settlement' }, 'Home'], [{ teamId: 'A', screen: '모름' }, undefined]]) {
   await act(async () => push.listener(tap(d)));
   assert.equal(went.splice(0)[0]?.[1].screen, to);
+}
+// 새 공지는 공지사항으로, 내 다른 팀 알림은 그 팀을 연 뒤에
+await act(async () => push.listener(tap({ teamId: 'A', screen: 'Team' })));
+assert.deepEqual(went.splice(0), [['Announcements', undefined, { pop: true }]]);
+// 경기 취소는 알림함으로 — 경기는 사라졌고 날짜·구장은 거기에만 남는다
+await act(async () => push.listener(tap({ teamId: 'A', screen: 'Attendance' }, 'tap', 'A팀 경기 취소')));
+assert.deepEqual(went.splice(0), [['Notifications', undefined, { pop: true }]]);
+{
+  const before = useTeamStore.getState();
+  const inTeam = (id) => ({ team: { id, name: `${id}팀` }, membershipId: `m-${id}`, role: 'member' });
+  useTeamStore.setState({ memberships: [inTeam('A'), inTeam('B')], activeTeam: inTeam('A') });
+  await act(async () => push.listener(tap({ teamId: 'B', screen: 'Settlement' })));
+  assert.deepEqual([useTeamStore.getState().activeTeam.team.id, went.splice(0)], ['B', [['Main', { screen: 'Settlement' }, { pop: true }]]], '다른 팀 알림인데 그 팀이 열리지 않음');
+  useTeamStore.setState(before, true);
 }
 await act(async () => push.listener(tap({ teamId: 'A', screen: 'Team' }, 'dismiss')));
 assert.deepEqual(went, [], '밀어서 지운 푸시로 이동함');

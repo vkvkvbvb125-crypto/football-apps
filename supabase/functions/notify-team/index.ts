@@ -1,4 +1,5 @@
 import { withSupabase } from 'npm:@supabase/server@^1';
+import { sendPushes } from './push.ts';
 
 export default {
   // 사용자 JWT 필수: anon 키만으로는 호출할 수 없다.
@@ -88,17 +89,17 @@ export default {
     // channelId: 앱이 만드는 Android 채널(높은 중요도) — 없으면 기본 채널로 가서 배너가 안 뜰 수 있다
     const messages = tokens.map((to) => ({ to, title, body, sound: 'default', channelId: 'default', priority: 'high', data: { teamId, screen: pushScreen } }));
 
-    const pushRes = await fetch('https://exp.host/--/api/v2/push/send', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(messages),
-    });
-    const pushJson = await pushRes.json().catch(() => null);
-    if (!pushRes.ok) {
+    const { ok, data, dead } = await sendPushes(messages);
+    if (dead.length > 0) {
+      // 앱을 지운 기기. 다시 설치하면 앱이 새로 등록한다
+      const { error: deadError } = await ctx.supabaseAdmin.from('profiles').update({ push_token: null }).in('push_token', dead);
+      if (deadError) console.error('notify-team dead tokens', deadError);
+    }
+    if (!ok) {
       // 인앱 알림은 이미 저장됨 — 푸시만 실패. 호출한 쪽에서 실패를 알 수 있게 상태 코드를 전달
-      return Response.json({ error: '푸시 전송 실패', sentInApp: userIds.length, result: pushJson }, { status: 502 });
+      return Response.json({ error: '푸시 전송 실패', sentInApp: userIds.length, result: { data } }, { status: 502 });
     }
 
-    return Response.json({ sent: tokens.length, recipients: userIds.length, result: pushJson });
+    return Response.json({ sent: tokens.length, recipients: userIds.length, result: { data } });
   }),
 };

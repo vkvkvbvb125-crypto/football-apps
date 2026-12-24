@@ -199,6 +199,12 @@ async function openSession({ access_token, refresh_token, code }: Record<string,
   return data.session;
 }
 
+/**
+ * 네이버 버튼을 보일지 — 켜려면 여기만 true 로 바꾼다 (EXPO_PUBLIC_NAVER_CLIENT_ID 도 있어야 보인다).
+ * 네이버 검수 전에는 개발자센터에 등록한 테스터만 로그인되므로 비공개 테스트에서는 숨긴다(CEO 결정 2026-12-25). 로그인 코드는 그대로 둔다.
+ */
+const SHOW_NAVER: boolean = false;
+
 export type Social = 'kakao' | 'naver' | 'google';
 const START = { kakao: signInWithKakao, naver: signInWithNaver, google: signInWithGoogle };
 export const SOCIAL_NAME: Record<Social, string> = { kakao: '카카오', naver: '네이버', google: 'Google' };
@@ -217,10 +223,10 @@ export async function signInWithSocial(provider: Social): Promise<boolean> {
 let google: boolean | undefined;
 /** 기다리지 않고 지금 아는 것. sure 가 false 면 구글을 아직 묻지 못했다 — 화면은 늦게 나올 버튼의 자리를 비워 둔다 */
 export const knownSocials = () => ({
-  list: [KAKAO_REST_API_KEY && 'kakao', NAVER_CLIENT_ID && 'naver', google && 'google'].filter((x): x is Social => !!x),
+  list: [KAKAO_REST_API_KEY && 'kakao', SHOW_NAVER && NAVER_CLIENT_ID && 'naver', google && 'google'].filter((x): x is Social => !!x),
   sure: google !== undefined,
 });
-/** 지금 쓸 수 있는 간편 로그인만. 카카오·네이버는 앱 키가 들어 있을 때, 구글은 서버에서 켜져 있을 때 (서버에 묻지 못했으면 빼고, 다음에 다시 묻는다) */
+/** 지금 쓸 수 있는 간편 로그인만. 카카오·네이버는 앱 키가 들어 있을 때(네이버는 SHOW_NAVER 도), 구글은 서버에서 켜져 있을 때 (서버에 묻지 못했으면 빼고, 다음에 다시 묻는다) */
 export async function readySocials(): Promise<Social[]> {
   if (google === undefined) {
     google = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' } })

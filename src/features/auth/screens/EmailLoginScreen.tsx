@@ -50,7 +50,7 @@ export function EmailLoginScreen({ navigation, route }: any) {
       <PasswordField ref={passwordRef} value={password} onChangeText={edit(setPassword)} error={wrong || (tried && !password)} returnKeyType="done" onSubmitEditing={submit} />
       {tried && !password && <FieldError>비밀번호를 적어 주세요</FieldError>}
       {link('비밀번호를 잊으셨나요?', 'ForgotPassword')}
-      {wrong && <Text style={styles.hint}>{social ? '가입한 적이 없다면 회원가입을, 카카오나 네이버로 시작했다면 간편 로그인을 눌러 주세요.' : '가입한 적이 없다면 아래에서 회원가입을 눌러 주세요.'}</Text>}
+      {wrong && <Text style={styles.hint}>{social ? '가입한 적이 없다면 회원가입을, 간편 로그인으로 가입했다면 간편 로그인을 눌러 주세요.' : '가입한 적이 없다면 아래에서 회원가입을 눌러 주세요.'}</Text>}
     </FormScreen>
   );
 }

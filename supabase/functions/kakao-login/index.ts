@@ -1,10 +1,13 @@
 import { withSupabase } from 'npm:@supabase/server@^1';
 
-const KAKAO_CLIENT_ID = Deno.env.get('KAKAO_CLIENT_ID')!;
-const KAKAO_CLIENT_SECRET = Deno.env.get('KAKAO_CLIENT_SECRET')!;
+const KAKAO_CLIENT_ID = Deno.env.get('KAKAO_CLIENT_ID');
+const KAKAO_CLIENT_SECRET = Deno.env.get('KAKAO_CLIENT_SECRET');
 
 export default {
   fetch: withSupabase({ auth: ['publishable', 'secret'] }, async (req, ctx) => {
+    if (!KAKAO_CLIENT_ID || !KAKAO_CLIENT_SECRET) {
+      return Response.json({ error: '카카오 로그인 비밀 값(KAKAO_CLIENT_ID, KAKAO_CLIENT_SECRET)이 서버에 없습니다.' }, { status: 503 });
+    }
     const { code, redirect_uri } = await req.json();
     if (!code || !redirect_uri) {
       return Response.json({ error: 'code, redirect_uri가 필요합니다.' }, { status: 400 });

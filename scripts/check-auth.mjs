@@ -1,8 +1,10 @@
 // 시작·로그인·초대·팀 만들기 점검: node scripts/check-auth.mjs — 로그인 서버와 팀 서비스만 가짜, 나머지는 실제 코드. 가입·메일·간편 로그인은 일어나지 않는다.
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { browser, flush, pending, real, storage, take } from './screen-harness.mjs';
 
 real.auth = true;
+Object.assign(process.env, { EXPO_PUBLIC_KAKAO_REST_API_KEY: 'k', EXPO_PUBLIC_NAVER_CLIENT_ID: 'n' });
 storage.set('kickday.invite', JSON.stringify({ code: 'oldcode12345', at: Date.now() - 8 * 24 * 3600_000, owner: null })); // 일주일 지난 초대
 const user = (id) => ({ user: { id, email: `${id}@example.com` } });
 const sb = globalThis.__fake.supabase;
@@ -62,6 +64,12 @@ assert.equal(await auth.signInWithSocial('naver'), false);
 browser.open = async () => ({ type: 'success', url: 'kickday://auth-callback?error=server_error&error_description=boom' });
 await assert.rejects(auth.signInWithSocial('naver'), /네이버로 로그인하지 못했어요/);
 assert.ok(!(await auth.readySocials()).includes('google'));
+// 비공개 테스트에서는 키가 있어도 네이버 버튼이 없고(authService 의 SHOW_NAVER), 화면 글에도 네이버를 적지 않는다. 로그인 코드는 위처럼 그대로 돈다.
+// 다시 켤 때는 이 묶음을 '보인다'로 바꾼다
+assert.deepEqual(auth.knownSocials().list, ['kakao']);
+for (const dir of ['screens', 'components']) for (const f of readdirSync(new URL(`../src/features/auth/${dir}/`, import.meta.url))) {
+  assert.ok(!/네이버/.test(readFileSync(new URL(`../src/features/auth/${dir}/${f}`, import.meta.url), 'utf8')), `${f}: 숨긴 네이버를 글로 말함`);
+}
 // 간편 로그인에서 돌아온 주소를 메일 링크로 오해하지 않는다. 창이 닫히고 잠시 뒤부터 다시 받는다
 await handleIncomingUrl('kickday://auth-callback#error=server_error');
 assert.equal(state().notice, null);

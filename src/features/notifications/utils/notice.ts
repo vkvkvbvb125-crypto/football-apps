@@ -7,17 +7,18 @@ interface Notice { team_id: string; title: string; created_at: string }
 interface Team { id: string; name: string }
 export type NoticeScreen = 'Announcements' | 'Settlement' | 'Attendance';
 
-const KINDS: [RegExp, IconName, NoticeScreen][] = [
+const KINDS: [RegExp, IconName, NoticeScreen | null][] = [
   [/ 공지사항$/, 'megaphone', 'Announcements'],
   [/ 정산( 요청)?$/, 'wallet', 'Settlement'],
   [/ 참석 투표 독촉$/, 'calendar-days', 'Attendance'],
   [/ 참석 확정$/, 'circle-check', 'Attendance'],
   [/ 우천 안내$/, 'cloud-sun', 'Attendance'],
+  [/ 경기 취소$/, 'calendar-x', null], // 경기가 사라져 갈 곳이 없다. 날짜·구장은 이 줄에 다 있다
   [/ 경기 일정 변경$/, 'timer', 'Attendance'],
   [/ 새 경기( \d+건)?$/, 'calendar-plus', 'Attendance'],
 ];
 
-/** screen 이 null 이면 눌러도 이동하지 않는다: 모르는 알림이거나, 지금 보고 있는 팀의 알림이 아니다(팀 전환 화면이 아직 없다) */
+/** screen 이 null 이면 눌러도 이동하지 않는다: 모르는 알림이거나, 취소된 경기거나, 지금 보고 있는 팀의 알림이 아니다(팀 전환 화면이 아직 없다) */
 export function describeNotice(n: Notice, team: Team | undefined): { icon: IconName; title: string; screen: NoticeScreen | null } {
   const kind = KINDS.find(([end]) => end.test(n.title));
   const mine = !!team && n.team_id === team.id;

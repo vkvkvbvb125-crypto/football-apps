@@ -41,6 +41,7 @@
 | --- | --- | --- |
 | 참석 투표 취소 | 누른 응답을 다른 응답으로 바꿀 수는 있지만 '미응답'으로 되돌릴 수 없다 | [02-vote-cancel.sql](02-vote-cancel.sql), 로컬 점검 |
 | 비 올 확률의 예보 시각 (`fetch-weather` 함수 배포) | 이미 시작한 경기와 72시간보다 먼 경기에는 비 올 확률이 안 보인다. 나머지는 지금 서버로도 보인다 | [설명](09-rain-chance.md), 함수 코드, 로컬 점검. DB 변경 없음 |
+| 실력 레벨 (초안) | 본인 신고, 팀원 익명 평가, 팀장 조정 기록을 저장할 수 없다. 앱도 아직 쓰지 않는다 | [설계](../skill-level/design.md), [적용](10-skill-level.sql)·[되돌리기](10-skill-level-rollback.sql) SQL, 로컬 점검. 익명 평가는 방침을 먼저 고쳐야 한다 |
 | 우천 결정 저장 | 우천 안내를 보냈는지가 앱을 다시 켜면 사라진다 | `matches.weather_decision text null` |
 | 반복 경기 묶음 | 반복 경기를 한 번에 고치거나 취소할 수 없고 하나씩 해야 한다 | `matches.series_id uuid null` |
 | 유니폼·주차 안내 | 경기 상세에 유니폼 줄이 없고 주차는 '구장에 문의'로만 보인다 | `matches.uniform_note text null`, `matches.parking_note text null` |

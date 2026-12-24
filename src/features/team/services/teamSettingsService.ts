@@ -46,6 +46,18 @@ export async function fetchTeamSettings(teamId: string): Promise<TeamSettings | 
   return data ? mapRow(data) : null;
 }
 
+/** 아직 만들지 않은 표를 물었을 때의 오류 (PostgREST · Postgres) */
+export const missingTable = (error: { code?: string } | null) => error?.code === 'PGRST205' || error?.code === '42P01';
+
+/** 팀 입금 계좌(팀장만 부른다). 계좌만 따로 둔 표(team_accounts)를 먼저 보고, 아직 없는 서버면 팀 설정에서 읽는다 */
+export async function fetchTeamAccount(teamId: string) {
+  const columns = 'bank_name, account_no, account_holder';
+  let { data, error } = await supabase.from('team_accounts' as 'team_settings').select(columns).eq('team_id', teamId).maybeSingle();
+  if (missingTable(error)) ({ data, error } = await supabase.from('team_settings').select(columns).eq('team_id', teamId).maybeSingle());
+  if (error) throw error;
+  return data?.bank_name && data.account_no && data.account_holder ? { bankName: data.bank_name, accountNo: data.account_no, accountHolder: data.account_holder } : null;
+}
+
 export async function upsertTeamSettings(teamId: string, patch: Partial<Omit<TeamSettings, 'teamId'>>) {
   const { error } = await supabase.from('team_settings').upsert({
     team_id: teamId,

@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &settle=none|pending|past|allpaid|two|long &noaccount &fail &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &settle=none|pending|past|allpaid|two|long|surplus &noaccount &fail &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -118,6 +118,7 @@ const bank = { bankName: '킥데이은행', accountNo: '000-0000-0000', accountH
 const saved = (change: () => void) => async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); change(); };
 const shares = (ids: string[], patch: object) => useSettlementStore.setState((s) => ({ current: s.current && { ...s.current, shares: s.current.shares.map((x) => (ids.includes(x.id) ? { ...x, ...patch } : x)) } }));
 if (settle === 'long') Object.assign(dues, { memo: '12월 송년 풋살 대회 구장비와 음료, 조끼 대여비까지 모두', totalAmount: 99999990, perPerson: 9999999, bankName: 'iM뱅크(대구)', accountNo: '1234-5678-9012-3456-78', accountHolder: '알렉산더 킴 앤더슨', shares: dues.shares.map((x, i) => ({ ...x, amount: 9999999, name: i === 1 ? '알렉산더 킴 앤더슨 주니어' : x.name, teamMemberId: i === 1 ? 'gone' : x.teamMemberId })) });
+if (settle === 'surplus') Object.assign(dues, { totalAmount: 123456, perPerson: 12350, surplus: 44, shares: dues.shares.map((x) => ({ ...x, amount: 12350 })) });
 const finished = settle === 'pending' || settle === 'two';
 useSettlementStore.setState({
   current: settle === 'none' || settle === 'pending' ? null : settle === 'allpaid' ? { ...dues, shares: dues.shares.map((x) => ({ ...x, paid: true })) } : dues,

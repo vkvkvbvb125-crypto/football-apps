@@ -336,7 +336,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             myMvp={myMvp} mvpVotes={mvpVotes} nameOf={nameOf} onVote={rec.voteMvp}
             settlementLabel={
               settlement
-                ? `${settlement.status === 'done' ? '정산 완료' : '정산 진행 중'} · 1인 ${settlement.perPerson.toLocaleString()}원 · 미납 ${settlement.shares.filter((x) => !x.paid).length}명`
+                ? `${settlement.status === 'done' ? '정산 완료' : '정산 진행 중'} · 1인 ${settlement.perPerson.toLocaleString()}원${isAdmin ? ` · 미납 ${settlement.shares.filter((x) => !x.paid).length}명` : ''}`
                 : isAdmin ? '아직 정산이 없어요 · 확정 참석자 기준으로 만들어요' : '총무가 정산을 만들면 알려드릴게요'
             }
             onSettle={() => navigation.navigate('Settlement')}

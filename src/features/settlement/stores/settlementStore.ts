@@ -2,8 +2,8 @@
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
 import { supabase } from '../../../lib/supabase';
-import { fetchTeamSettings, upsertTeamSettings } from '../../team/services/teamSettingsService';
-import { isActiveTeam, onTeamSwitch } from '../../team/stores/teamStore';
+import { fetchTeamAccount, missingTable, upsertTeamSettings } from '../../team/services/teamSettingsService';
+import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 
 export interface ShareRow {
   id: string;
@@ -33,6 +33,7 @@ export interface Settlement {
   createdAt: string;
   /** 총액에 들어 있는 예약 대관비 (null = 예약 기록과 연결 안 됨) */
   bookingFee: number | null;
+  /** 팀장은 전원, 팀원은 자기 행만 (남의 납부 상태는 받지 않는다) */
   shares: ShareRow[];
 }
 
@@ -127,8 +128,8 @@ function assertUpdated(rows: unknown[] | null, expected: number) {
   if ((rows?.length ?? 0) < expected) throw new Error('권한이 없거나 이미 바뀐 정산이에요. 새로고침 후 다시 시도해주세요.');
 }
 
-// settlements 는 * — booking_fee 같은 새 컬럼이 마이그레이션 전 서버에 없어도 조회가 깨지지 않게
-const SELECT = `
+// 팀장용. settlements 는 * — booking_fee 같은 새 컬럼이 마이그레이션 전 서버에 없어도 조회가 깨지지 않게
+const ADMIN_SELECT = `
   *,
   settlement_shares (
     id, team_member_id, guest_name, amount, exempt,
@@ -136,6 +137,28 @@ const SELECT = `
     team_members ( profiles ( display_name ) )
   )
 `;
+// 팀원용 — 계좌와 남의 납부 행은 요청하지 않는다. (앱이 안 물을 뿐 서버가 막는 것은 아니다: docs/server-approval)
+const MEMBER_SELECT = `
+  id, match_id, total_amount, per_person, surplus, memo, status, created_at,
+  settlement_shares ( id, team_member_id, guest_name, amount, exempt, marked_paid_at, confirmed_at )
+`;
+
+/** 정산을 나눈 인원 — 팀원은 자기 행만 받으므로 걷는 돈 ÷ 1인당으로 센다 */
+export const headCount = (s: Pick<Settlement, 'totalAmount' | 'surplus' | 'perPerson' | 'shares'>) =>
+  s.perPerson > 0 ? Math.round((s.totalAmount + s.surplus) / s.perPerson) : s.shares.length;
+
+/** 정산 계좌를 붙인다. 계좌만 따로 둔 표(settlement_accounts)를 먼저 보고, 아직 없는 서버면 정산 행에서 읽는다 */
+async function withAccounts(rows: any[], wanted: any[]) {
+  const ids = wanted.filter((s) => !s.account_no).map((s) => s.id);
+  if (ids.length === 0) return;
+  let { data, error }: { data: any[] | null; error: any } = await supabase
+    .from('settlement_accounts' as 'settlements')
+    .select('id:settlement_id, bank_name, account_no, account_holder' as '*')
+    .in('settlement_id' as 'id', ids);
+  if (missingTable(error)) ({ data, error } = await supabase.from('settlements').select('id, bank_name, account_no, account_holder').in('id', ids));
+  if (error) throw error;
+  for (const a of data ?? []) Object.assign(rows.find((s) => s.id === a.id) ?? {}, a);
+}
 
 // 마지막 load 요청만 반영한다 — 팀을 바꾼 뒤 늦게 도착한 이전 팀 응답이 새 팀 정산(계좌 포함)을 덮어쓰지 않게 (H-01)
 let loadSeq = 0;
@@ -165,26 +188,32 @@ export const useSettlementStore = create<State>((set, get) => ({
     loadedTeamId = teamId;
     set({ loading: true, error: null });
     try {
-      const { data: settlements, error } = await supabase
-        .from('settlements')
-        .select(SELECT)
-        .eq('team_id', teamId)
-        .order('created_at', { ascending: false });
+      const isAdmin = useTeamStore.getState().activeTeam?.role === 'admin';
+      const query = supabase.from('settlements').select((isAdmin ? ADMIN_SELECT : MEMBER_SELECT) as '*').eq('team_id', teamId);
+      if (!isAdmin) query.eq('settlement_shares.team_member_id' as 'id', myMemberId);
+      const { data, error } = await query.order('created_at', { ascending: false });
       if (error) throw error;
+      const settlements: any[] = data ?? [];
+      // 계좌가 필요한 것만: 팀장은 진행 중인 정산과 (새 정산에 제안할) 가장 최근 지난 정산, 팀원은 진행 중이고 자기가 낼 정산
+      const openRows = settlements.filter((s) => s.status === 'open');
+      const lastDone = settlements.find((s) => s.status === 'done');
+      await withAccounts(settlements, isAdmin ? [...openRows, ...(lastDone ? [lastDone] : [])] : openRows.filter((s) => s.settlement_shares?.length > 0));
 
-      const mapped = (settlements ?? []).map((s) => mapSettlement(s, myMemberId));
+      const mapped = settlements.map((s) => mapSettlement(s, myMemberId));
       const open = mapped.filter((s) => s.status === 'open');
       const past = mapped.filter((s) => s.status === 'done');
 
       // 정산이 없는 종료 경기 = 미등록 카드
       const settledIds = new Set(mapped.map((s) => s.matchId));
-      const { data: finished } = await supabase
-        .from('matches')
-        .select('id, match_date, location, attendance_votes ( status )')
-        .eq('team_id', teamId)
-        .lt('match_date', new Date().toISOString())
-        .order('match_date', { ascending: false })
-        .limit(5);
+      const { data: finished } = isAdmin
+        ? await supabase
+            .from('matches')
+            .select('id, match_date, location, attendance_votes ( status )')
+            .eq('team_id', teamId)
+            .lt('match_date', new Date().toISOString())
+            .order('match_date', { ascending: false })
+            .limit(5)
+        : { data: [] };
 
       const pendingMatches: PendingMatch[] = (finished ?? [])
         .filter((m: any) => !settledIds.has(m.id))
@@ -309,8 +338,7 @@ export const useSettlementStore = create<State>((set, get) => ({
     const seq = ++accountSeq;
     let account: Account | null = null;
     try {
-      const t = await fetchTeamSettings(teamId);
-      if (t?.bankName && t.accountNo && t.accountHolder) account = { bankName: t.bankName, accountNo: t.accountNo, accountHolder: t.accountHolder };
+      account = await fetchTeamAccount(teamId);
     } catch {
       // 못 읽으면 등록 안 한 것처럼 — 화면이 지난 정산 계좌를 대신 제안한다
     }
@@ -319,8 +347,10 @@ export const useSettlementStore = create<State>((set, get) => ({
 
   async saveAccount(teamId, account) {
     await upsertTeamSettings(teamId, account);
+    // 그새 팀을 바꿨으면 새 팀이 떠나보낸 조회까지 취소하지 않는다 — 취소하면 새 팀 계좌 화면이 로딩에서 멈춘다
+    if (!isActiveTeam(teamId)) return;
     accountSeq++; // 저장 전에 떠난 조회가 옛 계좌를 되살리지 않게
-    if (isActiveTeam(teamId)) set({ account });
+    set({ account });
   },
 }));
 

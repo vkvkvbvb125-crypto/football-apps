@@ -13,7 +13,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const pending = [];
 export const rpcCalls = [];
 export const alerts = []; // Alert.alert 로 뜬 확인 창 { title, buttons }
-const wait = (kind, key, row) => new Promise((resolve, reject) => pending.push({ kind, key, row, resolve, reject }));
+const wait = (kind, key, row, asked) => new Promise((resolve, reject) => pending.push({ kind, key, row, asked, resolve, reject }));
 export const flush = () => new Promise((r) => setTimeout(r, 0));
 export const take = async (kind, key) => {
   await flush();
@@ -26,9 +26,9 @@ const query = (table) => {
   const write = (op) => (row) => ((q.op = op), (q.row = row), b);
   const b = {
     update: write('update'), insert: write('insert'), upsert: write('upsert'),
-    select: () => b, order: () => b, single: () => b, lt: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
+    select: (cols) => ((q.cols = cols), b), order: () => b, single: () => b, lt: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
     eq: (k, v) => ((q.filters[k] = v), b),
-    then: (ok, fail) => wait(`${q.op ?? 'from'}:${table}`, q.filters.team_id ?? q.filters.id ?? '?', q.row).then(ok, fail),
+    then: (ok, fail) => wait(`${q.op ?? 'from'}:${table}`, q.filters.team_id ?? q.filters.id ?? '?', q.row, q).then(ok, fail),
   };
   return b;
 };
@@ -59,7 +59,7 @@ for (const f of srcFiles(join(root, 'src'))) {
     importsOf.set(m[2], names);
   }
 }
-const REAL = new Set(['react', 'react/jsx-runtime', 'zustand']);
+const REAL = new Set(['react', 'react/jsx-runtime', 'zustand', 'zustand/react/shallow']);
 const stubSource = (pkg) => {
   const names = [...(importsOf.get(pkg) ?? [])];
   return `const H = globalThis.__host;\n${names.map((n) => `export const ${n} = H(${JSON.stringify(n)});`).join('\n')}\nexport default H('Default');`;

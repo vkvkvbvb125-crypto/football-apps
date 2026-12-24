@@ -20,6 +20,7 @@ const { useSettlementStore, dueCount } = await import('../src/features/settlemen
 const { splitAmount } = await import('../src/features/settlement/utils/split.ts');
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
+const real = useSettlementStore.getState(); // 가짜로 바꾸기 전의 실제 조회
 
 const IDS = ['m1', 'm2', 'm3', 'm4', 'm5'];
 const people = IDS.map((id, i) => ({ id, userId: `u${i}`, displayName: `팀원${i + 1}`, role: 'member' }));
@@ -205,6 +206,92 @@ for (const [role, shares, seen] of [['member', [share(1), share(2)], true], ['me
   assert.deepEqual([dueCount(cur, true), dueCount(cur, false)], [4, 2]);
   assert.equal(dueCount({ current: settlement([share(1, { markedPaid: true }), share(2)]), others: [] }, false), 0, '보냈다고 알린 팀원에게 숫자가 남음');
   assert.equal(dueCount({ current: null, others: [] }, true), 0);
+}
+
+// 등록한 계좌가 없고 지난 정산 계좌만 있는 팀: 화면이 끝없이 다시 그려지지 않고 그 계좌를 제안한다 (코덱스 묶음 3 검수 2)
+for (const old of [{ current: settlement([share(2)]) }, { past: [{ ...settlement([share(2)]), status: 'done' }] }]) {
+  const r = await open(SettlementFormScreen, 'admin', { ...cases[0].state, account: null, ...old });
+  assert.ok(shows(r, `하나은행 ${NO}`), '지난 정산 계좌를 제안하지 않음');
+  await close(r);
+}
+
+// 계좌 저장 중 팀을 바꿔도 새 팀 계좌 화면이 열리고 저장된다 — 옛 팀 저장이 성공하든 실패하든 (코덱스 묶음 3 검수 3)
+/** 계좌 조회에 답한다. 새 표(team_accounts)가 아직 없는 서버면 팀 설정에서 읽는다 */
+const replyAccount = async (team, row) => {
+  await act(async () => { await flush(); });
+  if (pending.some((p) => p.kind === 'from:team_accounts')) await answer('from:team_accounts', team, 'resolve', { data: null, error: { code: 'PGRST205', message: 'no table' } });
+  await answer('from:team_settings', team, 'resolve', { data: row, error: null });
+};
+const rowB = { team_id: 'B', bank_name: '우리은행', account_no: '111-222-333', account_holder: '박팀장' };
+for (const how of ['성공', '실패']) {
+  const r = await open(SettlementAccountScreen, 'admin', { loadAccount: real.loadAccount });
+  await twice(button(r, '계좌 저장하고 돌아가기'));
+  await toB();
+  await answer('upsert:team_settings', '?', 'resolve', how === '성공' ? { error: null } : { error: { message: 'x' } });
+  await replyAccount('B', rowB);
+  assert.ok(shows(r, '우리은행') && !shows(r, NO), `저장(${how}) 중 팀을 바꾸니 새 팀 계좌 화면이 열리지 않음 — ${texts(r)}`);
+  await twice(button(r, '계좌 저장하고 돌아가기'));
+  assert.equal(count('upsert:team_settings'), 1, '새 팀에서 저장이 막힘');
+  await answer('upsert:team_settings', '?', 'resolve', { error: null });
+  assert.deepEqual(navs, [['goBack']]);
+  await close(r);
+}
+
+// 정산 저장 중 팀을 바꿨다가 돌아와도 끝난 경기로 다시 만들 수 없고, 새 팀에서는 그 팀 경기로 만들 수 있다
+{
+  const r = await open(SettlementFormScreen, 'admin', cases[0].state);
+  await cases[0].prepare(r);
+  await twice(button(r, '정산 요청하기'));
+  await toB();
+  await act(async () => {
+    useAttendanceStore.setState({ teamId: 'B', matches: [{ ...match, id: 'gB', team_id: 'B', location: 'B구장' }], loaded: true });
+    useSettlementStore.setState({ loaded: true, account, pendingMatches: [{ matchId: 'gB', label: '', attendCount: 5, daysSince: 1 }] });
+  });
+  assert.ok(shows(r, 'B구장') && !!button(r, '정산 요청하기'), `새 팀 경기가 열리지 않음 — ${texts(r)}`);
+  await answer('rpc:create_settlement', 'g1', 'resolve', { data: 'new', error: null });
+  await act(async () => { useSettlementStore.setState({ pendingMatches: [] }); });
+  assert.ok(shows(r, '정산할 경기가 없어요'), '저장 상태가 새 팀에 남음');
+  await close(r);
+}
+
+// 조회 범위(코덱스 묶음 3 검수 1 앱 쪽): 팀원은 자기 납부 행과, 진행 중이고 자기가 낼 정산의 계좌만 묻는다. 계좌 표가 생기기 전·후 서버 모두에서 된다
+const raw = (id, status, shares) => ({ id, match_id: `g-${id}`, total_amount: 100001, per_person: 25010, surplus: 39, memo: id, status, created_at: '2026-12-20T00:00:00Z', settlement_shares: shares.map((i) => ({ id: `${id}-${i}`, team_member_id: `m${i}`, guest_name: null, amount: 25010, exempt: false, marked_paid_at: null, confirmed_at: null })) });
+const bankRow = { bank_name: '하나은행', account_no: NO, account_holder: '김총무' };
+for (const role of ['member', 'admin']) {
+  for (const after of [false, true]) {
+    const r = await open(SettlementScreen, role, { load: real.load, loaded: false });
+    await act(async () => void useSettlementStore.getState().load('A', 'm1'));
+    const q = await take('from:settlements', 'A');
+    const mine = role === 'member';
+    assert.equal(q.asked.filters['settlement_shares.team_member_id'], mine ? 'm1' : undefined, '팀원이 남의 납부 행을 물음');
+    if (mine) assert.ok(!/\*|account|bank/.test(q.asked.cols), '팀원이 정산 목록에서 계좌를 물음');
+    // 팀장: 옛 서버는 정산 행에 계좌가 있고, 새 서버는 비어 있다
+    const rows = [raw('S1', 'open', mine ? [1] : [1, 2, 3, 4]), raw('S2', 'open', mine ? [] : [2]), raw('S3', 'done', [1]), raw('S4', 'done', [1])];
+    await act(async () => { q.resolve({ data: rows.map((s) => (mine || after ? s : { ...s, ...bankRow })), error: null }); await flush(); });
+    if (mine || after) {
+      const a = await take('from:settlement_accounts', '?');
+      assert.equal(a.asked.filters.settlement_id, mine ? 'S1' : 'S1,S2,S3', '필요 없는 정산의 계좌를 물음');
+      await act(async () => { a.resolve(after ? { data: [{ id: 'S1', ...bankRow }], error: null } : { data: null, error: { code: 'PGRST205', message: 'no table' } }); await flush(); });
+      if (!after) await answer('from:settlements', 'S1', 'resolve', { data: [{ id: 'S1', ...bankRow }], error: null });
+    }
+    if (mine) assert.equal(count('from:matches'), 0, '팀원이 정산 안 한 경기를 물음');
+    else await answer('from:matches', 'A', 'resolve', { data: [], error: null });
+    const s = useSettlementStore.getState();
+    assert.deepEqual([s.current.id, s.current.accountNo, s.others.map((x) => x.id), s.past.length, s.error], ['S1', NO, ['S2'], 2, null], `${role} ${after ? '적용 뒤' : '적용 전'}`);
+    assert.ok(shows(r, '하나은행'), '계좌가 화면에 없음');
+    if (mine) assert.ok(shows(r, '참석자 4명') && shows(r, '내가 낼 금액 없음'), `팀원 화면 인원·몫 — ${texts(r)}`);
+    await close(r);
+  }
+}
+
+// 올림으로 더 모이는 돈: 다를 때만 짧게 알리고, 차이가 0이면 숨긴다 (코덱스 묶음 3 검수 4)
+for (const role of ['admin', 'member']) {
+  for (const more of [true, false]) {
+    const s = settlement([1, 2, 3, 4].map((i) => share(i, more ? {} : { amount: 25000 })));
+    const r = await open(SettlementScreen, role, { current: more ? s : { ...s, totalAmount: 100000, perPerson: 25000, surplus: 0 } });
+    assert.equal(texts(r).join('').includes(more ? '10원 단위로 올려 39원이 더 모여요' : '더 모여요'), more, `${role}: 차이 ${more ? 39 : 0}원`);
+    await close(r);
+  }
 }
 
 assert.ok(!logged.some((l) => l.includes('987')), '계좌번호가 로그에 남음');

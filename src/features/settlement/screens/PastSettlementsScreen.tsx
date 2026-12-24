@@ -11,7 +11,7 @@ import { Text } from '../../../components/nativeText';
 import { colors, font, size } from '../../../theme';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useTeamStore } from '../../team/stores/teamStore';
-import { useSettlementStore, type Settlement } from '../stores/settlementStore';
+import { headCount, useSettlementStore, type Settlement } from '../stores/settlementStore';
 
 export function PastSettlementsScreen({ navigation }: NativeStackScreenProps<any>) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
@@ -62,7 +62,7 @@ function ListSection({ month, list }: { month: string; list: Settlement[] }) {
       <SectionTitle title={month} />
       <ListGroup>
         {list.map((s) => (
-          <ListRow key={s.id} icon="receipt-text" title={s.memo || '구장비 정산'} sub={`${s.totalAmount.toLocaleString()}원 · ${s.shares.length}명`} right={<ToneChip tone="green" label="완료" />} />
+          <ListRow key={s.id} icon="receipt-text" title={s.memo || '구장비 정산'} sub={`${s.totalAmount.toLocaleString()}원 · ${headCount(s)}명`} right={<ToneChip tone="green" label="완료" />} />
         ))}
       </ListGroup>
     </>

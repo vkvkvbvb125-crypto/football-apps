@@ -40,6 +40,7 @@ export function PrimaryButton({ label, icon, onPress, disabled = false, loading 
       accessibilityState={{ disabled: blocked, busy }}
       disabled={blocked}
       onPress={onPress}
+      needsOffscreenAlphaCompositing={dimmed} // Android 는 겹친 층마다 투명도를 먹여 면은 진하고 글자만 흐려진다 — 한 장으로 합친 뒤 옅게
       style={({ pressed }) => [styles.btn, compact && styles.compact, quiet ? styles.quiet : styles.mint, !quiet && !dimmed && (compact ? styles.glowSmall : styles.glow), dimmed && styles.off, pressed && !blocked && styles.pressed, style]}
     >
       {!quiet && <MintFace round={(compact ? styles.compact : styles.btn).borderRadius} />}

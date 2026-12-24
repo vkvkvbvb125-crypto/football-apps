@@ -39,6 +39,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onV
             key={o.status}
             disabled={disabled}
             onPress={() => onVote(o.status)}
+            needsOffscreenAlphaCompositing={disabled && !on}
             accessibilityRole="button"
             aria-selected={on}
             accessibilityState={{ selected: on, disabled }}

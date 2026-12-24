@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 
 const [dist, exe, pw, only = ''] = process.argv.slice(2);
+assert.ok(fs.existsSync(path.join(dist, 'preview-keys')), '예시 키가 든 번들이 아니다 — node scripts/kickday-preview/build.mjs 로 만든다 (키가 없으면 간편 로그인·지도가 사라져 앱 문제처럼 실패한다)');
 const { chromium } = await import(pathToFileURL(path.join(pw, 'index.mjs')).href);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.otf': 'font/otf', '.ttf': 'font/ttf' };
 const server = http.createServer((req, res) => {
@@ -172,6 +173,82 @@ const tests = {
     const xs = await move;
     assert.ok(xs.length > 3, `x 변화 ${xs}`);
     return `x ${xs[0]} → ${xs.at(-1)}, 프레임 ${xs.length}`;
+  },
+  async '떠 있는 탭바가 내용·토스트를 가리지 않음'() {
+    const measure = (page) => page.evaluate(() => {
+      const box = (e) => e.getBoundingClientRect();
+      const bar = [...document.querySelectorAll('[role=tablist]')].find((t) => t.querySelectorAll('[role=tab]').length === 5);
+      const tabs = [...bar.querySelectorAll('[role=tab]')];
+      const c = box(bar);
+      const scroll = [...document.querySelectorAll('div')].filter((d) => getComputedStyle(d).overflowY === 'auto' && box(d).width && box(d).left >= 0 && box(d).left < innerWidth).at(-1);
+      scroll.scrollTop = 1e6;
+      const low = Math.max(0, ...[...scroll.querySelectorAll('[dir=auto],[role=button],img,svg,input')].map(box).filter((x) => x.width).map((x) => x.bottom));
+      const labels = tabs.map((t) => box(t.lastElementChild));
+      return { gap: c.top - low, bar: [c.left, c.top, c.right, c.bottom], under: innerHeight - c.bottom, tops: [...new Set(labels.map((l) => Math.round(l.top * 2) / 2))], ring: labels[2].top - box(tabs[2].querySelector('img').parentElement).bottom, spill: c.bottom - Math.max(...labels.map((l) => l.bottom)), small: tabs.filter((t) => box(t).width < 44 || box(t).height < 44).length };
+    });
+    const live = 'now=2026-12-26T20:20:00%2B09:00', gaps = [];
+    const cases = [
+      ...['Home', 'Discover', 'Attendance', 'Team', 'Settlement', 'Profile', 'Club', 'Costs'].flatMap((t) => [`role=admin&tab=${t}`, `role=member&tab=${t}`]),
+      `role=admin&tab=Matchday&day=pre&${live}`, `role=admin&tab=Matchday&day=live&${live}`, `role=member&tab=Matchday&day=live&${live}`, `role=admin&tab=Matchday&day=post&${live}`,
+      'role=member&tab=Profile&level=self', 'role=admin&tab=Profile&level=captain', `role=admin&tab=Matchday&day=pre&skill&${live}`, `role=admin&tab=Matchday&day=pre&level=self&${live}`, `role=admin&tab=Matchday&day=live&level=self&${live}`,
+      'role=admin&inset=34', 'role=admin&inset=48', 'role=admin&tab=Club&inset=34', 'role=admin&tab=Club&inset=48', 'role=admin&offline', 'role=admin&tab=Discover&open=many', 'role=admin&state=empty', 'role=admin&state=error',
+    ];
+    const one = async (q) => {
+      const page = await open(q, 'reduce');
+      const m = await measure(page);
+      assert.ok(m.gap >= 12, `${q}: 맨 아래 내용과 바 사이 ${m.gap.toFixed(1)}`);
+      assert.ok(m.under >= Math.max(18, +(q.match(/inset=(\d+)/)?.[1] ?? 0)), `${q}: 바 아래 ${m.under}`);
+      assert.equal(m.small, 0, `${q}: 터치 44 미만`);
+      assert.equal(m.tops.length, 1, `${q}: 이름표 윗줄 ${m.tops}`);
+      gaps.push(m.gap);
+      // 큰 글씨: 이름표 배율 상한 1.3 을 그대로 입힌다
+      await page.evaluate(() => { for (const e of document.querySelectorAll('[role=tab] > [dir=auto]')) Object.assign(e.style, { fontSize: '15.6px', lineHeight: '20.8px' }); });
+      const big = await measure(page);
+      assert.ok(big.tops.length === 1 && big.ring >= 0 && big.spill >= 2 && big.gap >= 8, `${q}: 큰 글씨 ${JSON.stringify(big)}`);
+      await page.close();
+    };
+    for (let i = 0; i < cases.length; i += 6) await Promise.all(cases.slice(i, i + 6).map(one));
+    const over = [];
+    await Promise.all([0, 34, 48].map(async (inset) => {
+      const page = await open(`role=admin&inset=${inset}`, 'reduce');
+      await page.getByRole('button', { name: '보류' }).click();
+      const toast = page.getByText('보류로 바꿨어요');
+      await toast.waitFor({ timeout: 3000 });
+      await page.waitForTimeout(400);
+      const b = await toast.evaluate((e) => e.parentElement.getBoundingClientRect().bottom);
+      const { bar } = await measure(page);
+      over.push(bar[1] - b);
+      assert.ok(bar[1] - b >= 8, `토스트와 바 사이 ${bar[1] - b} (아래 ${inset})`);
+      await page.close();
+    }));
+    // 바 뒤에 꽉 찬 민트·흰색이 지나가도 이름표가 읽힌다 (그림에서 글자색과 바탕을 직접 잰다)
+    const page = await open('role=admin&inset=34', 'reduce');
+    const worst = [];
+    for (const behind of ['#45F5A5', '#FFFFFF']) {
+      await page.evaluate((c) => {
+        const bar = [...document.querySelectorAll('[role=tablist]')].find((t) => t.querySelectorAll('[role=tab]').length === 5);
+        (globalThis.behind ??= bar.parentElement.insertBefore(document.createElement('div'), bar)).style.cssText = `position:absolute;left:0;right:0;bottom:0;height:160px;background:${c}`;
+      }, behind);
+      const colors = await page.locator('[role=tab]').evaluateAll((tabs) => tabs.map((t) => getComputedStyle(t.lastElementChild).color));
+      await page.evaluate(() => { for (const t of document.querySelectorAll('[role=tab]')) t.lastElementChild.style.color = 'transparent'; }); // 바탕만 남긴다
+      for (const [i, c] of colors.entries()) {
+        const box = await page.locator('[role=tab]').nth(i).locator('> :last-child').boundingBox();
+        const png = (await page.screenshot({ clip: box })).toString('base64');
+        worst.push(await page.evaluate(async ([png, c]) => {
+          const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+          const g = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }).getContext('2d'); g.drawImage(img, 0, 0);
+          const lum = (r) => { const [x, y, z] = r.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * x + 0.7152 * y + 0.0722 * z; };
+          const d = g.getImageData(0, 0, img.width, img.height).data, text = lum(c.match(/\d+/g).slice(0, 3).map(Number));
+          let low = 99; for (let k = 0; k < d.length; k += 4) low = Math.min(low, (text + 0.05) / (lum([d[k], d[k + 1], d[k + 2]]) + 0.05));
+          return +low.toFixed(1);
+        }, [png, c]));
+      }
+      await page.locator('[role=tab]').evaluateAll((tabs, colors) => tabs.forEach((t, i) => { t.lastElementChild.style.color = colors[i]; }), colors);
+      if (process.env.BAR_SHOT) await page.screenshot({ path: `${process.env.BAR_SHOT}${behind.slice(1)}.png` });
+    }
+    assert.ok(Math.min(...worst) >= 4.5, `밝은 것이 뒤에 있을 때 이름표 대비 ${worst}`);
+    await page.close();
+    return `${cases.length}개 화면 간격 ${range(gaps.map((g) => +g.toFixed(1)))}, 토스트와 ${range(over)}, 큰 글씨·터치, 밝은 뒤 배경에서 이름표 대비 ${range(worst)}`;
   },
   async '탭을 길게 눌러도 이동'() {
     const page = await open('role=admin');
@@ -768,7 +845,7 @@ const tests = {
   // 진짜 손가락 자리를 눌러 본다 — 짚은 버튼도 하단 탭도 안내가 끝날 때까지 받지 않는다
   async '홈 안내: 짚은 버튼을 눌러도 투표·이동 없음, 말풍선이 가리지 않음'() {
     const steps = [['참석', '보류'], ['매치데이', '참석 명단'], ['정산', '일정'], ['일정', '정산']];
-    const seen = await Promise.all([[360, 756], [390, 844], [320, 568], [844, 390]].map(async ([w, h]) => {
+    const seen = await Promise.all([[360, 756], [360, 690], [390, 844], [320, 568], [844, 390]].map(async ([w, h]) => {
       const page = await open('role=admin&tour');
       await page.setViewportSize({ width: w, height: h });
       const bubble = page.getByRole('dialog', { name: '홈 안내' });
@@ -780,12 +857,12 @@ const tests = {
           const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
           const el = [...document.querySelectorAll('[role=button]')].find((e) => e.innerText.trim() === name && !e.closest('[role=dialog]'));
           let s = el; while (s && getComputedStyle(s).overflowY !== 'auto') s = s.parentElement;
-          return [box(document.querySelector('[role=dialog]')), box(el), box(s)];
+          return [box(document.querySelector('[role=dialog]')), box(el), { ...box(s), b: document.querySelector('[role=tablist]').getBoundingClientRect().top }];
         }, name);
         const at = `${w}x${h} ${name}`;
         assert.ok(b.l >= 0 && b.r <= w && b.t >= 0 && b.b <= h, `말풍선이 화면 밖 ${at} ${JSON.stringify(b)}`);
         assert.ok(b.t >= t.b || b.b <= t.t, `말풍선이 버튼을 가림 ${at}`);
-        assert.ok(t.t >= view.t - 1 && t.b <= view.b + 1, `버튼이 스크롤 밖 ${at}`);
+        assert.ok(t.t >= view.t - 1 && t.b <= view.b + 1, `버튼이 스크롤 밖이거나 탭바 뒤 ${at}`);
         await page.mouse.click((t.l + t.r) / 2, (t.t + t.b) / 2);
         await page.mouse.click(w * 0.5, h - 24); // 하단 '팀' 탭
         await page.waitForTimeout(150);

@@ -15,6 +15,7 @@ import { TeamCrest } from '../../../components/TeamCrest';
 import { Text } from '../../../components/nativeText';
 import { useRefresh } from '../../../lib/useRefresh';
 import { colors, font, radius, raised, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { InviteSheet } from '../components/InviteSheet';
@@ -112,6 +113,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
         {/* 멤버 줄이 다 놓인 뒤에 */}
         {isAdmin && (members.length > 0 || membersFailed) && <TeamNews navigation={navigation} />}
+        <TabBarSpace />
       </ScrollView>
       <MemberSheet id={picked} onClose={() => setPicked(null)} />
       {isAdmin && <InviteSheet visible={inviting} onClose={() => setInviting(false)} />}

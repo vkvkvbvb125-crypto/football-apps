@@ -49,6 +49,7 @@ export const push = { last: null, listener: null, cleared: 0, registered: [] }; 
 globalThis.__push = push;
 export const location = { permission: undefined, services: true, coords: null }; // 휴대폰 위치 — 점검이 채운다
 globalThis.__location = location;
+export const keyboard = new Map(); // 키보드 알림을 듣는 함수 — keyboard.get('keyboardDidShow')()
 export const storage = new Map(); // 기기 저장소(AsyncStorage)
 globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k) };
 globalThis.__fake = {
@@ -115,6 +116,7 @@ globalThis.__host = (name) => {
     })(),
     Modal: (p) => (p.visible === false ? null : createElement('Modal', p)), // 진짜처럼 닫힌 시트는 아무것도 그리지 않는다
     Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },
+    Keyboard: { addListener: (ev, fn) => (keyboard.set(ev, fn), { remove: () => keyboard.delete(ev) }) },
     DarkTheme: { colors: {} },
     PanResponder: { create: () => ({ panHandlers: {} }) },
     AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }), announceForAccessibility() {} },

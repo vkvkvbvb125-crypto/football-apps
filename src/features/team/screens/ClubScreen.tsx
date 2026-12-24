@@ -14,6 +14,7 @@ import { TeamCrest } from '../../../components/TeamCrest';
 import { Text } from '../../../components/nativeText';
 import { useRefresh } from '../../../lib/useRefresh';
 import { colors, font, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { ScheduleRow } from '../../attendance/components/ScheduleRow';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { recruiting } from '../../recruit/recruitService';
@@ -97,6 +98,7 @@ function Club({ navigation }: any) {
         </Appear>
         <View style={styles.space} />
         <PrimaryButton label="매치데이 열기" icon="timer" onPress={() => navigation.navigate('Matchday')} />
+        <TabBarSpace />
       </ScrollView>
       <InviteSheet visible={inviting} onClose={() => setInviting(false)} />
     </ScreenGradient>

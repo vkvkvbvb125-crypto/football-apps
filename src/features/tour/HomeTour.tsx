@@ -10,6 +10,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { Text } from '../../components/nativeText';
 import { reduceMotion } from '../../lib/motion';
 import { alpha, colors, font, shadow } from '../../theme';
+import { barSpace } from '../../navigation/TabBarSpace';
 import { useTeamStore } from '../team/stores/teamStore';
 import { homeScroll, targets, tourText, useTour, type Step } from './tourStore';
 
@@ -30,19 +31,20 @@ const measure = (node: unknown) => new Promise<Box | null>((ok) => {
   view.measureInWindow((x, y, width, height) => { clearTimeout(t); ok(width > 0 && height > 0 ? { x, y, width, height } : null); });
 });
 
-/** 버튼의 자리(덮개 기준). 스크롤 밖이면 가운데로 옮긴 뒤 다시 잰다. 못 찾으면 null */
-export async function locate(step: Step, root: unknown): Promise<Found | null> {
+/** 버튼의 자리(덮개 기준). 스크롤 밖이거나 떠 있는 탭바 뒤(bar)면 보이는 칸 가운데로 옮긴 뒤 다시 잰다. 못 찾으면 null */
+export async function locate(step: Step, root: unknown, bar = 0): Promise<Found | null> {
   const look = async () => {
     const [cover, at, view] = await Promise.all([measure(root), measure(targets[step].current), measure(homeScroll.current)]);
     if (!cover || !at || !view) return null;
-    const inside = at.y >= view.y - 1 && at.y + at.height <= view.y + view.height + 1;
-    return { at, view, inside, found: { step, spot: { ...at, x: at.x - cover.x, y: at.y - cover.y }, width: cover.width, height: cover.height } };
+    const seen = view.height - bar;
+    const inside = at.y >= view.y - 1 && at.y + at.height <= view.y + seen + 1;
+    return { at, seen, inside, found: { step, spot: { ...at, x: at.x - cover.x, y: at.y - cover.y }, width: cover.width, height: cover.height } };
   };
   let now = await look();
   if (!now || now.inside) return now?.found ?? null;
   const inner = await measure((homeScroll.current as unknown as { getInnerViewRef?: () => unknown } | null)?.getInnerViewRef?.());
   if (!inner) return null;
-  homeScroll.current?.scrollTo({ y: Math.max(0, now.at.y - inner.y - (now.view.height - now.at.height) / 2), animated: false });
+  homeScroll.current?.scrollTo({ y: Math.max(0, now.at.y - inner.y - (now.seen - now.at.height) / 2), animated: false });
   for (let i = 0; i < 10; i++) { // 네이티브는 옮긴 자리가 몇 프레임 뒤에 반영된다
     await sleep(50);
     now = await look();
@@ -80,13 +82,14 @@ export function HomeTour() {
   const fade = useRef(new Animated.Value(0)).current;
   const [found, setFound] = useState<Found | null>(null);
   const step = run?.steps[run.i];
+  const bar = barSpace(insets.bottom, fontScale);
 
   useEffect(() => {
     if (!step) return setFound(null);
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const follow = async () => {
-      const at = await locate(step, root.current).catch(() => null);
+      const at = await locate(step, root.current, bar).catch(() => null);
       if (!alive) return;
       if (!at) return useTour.getState().next();
       setFound((old) => (JSON.stringify(old) === JSON.stringify(at) ? old : at));
@@ -94,7 +97,7 @@ export function HomeTour() {
     };
     void follow();
     return () => { alive = false; clearTimeout(timer); };
-  }, [step]);
+  }, [step, bar]);
 
   const shown = found?.step === step ? step : undefined;
   useEffect(() => {

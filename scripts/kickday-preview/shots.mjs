@@ -1,5 +1,5 @@
 // 실제 앱 화면 캡처 + 배치 재기 — 헤드리스 Chromium 만 쓴다(사용자 화면·마우스를 건드리지 않는다).
-// 번들: package.json main 을 scripts/kickday-preview/index.tsx 로 바꿔 `expo export -p web` (EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 — 다른 주소면 미리보기 로그인이 풀려 홈이 빈다. 환경 값을 바꿨으면 --clear).
+// 번들: node scripts/kickday-preview/build.mjs <dist> (예시 키와 가짜 서버 주소를 넣어 만든다).
 // node shots.mjs <dist> <출력 폴더> <chromium 실행 파일> <playwright-core 경로> <폭x높이@배율> <이름|주소 쿼리|누를 글자(>로 이어 씀, '칸 안내=글'·'#칸 이름=글'은 입력, 'tab:'·'radio:'·'switch:' 로 종류를 고른다)>...
 import http from 'node:http';
 import fs from 'node:fs';

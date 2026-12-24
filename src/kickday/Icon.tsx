@@ -1,5 +1,6 @@
 // src/kickday/Icon.tsx — Kickday-Kit 시안이 쓰는 Lucide 아이콘 (docs/kickday-kit/web/icons.js 도형을 그대로 옮김, ISC: docs/kickday-kit/web/LICENSE-lucide.txt)
 // 필요한 것만 옮겼다. 새 아이콘은 icons.js에서 같은 이름의 도형을 복사해 추가한다.
+import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 type Shape = ['path', { d: string }] | ['circle', { cx: number; cy: number; r: number }] | ['rect', { x: number; y: number; width: number; height: number; rx: number }] | ['line', { x1: number; y1: number; x2: number; y2: number }];
@@ -89,5 +90,20 @@ export function Icon({ name, size = 24, color, strokeWidth = 2, fill = 'none' }:
         tag === 'path' ? <Path key={i} {...a} /> : tag === 'circle' ? <Circle key={i} {...a} /> : tag === 'rect' ? <Rect key={i} {...a} /> : <Line key={i} {...a} />,
       )}
     </Svg>
+  );
+}
+
+// Lucide 도형은 긴 변이 18~20 으로 달라 같은 size 로 그리면 어떤 것은 작아 보인다. 작은 넷만 키운다
+// (18 짜리를 끝까지 맞추면 네모난 지갑이 오히려 커 보여 절반만 — 긴 변 차이는 모두 약 1 이내)
+const SMALL: IconName[] = ['search', 'wallet', 'user-round', 'house'];
+
+/** 탭바·홈 빠른 버튼 아이콘: 선 2, 둥근 끝, 눈에 보이는 긴 변(선 포함) = box — 탭 22, 빠른 버튼 24 */
+export function EvenIcon({ name, color, box, fill }: { name: IconName; color: string; box: number; fill?: string }) {
+  const size = (24 * (box - 2)) / (SMALL.includes(name) ? 19 : 20);
+  return (
+    // 지갑은 도형이 격자 가운데에서 0.5 오른쪽에 있다
+    <View style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center', transform: [{ translateX: name === 'wallet' ? -0.5 : 0 }] }}>
+      <Icon name={name} size={size} color={color} strokeWidth={48 / size} fill={fill} />
+    </View>
   );
 }

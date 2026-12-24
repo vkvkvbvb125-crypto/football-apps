@@ -23,6 +23,7 @@ import { Icon } from '../../../kickday/Icon';
 import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { colors, font, radius, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { matchStatus, matchTypeChip } from '../../attendance/components/ScheduleRow';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -177,6 +178,7 @@ export function DiscoverScreen({ navigation, route }: any) {
         )}
         <View style={styles.grow} />
         {add && <PrimaryButton compact icon="plus" label={add} style={styles.add} onPress={() => navigation.navigate(ready ? 'PublishMatch' : 'MatchForm')} />}
+        <TabBarSpace />
       </ScrollView>
       <Sheet visible={choosing} onClose={() => setChoosing(false)} title="경기 필터">
         <FilterForm value={filters} options={options} onApply={(f) => { setFilters(f); setChoosing(false); }} />

@@ -14,6 +14,7 @@ import { Text } from '../../components/nativeText';
 import { useRefresh } from '../../lib/useRefresh';
 import { Icon, type IconName } from '../../kickday/Icon';
 import { colors, font, raised, size } from '../../theme';
+import { TabBarSpace } from '../../navigation/TabBarSpace';
 import { MySkillSheet } from '../skill/MySkillSheet';
 import { LEVELS } from '../skill/skillLevel';
 import { fetchMySkill, type MySkill } from '../team/services/teamService';
@@ -103,6 +104,7 @@ export function ProfileScreen({ navigation }: any) {
         <ListGroup>
           <ListRow icon="circle-user-round" title="프로필과 팀 설정" onPress={() => navigation.navigate('MyPage')} />
         </ListGroup>
+        <TabBarSpace />
       </ScrollView>
       {mine && <MySkillSheet visible={choosing} teamId={activeTeam.team.id} teamName={activeTeam.team.name} mine={mine} onSaved={(next) => { setSkill({ ...next, teamId: activeTeam.team.id }); void loadMembers(); }} onClose={() => setChoosing(false)} />}
     </ScreenGradient>

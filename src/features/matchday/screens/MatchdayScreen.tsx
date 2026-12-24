@@ -18,6 +18,7 @@ import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
 import { useTopOnChange } from '../../../lib/useTopOnChange';
 import { colors, font, radius, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { TeamBoard } from '../../assignment/components/TeamBoard';
 import { useAssignmentStore } from '../../assignment/stores/assignmentStore';
 import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
@@ -126,7 +127,7 @@ export function MatchdayScreen({ navigation, route }: BottomTabScreenProps<any>)
   const frame = (title: string, right: React.ReactNode, body: React.ReactNode, sheets?: React.ReactNode) => (
     <ScreenGradient>
       <TabHeader title={title} hideTeam hideBell right={right} />
-      <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>{body}</ScrollView>
+      <ScrollView ref={scroll} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>{body}<TabBarSpace /></ScrollView>
       {sheets}
       {adding && (
         <GoalSheet

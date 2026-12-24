@@ -18,8 +18,9 @@ import { Text } from '../../../components/nativeText';
 import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { sportOf } from '../../../lib/sport';
-import { Icon, type IconName } from '../../../kickday/Icon';
+import { EvenIcon, Icon, type IconName } from '../../../kickday/Icon';
 import { colors, font, raised, size } from '../../../theme';
+import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { voteWithToast } from '../../attendance/voteToast';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { isActiveTeamMatch, useAttendanceStore } from '../../attendance/stores/attendanceStore';
@@ -356,15 +357,15 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             <Appear index={0} style={styles.quick}>
               {(
                 [
-                  // 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
-                  openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['calendar-check', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
+                  // 탭과 같은 곳으로 가면 탭과 같은 그림을 쓴다. 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
+                  openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['shirt', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
                   ['users', '팀 관리', () => navigation.navigate(isAdmin ? 'Club' : 'Team')],
-                  ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement'), targets.settle],
+                  ['wallet', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement'), targets.settle],
                   ['calendar-days', '일정', () => navigation.navigate('Attendance'), targets.schedule],
                 ] as [IconName, string, () => void, (typeof targets)['settle']?][]
               ).map(([icon, label, go, spot]) => (
                 <Pressable key={label} ref={spot} style={styles.quickTile} onPress={go} accessibilityRole="button">
-                  <Icon name={icon} size={24} color={colors.iconTint} />
+                  <EvenIcon name={icon} box={24} color={colors.green} />
                   <Text style={styles.quickText}>{label}</Text>
                 </Pressable>
               ))}
@@ -427,6 +428,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             )}
           </>
         )}
+        <TabBarSpace />
       </ScrollView>
       {next && showVenue && <VenueInfoSheet match={next} capacity={capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} onRecord={isAdmin ? () => isActiveTeamMatch(next.id) && navigation.navigate('Booking', { matchId: next.id }) : undefined} />}
     </SafeAreaView>

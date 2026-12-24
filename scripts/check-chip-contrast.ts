@@ -1,7 +1,7 @@
 // 칩 글자 대비 점검: node scripts/check-chip-contrast.ts  (Node 22.6+ 타입 스트리핑)
 // 칩 그라데이션의 두 끝 색 모두에서 글자가 WCAG AA(4.5:1) 이상인지, 비선택 칩이 시트·모달 면과 구분되는지 본다.
 import assert from 'node:assert/strict';
-import { chipTones, colors, gradients } from '../src/theme.ts';
+import { chipTones, colors, gradients, iconTones } from '../src/theme.ts';
 
 const lum = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
@@ -35,6 +35,20 @@ for (const bg of [colors.bgRoot, colors.bgScreen, colors.card, colors.modal, col
   const r = ratio(colors.yellow, bg);
   rows.push(`yellow ${bg}: 글자 ${r.toFixed(2)}`);
   assert.ok(r >= 4.5, `yellow 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
+}
+// 아이콘 색(iconTones): 옅은 상자 면(같은 색 rgba)을 실제 바닥 면에 섞은 색 위에서 글리프가 3:1 이상 (WCAG 1.4.11 비글자)
+const blend = (rgba: string, under: string) => {
+  const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
+  const u = [1, 3, 5].map((i) => parseInt(under.slice(i, i + 2), 16));
+  return '#' + [r, g, b].map((c, i) => Math.round(c * a + u[i] * (1 - a)).toString(16).padStart(2, '0')).join('');
+};
+for (const [kind, t] of Object.entries(iconTones)) {
+  for (const under of [colors.bgRoot, colors.bgScreen, colors.card, colors.modal, colors.heroTop]) {
+    const box = blend(t.bg, under);
+    const r = ratio(t.fg, box);
+    rows.push(`icon.${kind} on ${box}(${under}): ${r.toFixed(2)}`);
+    assert.ok(r >= 3, `icon.${kind} 글리프 대비 ${r.toFixed(2)} < 3 (${under})`);
+  }
 }
 // 비선택 칩 면이 시트(card)·모달(modal) 면보다 밝아야 묻히지 않는다
 for (const surface of [colors.card, colors.modal]) {

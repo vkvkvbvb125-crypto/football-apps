@@ -28,7 +28,7 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { glass, colors, radius, alpha, size, raised } from '../../../theme';
+import { glass, colors, radius, alpha, size, raised, iconTones } from '../../../theme';
 import { StatStrip } from '../../../components/StatStrip';
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
@@ -209,8 +209,8 @@ export function TeamHomeScreen({ navigation }: any) {
           {isAdmin && (
             <View style={[styles.card, styles.groupCard]}>
               <Pressable onPress={() => navigation.navigate('TeamSettings')} style={({ pressed }) => [styles.groupRow, pressed && styles.pressed]} accessibilityRole="button">
-                <View style={styles.rowIcon}>
-                  <Ionicons name="settings-outline" size={20} color={colors.textMuted} />
+                <View style={[styles.rowIcon, { backgroundColor: iconTones.settings.bg, borderWidth: 1, borderColor: iconTones.settings.line }]}>
+                  <Ionicons name="settings-outline" size={20} color={iconTones.settings.fg} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={styles.rowTitle}>팀 설정</Text>
@@ -307,7 +307,7 @@ export function TeamHomeScreen({ navigation }: any) {
                       setEditingAnnouncement(null);
                       setFormVisible(true);
                     }} accessibilityRole="button" accessibilityLabel="공지 작성">
-                    <Ionicons name="add-circle-outline" size={22} color={colors.textStrong} />
+                    <Ionicons name="add-circle-outline" size={22} color={iconTones.add.fg} />
                   </Pressable>
                 )}
                 <Pressable onPress={() => setListVisible(true)}>
@@ -368,7 +368,7 @@ export function TeamHomeScreen({ navigation }: any) {
               <Text style={styles.sectionTitle}>투표</Text>
               {isAdmin && (
                 <Pressable onPress={() => setPollFormVisible(true)} accessibilityRole="button" accessibilityLabel="투표 만들기">
-                  <Ionicons name="add-circle-outline" size={22} color={colors.textStrong} />
+                  <Ionicons name="add-circle-outline" size={22} color={iconTones.add.fg} />
                 </Pressable>
               )}
             </View>

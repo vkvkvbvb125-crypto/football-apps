@@ -9,12 +9,12 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { Pressable } from '../../components/Pressable';
 import { Text } from '../../components/nativeText';
 import { IconTile, ToneChip } from '../../components/ToneChip';
-import { colors, font, glass, radius, size } from '../../theme';
+import { colors, font, glass, radius, size, type IconKind } from '../../theme';
 import { askLocation, askNotifications, permLabel, readPermissions, type PermState, type PermStates } from './permissions';
 
-const ITEMS: { key: keyof PermStates; icon: ComponentProps<typeof Ionicons>['name']; title: string; why: string }[] = [
-  { key: 'notifications', icon: 'notifications-outline', title: '알림', why: '경기 일정·참석 투표 마감·정산 요청을 놓치지 않게 알려 드려요' },
-  { key: 'location', icon: 'location-outline', title: '위치 (앱 사용 중에만)', why: '경기 만들 때 주변 풋살장·축구장을 찾는 데만 써요' },
+const ITEMS: { key: keyof PermStates; icon: ComponentProps<typeof Ionicons>['name']; kind: IconKind; title: string; why: string }[] = [
+  { key: 'notifications', icon: 'notifications-outline', kind: 'alert', title: '알림', why: '경기 일정·참석 투표 마감·정산 요청을 놓치지 않게 알려 드려요' },
+  { key: 'location', icon: 'location-outline', kind: 'location', title: '위치 (앱 사용 중에만)', why: '경기 만들 때 주변 풋살장·축구장을 찾는 데만 써요' },
 ];
 
 export function PermissionsScreen({ onDone }: { onDone: () => void }) {
@@ -40,7 +40,7 @@ export function PermissionsScreen({ onDone }: { onDone: () => void }) {
           return (
             <View key={it.key} style={styles.card}>
               <View style={styles.row}>
-                <IconTile tone="green" icon={it.icon} size={40} />
+                <IconTile kind={it.kind} icon={it.icon} size={40} />
                 <View style={styles.body}>
                   <Text style={styles.cardTitle}>{it.title}</Text>
                   <Text style={styles.why}>{it.why}</Text>

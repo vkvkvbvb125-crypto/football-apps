@@ -16,7 +16,7 @@ import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { Appear } from '../../../components/Appear';
 import { TabHeader } from '../../../components/TabHeader';
 import Svg, { Circle } from 'react-native-svg';
-import { glass, colors, radius, font, alpha, size, raised, statusTone, tones } from '../../../theme';
+import { glass, colors, radius, font, alpha, size, raised, statusTone, tones, iconTones } from '../../../theme';
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -467,7 +467,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
                 ) : (
                   remindCount > 0 && (
                     <Pressable onPress={remindUnpaid} style={({ pressed }) => [styles.remindBtn, remindState === 'sent' && styles.remindBtnDone, pressed && styles.pressed]}>
-                      <Ionicons name="notifications-outline" size={16} color={remindState === 'sent' ? colors.green : tones.red.fg} />
+                      <Ionicons name="notifications-outline" size={16} color={remindState === 'sent' ? colors.green : iconTones.alert.fg} />
                       <Text style={[styles.remindText, remindState === 'sent' && { color: colors.green }]}>
                         {remindState === 'sent'
                           ? '독촉 알림을 보냈어요'

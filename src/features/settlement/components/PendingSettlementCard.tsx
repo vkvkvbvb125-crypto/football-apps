@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha } from '../../../theme';
+import { glass, colors, alpha, iconTones } from '../../../theme';
 
 interface Props {
   matchLabel: string; // "7월 26일 (일) · 풋살장 A구장"
@@ -83,9 +83,9 @@ export function PendingSettlementCard({
 
 /** 정산 이력이 아예 없는 팀의 빈 상태 */
 const FLOW = [
-  { icon: 'football-outline', title: '경기 종료', sub: '참석 투표 인원이 정산 대상이 돼요' },
-  { icon: 'calculator-outline', title: '정산 만들기', sub: '대관비를 넣으면 1인당 금액이 계산돼요' },
-  { icon: 'checkmark-done-outline', title: '입금 확인', sub: '입금한 사람·미납자가 색으로 나뉘어요' },
+  { icon: 'football-outline', kind: 'match', title: '경기 종료', sub: '참석 투표 인원이 정산 대상이 돼요' },
+  { icon: 'calculator-outline', kind: 'money', title: '정산 만들기', sub: '대관비를 넣으면 1인당 금액이 계산돼요' },
+  { icon: 'checkmark-done-outline', kind: 'check', title: '입금 확인', sub: '입금한 사람·미납자가 색으로 나뉘어요' },
 ] as const;
 
 export function SettlementEmpty({ isAdmin, onSchedule }: { isAdmin: boolean; onSchedule: () => void }) {
@@ -102,8 +102,8 @@ export function SettlementEmpty({ isAdmin, onSchedule }: { isAdmin: boolean; onS
       <View style={[styles.card, { gap: 0, paddingVertical: 6 }]}>
         {FLOW.map((f, i) => (
           <View key={f.title} style={[emptyStyles.step, i > 0 && emptyStyles.stepLine]}>
-            <View style={emptyStyles.stepIcon}>
-              <Ionicons name={f.icon} size={18} color={colors.green} />
+            <View style={[emptyStyles.stepIcon, { backgroundColor: iconTones[f.kind].bg, borderWidth: 1, borderColor: iconTones[f.kind].line }]}>
+              <Ionicons name={f.icon} size={18} color={iconTones[f.kind].fg} />
             </View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={emptyStyles.stepTitle}>{i + 1}. {f.title}</Text>

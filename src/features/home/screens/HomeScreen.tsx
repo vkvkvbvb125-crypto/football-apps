@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { glass, colors, radius, alpha, size, statusTone, tones } from '../../../theme';
+import { glass, colors, radius, alpha, size, statusTone, tones, iconTones } from '../../../theme';
 import { AvatarStack } from '../../../components/Avatar';
 import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
@@ -334,14 +334,14 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               {isAdmin && (
                 <View style={styles.actions}>
                   <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
-                    <Ionicons name="notifications-outline" size={16} color={colors.textStrong} />
+                    <Ionicons name="notifications-outline" size={16} color={iconTones.alert.fg} />
                     <Text style={styles.ghostText}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '미투표 독촉'}</Text>
                   </Pressable>
-                  <Pressable style={styles.icon} onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
-                    <Ionicons name="people-outline" size={20} color={colors.textStrong} />
+                  <Pressable style={[styles.icon, iconBox.people]} onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
+                    <Ionicons name="people-outline" size={20} color={iconTones.people.fg} />
                   </Pressable>
-                  <Pressable style={styles.icon} onPress={() => navigation.navigate('Attendance', { openCreate: true })} accessibilityRole="button" accessibilityLabel="경기 만들기">
-                    <Ionicons name="add" size={22} color={colors.textStrong} />
+                  <Pressable style={[styles.icon, iconBox.add]} onPress={() => navigation.navigate('Attendance', { openCreate: true })} accessibilityRole="button" accessibilityLabel="경기 만들기">
+                    <Ionicons name="add" size={22} color={iconTones.add.fg} />
                   </Pressable>
                 </View>
               )}
@@ -389,7 +389,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         <View style={styles.list}>
           <Text style={styles.h2}>팀 소식</Text>
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="공지 보기">
-            <View style={styles.tile}><Ionicons name="megaphone-outline" size={20} color={colors.textMuted} /></View>
+            <View style={[styles.tile, iconBox.notice]}><Ionicons name="megaphone-outline" size={20} color={iconTones.notice.fg} /></View>
             <View style={styles.newsBody}>
               <Text style={styles.small}>{topNotice?.is_pinned ? '고정 공지' : '공지'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{topNotice ? topNotice.title : '아직 공지가 없어요'}</Text>
@@ -399,7 +399,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="투표 보기">
-            <View style={styles.tile}><Ionicons name="stats-chart-outline" size={20} color={colors.textMuted} /></View>
+            <View style={[styles.tile, iconBox.poll]}><Ionicons name="stats-chart-outline" size={20} color={iconTones.poll.fg} /></View>
             <View style={styles.newsBody}>
               <Text style={styles.small}>{openPoll ? `투표 진행 중 · ${openPoll.responses.length}명 참여` : '투표'}</Text>
               <Text style={styles.newsTitle} numberOfLines={2}>{openPoll ? openPoll.question : '진행 중인 투표가 없어요'}</Text>
@@ -408,7 +408,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           </Pressable>
           <View style={styles.ruleSoft} />
           <Pressable style={styles.news} onPress={() => navigation.navigate('Settlement')} accessibilityRole="button" accessibilityLabel="정산 보기">
-            <View style={styles.tile}><Ionicons name="wallet-outline" size={20} color={colors.textMuted} /></View>
+            <View style={[styles.tile, iconBox.money]}><Ionicons name="wallet-outline" size={20} color={iconTones.money.fg} /></View>
             <View style={styles.newsBody}>
               <Text style={styles.small}>{current ? `정산 진행 중 · 1인당 ${current.perPerson.toLocaleString()}원` : '정산'}</Text>
               {duesSummary ? (
@@ -539,3 +539,6 @@ const styles = StyleSheet.create({
   count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rowMeta: { color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
 });
+
+/** 아이콘 상자 면·테두리 — 종류별 색(iconTones) */
+const iconBox = Object.fromEntries(Object.entries(iconTones).map(([k, t]) => [k, { backgroundColor: t.bg, borderColor: t.line }])) as Record<keyof typeof iconTones, { backgroundColor: string; borderColor: string }>;

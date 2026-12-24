@@ -12,7 +12,7 @@ import { useAuthStore } from '../auth/stores/authStore';
 import { useTeamStore } from '../team/stores/teamStore';
 import { signOutWithCleanup } from '../../lib/sessionCleanup';
 import { sportOf } from '../../lib/sport';
-import { colors, font, glass, size } from '../../theme';
+import { colors, font, glass, iconTones, size, type IconKind } from '../../theme';
 
 const PROVIDER: Record<string, string> = { kakao: '카카오', google: '구글', apple: 'Apple', email: '이메일' };
 
@@ -27,10 +27,10 @@ function confirmSignOut() {
   ]);
 }
 
-function Row({ icon, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; sub?: string; onPress: () => void }) {
+function Row({ icon, kind, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; kind: IconKind; title: string; sub?: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.85 }]} accessibilityRole="button">
-      <Ionicons name={icon} size={20} color={colors.textMuted} />
+      <Ionicons name={icon} size={20} color={iconTones[kind].fg} />
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle}>{title}</Text>
         {!!sub && <Text style={styles.rowSub}>{sub}</Text>}
@@ -77,11 +77,11 @@ export function MyPageScreen({ navigation }: any) {
 
         <Text style={styles.groupLabel}>앱</Text>
         <View style={styles.card}>
-          <Row icon="settings-outline" title="설정" sub="알림·위치 권한 · 약관 · 앱 정보 · 계정 삭제" onPress={() => navigation.navigate('AppSettings')} />
+          <Row icon="settings-outline" kind="settings" title="설정" sub="알림·위치 권한 · 약관 · 앱 정보 · 계정 삭제" onPress={() => navigation.navigate('AppSettings')} />
           {activeTeam?.role === 'admin' && (
             <>
               <View style={styles.rule} />
-              <Row icon="people-outline" title="팀 설정" sub="정기모임 · 회비 · 실력 레벨 · 게스트" onPress={() => navigation.navigate('TeamSettings')} />
+              <Row icon="people-outline" kind="people" title="팀 설정" sub="정기모임 · 회비 · 실력 레벨 · 게스트" onPress={() => navigation.navigate('TeamSettings')} />
             </>
           )}
         </View>

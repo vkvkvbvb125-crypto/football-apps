@@ -11,11 +11,11 @@ import { Text } from '../../components/nativeText';
 import { ToneChip } from '../../components/ToneChip';
 import { AccountLinks } from './AccountLinks';
 import { askLocation, askNotifications, permLabel, readPermissions, type PermStates } from '../permissions/permissions';
-import { colors, font, glass } from '../../theme';
+import { colors, font, glass, iconTones, type IconKind } from '../../theme';
 
-const PERMS: { key: keyof PermStates; icon: keyof typeof Ionicons.glyphMap; title: string; sub: string }[] = [
-  { key: 'notifications', icon: 'notifications-outline', title: '알림', sub: '일정·투표 마감·정산 알림' },
-  { key: 'location', icon: 'location-outline', title: '위치', sub: '주변 구장 찾기 (앱 사용 중에만)' },
+const PERMS: { key: keyof PermStates; icon: keyof typeof Ionicons.glyphMap; kind: IconKind; title: string; sub: string }[] = [
+  { key: 'notifications', icon: 'notifications-outline', kind: 'alert', title: '알림', sub: '일정·투표 마감·정산 알림' },
+  { key: 'location', icon: 'location-outline', kind: 'location', title: '위치', sub: '주변 구장 찾기 (앱 사용 중에만)' },
 ];
 
 export function SettingsScreen({ navigation }: any) {
@@ -58,7 +58,7 @@ export function SettingsScreen({ navigation }: any) {
                 accessibilityRole="button"
                 accessibilityLabel={`${p.title} 권한, ${st ? permLabel[st] : '확인 중'}`}
               >
-                <Ionicons name={p.icon} size={20} color={colors.textMuted} />
+                <Ionicons name={p.icon} size={20} color={iconTones[p.kind].fg} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>{p.title}</Text>
                   <Text style={styles.rowSub}>{p.sub}</Text>

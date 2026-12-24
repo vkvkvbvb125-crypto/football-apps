@@ -116,6 +116,29 @@ export const tones = {
 } as const;
 export type Tone = keyof typeof tones;
 
+/**
+ * 아이콘 색 (CEO 지시 2026-12-24) — 같은 종류 아이콘은 앱 어디서나 같은 색. 팔레트 안의 두 색만: 노랑(돈·알림·공지) / 초록(사람·투표·만들기·설정·위치·경기).
+ * 글리프는 fg, 아이콘 상자 면은 같은 색 0.12, 테두리 0.28. 상자 위 글리프 대비는 check-chip-contrast 가 3:1 이상(WCAG 1.4.11)인지 본다.
+ */
+function iconTone(fg: string) {
+  return { fg, bg: alpha(fg, 0.12), line: alpha(fg, 0.28) } as const;
+}
+const iconYellow = iconTone(colors.yellow);
+const iconGreen = iconTone(colors.green);
+export const iconTones = {
+  notice: iconYellow, // megaphone — 공지
+  money: iconYellow, // wallet·calculator — 회비·정산
+  alert: iconYellow, // notifications(종) — 알림·독촉
+  poll: iconGreen, // stats-chart — 투표
+  people: iconGreen, // people — 멤버·명단·팀 설정
+  add: iconGreen, // add·add-circle — 만들기·작성
+  settings: iconGreen, // settings — 설정
+  location: iconGreen, // location — 위치
+  match: iconGreen, // football — 경기
+  check: iconGreen, // checkmark-done — 입금 확인
+} as const;
+export type IconKind = keyof typeof iconTones;
+
 /** 참석·입금 상태는 어느 화면에서나 같은 색 */
 export const statusTone = {
   attend: 'green',

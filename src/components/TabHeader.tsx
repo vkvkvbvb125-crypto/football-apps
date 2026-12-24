@@ -26,13 +26,15 @@ interface TabHeaderProps {
   brand?: boolean;
   /** 로고 머리 오른쪽에 팀 이름을 보이고, 누르면 부른다 (시안 23·24) */
   onTeamPress?: () => void;
+  /** 이 화면은 벨을 두지 않는다 (시안 27) */
+  hideBell?: boolean;
   /** 벨 왼쪽에 놓는 화면 동작 버튼 */
   right?: ReactNode;
   /** 알림 목록을 화면에서도 열 수 있게 할 때 [열림, 바꾸기] */
   panel?: [boolean, (open: boolean) => void];
 }
 
-export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, right, panel }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, hideBell, right, panel }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const notifications = useNotificationsStore((s) => s.notifications);
   const loading = useNotificationsStore((s) => s.loading);
@@ -74,9 +76,9 @@ export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress,
         </Pressable>
       )}
       {right}
-      <IconButton icon="bell" label={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : '알림'} onPress={() => setPanelVisible(true)}>
+      {!hideBell && <IconButton icon="bell" label={unreadCount > 0 ? `알림 ${unreadCount}개 안 읽음` : '알림'} onPress={() => setPanelVisible(true)}>
         {unreadCount > 0 && <View style={styles.dot} />}
-      </IconButton>
+      </IconButton>}
 
       <Modal visible={panelVisible} transparent animationType="fade" onRequestClose={() => setPanelVisible(false)}>
         <Pressable scaleOnPress={false} style={styles.overlay} onPress={() => setPanelVisible(false)}>

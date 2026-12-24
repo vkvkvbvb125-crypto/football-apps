@@ -4,6 +4,7 @@
 - **방향(CEO, 2026-12-24)**: Kickday 패키지(`docs/kickday-kit/`)를 그대로 구현한다. 기존 디자인과 섞는 방향은 취소. 90개 화면·상태를 모두 반영하고 임의로 단순화하지 않는다.
 - **품질(CEO)**: 요소의 위치·순서·종류는 패키지 그대로 두고 글자 위계, 면 밝기 깊이감, 간격(8의 배수)·터치 44, 기존 움직임, 빈·오류·로딩 상태의 완성도만 다듬는다. 패키지에 없는 그라데이션·유리 효과·새 연출은 넣지 않는다.
 - Supabase·Zustand·투표·정원/대기·권한·정산 로직은 유지. 백엔드가 없는 화면은 UI와 타입까지만 만들고 앱에서는 없다고 알린다.
+- **빈 곳(CEO, 2026-12-24)**: 패키지에 내용이 없어 비는 자리는 실제 운영에 필요한 내용으로 스스로 판단해 채운다. 기존 요소의 위치·순서와 디자인 언어는 지키고, 실제 자료가 있을 때만 보인다(없으면 숨기거나 정직한 빈 상태). 더하고 옮기고 뺀 것은 이유와 함께 보고한다. 뒤 묶음에도 적용.
 
 ## 0. 자료 위치
 
@@ -37,7 +38,7 @@
 | 탭 구성 | 홈·일정·매치데이·정산·팀 | 홈·경기·팀·정산·내 정보 |
 | 상징 그래픽 | 3D 행성 구(PlanetStill) | 제공 축구공 PNG(ball.png), 구장 PNG |
 | 핫핑크 | 금지 | 패키지에도 없음(일치) |
-| 주말 색(토 파랑·일 빨강) | CEO 12-23 지시 | 패키지 달력(27)은 확인 필요 — 달력 작업 때 대조 |
+| 주말 색(토 파랑·일 빨강) | CEO 12-23 지시 | 패키지 달력(27)도 같음 — 토 `#97BDFF`, 일 `#FA8989` |
 
 ## 3. 90개 화면 → 기존 라우트·데이터·권한 대조표
 
@@ -66,22 +67,22 @@
 | 19 | joinclub | 초대 코드 입력 | TeamStartScreen 참여 단계 + pendingInviteStore | invite_code | 로그인 | 있음 |
 | 20 | home | 팀장 홈 | `Main/Home` | attendance·team·notifications·announcements | A | ✅ 묶음 1 |
 | 21 | memberhome | 팀원 홈 | `Main/Home` (role 분기) | 같음 + settlement(내 몫) | M | ✅ 묶음 1 |
-| 22 | empty | 첫 경기 만들기 | Home 빈 상태 → `Attendance{openCreate}` | matches 0건 | A(M은 안내문) | ✅ 묶음 1 |
+| 22 | empty | 첫 경기 만들기 | Home 빈 상태 → `MatchForm`(정기 경기는 `{repeat}`) | matches 0건 | A(M은 안내문) | ✅ 묶음 1 |
 | 23 | homeerr | 홈 오류 | Home 오류 상태(attendanceStore.error) | — | 모두 | ✅ 묶음 1 |
 | 24 | homeload | 홈 로딩 | Home 스켈레톤 | loaded 전 | 모두 | ✅ 묶음 1 |
 | 25 | poll | 참석자 명단 | `Roster` 화면(RosterScreen) + 미응답 알림(notifyTeam) | votes, members | 모두(독촉 A) | ✅ 묶음 1 |
 | 26 | voted | 투표 완료 | Home MatchCard 참석 상태(미니 코트·구장 정보) | myVote, venue | 모두 | ✅ 묶음 1 |
-| 27 | calendar | 월간 일정 | `Attendance` CalendarGrid·MonthNavigator·ScheduleRow | matches | 모두 | 있음 |
-| 28 | detail | 경기 상세 | MatchDetailCard (+Weather, PlaceDetail) | match, votes | 모두 | 있음 |
-| 29 | menu | 경기 관리 메뉴 | MatchDetailCard 관리 액션(수정·예약·취소/삭제) | updateMatch/deleteMatch | A | 있음 |
-| 30 | editgame | 경기 수정 | CreateMatchSheet(수정 모드) | updateMatch | A | 있음 |
-| 31 | booking | 구장 예약 기록 | BookingSheet + bookingStore | booking 기록(구장 실예약 아님) | A | 있음 |
-| 32 | calempty | 일정 없음 | Attendance 빈 날짜 → CreateMatchSheet(날짜 채움) | — | A | 부분 |
-| 33 | calerror | 일정 오류 | Attendance 목록 오류(달력 유지) | — | 모두 | 부분 |
-| 34 | create | 경기 만들기 | CreateMatchSheet (장소 미정 허용) | createMatch | A | 있음 |
-| 35 | deadline | 직접 마감 설정 | DeadlinePicker | vote_deadline | A | 있음 |
-| 36 | venue | 구장 검색 | PlaceSearchModal (search-places 함수, 최근 구장) | venueService | A | 있음 |
-| 37 | venuedetail | 구장 상세 | PlaceDetailModal | place | A | 있음 |
+| 27 | calendar | 월간 일정 | `Attendance`(AttendanceScreen) CalendarGrid·MonthNavigator·ScheduleRow | matches | 모두 | ✅ 묶음 2 |
+| 28 | detail | 경기 상세 | `MatchDetail` 화면 (+날씨·예약·매치데이) | match, votes | 모두 | ✅ 묶음 2 |
+| 29 | menu | 경기 관리 메뉴 | `MatchDetail` 오른쪽 위 메뉴 시트 | updateMatch/deleteMatch | A | ✅ 묶음 2 |
+| 30 | editgame | 경기 수정 | `MatchForm {matchId}` | updateMatch | A | ✅ 묶음 2 |
+| 31 | booking | 구장 예약 기록 | `Booking {matchId}` + bookingStore | booking 기록(구장 실예약 아님) | A | ✅ 묶음 2 |
+| 32 | calempty | 일정 없음 | `Attendance` 빈 날짜 → `MatchForm {date}` | — | A | ✅ 묶음 2 |
+| 33 | calerror | 일정 오류 | `Attendance` 오류(달력 유지) | — | 모두 | ✅ 묶음 2 |
+| 34 | create | 경기 만들기 | `MatchForm` | createMatch | A | ✅ 묶음 2 |
+| 35 | deadline | 직접 마감 설정 | `MatchForm` 직접 설정 + DateTimeSheet | vote_deadline | A | ✅ 묶음 2 |
+| 36 | venue | 구장 검색 | VenuePicker(PlaceSearchModal.tsx) | venueService | A | ✅ 묶음 2 |
+| 37 | venuedetail | 구장 상세 | VenueDetailSheet | place | A | ✅ 묶음 2 |
 | 38 | ready | 경기 전 팀 편성 | `Matchday` 경기 전 + TeamSplitCard(코트 배치 pitchSlots) | assignmentStore | A(편성) / M 보기 | 있음 |
 | 39 | match | 경기 기록 | `Matchday` 당일 + TimerPanel·GoalRecorder | matchdayStore(goals·quarters) | A | 있음 |
 | 40 | result | 경기 종료 | `Matchday` 종료 후 → 정산 연결 | goals, mvp | 모두 | 있음 |
@@ -156,11 +157,17 @@
 8. **알림 읽음 개별 처리(68)**: 현재 전체 읽음만.
 9. **주차 안내(90)**: 주차 정보를 담을 곳이 없어 항상 '구장에 문의'로 보인다. 필요하면 `matches.parking_note text null`(팀장이 경기 만들 때 입력).
 10. **팀 전환(23·24 머리의 팀 이름 ⌄ → myteams)**: 여러 팀을 오가는 화면이 없어 지금은 팀 탭으로 간다.
+11. **유니폼 안내(28)**: 담을 곳이 없어 줄을 숨겼다. 필요하면 `matches.uniform_note text null`.
+12. **예약 상태·예약자(31)**: `match_bookings`에는 기록이 있느냐 없느냐뿐이라 '예약 전/예약 완료'만 보여 준다. '확인 필요'와 예약자를 쓰려면 `match_bookings.status text check (status in ('before','done','check')) default 'done'`, `booker_name text null`과 `save_match_booking` 인자 추가.
+13. **우천 결정(28)**: 저장할 곳이 없어 알림만 보내고 앱을 켜 둔 동안만 기억한다. 필요하면 `matches.weather_decision text null`.
+14. **구장 바닥·주차(37)**: 장소 검색 결과에 없다. 유형은 검색 분류(풋살장·실내)까지만 보인다.
+15. **반복 경기 묶음(30)**: 반복으로 만든 경기들을 잇는 값이 없어 '이후 경기 모두 수정·취소'를 할 수 없다. 필요하면 `matches.series_id uuid null`.
 
 ## 5. 화면 연결 (패키지 prototype.js 기준)
 
 - 탭: 홈(Home)·경기(Discover = 73)·팀(Team)·정산(Settlement)·내 정보(Profile). 월간 일정(Attendance)과 매치데이(Matchday)는 탭바에 없는 라우트이고 각각 경기·팀 탭이 켜진다. 푸시 이동 이름은 그대로다.
-- 홈: 경기 찾기→Discover, 팀 관리→Team, 정산→Settlement, 일정→Attendance, 배너 팀장→Hiring(83)·팀원→공지 상세, 매치데이→Matchday, 참석 명단→Roster(25), 공지→공지 목록, 시간→그날 일정, 코트→구장 정보(90).
+- 홈: 경기 찾기→Discover, 팀 관리→Team, 정산→Settlement, 일정→Attendance, 배너 팀장→Hiring(83)·팀원→공지 상세, 매치데이→Matchday, 참석 명단→Roster(25), 공지→공지 목록, 시간→경기 상세(28), 코트→구장 정보(90).
+- 일정(27)→경기 상세→메뉴(29)→수정(30)·예약(31)·명단(25). 경기 만들기(34)는 저장하면 일정으로 돌아가 그 날짜를 연다. 상세·만들기·예약은 탭 위에 쌓이는 화면이라 탭으로 돌아갈 때는 `popTo('Main', …)`을 쓴다(`navigate`는 Main 을 하나 더 쌓는다).
 - 임시: Discover·Hiring은 서버가 없어 '아직 없다'는 안내 화면(묶음 9·8에서 교체). 팀·정산·내 정보 탭은 기존 화면(82·85는 묶음 8, 87은 묶음 5).
 
 ## 6. 작업 순서
@@ -168,7 +175,7 @@
 | 묶음 | 화면 | 수 | 상태 |
 | --- | --- | --- | --- |
 | 1 | 공통 토대 + 홈 20–26, 90 | 8 | ✅ |
-| 2 | 경기·일정 27–37 | 11 | |
+| 2 | 경기·일정 27–37 (+ 홈 이후 일정·팀 소식) | 11 | ✅ |
 | 3 | 정산 45–52 | 8 | |
 | 4 | 팀·공지·투표 53–64 | 12 | |
 | 5 | 내 정보·설정·알림·오류 65–72, 87, 89 | 10 | |
@@ -180,7 +187,7 @@
 ## 7. 공통 토대 (묶음 1에서 만든 것)
 
 - `src/theme.ts`: 앱 전역 색·글자·모서리·크기. 색은 `src/kickday/tokens.ts`에서 가져온다. 새 화면은 여기 이름만 쓴다.
-- `src/components/`: TabHeader(로고·제목·벨), StackHeader(뒤로+제목), IconButton, PrimaryButton(`icon`·`compact`), ForestSurface(초록 카드), ListGroup·ListRow·SectionTitle, Sheet, Field, Chip, Segmented, Avatar·AvatarStack, EmptyState(빈·오류·준비 중), Skeleton·Pulse, StatusNote, Toast.
+- `src/components/`: TabHeader(로고·제목·벨), StackHeader(뒤로+제목), IconButton, PrimaryButton(`icon`·`compact`), ForestSurface(초록 카드), ListGroup·ListRow·SectionTitle, Sheet, Field, Chip, Segmented, Avatar·AvatarStack, EmptyState(빈·오류·준비 중), Skeleton·Pulse, StatusNote, Toast. 묶음 2에서 추가: FormScreen(입력 화면 한 벌 — 키보드 위 저장 버튼), CheckBox, FieldLabel·FieldButton.
 - 깊이감은 그림자 없이 면 밝기 단계(바탕 #0E1113 → 카드 #1B2024 → 올림 #292F33)와 카드보다 한 단계 밝은 1px 가장자리(#262D31).
 - 움직임은 기존 것만: Pressable 눌림, 탭 전환, Appear, Sheet 스프링, Segmented 이동, Skeleton. 모두 '동작 줄이기'를 따른다.
 
@@ -188,7 +195,7 @@
 
 - `npx tsc --noEmit`, `scripts/check-*`(24개, `node scripts/checks.mjs`).
 - 캡처·측정: package.json `main`을 잠시 `scripts/kickday-preview/index.tsx`로 바꾸고 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 EXPO_PUBLIC_SUPABASE_ANON_KEY=preview npx expo export -p web --output-dir <dist>` 후 되돌린다. 이어서 `node scripts/kickday-preview/shots.mjs`(캡처 + 간격·터치·겹침·잘림·밑선 재기), `motion.mjs`(움직임을 프레임으로 재기). 예시 데이터는 이 폴더에만 있고 네트워크는 모두 끊는다.
-- 결과: `docs/kickday-kit-full/bundle-1/`.
+- 결과: `docs/kickday-kit-full/bundle-1/`, `bundle-2/`(11개 화면 + 새 홈 20·21).
 - 실기기 확인은 따로 필요하다(글꼴 렌더링, 안전 영역, 흑백 공 필터, 스프링 느낌).
 
 ## 9. 패키지 값과 다르게 쓴 곳 (묶음 1)
@@ -202,3 +209,18 @@
 | 24 로딩에 인사말 없음 | 인사말을 먼저 보여 줌 | 본 화면으로 바뀔 때 경기 카드가 72 아래로 튀지 않게 |
 | 응답 칸 안쪽 여백 4 | 2 | 바깥 높이 48 안에 터치 44를 넣기 위해 (8의 배수 예외) |
 | 정원 차면 참석 불가 | '대기 신청'·'대기 N번' | 기존 대기 규칙 유지 |
+
+### 묶음 2
+
+| 패키지 | 앱 | 이유 |
+| --- | --- | --- |
+| 27 목록의 '대외전' | '대외전 vs 상대 팀' | 상대 팀 자료가 있다 |
+| 27 지난 날짜에도 같은 안내 | 지난 날짜·팀원에게는 만들기 버튼 없음 | 지난 경기는 만들 수 없고 팀원은 권한이 없다 |
+| 28 투표 마감 '1일 전' | 실제 날짜·시각 | 직접 설정·마감 없음까지 한 가지로 정확히 |
+| 28 유니폼 줄 | 숨김(§4-11), 대신 날씨·구장 예약 줄 | 자료가 있는 것만 |
+| 30·34 브라우저 기본 날짜·시간 칸 | 앱의 달력·휠 시트 | 휴대폰마다 다른 기본 창 대신 같은 디자인 |
+| 30 | 쿼터 시간 칸 추가 | 기존 기능 유지 |
+| 31 예약 상태 3칸 고르기·예약자 | 상태 표시만, 예약자 숨김(§4-12), 예약번호·예약 링크 칸 추가 | 자료가 있는 것만 + 기존 기능 유지 |
+| 36·37 | 위치 허용 안내, 저장한 대관비 | 기존 기능 유지 |
+| 달력 칸 42 등 | 44(320 폭에서는 가로 38) | 터치 44. 320 폭은 7칸이 물리적으로 들어가지 않는다 |
+| 20·21 아래 빈 곳 | 이후 일정(2경기)·팀 소식, 오늘·내일 닫히는 투표는 참석 수 옆에 '내일 마감' | CEO 결정. 기존 요소 위치는 그대로 |

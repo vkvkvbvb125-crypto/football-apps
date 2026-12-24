@@ -84,8 +84,8 @@ export const colors = {
   red: k.danger,
 
   // 달력 주말 — 토 파랑·일 빨강. 화면 배경·카드·비선택 칩 면 모두 4.5:1 이상 (check-chip-contrast)
-  saturday: k.teamB,
-  sunday: k.danger,
+  saturday: '#97BDFF', // .days 7n
+  sunday: '#FA8989', // .days 7n+1
 
   // 예외
   kakao: '#FEE500',

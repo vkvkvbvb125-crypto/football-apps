@@ -85,6 +85,10 @@ export interface UpdateMatchInput {
   placeCategory: string | null;
   voteDeadline: string | null;
   quarterMinutes: number;
+  locationPending: boolean;
+  /** 유형이나 상대 팀을 바꿨을 때만 보낸다 — match_type 마이그레이션 전 서버에서도 나머지 수정은 되게 */
+  matchTypeChanged: boolean;
+  opponentName: string | null;
 }
 
 export async function updateMatch(matchId: string, input: UpdateMatchInput) {
@@ -99,6 +103,8 @@ export async function updateMatch(matchId: string, input: UpdateMatchInput) {
       place_category: input.placeCategory,
       vote_deadline: input.voteDeadline,
       quarter_minutes: input.quarterMinutes,
+      location_pending: input.locationPending,
+      ...(input.matchTypeChanged ? { match_type: input.opponentName ? ('external' as const) : ('intra' as const), opponent_name: input.opponentName } : {}),
     })
     .eq('id', matchId);
   if (error) throw error;

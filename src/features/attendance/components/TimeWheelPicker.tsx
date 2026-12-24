@@ -1,19 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+// 시·분 휠 — DateTimeSheet 안에서 쓴다
+import { useEffect, useRef } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Modal } from '../../../components/Modal';
 import { Text } from '../../../components/nativeText';
-import { Pressable } from '../../../components/Pressable';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, font } from '../../../theme';
+import { colors } from '../../../theme';
 
-export const ITEM_HEIGHT = 44;
+const ITEM_HEIGHT = 44;
 const VISIBLE_COUNT = 3;
-export const WHEEL_HEIGHT = ITEM_HEIGHT * VISIBLE_COUNT;
-export const WHEEL_PADDING = ITEM_HEIGHT * Math.floor(VISIBLE_COUNT / 2);
+const WHEEL_HEIGHT = ITEM_HEIGHT * VISIBLE_COUNT;
+const WHEEL_PADDING = ITEM_HEIGHT * Math.floor(VISIBLE_COUNT / 2);
 
-export const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06~23
-export const MINUTES = Array.from({ length: 60 }, (_, i) => i); // 00~59
+const HOURS = Array.from({ length: 18 }, (_, i) => i + 6); // 06~23
+const MINUTES = Array.from({ length: 60 }, (_, i) => i); // 00~59
 
 export function pad(n: number) {
   return String(n).padStart(2, '0');
@@ -32,7 +30,7 @@ interface WheelProps {
   resetKey?: unknown;
 }
 
-export function Wheel({ data, selected, onSelect, resetKey }: WheelProps) {
+function Wheel({ data, selected, onSelect, resetKey }: WheelProps) {
   const scrollRef = useRef<ScrollView>(null);
   const settleTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const initialIndex = Math.max(0, data.indexOf(selected));
@@ -73,6 +71,7 @@ export function Wheel({ data, selected, onSelect, resetKey }: WheelProps) {
       style={reelStyles.wheel}
       contentContainerStyle={{ paddingVertical: WHEEL_PADDING }}
       showsVerticalScrollIndicator={false}
+      nestedScrollEnabled
       snapToInterval={ITEM_HEIGHT}
       decelerationRate="fast"
       onMomentumScrollEnd={handleMomentumEnd}
@@ -115,16 +114,19 @@ export function TimeReel({ hour, minute, onHourChange, onMinuteChange, resetKey 
   );
 }
 
-export const reelStyles = StyleSheet.create({
+const reelStyles = StyleSheet.create({
   labelRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 60,
+    gap: 24, // 가운데 ':' 자리
     marginBottom: 8,
   },
   label: {
+    width: 80,
+    textAlign: 'center',
     color: colors.textMuted,
     fontSize: 13,
+    lineHeight: 16,
     fontWeight: '600',
   },
   reel: {
@@ -134,7 +136,8 @@ export const reelStyles = StyleSheet.create({
   },
   wheel: {
     height: WHEEL_HEIGHT,
-    width: 76,
+    width: 80,
+    flexGrow: 0,
   },
   item: {
     height: ITEM_HEIGHT,
@@ -142,7 +145,7 @@ export const reelStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   pill: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 12,
   },
@@ -152,144 +155,27 @@ export const reelStyles = StyleSheet.create({
   itemText: {
     color: colors.placeholder,
     fontSize: 18,
+    lineHeight: 24,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   itemTextActive: {
-    color: colors.bgScreen,
+    color: colors.onGreen,
   },
   colon: {
     color: colors.textMuted,
+    width: 8,
+    textAlign: 'center',
     fontSize: 20,
     fontWeight: '800',
     marginHorizontal: 8,
   },
   caption: {
-    marginTop: 12,
+    marginTop: 8,
     color: colors.green,
     fontSize: 13,
+    lineHeight: 16,
     fontWeight: '700',
     textAlign: 'center',
-  },
-});
-
-interface TimeWheelPickerProps {
-  value: string;
-  onChange: (time: string) => void;
-}
-
-export function TimeWheelPicker({ value, onChange }: TimeWheelPickerProps) {
-  const [modalVisible, setModalVisible] = useState(false);
-  const [hour, minute] = value.split(':').map(Number);
-  const [draftHour, setDraftHour] = useState(hour);
-  const [draftMinute, setDraftMinute] = useState(minute);
-
-  const handleOpen = () => {
-    setDraftHour(hour);
-    setDraftMinute(minute);
-    setModalVisible(true);
-  };
-
-  const handleConfirm = () => {
-    onChange(`${pad(draftHour)}:${pad(draftMinute)}`);
-    setModalVisible(false);
-  };
-
-  return (
-    <>
-      <Pressable style={styles.field} onPress={handleOpen}>
-        <Ionicons name="time-outline" size={16} color={colors.green} />
-        <Text style={styles.fieldText}>{value}</Text>
-      </Pressable>
-
-      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={() => setModalVisible(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.card}>
-            <Text style={styles.title}>시간 선택</Text>
-
-            <TimeReel
-              hour={draftHour}
-              minute={draftMinute}
-              onHourChange={setDraftHour}
-              onMinuteChange={setDraftMinute}
-              resetKey={modalVisible}
-            />
-
-            <View style={styles.buttonRow}>
-              <Pressable style={styles.cancelButton} onPress={() => setModalVisible(false)}>
-                <Text style={styles.cancelText}>취소</Text>
-              </Pressable>
-              <Pressable style={styles.confirmButton} onPress={handleConfirm}>
-                <Text style={styles.confirmText}>확인</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    </>
-  );
-}
-
-const styles = StyleSheet.create({
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: colors.bgScreen,
-  },
-  fieldText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  card: {
-    width: 280,
-    backgroundColor: colors.modal,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-    padding: 20,
-    gap: 16,
-  },
-  title: {
-    color: colors.text,
-    ...font.sheetTitle,
-    textAlign: 'center',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  cancelButton: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    backgroundColor: colors.modalRaised,
-  },
-  cancelText: {
-    color: colors.textMuted,
-    fontWeight: '600',
-  },
-  confirmButton: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-    backgroundColor: colors.greenFill,
-  },
-  confirmText: {
-    color: colors.bgScreen,
-    fontWeight: '700',
   },
 });

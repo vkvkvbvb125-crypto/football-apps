@@ -115,6 +115,58 @@ const tests = {
     assert.ok(ys.size <= 2, `시트가 미끄러짐 ${[...ys]}`);
     return '카드 바로 보임, 시트는 미끄러지지 않고 페이드';
   },
+  async '경기 만들기 → 일정, 취소 확인 → 되돌아가기'() {
+    const page = await open('role=admin&tab=Attendance');
+    await page.getByRole('button', { name: '경기 만들기' }).click();
+    await page.getByRole('button', { name: /최근 이용한/ }).click();
+    await page.getByRole('checkbox', { name: /매주 같은 요일/ }).click();
+    await page.getByRole('button', { name: '경기 만들고 알림 보내기' }).click();
+    await page.getByText('12경기를 만들었어요').waitFor({ timeout: 3000 });
+    await page.getByRole('button', { name: /12월 26일 .토. 20:00.*참석 9명/ }).click();
+    const dialogs = [];
+    page.on('dialog', (d) => (dialogs.push(d.message()), dialogs.length === 1 ? d.dismiss() : d.accept()));
+    for (const left of [true, false]) {
+      await page.getByRole('button', { name: '경기 관리', exact: true }).click();
+      await page.getByRole('button', { name: '경기 취소' }).click();
+      if (left) { await page.waitForTimeout(700); assert.ok(await page.getByRole('button', { name: '경기 관리', exact: true }).isVisible(), '아니오인데 닫힘'); }
+    }
+    await page.getByText('경기를 취소했어요').waitFor({ timeout: 3000 });
+    assert.equal(await page.getByRole('button', { name: /참석 9명/ }).count(), 0, '취소한 경기가 목록에 남음');
+    assert.ok(dialogs.length === 2 && /함께 삭제/.test(dialogs[0]), '확인 창');
+    return '반복 12경기, 아니오=그대로, 예=목록에서 빠짐·상세 닫힘';
+  },
+  async '키보드가 올라와도 입력칸·저장 버튼이 보임'() {
+    const seen = [];
+    for (const [query, taps, fields, submit] of [
+      ['role=admin&tab=Attendance', ['경기 만들기'], ['구장명 또는 주소'], '경기 만들고 알림 보내기'],
+      ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '경기 수정'], ['구장명 또는 주소', '쿼터 시간 (분)'], '수정하고 알림 보내기'],
+      ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '구장 예약 기록'], ['구장비 (원)', '메모', '예약번호', '예약 링크'], '기록 저장'],
+    ]) for (const field of fields) {
+      const page = await open(query);
+      for (const t of taps) { await page.getByRole('button', { name: t }).last().click(); await page.waitForTimeout(700); }
+      await page.getByRole('textbox', { name: field, exact: true }).click();
+      await page.setViewportSize({ width: 360, height: 420 }); // 안드로이드 키보드(약 336)가 화면을 줄인 모양
+      await page.waitForTimeout(900);
+      const input = await page.getByRole('textbox', { name: field, exact: true }).boundingBox();
+      const button = await page.getByRole('button', { name: submit }).boundingBox();
+      assert.ok(input.y >= 72 && input.y + input.height <= button.y, `${field} 가림 ${input.y}~${input.y + input.height}, 버튼 ${button.y}`);
+      assert.ok(button.y + button.height <= 420, `${submit} 가림`);
+      seen.push(`${field} ${Math.round(input.y)}`);
+      await page.close();
+    }
+    return seen.join(', ');
+  },
+  async '시각 휠'() {
+    const page = await open('role=admin&tab=Attendance');
+    await page.getByRole('button', { name: '경기 만들기' }).click();
+    await page.getByRole('button', { name: /^시작 시간/ }).click();
+    await page.waitForTimeout(700);
+    await page.getByText('21', { exact: true }).last().evaluate((e) => { let p = e; while (getComputedStyle(p).overflowY !== 'auto') p = p.parentElement; p.scrollTop += 44; });
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: '확인' }).click();
+    await page.getByRole('button', { name: '시작 시간, 20:01' }).waitFor({ timeout: 3000 });
+    return '분 휠 한 칸 → 20:01, 칸에 반영';
+  },
 };
 const results = await Promise.allSettled(Object.values(tests).map((t) => t()));
 results.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'PASS' : 'FAIL', Object.keys(tests)[i], '·', r.value ?? r.reason.message.split('\n')[0]));

@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { Animated, Easing, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
-import { TextInput } from './nativeText';
+import { Pressable } from './Pressable';
+import { Text, TextInput } from './nativeText';
 import { reduceMotion } from '../lib/motion';
 import { colors, font, radius, size } from '../theme';
 
@@ -30,7 +31,7 @@ export function Field({ icon, right, containerStyle, style, onFocus, onBlur, err
         styles.field,
         focused && styles.focused,
         error && styles.error,
-        !icon && styles.noIcon,
+        !icon && !right && styles.noIcon,
         containerStyle,
         { transform: [{ translateX: shake }] },
       ]}
@@ -55,7 +56,23 @@ export function Field({ icon, right, containerStyle, style, onFocus, onBlur, err
   );
 }
 
+/** 입력칸 위 이름(.field) */
+export function FieldLabel({ children }: { children: string }) {
+  return <Text style={styles.label}>{children}</Text>;
+}
+
+/** 입력칸처럼 생겼지만 누르면 고르는 창이 열리는 칸 (날짜·시각) */
+export function FieldButton({ label, value, onPress, style }: { label: string; value: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} accessibilityHint="눌러서 바꾸기" scaleOnPress={false} style={[styles.field, styles.noIcon, style]}>
+      <Text style={styles.value}>{value}</Text>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  label: { color: colors.textBody, fontSize: 14, lineHeight: 24, fontWeight: '600', letterSpacing: -0.4, marginTop: 16, marginBottom: 8 },
+  value: { flex: 1, color: colors.text, ...font.input, ...font.num, lineHeight: 24 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -1,480 +1,283 @@
+// 구장 찾기 — Kickday 시안 36(검색·목록)·37(구장 정보). 경기 만들기/수정과 팀 대표 지역이 같이 쓴다.
+// 목록: 검색어가 없으면 팀이 저장한 구장 → 최근 이용 → 내 주변(위치 허용 시 가까운 순), 있으면 이름 일치 + 카카오 장소 검색.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, FlatList, Linking, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import * as Location from 'expo-location';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Field } from '../../../components/Field';
+import { ForestSurface } from '../../../components/ForestSurface';
+import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
 import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
-import { Chip } from '../../../components/Chip';
-import { Text, TextInput } from '../../../components/nativeText';
-import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { StackHeader } from '../../../components/StackHeader';
+import { Text } from '../../../components/nativeText';
+import { Icon } from '../../../kickday/Icon';
+import { colors, font, size } from '../../../theme';
+import type { FavoriteVenue } from '../../booking/bookingStore';
 import { searchPlaces, type PlaceResult } from '../services/placeService';
-import { fetchRegionWeather } from '../services/weatherService';
-import { toMatchWeatherBlockData, type MatchWeather } from './MatchWeatherBlock';
-import {
-  distanceLabel,
-  isIndoorPlace,
-  resolveLocation,
-  sortByDistance,
-  validCoords,
-  weatherKey,
-  type Coords,
-  type LocationOutcome,
-  type MaybeCoords,
-} from '../utils/venueFinder';
-import { colors, font } from '../../../theme';
+import { venueMeta, type Venue } from '../services/venueService';
+import type { MatchWithVotes } from '../services/attendanceService';
+import { distanceLabel, isIndoorPlace, resolveLocation, sortByDistance, type Coords, type LocationOutcome } from '../utils/venueFinder';
+import { VenueDetailSheet } from './VenueDetailSheet';
 
-const CATEGORIES = ['풋살장', '축구장', '운동장', '체육관'];
-/** 검색어가 없을 때 현재 위치 주변으로 보여 줄 기본 목록 */
+const NONE: never[] = []; // 매번 새 배열이면 목록을 다시 만든다
 const NEARBY_QUERY = '풋살장';
 
-interface PlaceSearchModalProps {
-  value: { name: string } | null;
-  onSelect: (place: PlaceResult) => void;
-  /** 경기 시각(ISO). 주면 그 날 날씨를 지역 단위 공통 칩으로 보여 준다. */
-  matchDateIso?: string;
+/** 고를 수 있는 구장 하나 — 주소·좌표는 모르면 null */
+export interface VenuePick {
+  name: string;
+  category: string | null;
+  address: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  /** 팀이 저장한 구장이면 그 기록 (대관비·예약 링크) */
+  favorite?: FavoriteVenue;
+}
+interface VenueItem extends VenuePick {
+  key: string;
+  sub: string;
 }
 
-export function PlaceSearchModal({ value, onSelect, matchDateIso }: PlaceSearchModalProps) {
-  const [modalVisible, setModalVisible] = useState(false);
+/** 지난 경기에서 쓴 구장 — 최근 것부터, 같은 이름은 한 번 */
+export function recentVenues(matches: MatchWithVotes[]): VenuePick[] {
+  const seen = new Map<string, VenuePick>();
+  for (const m of [...matches].sort((a, b) => Date.parse(b.match_date) - Date.parse(a.match_date))) {
+    if (m.location && !seen.has(m.location)) seen.set(m.location, { name: m.location, category: m.place_category, address: m.address, latitude: m.latitude, longitude: m.longitude });
+  }
+  return [...seen.values()];
+}
+
+interface PickerProps {
+  visible: boolean;
+  onClose: () => void;
+  onSelect: (v: VenuePick) => void;
+  favorites?: FavoriteVenue[];
+  recent?: VenuePick[];
+  /** 제휴 구장 (자료가 없으면 빈 목록) */
+  partners?: Venue[];
+  /** 주면 바닥에 '장소 미정으로 진행' */
+  onUndecided?: () => void;
+}
+
+export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, recent = NONE, partners = NONE, onUndecided }: PickerProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [coords, setCoords] = useState<Coords | null>(null);
   const [locating, setLocating] = useState(false);
-  // 위치 실패 원인: 권한 거부(denied)와 GPS 일시 실패(unavailable)를 구분해 안내·동작을 다르게 한다
-  const [locationIssue, setLocationIssue] = useState<Exclude<LocationOutcome, { kind: 'ok' }> | null>(null);
-  // 구장마다 그 구장 지역(weatherKey) 기준 날씨. 키로만 조회하므로 늦게 온 이전 응답이 다른 구장에 붙지 않는다.
-  const [weatherByKey, setWeatherByKey] = useState<Record<string, MatchWeather | 'none'>>({});
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // 권한 거부(denied)와 GPS 일시 실패(unavailable)를 구분해 안내·동작을 다르게 한다
+  const [issue, setIssue] = useState<Exclude<LocationOutcome, { kind: 'ok' }> | null>(null);
+  const [detail, setDetail] = useState<VenueItem | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const coordsRef = useRef<Coords | null>(null);
   coordsRef.current = coords;
-  const locateSeq = useRef(0);
+  const seq = useRef(0);
 
   // 매번 권한을 새로 확인한다(이전 결과 캐시 안 씀). 마지막 호출 결과만 반영.
   const locate = useCallback(async (ask: boolean) => {
-    const seq = ++locateSeq.current;
+    const mine = ++seq.current;
     setLocating(true);
     const out = await resolveLocation(Location, { ask, cached: coordsRef.current });
-    if (seq !== locateSeq.current) return;
+    if (mine !== seq.current) return;
     setLocating(false);
-    if (out.kind === 'ok') {
-      setCoords(out.coords);
-      setLocationIssue(null);
-    } else {
-      setCoords(null);
-      setLocationIssue(out);
-    }
+    setCoords(out.kind === 'ok' ? out.coords : null);
+    setIssue(out.kind === 'ok' ? null : out);
   }, []);
 
-  // 모달을 열 때마다 권한부터 다시 확인해 근처 풋살장을 거리순으로 보여 준다. 닫으면 진행 중 확인 결과는 버린다.
   useEffect(() => {
-    if (!modalVisible) return;
+    if (!visible) return;
+    setQuery('');
+    setDetailOpen(false);
     locate(true);
     return () => {
-      locateSeq.current++;
+      seq.current++;
       setLocating(false);
-      setLocationIssue(null);
+      setIssue(null);
     };
-  }, [modalVisible, locate]);
+  }, [visible, locate]);
 
-  // 거부·위치 서비스 꺼짐 상태에서 설정 앱에 다녀오면(active) 다시 확인해 허용됐으면 자동 복구한다
-  const hasIssue = !!locationIssue;
+  // 설정 앱에서 허용하고 돌아오면 자동으로 다시 확인한다
+  const hasIssue = !!issue;
   useEffect(() => {
-    if (!modalVisible || !hasIssue) return;
+    if (!visible || !hasIssue) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') locate(false);
     });
     return () => sub.remove();
-  }, [modalVisible, hasIssue, locate]);
+  }, [visible, hasIssue, locate]);
 
   const trimmed = query.trim();
-  const nearbyMode = !trimmed && !!coords;
-  const effectiveQuery = trimmed || (coords ? NEARBY_QUERY : '');
-
+  const search = trimmed || (coords ? NEARBY_QUERY : '');
   useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (!modalVisible || !effectiveQuery) {
+    setError(false);
+    if (!visible || !search) {
       setResults([]);
-      setError(null);
       setLoading(false);
       return;
     }
     let cancelled = false;
     setLoading(true);
-    debounceRef.current = setTimeout(() => {
-      searchPlaces(effectiveQuery, coords ?? undefined)
-        .then((places) => {
-          if (cancelled) return;
-          setResults(places);
-          setError(null);
-        })
+    const timer = setTimeout(() => {
+      searchPlaces(search, coords ?? undefined)
+        .then((places) => !cancelled && setResults(places))
         .catch(() => {
           if (cancelled) return;
-          setError('검색에 실패했어요. 잠시 뒤 다시 시도해 주세요');
+          setError(true);
           setResults([]);
         })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
+        .finally(() => !cancelled && setLoading(false));
     }, trimmed ? 300 : 0);
     return () => {
       cancelled = true;
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+      clearTimeout(timer);
     };
-  }, [modalVisible, effectiveQuery, trimmed, coords]);
+  }, [visible, search, trimmed, coords, retry]);
 
-  const sorted = useMemo(() => sortByDistance(results, coords), [results, coords]);
-
-  // 날씨는 각 구장 좌표의 지역 단위로 조회(같은 지역은 한 번). 내 위치 날씨는 쓰지 않는다.
-  useEffect(() => {
-    if (!modalVisible || !matchDateIso) return;
-    const seen = new Set<string>();
-    for (const p of sorted) {
-      const c = validCoords(p);
-      const key = weatherKey(c, matchDateIso);
-      if (!c || !key || seen.has(key)) continue;
-      seen.add(key);
-      fetchRegionWeather(c, matchDateIso)
-        .then((w) => toMatchWeatherBlockData(w) ?? ('none' as const))
-        .catch(() => 'none' as const)
-        .then((v) => setWeatherByKey((prev) => (prev[key] === v ? prev : { ...prev, [key]: v })));
+  const items = useMemo(() => {
+    const out = new Map<string, VenueItem>();
+    const add = (v: VenueItem) => out.has(v.name) || out.set(v.name, v);
+    const known = (v: VenuePick) => !trimmed || `${v.name} ${v.address ?? ''}`.includes(trimmed);
+    for (const f of favorites) {
+      const used = recent.find((r) => r.name === f.name);
+      const v = { name: f.name, category: used?.category ?? null, address: used?.address ?? null, latitude: used?.latitude ?? null, longitude: used?.longitude ?? null, favorite: f };
+      if (known(v)) add({ ...v, key: f.id, sub: [v.address, f.default_fee != null ? `대관비 ${f.default_fee.toLocaleString()}원` : '팀이 저장한 구장'].filter(Boolean).join(' · ') });
     }
-  }, [modalVisible, matchDateIso, sorted]);
+    for (const r of recent) if (known(r)) add({ ...r, key: `recent-${r.name}`, sub: [r.address, '최근 이용'].filter(Boolean).join(' · ') });
+    for (const p of partners) if (!trimmed || `${p.name} ${p.address ?? ''}`.includes(trimmed)) add({ name: p.name, category: p.isIndoor ? '실내' : '실외', address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, '제휴 구장', venueMeta(p)].filter(Boolean).join(' · ') });
+    if (!loading) {
+      for (const p of sortByDistance(results, coords)) {
+        add({ name: p.name, category: p.category || null, address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, isIndoorPlace(p) && '실내', distanceLabel(p.distanceKm)].filter(Boolean).join(' · ') });
+      }
+    }
+    return [...out.values()];
+  }, [favorites, recent, partners, results, coords, trimmed, loading]);
 
-  const weatherOf = (c: MaybeCoords) => {
-    const key = matchDateIso ? weatherKey(c, matchDateIso) : null;
-    return key ? weatherByKey[key] : undefined;
+  // 자주 가는 구장: 저장한 구장이 먼저, 없으면 최근 구장
+  const home = trimmed ? undefined : items.find((v) => v.favorite) ?? (recent.length > 0 ? items[0] : undefined);
+  const pick = (v: VenuePick) => {
+    onSelect(v);
+    onClose();
   };
-  // 상단 칩: 첫 결과(위치가 있으면 가장 가까운) 구장의 지역 날씨
-  const headPlace = sorted[0];
-  const weather = weatherOf(headPlace);
-  const regionLabel = headPlace?.address.split(' ').slice(0, 2).join(' ') ?? '';
-
-  const close = () => {
-    setQuery('');
-    setResults([]);
-    setError(null);
-    setModalVisible(false);
-  };
-
-  const handleSelect = (place: PlaceResult) => {
-    onSelect(place);
-    close();
-  };
-
-  const showWeather = !!matchDateIso && sorted.length > 0;
+  const busy = loading || locating;
 
   return (
-    <>
-      <Pressable style={styles.field} onPress={() => setModalVisible(true)}>
-        <Ionicons name="location-outline" size={16} color={value ? colors.green : colors.placeholder} />
-        <Text style={[styles.fieldText, !value && styles.fieldTextPlaceholder]}>{value?.name ?? '장소 검색'}</Text>
-      </Pressable>
-
-      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={close}>
-        <Pressable scaleOnPress={false} style={styles.overlay} onPress={close}>
-          <Pressable scaleOnPress={false} style={styles.card} onPress={() => {}}>
-            <Text style={styles.title}>경기 장소 검색</Text>
-
-            <View style={styles.searchRow}>
-              <Ionicons name="search" size={14} color={colors.placeholder} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="구장 이름이나 지역으로 검색"
-                placeholderTextColor={colors.placeholder}
-                value={query}
-                onChangeText={setQuery}
-              />
-            </View>
-
-            <View style={styles.chipRow} role="radiogroup" aria-label="구장 종류">
-              {CATEGORIES.map((cat) => (
-                <Chip key={cat} label={cat} role="radio" selected={query === cat} onPress={() => setQuery(cat)} style={styles.chip} />
-              ))}
-            </View>
-
-            {locationIssue && !locating && (
-              <>
-                <Text style={styles.hintText}>
-                  {locationIssue.kind === 'denied'
-                    ? '위치 권한이 꺼져 있어 근처 구장을 보여 드릴 수 없어요. 권한을 허용하거나 구장 이름·지역(예: 마포 풋살장)으로 검색해 주세요'
-                    : locationIssue.servicesOff
-                      ? '휴대폰 위치 서비스(GPS)가 꺼져 있어요. 켜고 다시 시도하거나 구장 이름·지역으로 검색해 주세요'
-                      : '현재 위치를 잠시 가져오지 못했어요. 다시 시도하거나 구장 이름·지역으로 검색해 주세요'}
-                </Text>
-                <Chip
-                  style={styles.hintAction}
-                  label={
-                    locationIssue.kind === 'unavailable'
-                      ? '다시 시도'
-                      : locationIssue.canAskAgain
-                        ? '위치 권한 허용'
-                        : '설정 열기'
-                  }
-                  onPress={() =>
-                    locationIssue.kind === 'denied' && !locationIssue.canAskAgain
-                      ? Linking.openSettings().catch(() => {})
-                      : locate(true)
-                  }
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={styles.root}>
+        <StackHeader title="구장 찾기" onBack={onClose} />
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
+          <Field value={query} onChangeText={setQuery} placeholder="구장명 검색" accessibilityLabel="구장명 검색" returnKeyType="search" />
+          {home && (
+            <>
+              <SectionTitle title="자주 가는 구장" />
+              <ForestSurface>
+                <Text style={styles.eyebrow}>HOME GROUND</Text>
+                <Text style={styles.homeName}>{home.name}</Text>
+                <Text style={styles.homeSub}>{home.sub}</Text>
+                <PrimaryButton compact label="이 구장 선택" onPress={() => pick(home)} style={styles.homePick} />
+              </ForestSurface>
+            </>
+          )}
+          <SectionTitle title={trimmed ? '검색 결과' : '구장 목록'} />
+          {items.length > 0 && (
+            <ListGroup>
+              {items.map((v) => (
+                <ListRow
+                  key={v.key}
+                  icon="map-pin"
+                  title={v.name}
+                  sub={v.sub}
+                  onPress={() => {
+                    setDetail(v);
+                    setDetailOpen(true);
+                  }}
                 />
-              </>
-            )}
-
-            {showWeather && weather && (
-              <View style={styles.weatherChip}>
-                {weather === 'none' ? (
-                  <Text style={styles.weatherMuted}>경기일 날씨 정보가 아직 없어요</Text>
-                ) : (
-                  <Text style={styles.weatherText}>
-                    {weather.emoji} 경기일 {regionLabel} {weather.stateText} · {weather.temp} · 강수 {weather.rain}
-                  </Text>
-                )}
-              </View>
-            )}
-
-            {nearbyMode && !loading && !error && sorted.length > 0 && (
-              <Text style={styles.sectionLabel}>내 주변 풋살장 · 가까운 순</Text>
-            )}
-
-            {(loading || locating) && <ActivityIndicator style={styles.loading} color={colors.green} />}
-            {locating && !loading && <Text style={styles.emptyText}>현재 위치를 확인하고 있어요</Text>}
-            {!loading && !locating && error && <Text style={styles.emptyText}>{error}</Text>}
-            {!loading && !locating && !error && !effectiveQuery && (
-              <Text style={styles.emptyText}>카테고리를 선택하거나 검색해보세요</Text>
-            )}
-            {!loading && !locating && !error && !!effectiveQuery && sorted.length === 0 && (
-              <Text style={styles.emptyText}>
-                {nearbyMode ? '근처 20km 안에 풋살장이 없어요. 이름이나 지역으로 검색해 보세요' : '검색 결과가 없어요'}
-              </Text>
-            )}
-
-            <FlatList
-              data={loading ? [] : sorted}
-              keyExtractor={(p) => p.id}
-              style={styles.list}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => {
-                const indoor = isIndoorPlace(item);
-                const distance = distanceLabel(item.distanceKm); // 좌표 없는 구장은 거리 숨김
-                return (
-                  <Pressable style={styles.placeRow} onPress={() => handleSelect(item)}>
-                    <View style={styles.placeRowTop}>
-                      <Text style={styles.placeName} numberOfLines={2}>
-                        {item.name}
-                      </Text>
-                      {distance != null && <Text style={styles.distance}>{distance}</Text>}
-                    </View>
-                    <Text style={styles.placeAddress} numberOfLines={2}>
-                      {item.address}
-                    </Text>
-                    <View style={styles.tagRow}>
-                      {!!item.category && (
-                        <View style={styles.categoryTag}>
-                          <Text style={styles.categoryTagText}>{item.category}</Text>
-                        </View>
-                      )}
-                      {showWeather && indoor && (
-                        <View style={styles.indoorTag}>
-                          <Text style={styles.indoorTagText}>실내 · 날씨 영향 없음</Text>
-                        </View>
-                      )}
-                      {showWeather && !indoor && (() => {
-                        const w = weatherOf(item);
-                        return w && w !== 'none' ? (
-                          <View style={styles.categoryTag}>
-                            <Text style={styles.weatherTagText}>
-                              {w.emoji} {w.stateText}
-                            </Text>
-                          </View>
-                        ) : null;
-                      })()}
-                    </View>
-                  </Pressable>
-                );
+              ))}
+            </ListGroup>
+          )}
+          {busy && (
+            <View style={styles.state}>
+              <ActivityIndicator color={colors.green} />
+              <Text style={styles.stateText}>{locating ? '현재 위치를 확인하고 있어요' : '구장을 찾고 있어요'}</Text>
+            </View>
+          )}
+          {!busy && error && <Notice text="검색에 실패했어요. 잠시 뒤 다시 시도해 주세요." action="다시 시도" onPress={() => setRetry((n) => n + 1)} />}
+          {!busy && !error && items.length === 0 && (trimmed || coords) && (
+            <Text style={styles.empty}>{trimmed ? '검색 결과가 없어요.' : '근처 20km 안에 풋살장이 없어요. 이름이나 지역으로 검색해 보세요.'}</Text>
+          )}
+          {!locating && !trimmed && issue && (
+            <Notice
+              text={
+                issue.kind === 'denied'
+                  ? '위치를 허용하면 내 주변 구장도 보여 드려요.'
+                  : issue.servicesOff
+                    ? '휴대폰 위치(GPS)가 꺼져 있어 주변 구장을 찾지 못했어요.'
+                    : '현재 위치를 가져오지 못했어요.'
+              }
+              action={issue.kind === 'unavailable' ? '다시 시도' : issue.canAskAgain ? '위치 허용' : '설정 열기'}
+              onPress={() => (issue.kind === 'denied' && !issue.canAskAgain ? Linking.openSettings().catch(() => {}) : locate(true))}
+            />
+          )}
+        </ScrollView>
+        {onUndecided && (
+          <View style={styles.footer}>
+            <PrimaryButton
+              label="장소 미정으로 진행"
+              onPress={() => {
+                onUndecided();
+                onClose();
               }}
             />
-          </Pressable>
-        </Pressable>
-      </Modal>
+          </View>
+        )}
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+      {detail && <VenueDetailSheet venue={detail} visible={detailOpen} onClose={() => setDetailOpen(false)} onSelect={() => pick(detail)} />}
+    </Modal>
+  );
+}
+
+function Notice({ text, action, onPress }: { text: string; action: string; onPress: () => void }) {
+  return (
+    <View style={styles.notice}>
+      <Text style={styles.noticeText}>{text}</Text>
+      <Pressable onPress={onPress} accessibilityRole="button" style={styles.noticeButton}><Text style={styles.noticeAction}>{action}</Text></Pressable>
+    </View>
+  );
+}
+
+/** 칸을 누르면 구장 찾기가 열리는 입력 — 팀 대표 지역에서 쓴다 */
+export function PlaceSearchModal({ value, onSelect }: { value: { name: string } | null; onSelect: (v: VenuePick) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`장소, ${value?.name ?? '검색하기'}`} scaleOnPress={false} style={styles.field}>
+        <Text style={[styles.fieldText, !value && { color: colors.placeholder }]}>{value?.name ?? '장소 검색'}</Text>
+        <Icon name="search" size={20} color={colors.iconTile} />
+      </Pressable>
+      <VenuePicker visible={open} onClose={() => setOpen(false)} onSelect={onSelect} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: colors.bgScreen,
-  },
-  fieldText: {
-    color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  fieldTextPlaceholder: {
-    color: colors.placeholder,
-    fontWeight: '400',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: colors.overlay,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  card: {
-    width: 320,
-    maxHeight: '75%',
-    backgroundColor: colors.modal,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-    padding: 20,
-  },
-  title: {
-    color: colors.text,
-    ...font.sheetTitle,
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    minHeight: 48,
-    backgroundColor: colors.bgScreen,
-  },
-  searchInput: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 14,
-    padding: 0,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
-  },
-  // 4개가 한 줄에 같은 너비로 — 한 세트로 읽히게. 글자를 키우면 잘리지 않고 다음 줄로 넘어간다
-  chip: {
-    flexGrow: 1,
-    paddingHorizontal: 8,
-  },
-  hintText: {
-    marginTop: 10,
-    color: colors.textMuted,
-    fontSize: 11,
-    textAlign: 'center',
-  },
-  hintAction: {
-    alignSelf: 'center',
-    marginTop: 8,
-  },
-  loading: {
-    marginTop: 16,
-  },
-  list: {
-    marginTop: 8,
-  },
-  placeRow: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.modalRaised,
-  },
-  placeRowTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  placeName: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-  },
-  distance: {
-    color: colors.green,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  tagRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 6,
-  },
-  indoorTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: colors.blueSoft,
-  },
-  indoorTagText: {
-    color: colors.blue,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  weatherTagText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  weatherChip: {
-    marginTop: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    backgroundColor: colors.bgScreen,
-    borderWidth: 1,
-    borderColor: colors.borderModal,
-  },
-  weatherText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  weatherMuted: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  sectionLabel: {
-    marginTop: 12,
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  categoryTag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: colors.modalRaised,
-  },
-  categoryTagText: {
-    color: colors.green,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  placeAddress: {
-    marginTop: 3,
-    color: colors.textMuted,
-    fontSize: 12,
-  },
-  emptyText: {
-    color: colors.placeholder,
-    fontSize: 13,
-    textAlign: 'center',
-    paddingVertical: 20,
-  },
+  root: { flex: 1, backgroundColor: colors.bgRoot },
+  content: { paddingHorizontal: size.inset, paddingBottom: 24 },
+  eyebrow: { color: colors.iconTile, fontSize: 11, lineHeight: 16, fontWeight: '800', letterSpacing: 1.2 },
+  homeName: { marginTop: 16, color: colors.text, fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.7 },
+  homeSub: { marginTop: 8, color: colors.textBody, ...font.sub, lineHeight: 16 },
+  homePick: { alignSelf: 'flex-start', marginTop: 16 },
+  state: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 24 },
+  stateText: { color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  empty: { color: colors.textMuted, ...font.body, lineHeight: 24, textAlign: 'center', paddingVertical: 24 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, minHeight: 48 },
+  noticeText: { flex: 1, color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  noticeButton: { alignItems: 'flex-end', justifyContent: 'center' },
+  noticeAction: { color: colors.green, ...font.sub, lineHeight: 24, fontWeight: '700' },
+  footer: { paddingHorizontal: size.inset, paddingTop: 8, paddingBottom: 16 },
+  field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: size.control, paddingHorizontal: 16, borderRadius: 13, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.fieldBg },
+  fieldText: { flex: 1, color: colors.text, ...font.input, lineHeight: 24 },
 });

@@ -38,7 +38,7 @@ export const springs = {
   /** 시트 열기 */
   sheetIn: { stiffness: 240, damping: 30, mass: 1 },
   /** 시트 닫기: 넘치지 않고 빠르게 */
-  sheetOut: { stiffness: 320, damping: 36, mass: 1, overshootClamping: true },
+  sheetOut: { stiffness: 320, damping: 36, mass: 1, overshootClamping: true, restDisplacementThreshold: 2, restSpeedThreshold: 40 },
   /** 탭 전환 */
   tab: { stiffness: 420, damping: 44, mass: 1, overshootClamping: true },
 } as const;

@@ -83,7 +83,7 @@ async function shoot(spec) {
   await page.evaluate(() => document.fonts.ready);
   const settle = async () => { await page.clock.runFor(1500); await page.waitForTimeout(500); };
   await settle();
-  for (const t of taps.split('>').filter(Boolean)) { await page.getByRole(/^tab:/.test(t) ? 'tab' : 'button', { name: t.replace(/^tab:/, '') }).last().click({ timeout: 8000 }); await settle(); }
+  for (const t of taps.split('>').filter(Boolean)) { await page.getByRole(/^tab:/.test(t) ? 'tab' : 'button', { name: new RegExp(t.replace(/^tab:/, '')) }).last().click({ timeout: 8000 }); await settle(); }
   await page.screenshot({ path: path.join(out, `${name}.png`) });
   // 한 화면보다 길면 높이를 내용만큼 늘려 전체도 찍는다 → 탭바는 맨 아래 한 번만 나온다
   const extra = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('div')].filter((d) => getComputedStyle(d).overflowY === 'auto' && d.clientWidth > 0 && d.getBoundingClientRect().left < innerWidth).map((d) => d.scrollHeight - d.clientHeight)));

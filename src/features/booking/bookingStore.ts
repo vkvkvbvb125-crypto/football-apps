@@ -59,7 +59,7 @@ interface BookingState {
    * teamId: 이 경기가 속한 팀(matches.team_id) — 지금 활성 팀과 다르면 저장을 거부한다. 응답 때 활성 팀이 다르면 화면 캐시에 쓰지 않는다.
    * venueTeamId: 즐겨찾기 구장에서 골랐으면 그 구장의 팀 — 경기 팀과 다르면 거부한다.
    */
-  save: (input: { teamId: string; matchId: string; venueName: string; fee: number; bookingRef?: string; bookingUrl?: string; venueTeamId?: string }) => Promise<BookingSync>;
+  save: (input: { teamId: string; matchId: string; venueName: string; fee: number; bookingRef?: string; bookingUrl?: string; memo?: string; venueTeamId?: string }) => Promise<BookingSync>;
   addFavorite: (input: { teamId: string; name: string; defaultFee: number | null; bookingUrl: string | null }) => Promise<void>;
 }
 
@@ -98,7 +98,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
     set({ byMatch: Object.fromEntries((data ?? []).map((b) => [b.match_id, b])), loaded: true, error: null });
   },
 
-  async save({ teamId, matchId, venueName, fee, bookingRef, bookingUrl, venueTeamId }) {
+  async save({ teamId, matchId, venueName, fee, bookingRef, bookingUrl, memo, venueTeamId }) {
     // 최종 방어선: 활성 팀 일정에 있는 경기이고 경기 팀 = 활성 팀 = (즐겨찾기 구장 팀) 이 아니면 서버에 보내지 않는다.
     // 팀 전환 뒤 이전 팀 경기가 화면에 남아 있어도 새 팀 구장이 이전 팀 경기에 저장되지 않게.
     const activeId = useTeamStore.getState().activeTeam?.team.id;
@@ -115,6 +115,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       p_venue_name: venueName,
       p_fee: fee,
       p_booking_ref: bookingRef ?? null,
+      p_memo: memo ?? null,
       // 링크가 없으면 인자를 빼서 링크 마이그레이션 전 서버에서도 저장되게
       ...(url ? { p_booking_url: url } : {}),
     });
@@ -134,7 +135,7 @@ export const useBookingStore = create<BookingState>((set, get) => ({
           fee,
           booking_ref: bookingRef?.trim() || null,
           booking_url: url,
-          memo: prev?.memo ?? null,
+          memo: memo?.trim() || null,
           created_by: prev?.created_by ?? null,
           created_at: prev?.created_at ?? now,
           updated_at: now,

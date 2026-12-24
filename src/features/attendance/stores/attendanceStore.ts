@@ -28,9 +28,11 @@ interface AttendanceState {
   createMatch: (input: Omit<CreateMatchInput, 'teamId' | 'createdBy'>) => Promise<string[]>;
   /** 반복 생성 등 여러 경기를 한 번에 만들 때 — 알림은 한 번만 보낸다 */
   createMatches: (inputs: Omit<CreateMatchInput, 'teamId' | 'createdBy'>[]) => Promise<string[]>;
-  updateMatch: (matchId: string, input: UpdateMatchInput) => Promise<void>;
+  /** 저장됐으면 true (실패하면 오류는 error 에) */
+  updateMatch: (matchId: string, input: UpdateMatchInput) => Promise<boolean>;
   updateMatchStatus: (matchId: string, status: MatchStatus) => Promise<void>;
-  deleteMatch: (matchId: string) => Promise<void>;
+  /** 취소됐으면 true */
+  deleteMatch: (matchId: string) => Promise<boolean>;
   vote: (matchId: string, status: AttendanceStatus) => Promise<void>;
 }
 
@@ -38,6 +40,15 @@ interface AttendanceState {
 // (settlementStore.isActiveTeam 과 같은 방식)
 // 성공 뒤 다시 불러오기도 요청을 시작한 팀이 아직 활성 팀일 때만 — 아니면 새 팀 조회를 한 번 더 하거나 새 팀 로딩·오류를 건드리게 된다 (M-4)
 const isActiveTeam = (teamId: string | undefined) => !!teamId && useTeamStore.getState().activeTeam?.team.id === teamId;
+
+/**
+ * 지금 활성 팀 일정에 있는 경기인지 — 렌더 시점 값이 아니라 store 에서 바로 읽는다.
+ * 팀 전환 뒤 남은 화면·메뉴·확인 창(이전 클로저)으로 이전 팀 경기를 열거나 수정·취소하지 않게 (M-3)
+ */
+export function isActiveTeamMatch(matchId: string) {
+  const teamId = useTeamStore.getState().activeTeam?.team.id;
+  return !!teamId && useAttendanceStore.getState().matches.some((m) => m.id === matchId && m.team_id === teamId);
+}
 
 export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   teamId: null,
@@ -129,8 +140,10 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     try {
       await updateMatchRequest(matchId, input);
       if (isActiveTeam(teamId)) await get().loadMatches();
+      return true;
     } catch (err) {
       if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 수정에 실패했습니다.', loading: false });
+      return false;
     }
   },
   updateMatchStatus: async (matchId, status) => {
@@ -148,8 +161,10 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     try {
       await deleteMatchRequest(matchId);
       if (isActiveTeam(teamId)) await get().loadMatches();
+      return true;
     } catch (err) {
       if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '경기 취소에 실패했습니다.', loading: false });
+      return false;
     }
   },
   vote: async (matchId, status) => {

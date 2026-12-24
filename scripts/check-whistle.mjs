@@ -8,6 +8,7 @@ import { React, act, create, flush, nav, storage, texts } from './screen-harness
 globalThis.require = () => 1;
 storage.set('kickday.whistle', 'off');
 const W = await import('../src/features/timer/whistle.ts');
+const { canSound, soundReady, useSound } = await import('../src/features/timer/sound.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const { freshClock, pauseClock } = await import('../src/features/timer/clock.ts');
 
@@ -15,6 +16,7 @@ const { freshClock, pauseClock } = await import('../src/features/timer/clock.ts'
 assert.equal(W.device.player(), undefined, '소리 패키지가 가짜가 아님 — 더 진행하지 않는다');
 const log = [];
 Object.assign(W.device, {
+  loud: async () => {},
   player: () => (log.push('파일'), { play: () => log.push('삑'), pause: () => log.push('멈춤'), seekTo() {} }),
   vibrate: () => log.push('진동'), stopVibrate: () => {},
   schedule: async (q, at) => void log.push(`예약${q}`), unschedule: async () => void log.push('예약취소'),
@@ -30,7 +32,7 @@ const team = (id, role) => ({ team: { id, name: id }, membershipId: 'm1', role }
 const as = (role, id = 'A') => { const m = role && team(id, role); useTeamStore.setState({ activeTeam: m, memberships: m ? [m] : [], loaded: !!m }); };
 let now = 1_000_000;
 /** 앞 경우와 겹치지 않게 시각을 멀리 옮기고 처음부터 */
-const fresh = async (role, on) => { manual(() => as(null)); queue = []; now += 100_000; W.useWhistle.setState({ on }); as(role); await flush(); log.length = 0; };
+const fresh = async (role, on) => { manual(() => as(null)); queue = []; now += 100_000; useSound.setState({ all: true, whistle: on }); as(role); await flush(); log.length = 0; };
 const going = (more = {}) => ({ ...freshClock(1, 10), endAt: now + 60_000, ...more });
 const EVENTS = {
   시작: [() => W.blow('A', 1, now), 1],
@@ -39,9 +41,9 @@ const EVENTS = {
 };
 
 // ── 설정 ── 기기에 저장된 끔을 읽고, 켜면 저장한다
-await W.whistleReady;
-assert.equal(W.useWhistle.getState().on, false);
-W.useWhistle.getState().setOn(true); W.useWhistle.getState().setOn(false); W.useWhistle.getState().setOn(true);
+await soundReady;
+assert.deepEqual([useSound.getState().whistle, useSound.getState().all], [false, true], '처음 값은 켜짐');
+for (const on of [true, false, true]) useSound.getState().turn('whistle', on);
 await flush(); await flush();
 assert.equal(storage.get('kickday.whistle'), 'on');
 
@@ -64,7 +66,7 @@ for (const [name, [fire, times]] of Object.entries(EVENTS)) {
 }
 
 // ── 울리는 도중에 조건이 깨지면 바로 멈추고 예약도 지운다 ──
-for (const [why, stop] of [['권한 상실', () => as('member')], ['끔', () => W.useWhistle.getState().setOn(false)], ['팀 전환', () => as('admin', 'B')], ['로그아웃', () => useTeamStore.getState().reset()]]) {
+for (const [why, stop] of [['권한 상실', () => as('member')], ['끔', () => useSound.getState().turn('whistle', false)], ['전체 끔', () => useSound.getState().turn('all', false)], ['팀 전환', () => as('admin', 'B')], ['로그아웃', () => useTeamStore.getState().reset()]]) {
   await fresh('admin', true);
   await W.setAlarm('A', 1, Date.now() + 60_000);
   assert.deepEqual(log, ['예약1']);
@@ -113,7 +115,7 @@ r = await settings();
 const row = () => r.root.findAll((n) => n.type === 'Pressable' && n.props.accessibilityLabel === '경기 휘슬')[0].props;
 assert.deepEqual([row().accessibilityRole, row()['aria-checked']], ['switch', true]);
 await act(async () => row().onPress());
-assert.deepEqual([row()['aria-checked'], W.canWhistle('A')], [false, false]);
+assert.deepEqual([row()['aria-checked'], canSound('A', 'whistle')], [false, false]);
 await flush(); assert.equal(storage.get('kickday.whistle'), 'off');
 await act(async () => r.unmount());
 console.log('check-whistle OK');

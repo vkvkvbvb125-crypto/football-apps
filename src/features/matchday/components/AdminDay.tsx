@@ -15,11 +15,13 @@ import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { formatClock, isFresh, leftOf } from '../../timer/clock';
 import { useTimerStore } from '../../timer/timerStore';
 import { useTimer } from '../../timer/useTimer';
+import { say, useAnnouncer } from '../../timer/voice';
+import { resultLine } from '../../timer/voiceLines';
 import { blowIfGoing } from '../../timer/whistle';
 import { useMatchdayStore } from '../stores/matchdayStore';
 import { scoreBySide, scoreLine } from '../utils/matchday';
 import { goalTitle } from './GoalLog';
-import { RecordPanel, type RecordView } from './RecordPanel';
+import { RecordPanel, SoundSwitch, type RecordView } from './RecordPanel';
 
 interface Props {
   v: RecordView;
@@ -40,6 +42,7 @@ interface Props {
 
 export function AdminDay({ v, teamId, timerKey, minutes, known, ready, extra, onFinish, onLive }: Props) {
   const timer = useTimer(teamId, timerKey, v.quarter, minutes);
+  useAnnouncer(teamId, { quarter: v.quarter, minutes: timer.minutes, left: timer.left, running: timer.running, sides: v.sides }, timer.used, known);
   const loaded = useTimerStore((s) => s.clocks[timerKey] !== undefined);
   const saved = useTimerStore((s) => s.interrupted[timerKey]);
   const load = useTimerStore((s) => s.load);
@@ -62,6 +65,7 @@ export function AdminDay({ v, teamId, timerKey, minutes, known, ready, extra, on
           {ready}
           <PrimaryButton icon="play" label={`경기 시작 · ${timer.minutes}분`} onPress={timer.start} style={styles.cta} />
           <Pressable onPress={() => setOpened(true)} accessibilityRole="button" style={styles.sub}><Text style={styles.subText}>타이머 없이 기록하기</Text></Pressable>
+          <SoundSwitch />
         </>
       )}
       {extra}
@@ -111,7 +115,12 @@ export function FinishSheet({ visible, onClose, v, teamId, timerKey, matchId, on
       if (v.sides.some((x) => x.score !== score[x.key])) return setError('다른 기기에서 적은 기록이 더해져 점수가 바뀌었어요. 점수를 확인하고 다시 눌러 주세요.');
     }
     const clock = useTimerStore.getState().clocks[timerKey]; // 저장되면 화면이 타이머를 지운다
-    if (await updateMatchStatus(matchId, 'completed')) { blowIfGoing(teamId, clock, v.quarter); close(); onDone(); }
+    if (await updateMatchStatus(matchId, 'completed')) {
+      blowIfGoing(teamId, clock, v.quarter);
+      if (clock) say(teamId, resultLine(v.sides)); // 타이머를 쓴 기기만 말한다
+      close();
+      onDone();
+    }
     else setError(useAttendanceStore.getState().error ?? '경기를 끝내지 못했어요. 다시 시도해 주세요.');
   });
   const refused = todo.some((u) => u.stuck);

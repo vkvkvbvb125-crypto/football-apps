@@ -131,6 +131,23 @@ await check('40 종료 — 확인 뒤 한 번만 저장, 실패하면 그대로,
   assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
   stopped(); await close(r);
 });
+await check('40 종료 결과 음성 — 타이머를 쓴 기기에서, 저장된 뒤 한 번만. 말하기는 가짜 함수이고 타이머는 멈춘 채다', async () => {
+  const { device, useVoice } = await import('../src/features/timer/voice.ts');
+  const said = [];
+  Object.assign(device, { korean: async () => true, speak: (text, done) => { said.push(text); done(); }, stop() {}, awake: async () => {} });
+  useVoice.setState({ korean: true });
+  for (const [used, want] of [[true, ['경기 종료, A팀 1점, B팀 0점. A팀 승리입니다.']], [false, []]]) {
+    const r = await open('admin');
+    if (used) await act(async () => useTimerStore.setState({ clocks: { [clockKey('A', 'g1')]: { quarter: 1, minutes: 10, left: 300, endAt: null } } }));
+    finishOk = false;
+    await press(r, '경기 종료'); await press(r, '결과 확정');
+    assert.deepEqual(said, [], '저장에 실패했는데 말함');
+    finishOk = true;
+    await press(r, '결과 확정', 2);
+    assert.deepEqual(said, want);
+    said.length = 0; stopped(); await close(r);
+  }
+});
 await check('40 시작 전에 끝낸 경기 — 정산이 있으면 그 정산을 펼치고, 끝난 정산이면 지난 정산으로. 기록 표가 없는 서버도 같다', async () => {
   const dues = (id, matchId, status) => ({ id, matchId, status, shares: [] });
   for (const role of ['admin', 'member']) for (const [status, to] of [['open', ['Settlement']], ['done', ['PastSettlements']]]) {

@@ -18,16 +18,19 @@ import { useAuthStore } from '../auth/stores/authStore';
 import { TERMS } from '../auth/terms';
 import { registerForPushNotifications } from '../notifications/services/pushService';
 import { useTeamStore } from '../team/stores/teamStore';
-import { useWhistle } from '../timer/whistle';
+import { useSound, type SoundItem } from '../timer/sound';
+import { findVoice, useVoice } from '../timer/voice';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 
 const LABEL: Record<PermissionState, string> = { on: '허용됨', off: '꺼짐', unsupported: '휴대폰 앱에서만', unknown: '확인 못 함' };
 
 export function AppSettingsScreen({ navigation }: any) {
   const userId = useAuthStore((s) => s.session?.user.id);
-  const whistle = useWhistle();
-  // 휘슬은 팀장 기기에서만 울린다 — 어느 팀에서도 팀장이 아니면 켜도 달라지지 않아 보이지 않는다
+  const sound = useSound();
+  const korean = useVoice((s) => s.korean);
+  // 소리 안내는 팀장 기기에서만 나온다 — 어느 팀에서도 팀장이 아니면 켜도 달라지지 않아 보이지 않는다
   const leads = useTeamStore((s) => s.memberships.some((m) => m.role === 'admin'));
+  useEffect(() => { if (leads) void findVoice(); }, [leads]);
   const [state, setState] = useState<Partial<Record<PermissionKind, PermissionState>>>({});
   const [doc, setDoc] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -66,6 +69,8 @@ export function AppSettingsScreen({ navigation }: any) {
     );
   };
 
+  const soundRow = (item: SoundItem, title: string, sub: string) => <SwitchRow title={title} sub={sub} value={sound[item] === true} disabled={sound[item] === null} onChange={(on) => sound.turn(item, on)} />;
+
   return (
     <SafeAreaView style={styles.root}>
       <StackHeader title="설정" onBack={navigation.goBack} />
@@ -75,7 +80,14 @@ export function AppSettingsScreen({ navigation }: any) {
         {leads && (
           <>
             <SectionTitle title="매치데이" />
-            <ListGroup><SwitchRow title="경기 휘슬" sub="내가 팀장인 경기의 시작·쿼터 교체·종료를 이 기기에서 소리와 진동으로 알려요." value={whistle.on === true} disabled={whistle.on === null} onChange={whistle.setOn} /></ListGroup>
+            <ListGroup>
+              {soundRow('all', '소리 안내', '내가 팀장인 경기를 이 기기에서 소리로 알려요.')}
+              {sound.all && soundRow('whistle', '경기 휘슬', '시작, 쿼터 교체, 종료 때 휘슬과 진동')}
+              {sound.all && korean !== false && soundRow('time', '남은 시간', '5분, 1분, 30초 전에 음성으로')}
+              {sound.all && korean !== false && soundRow('score', '스코어', '득점과 쿼터 종료 때 음성으로')}
+              {sound.all && korean !== false && soundRow('result', '경기 결과', '경기가 끝나면 음성으로')}
+            </ListGroup>
+            {sound.all && korean === false && <Text style={styles.note}>이 기기에서는 한국어 음성을 쓸 수 없어 휘슬만 울려요.</Text>}
           </>
         )}
         <SectionTitle title="접근 권한" />
@@ -101,6 +113,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 16 },
   state: { color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  note: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
   grow: { flex: 1, minHeight: 16 },
   leave: { minHeight: size.touch, alignItems: 'center', justifyContent: 'center' },
   leaveText: { color: colors.danger, ...font.sub, lineHeight: 24 },

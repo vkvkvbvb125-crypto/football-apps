@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &pop=60(강수확률, 빈 값이면 없음) &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted &nowhistle(경기 휘슬 끔). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 주소: ?role=admin|member &weather[=rain] &pop=60(강수확률, 빈 값이면 없음) &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted &nowhistle(경기 휘슬 끔) &nosound(소리 안내 전체 끔) &voice=none(한국어 음성 없음). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
@@ -53,7 +53,9 @@ import { useAppFonts } from '../../src/lib/fonts';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
 import { useAssignmentStore } from '../../src/features/assignment/stores/assignmentStore';
 import { clockKey, useTimerStore } from '../../src/features/timer/timerStore';
-import { device as whistleDevice, useWhistle } from '../../src/features/timer/whistle';
+import { device as whistleDevice } from '../../src/features/timer/whistle';
+import { device as voiceDevice } from '../../src/features/timer/voice';
+import { useSound } from '../../src/features/timer/sound';
 
 import { supabase } from '../../src/lib/supabase';
 
@@ -290,8 +292,10 @@ if (state === 'error') useAttendanceStore.setState({ matches: [], loaded: true, 
 
 // ── 경기 당일(38~44) ── g1 을 오늘 경기로 놓고, 기록·편성은 화면 안의 자료만 바꾼다
 if (typeof HTMLMediaElement !== 'undefined') HTMLMediaElement.prototype.play = async () => {};
-Object.assign(whistleDevice, { player: () => ({ play() {}, pause() {}, seekTo() {} }), vibrate() {}, stopVibrate() {}, schedule: async () => {}, unschedule: async () => {} }); // 휘슬 소리는 만들지도 않는다
-if (params.has('nowhistle')) useWhistle.setState({ on: false });
+Object.assign(whistleDevice, { loud: async () => {}, player: () => ({ play() {}, pause() {}, seekTo() {} }), vibrate() {}, stopVibrate() {}, schedule: async () => {}, unschedule: async () => {} }); // 휘슬 소리는 만들지도 않는다
+Object.assign(voiceDevice, { korean: async () => params.get('voice') !== 'none', speak() {}, stop() {}, awake: async () => {} }); // 음성도 만들지 않는다
+if (params.has('nowhistle')) useSound.setState({ whistle: false });
+if (params.has('nosound')) useSound.setState({ all: false });
 const day = params.get('day');
 if (day) {
   const labels = params.get('teams') === '3' ? ['A', 'B', 'C'] : ['A', 'B'];

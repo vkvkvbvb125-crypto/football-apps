@@ -10,12 +10,14 @@ import { useSettlementStore } from '../features/settlement/stores/settlementStor
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { useAuthStore } from '../features/auth/stores/authStore';
 import { clearSchedule } from './savedSchedule';
+import { commitDeletes, undoDeletes } from './deferredDelete';
 import { clearPushToken } from '../features/notifications/services/pushService';
 
 const resetStore = <T,>(store: { setState: (s: T, replace: true) => void; getInitialState: () => T }) =>
   store.setState(store.getInitialState(), true);
 
 export function clearSessionData() {
+  undoDeletes(); // 이 계정으로 지우기로 한 것을 다음 계정으로 보내지 않는다
   resetStore(useAnnouncementsStore);
   resetStore(useAssignmentStore);
   resetStore(usePollsStore);
@@ -32,7 +34,8 @@ export function clearSessionData() {
 export async function signOutWithCleanup() {
   const userId = useAuthStore.getState().session?.user.id;
   if (userId) {
-    await Promise.race([clearPushToken(userId).catch(() => {}), new Promise((r) => setTimeout(r, 3000))]);
+    // 지우기로 한 것도 로그인이 살아 있을 때 마저 보낸다
+    await Promise.race([Promise.all([clearPushToken(userId).catch(() => {}), commitDeletes()]), new Promise((r) => setTimeout(r, 3000))]);
   }
   await useAuthStore.getState().signOut();
 }

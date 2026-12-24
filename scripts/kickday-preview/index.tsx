@@ -1,6 +1,7 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -42,6 +43,9 @@ import { useAnnouncementsStore } from '../../src/features/announcements/stores/a
 import { usePollsStore } from '../../src/features/polls/stores/pollsStore';
 import { ToastHost } from '../../src/components/Toast';
 import { useAppFonts } from '../../src/lib/fonts';
+import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
+import { useAssignmentStore } from '../../src/features/assignment/stores/assignmentStore';
+import { clockKey, useTimerStore } from '../../src/features/timer/timerStore';
 
 import { supabase } from '../../src/lib/supabase';
 
@@ -235,7 +239,7 @@ const realFrom = supabase.from.bind(supabase);
     return { data: q.single ? (rows[0] ?? null) : rows.map((r) => ({ ...r })), error: null };
   };
   const b: any = {
-    select: () => b, order: () => b, maybeSingle: () => ((q.single = true), b),
+    select: () => b, order: () => b, limit: () => b, gt: () => b, maybeSingle: () => ((q.single = true), b),
     eq: (k: string, v: unknown) => (q.hits.push((r) => r[k] === v), b), in: (k: string, v: unknown[]) => (q.hits.push((r) => v.includes(r[k])), b),
     insert: (row: any) => ((q.op = 'insert'), (q.row = row), b), update: (row: any) => ((q.op = 'update'), (q.row = row), b), delete: () => ((q.op = 'delete'), b),
     upsert: (row: any, o?: { onConflict: string }) => ((q.op = 'upsert'), (q.row = row), (q.on = o?.onConflict ?? 'team_id'), b),
@@ -260,6 +264,51 @@ if (state === 'loading') {
   (globalThis as never as { finishLoading: () => void }).finishLoading = () => useAttendanceStore.setState({ matches: [match, later] as never, loaded: true });
 }
 if (state === 'error') useAttendanceStore.setState({ matches: [], loaded: true, error: '연결 실패' } as never);
+
+// ── 경기 당일(38~44) ── g1 을 오늘 경기로 놓고, 기록·편성은 화면 안의 자료만 바꾼다
+if (typeof HTMLMediaElement !== 'undefined') HTMLMediaElement.prototype.play = async () => {};
+const day = params.get('day');
+if (day) {
+  const labels = params.get('teams') === '3' ? ['A', 'B', 'C'] : ['A', 'B'];
+  const ext = params.has('external');
+  const squad = params.get('squad');
+  const ids = members.slice(0, squad === 'big' ? 16 : 10).map((m) => m.id);
+  const today = { ...match, team_count: labels.length, capacity: 22, ...(ext ? { match_type: 'external' as const, opponent_name: 'FC 왕십리' } : {}), status: day === 'post' ? ('completed' as const) : ('closed' as const),
+    votes: squad === 'none' && params.has('novote') ? [] : ids.map((id, i) => ({ ...match.votes[0], id: `d${i}`, team_member_id: id })) };
+  useAttendanceStore.setState({ matches: [past, today, later, filled] as never });
+  const patchMatch = (patch: object) => useAttendanceStore.setState((s) => ({ matches: s.matches.map((m) => (m.id === 'g1' ? { ...m, ...patch } : m)) }));
+  useAttendanceStore.setState({ updateMatchStatus: async (_: string, status: string) => { await new Promise((ok) => setTimeout(ok, 300)); if (params.has('fail')) return useAttendanceStore.setState({ error: '네트워크를 확인하고 다시 시도해 주세요.' }), false; patchMatch({ status }); return true; } } as never);
+  const put = (rows: { teamMemberId: string; groupLabel: string }[]) => useAssignmentStore.setState((s) => ({ assignments: [...s.assignments.filter((a) => !rows.some((x) => x.teamMemberId === a.team_member_id)), ...rows.map((x) => ({ id: `as${x.teamMemberId}`, match_id: 'g1', team_member_id: x.teamMemberId, group_label: x.groupLabel, created_at: iso('2026-12-26T10:00:00+09:00') }))] as never }));
+  useAssignmentStore.setState({ loaded: true, loadAssignments: noop, assignments: [],
+    randomize: async () => put(ids.map((teamMemberId, i) => ({ teamMemberId, groupLabel: labels[(i * 7 + 1) % labels.length] }))), place: async (_: string, moves: never) => put(moves),
+    addGroup: async () => patchMatch({ team_count: labels.length + 1 }), removeLastGroup: async () => patchMatch({ team_count: 2 }) } as never);
+  if (squad !== 'none' && !ext) put(ids.map((teamMemberId, i) => ({ teamMemberId, groupLabel: labels[i % labels.length] })));
+  if (params.has('skill')) useTeamStore.setState((s) => ({ members: s.members.map((m, i) => ({ ...m, skillTag: (['상', '중', '하'] as const)[i % 3] })) }));
+  if (params.has('longname')) useTeamStore.setState((s) => ({ members: s.members.map((m, i) => (i < 4 ? { ...m, displayName: '알렉산더 킴 앤더슨' } : m)) }));
+  const [x, y] = ext ? ['US', 'OPP'] : ['A', 'B'];
+  const goal = (n: number, side: string, scorer: string | null, assist: string | null, quarter: number) => ({ id: `go${n}`, match_id: 'g1', quarter, side, scorer_id: scorer, assist_id: assist, created_at: iso(`2026-12-26T20:0${n}:00+09:00`) });
+  const reads = params.get('records');
+  const none = day === 'pre' || reads === 'none';
+  const goals = none || reads === 'error' ? [] : [goal(1, x, 'm1', 'm3', 1), goal(2, y, ext ? null : 'm2', null, 1), goal(3, x, 'm5', null, 1), goal(4, y, ext ? null : 'm4', ext ? null : 'm6', 2), goal(5, x, 'm1', 'm7', 2)];
+  const change = (f: (s: any) => object) => async (...a: any[]) => useMatchdayStore.setState((s: any) => (f as any)(s, ...a));
+  useMatchdayStore.setState({ load: noop, retry: noop, discard: noop, teamId: 't1', matchId: 'g1', available: reads === 'error' ? null : reads !== 'local', error: reads === 'error' ? '연결이 끊겼어요' : reads === 'stuck' ? '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 팀장만 기록할 수 있어요' : null,
+    pending: reads === 'local' ? 2 : 0, stuck: reads === 'stuck' ? 1 : 0, goals, quarters: none || reads === 'error' ? [] : [{ match_id: 'g1', quarter: 1, ended_at: iso('2026-12-26T20:12:00+09:00') }],
+    checkins: ids.slice(0, day === 'pre' ? 4 : 9).map((id) => ({ match_id: 'g1', team_id: 't1', team_member_id: id, checked_in_at: iso('2026-12-26T19:50:00+09:00') })) as never,
+    mvpVotes: (none ? [] : ['m3', 'm4', 'm5', ...(params.has('voted') ? ['m1'] : [])]).map((v, i) => ({ match_id: 'g1', team_id: 't1', voter_id: v, candidate_id: i === 1 ? 'm6' : 'm2', updated_at: iso('2026-12-26T22:00:00+09:00') })) as never,
+    memberRecords: ids.slice(0, 5).map((id, i) => ({ team_member_id: id, team_id: 't1', goals: 9 - i, assists: 2 + i, wins: 0, draws: 0, losses: 0, attend_count: 12, checkins: 9, mvps: i === 0 ? 2 : 0 })) as never,
+    addGoal: change((s, ...[g]: any) => ({ goals: [...s.goals, { id: `n${s.goals.length}`, match_id: 'g1', quarter: g.quarter, side: g.side, scorer_id: g.scorerId, assist_id: g.assistId, created_at: new Date().toISOString() }] })) as never,
+    removeGoal: change((s, ...[id]: any) => ({ goals: s.goals.filter((g: any) => g.id !== id) })) as never,
+    endQuarter: change((s, ...[q]: any) => ({ quarters: [...s.quarters, { match_id: 'g1', quarter: q, ended_at: new Date().toISOString() }] })) as never,
+    toggleCheckin: change((s, ...[id]: any) => ({ checkins: s.checkins.some((c: any) => c.team_member_id === id) ? s.checkins.filter((c: any) => c.team_member_id !== id) : [...s.checkins, { team_member_id: id }] })) as never,
+    voteMvp: change((s, ...[id]: any) => ({ mvpVotes: [...s.mvpVotes.filter((v: any) => v.voter_id !== 'm1'), { match_id: 'g1', team_id: 't1', voter_id: 'm1', candidate_id: id }] })) as never });
+  const seeded = useMatchdayStore.getState();
+  useMatchdayStore.subscribe((s) => { if (!s.matchId) useMatchdayStore.setState(seeded); }); // 시작 때 로그인 확인이 잠깐 비면 지워진다
+  // 멈춘 타이머. 이 미리보기에서는 끝나는 시각(endAt)이 든 타이머를 아예 받지 않는다 → 시작 버튼이 눌려도 가지 않는다
+  const paused = { quarter: 2, minutes: 10, left: 444, endAt: null };
+  const key = clockKey('t1', 'g1');
+  const set = (k: string, clock: object | null) => useTimerStore.setState((s) => ({ clocks: { ...s.clocks, [k]: clock && ({ ...clock, endAt: null } as never) }, interrupted: { ...s.interrupted, [k]: undefined } }));
+  useTimerStore.setState({ load: noop, set, answer: (k: string) => set(k, paused), clocks: { [key]: none || day !== 'live' ? null : (paused as never) }, interrupted: params.has('saved') ? { [key]: paused as never } : {} });
+}
 
 const Stack = createNativeStackNavigator();
 function Preview() {

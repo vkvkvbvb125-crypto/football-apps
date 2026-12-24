@@ -1,6 +1,7 @@
 // src/features/settlement/stores/settlementStore.ts
 // 정산 데이터 레이어 — settlements/settlement_shares 스키마 기반 (20260727 마이그레이션).
 import { create } from 'zustand';
+import { afterId, readAll } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import { fetchTeamAccount, missingTable, upsertTeamSettings } from '../../team/services/teamSettingsService';
 import { isActiveTeam, isTeamAdmin, onRoleChange, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
@@ -191,11 +192,12 @@ export const useSettlementStore = create<State>((set, get) => ({
     set({ loading: true, error: null });
     try {
       const isAdmin = useTeamStore.getState().activeTeam?.role === 'admin';
-      const query = supabase.from('settlements').select((isAdmin ? ADMIN_SELECT : MEMBER_SELECT) as '*').eq('team_id', teamId);
-      if (!isAdmin) query.eq('settlement_shares.team_member_id' as 'id', myMemberId);
-      const { data, error } = await query.order('created_at', { ascending: false });
-      if (error) throw error;
-      const settlements: any[] = data ?? [];
+      const settlements: any[] = await readAll((after, size) => {
+        const query = supabase.from('settlements').select((isAdmin ? ADMIN_SELECT : MEMBER_SELECT) as '*', { count: 'exact' }).eq('team_id', teamId);
+        if (!isAdmin) query.eq('settlement_shares.team_member_id' as 'id', myMemberId);
+        return afterId(query, after).order('id').limit(size);
+      });
+      settlements.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       // 계좌가 필요한 것만: 팀장은 진행 중인 정산과 (새 정산에 제안할) 가장 최근 지난 정산, 팀원은 진행 중이고 자기가 낼 정산
       const openRows = settlements.filter((s) => s.status === 'open');
       const lastDone = settlements.find((s) => s.status === 'done');

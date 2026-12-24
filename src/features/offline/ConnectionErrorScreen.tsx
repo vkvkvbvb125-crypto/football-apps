@@ -1,23 +1,20 @@
 // 전체 오류 (시안 71) — 로그인 확인이나 팀 목록부터 불러오지 못해 보여 줄 화면이 없을 때.
-import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { EmptyState } from '../../components/EmptyState';
 import { Pressable } from '../../components/Pressable';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { Text } from '../../components/nativeText';
-import { loadSchedule, upcoming, useSavedSchedule } from '../../lib/savedSchedule';
+import { upcoming } from '../../lib/savedSchedule';
 import { useLock } from '../../lib/useLock';
 import { KickdayLogo } from '../../kickday/KickdayLogo';
 import { colors, font, size } from '../../theme';
 import { reconnect } from './reconnect';
+import { useMySchedule } from './useMySchedule';
 
 export function ConnectionErrorScreen({ navigation }: any) {
-  const saved = useSavedSchedule((s) => s.saved);
+  const saved = useMySchedule();
   const lock = useLock();
-  useEffect(() => {
-    void loadSchedule();
-  }, []);
   const hasSaved = upcoming(saved?.matches ?? []).length > 0;
   return (
     <SafeAreaView style={styles.root}>

@@ -20,6 +20,7 @@ import { useLock } from '../../lib/useLock';
 import { colors, font, size } from '../../theme';
 import type { AccountDeletionTeam } from '../../types/database';
 import { useSettlementStore } from '../settlement/stores/settlementStore';
+import { OPEN_SETTLEMENT_NOTE, PAST_SETTLEMENT_NOTE } from '../settlement/utils/leaving';
 import { useTeamStore } from '../team/stores/teamStore';
 
 function teamNote(t: AccountDeletionTeam): string {
@@ -105,7 +106,8 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
 
   return (
     <Sheet visible onClose={close} title="정말 탈퇴하시겠어요?">
-      <Text style={styles.text}>탈퇴 전에 {memberships.some((m) => m.role === 'admin') ? '팀장 권한과 ' : ''}남은 정산을 확인해 주세요. 내 정보와 참석 투표, 내 정산 내역이 모두 지워지고 되돌릴 수 없어요.</Text>
+      <Text style={styles.text}>탈퇴 전에 {memberships.some((m) => m.role === 'admin') ? '팀장 권한과 ' : ''}남은 정산을 확인해 주세요. 내 정보와 참석 투표, 정산 납부 기록이 지워지고 되돌릴 수 없어요.</Text>
+      <Text style={styles.text}>{PAST_SETTLEMENT_NOTE} {OPEN_SETTLEMENT_NOTE} 득점·도움은 이름 없이 남아요.</Text>
       {!!notice && <Text style={styles.notice} accessibilityRole="alert">{notice}</Text>}
 
       <View style={styles.teams}>

@@ -48,12 +48,11 @@ export function pickMatchdayMatch<M extends MatchLike>(matches: M[], now: number
   return sorted.find((m) => matchdayPhase(m, now) === 'pre') ?? null;
 }
 
-/** 매치데이에 띄운 경기 말고 팀을 나눌 수 있는 경기들: 참석자가 있고 아직 안 끝난 자체전, 빠른 날짜부터 */
-export function splitMatches<M extends MatchLike & { match_type?: 'intra' | 'external'; votes: { status: string }[] }>(matches: M[], shownId: string | undefined, now: number): M[] {
-  return matches
-    .filter((m) => m.id !== shownId && m.match_type !== 'external' && !isMatchOver(m, now) && m.votes.some((v) => v.status === 'attend'))
-    .sort((a, b) => Date.parse(a.match_date) - Date.parse(b.match_date));
-}
+/** 매치데이에서 열 수 있는 경기 — 아직 안 끝났거나 끝난 지 얼마 안 됐다 */
+export const canOpenMatchday = (m: MatchLike, now: number) => !isMatchOver(m, now) || now - Date.parse(m.match_date) <= POST_KEEP_MS;
+
+/** 준비 화면(편성)을 먼저 보여 줄 만큼 가까운가 — 오늘·내일. 그보다 멀면 '오늘은 경기가 없어요' */
+export const isNear = (m: MatchLike, now: number) => kstDay(now + 24 * HOUR) >= kstDay(Date.parse(m.match_date));
 
 // ─── 득점 ───────────────────────────────────────
 
@@ -70,6 +69,25 @@ export interface GoalLike {
 export function goalSides(match: { team_count: number; match_type?: 'intra' | 'external' }): string[] {
   if (match.match_type === 'external') return [US, OPP];
   return Array.from({ length: Math.max(2, match.team_count) }, (_, i) => String.fromCharCode(65 + i));
+}
+
+/** 화면에 쓰는 편 이름 */
+export function sideLabel(side: string, external: boolean, opponentName?: string | null) {
+  if (side === OPP) return opponentName || '상대';
+  return external ? '우리 팀' : `${side}팀`;
+}
+
+/** 이긴 편. 비겼으면 null */
+export function winnerOf(score: Record<string, number>, sides: string[]): string | null {
+  const top = Math.max(...sides.map((s) => score[s] ?? 0));
+  const best = sides.filter((s) => (score[s] ?? 0) === top);
+  return best.length === 1 ? best[0] : null;
+}
+
+/** 골마다 그때까지의 점수 '2 : 1' (두 편일 때, 기록 순서대로) */
+export function runningScores(goals: GoalLike[], [a, b]: string[]): string[] {
+  let [x, y] = [0, 0];
+  return goals.map((g) => (g.side === a ? x++ : g.side === b && y++, `${x} : ${y}`));
 }
 
 /** unlisted = 골 기록 없이 점수만 있는 만큼 (matchdayService.fetchMatchRecords) */
@@ -122,43 +140,14 @@ export function mvpWinners(votes: { candidate_id: string }[]): string[] {
   return max === 0 ? [] : [...count].filter(([, c]) => c === max).map(([id]) => id);
 }
 
-// ─── 지금 할 일 ─────────────────────────────────
-
-export interface NextActionInput {
-  phase: MatchdayPhase;
-  isAdmin: boolean;
-  myVote: 'attend' | 'absent' | 'undecided' | null;
-  voteClosed: boolean;
-  hasAssignments: boolean;
-  checkedIn: boolean;
-  amConfirmed: boolean;
-  myMvpVoted: boolean;
-  hasSettlement: boolean;
-}
-
-export type NextActionKey = 'vote' | 'split' | 'checkin' | 'record' | 'mvp' | 'settle' | 'report' | 'wait';
-
-/** 화면 맨 위 "지금 할 일" — 단계별로 가장 먼저 해야 할 것 하나 */
-export function nextAction(i: NextActionInput): NextActionKey {
-  if (i.phase === 'pre') {
-    if (!i.myVote && !i.voteClosed) return 'vote';
-    if (i.isAdmin && !i.hasAssignments) return 'split';
-    return 'wait';
-  }
-  if (i.phase === 'day') {
-    if (i.amConfirmed && !i.checkedIn) return 'checkin';
-    if (i.isAdmin && !i.hasAssignments) return 'split';
-    return 'record';
-  }
-  if (!i.myMvpVoted) return 'mvp';
-  if (i.isAdmin && !i.hasSettlement) return 'settle';
-  return 'report';
-}
-
 /** 서버에 못 올린 기록 안내 한 줄. 기기 저장이 실제로 끝났을 때만 '유지된다'고 말한다 */
 export function localNotice(r: { noTables: boolean; pending: number; device: 'saved' | 'saving' | 'failed' }): string {
-  const kept = { saved: '이 기기에 보관돼 있어요(앱을 다시 켜도 유지)', saving: '이 기기에 저장하는 중이에요', failed: '아직 기기에 저장되지 않았어요' }[r.device];
+  const kept = { saved: '이 기기에 보관했어요', saving: '이 기기에 저장하는 중이에요', failed: '아직 기기에 저장되지 않았어요' }[r.device];
   return r.noTables
-    ? `서버에 아직 기록 저장 공간이 없어요 · 기록 ${r.pending}건은 ${kept}. 서버 업데이트 뒤 다시 시도하면 올라가요`
-    : `서버에 아직 못 올린 기록 ${r.pending}건은 ${kept}. 연결되면 자동으로 올라가요`;
+    ? `서버에 아직 기록 저장 공간이 없어요. 기록 ${r.pending}건은 ${kept}. 서버가 준비되면 다시 시도해 주세요.`
+    : `아직 서버에 못 올린 기록 ${r.pending}건은 ${kept}. 연결되면 자동으로 올라가요.`;
 }
+
+/** 한 줄 점수 — 'A팀 3 : 2 B팀', 세 팀부터는 'A팀 3 · B팀 2 · C팀 0' */
+export const scoreLine = (sides: { label: string; score: number }[]) =>
+  sides.length === 2 ? `${sides[0].label} ${sides[0].score} : ${sides[1].score} ${sides[1].label}` : sides.map((s) => `${s.label} ${s.score}`).join(' · ');

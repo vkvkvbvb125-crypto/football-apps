@@ -1,3 +1,5 @@
+import { changedRows } from '../../../lib/changedRows';
+import { afterId, readAll, readAllIn } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import type { AttendanceStatus, Database } from '../../../types/database';
 
@@ -9,25 +11,11 @@ export interface MatchWithVotes extends MatchRow {
 }
 
 export async function fetchMatches(teamId: string): Promise<MatchWithVotes[]> {
-  const { data: matches, error } = await supabase
-    .from('matches')
-    .select('*')
-    .eq('team_id', teamId)
-    .order('match_date', { ascending: true });
-  if (error) throw error;
-  if (!matches || matches.length === 0) return [];
-
-  const matchIds = matches.map((m) => m.id);
-  const { data: votes, error: votesError } = await supabase
-    .from('attendance_votes')
-    .select('*')
-    .in('match_id', matchIds);
-  if (votesError) throw votesError;
-
-  return matches.map((m) => ({
-    ...m,
-    votes: (votes ?? []).filter((v) => v.match_id === m.id),
-  }));
+  const matches = await readAll((after, size) => afterId(supabase.from('matches').select('*', { count: 'exact' }).eq('team_id', teamId), after).order('id').limit(size));
+  const votes = await readAllIn(matches.map((m) => m.id), (ids, after, size) => afterId(supabase.from('attendance_votes').select('*', { count: 'exact' }).in('match_id', ids), after).order('id').limit(size));
+  return matches
+    .sort((a, b) => Date.parse(a.match_date) - Date.parse(b.match_date))
+    .map((m) => ({ ...m, votes: votes.filter((v) => v.match_id === m.id) }));
 }
 
 export interface CreateMatchInput {
@@ -121,6 +109,5 @@ export async function updateMatchTeamCount(matchId: string, teamCount: number) {
 }
 
 export async function updateMatchStatus(matchId: string, status: Database['public']['Tables']['matches']['Row']['status']) {
-  const { error } = await supabase.from('matches').update({ status }).eq('id', matchId);
-  if (error) throw error;
+  await changedRows(supabase.from('matches').update({ status }).eq('id', matchId).select('id')); // 팀장이 아니게 됐으면 0행
 }

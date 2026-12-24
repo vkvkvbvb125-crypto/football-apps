@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
-import { supabase } from '../../../lib/supabase';
+import { storedUserId, supabase } from '../../../lib/supabase';
 import {
   signInWithKakao,
   signInWithNaver,
@@ -22,6 +22,8 @@ interface AuthState {
   initialized: boolean;
   /** 로그인은 돼 있지만 연결이 끊겨 확인하지 못했다 — 로그아웃한 것이 아니므로 로그인 화면으로 보내지 않는다 (시안 71) */
   unreachable: boolean;
+  /** 연결이 없어 세션을 확인하지 못하는 동안, 기기에 남은 로그인이 누구 것인지. undefined = 아직 안 읽음 */
+  lastUserId: string | null | undefined;
   /** 로그인 상태를 다시 확인한다 */
   checkSession: () => Promise<void>;
   signingIn: boolean;
@@ -98,10 +100,11 @@ export const useAuthStore = create<AuthState>((set) => {
     }
   };
   void checkSession();
+  void storedUserId().then((lastUserId) => set({ lastUserId }));
 
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'INITIAL_SESSION') return; // 첫 상태는 checkSession 이 연결 실패와 로그아웃을 나눠서 정한다
-    set({ session, initialized: true, unreachable: false });
+    set({ session, initialized: true, unreachable: false, lastUserId: session?.user.id ?? null });
   });
 
   /** 모든 로그인 흐름이 같은 로딩·오류 처리를 쓰도록 한 곳에 모은다 */
@@ -120,6 +123,7 @@ export const useAuthStore = create<AuthState>((set) => {
     session: null,
     initialized: false,
     unreachable: false,
+    lastUserId: undefined,
     checkSession,
     signingIn: false,
     error: null,

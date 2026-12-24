@@ -1,30 +1,23 @@
 import { create } from 'zustand';
 import { sportOf } from '../../lib/sport';
+import { afterId, readAll, readAllIn } from '../../lib/readAll';
 import { supabase } from '../../lib/supabase';
 import { isMissingTable } from '../matchday/services/matchdayService';
 import { useTeamStore } from '../team/stores/teamStore';
 import { myRecords, type MyRecords, type RecordGame, type RecordMatch } from './records';
 
-const CHUNK = 40; // 경기 40개씩 — 주소가 너무 길어지거나 한 번에 받는 줄 수(1000)를 넘지 않게
-const chunks = <T,>(list: T[]) => Array.from({ length: Math.ceil(list.length / CHUNK) }, (_, i) => list.slice(i * CHUNK, (i + 1) * CHUNK));
-
 async function fetchPast(teamIds: string[]): Promise<{ matches: RecordMatch[]; games: RecordGame[] | null }> {
-  const { data, error } = await supabase.from('matches').select('*').in('team_id', teamIds).lt('match_date', new Date().toISOString()).order('match_date', { ascending: false });
-  if (error) throw error;
-  const rows = data ?? [];
-  const parts = await Promise.all(chunks(rows.map((m) => m.id)).map(async (ids) => {
-    const [votes, games] = await Promise.all([
-      supabase.from('attendance_votes').select('match_id, team_member_id, status, updated_at').in('match_id', ids).eq('status', 'attend'),
-      supabase.from('match_games').select('match_id, match_game_scores(group_label, score), match_goals(scorer_member_id, assist_member_id, is_own_goal)').in('match_id', ids),
-    ]);
-    if (votes.error) throw votes.error;
-    if (games.error && !isMissingTable(games.error)) throw games.error;
-    return { votes: votes.data ?? [], games: games.error ? null : (games.data ?? []) };
-  }));
-  const votes = parts.flatMap((p) => p.votes);
+  const now = new Date().toISOString();
+  const rows = await readAll((after, size) => afterId(supabase.from('matches').select('*', { count: 'exact' }).in('team_id', teamIds).lt('match_date', now), after).order('id').limit(size));
+  const ids = rows.map((m) => m.id);
+  const [votes, games] = await Promise.all([
+    readAllIn(ids, (some, after, size) => afterId(supabase.from('attendance_votes').select('id, match_id, team_member_id, status, updated_at', { count: 'exact' }).in('match_id', some).eq('status', 'attend'), after).order('id').limit(size)),
+    readAllIn(ids, (some, after, size) => afterId(supabase.from('match_games').select('id, match_id, match_game_scores(group_label, score), match_goals(scorer_member_id, assist_member_id, is_own_goal)', { count: 'exact' }).in('match_id', some), after).order('id').limit(size))
+      .catch((err) => { if (isMissingTable(err)) return null; throw err; }),
+  ]);
   return {
     matches: rows.map((m) => ({ ...m, match_date: new Date(m.match_date).toISOString(), votes: votes.filter((v) => v.match_id === m.id) })),
-    games: parts.some((p) => !p.games) ? null : parts.flatMap((p) => p.games!).map((g) => ({ match_id: g.match_id, scores: g.match_game_scores, goals: g.match_goals })),
+    games: games && games.map((g) => ({ match_id: g.match_id, scores: g.match_game_scores, goals: g.match_goals })),
   };
 }
 

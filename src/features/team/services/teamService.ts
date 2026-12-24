@@ -1,4 +1,5 @@
 import { changedRows } from '../../../lib/changedRows';
+import { afterId, readAll } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 import type { Sport } from '../../../lib/sport';
@@ -169,14 +170,12 @@ export async function updateMemberRole(teamMemberId: string, role: TeamMemberRow
 
 /**
  * 내보내면 이 사람의 정산 납부 행도 함께 지워진다(settlement_shares.team_member_id on delete cascade).
- * unsettled = 진행 중 정산에서 아직 입금 확인이 안 된 몫, settled = 함께 지워질 나머지 납부 기록
+ * open = 끝나지 않은 정산에 있는 이 사람의 납부 기록(미납·확인 대기·확인 완료·면제 모두), past = 끝난 정산에 있어 함께 지워질 기록
  */
 export async function fetchRemovalImpact(teamMemberId: string) {
-  const { data, error } = await supabase.from('settlement_shares').select('exempt, confirmed_at, settlements ( status )' as '*').eq('team_member_id', teamMemberId);
-  if (error) throw error;
-  const rows = (data ?? []) as unknown as { exempt: boolean; confirmed_at: string | null; settlements: { status: string } | null }[];
-  const unsettled = rows.filter((r) => r.settlements?.status === 'open' && !r.confirmed_at && !r.exempt).length;
-  return { unsettled, settled: rows.length - unsettled };
+  const rows = (await readAll((after, size) => afterId(supabase.from('settlement_shares').select('id, settlements ( status )' as '*', { count: 'exact' }).eq('team_member_id', teamMemberId), after).order('id').limit(size))) as unknown as { settlements: { status: string } | null }[];
+  const past = rows.filter((r) => r.settlements?.status === 'done').length;
+  return { open: rows.length - past, past }; // 상태를 모르는 것은 끝나지 않은 것으로 본다
 }
 
 export async function removeMember(teamMemberId: string) {

@@ -4,10 +4,26 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors, radius } from '../theme';
 
-export function ForestSurface({ kind = 'banner', style, children }: { kind?: 'hero' | 'banner' | 'bill'; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+export function ForestSurface({ kind = 'banner', style, children }: { /** arena = 점수판(왼쪽 초록·오른쪽 파랑 빛), bar = 매치데이 경기 정보 줄 */ kind?: 'hero' | 'banner' | 'bill' | 'arena' | 'bar'; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ''); // 웹은 여러 화면이 한 문서에 있어 id 가 겹치면 안 된다
   const hero = kind === 'hero';
   const bill = kind === 'bill'; // .billbox — 정산 금액 카드
+  if (kind === 'arena' || kind === 'bar') {
+    return (
+      <View style={[styles.base, kind === 'arena' ? styles.arena : styles.bar, style]}>
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id={`b${id}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#124432" /><Stop offset="1" stopColor="#142E26" /></LinearGradient>
+            {([['m', 0, 0.12, 0.85, 0.75, '#174E37'], ['s', 0.9, 0.25, 0.76, 0.64, '#263D55']] as const).map(([k, cx, cy, rx, ry, c]) => (
+              <RadialGradient key={k} id={`${k}${id}`} cx={cx} cy={cy} rx={rx} ry={ry} fx={cx} fy={cy}><Stop offset="0" stopColor={c} stopOpacity="1" /><Stop offset="1" stopColor={c} stopOpacity="0" /></RadialGradient>
+            ))}
+          </Defs>
+          {(kind === 'arena' ? [`s${id}`, `m${id}`] : [`b${id}`]).map((g) => <Rect key={g} width="100%" height="100%" fill={`url(#${g})`} />)}
+        </Svg>
+        {children}
+      </View>
+    );
+  }
   return (
     <View style={[styles.base, hero ? styles.hero : styles.banner, style]}>
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
@@ -40,5 +56,7 @@ const styles = StyleSheet.create({
   base: { overflow: 'hidden', padding: 16 },
   hero: { paddingBottom: 14, borderRadius: radius.hero, borderWidth: 1, borderColor: colors.heroBorder, backgroundColor: colors.heroMid },
   banner: { borderRadius: 20 },
+  arena: { borderRadius: 19, backgroundColor: '#171E22' },
+  bar: { borderRadius: 18 },
   stripes: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '51%' },
 });

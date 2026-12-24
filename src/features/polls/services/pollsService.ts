@@ -1,4 +1,5 @@
 import { changedRows } from '../../../lib/changedRows';
+import { afterId, readAllIn } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 
@@ -20,16 +21,11 @@ export async function fetchPolls(teamId: string): Promise<PollWithResponses[]> {
   if (error) throw error;
   if (!polls || polls.length === 0) return [];
 
-  const pollIds = polls.map((p) => p.id);
-  const { data: responses, error: responsesError } = await supabase
-    .from('poll_responses')
-    .select('*')
-    .in('poll_id', pollIds);
-  if (responsesError) throw responsesError;
+  const responses = await readAllIn(polls.map((p) => p.id), (ids, after, size) => afterId(supabase.from('poll_responses').select('*', { count: 'exact' }).in('poll_id', ids), after).order('id').limit(size));
 
   return polls.map((p) => ({
     ...p,
-    responses: (responses ?? []).filter((r) => r.poll_id === p.id),
+    responses: responses.filter((r) => r.poll_id === p.id),
   }));
 }
 

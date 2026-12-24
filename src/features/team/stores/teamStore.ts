@@ -115,7 +115,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       if (seq !== membershipSeq) return;
       const current = memberships.find((m) => isActiveTeam(m.team.id)); // 다시 읽어도 보던 팀 그대로
       set({ memberships, activeTeam: current ?? memberships[0] ?? null, loaded: true, membershipsFailed: false });
-      void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId)); // 나간 팀의 일정은 기기에서도 지운다
+      void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId && m.membershipId === s.membershipId)); // 나간 팀의 일정은 기기에서도 지운다
       void readMembers(false); // 방금 읽은 역할이니 명단과 달라도 되묻지 않는다
     } catch (err) {
       if (seq === membershipSeq) set({ error: errorText(err, '팀 정보를 불러오지 못했습니다.'), loaded: true, membershipsFailed: true });
@@ -126,9 +126,9 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   loadMembers: () => readMembers(true),
   checkRemoval: async (teamMemberId) => {
     guardLastAdmin(teamMemberId);
-    const { unsettled, settled } = await fetchRemovalImpact(teamMemberId);
-    if (unsettled > 0) throw new Error(`아직 끝나지 않은 정산이 ${unsettled}건 있어요. 정산에서 입금을 확인한 뒤 내보내 주세요.`);
-    return settled;
+    const { open, past } = await fetchRemovalImpact(teamMemberId);
+    if (open > 0) throw new Error(`진행 중인 정산 ${open}건에 이 멤버의 납부 기록이 있어요. 지금 내보내면 그 기록이 사라져요. 정산을 먼저 완료한 뒤 내보내 주세요.`);
+    return past;
   },
   createTeam: async (name, sport) => {
     set({ loading: true, error: null });

@@ -87,6 +87,40 @@ const removed = await world();
   await db.query(`insert into team_members (team_id, user_id) values ($1, $2)`, [w.team, U[w.who]]);
   assert.equal((await total(w.ids[0])).people, 3);
 }
+// 계정 번호와 이름 스냅샷은 내보내기만 적는다. 팀장도 본인도 직접 넣거나 바꾸거나 비울 수 없다
+const denied = async (who, q, why) => assert.equal(typeof (await as(who, q)), 'string', `${why}: ${q}`);
+const attack = async (w, victim) => {
+  const S = w.ids[0], X = `settlement_shares where settlement_id = '${S}'`, own = `team_member_id = '${w.M.팀원}'`, member = `팀원${w.who.slice(2)}`;
+  const left = `guest_name = '${w.who}'`;
+  await denied(w.admin, `insert into settlement_shares (settlement_id, guest_name, amount, former_user_id) values ('${S}', '손님', 1, '${U[victim]}') returning id`, '남의 계정 번호를 적어 넣음');
+  await denied(w.admin, `insert into settlement_shares (settlement_id, team_member_id, guest_name, amount) values ('${S}', '${w.M.팀원}', '가짜 이름', 1) returning id`, '멤버 행에 다른 이름을 적어 넣음');
+  await denied(w.admin, `insert into settlement_shares select * from ${X} and ${own} on conflict (id) do update set former_user_id = '${U[victim]}' returning id`, '겹치면 고치기로 우회');
+  for (const who of [w.admin, member]) for (const set of [`former_user_id = '${U[victim]}'`, `guest_name = '가짜'`, `team_member_id = null`, `team_member_id = null, guest_name = '가짜', former_user_id = '${U[victim]}'`])
+    await denied(who, `update settlement_shares set ${set} where settlement_id = '${S}' and ${own} returning id`, `${who} 가 고침`);
+  for (const set of [`former_user_id = null`, `former_user_id = '${U[victim]}'`, `guest_name = '다른 이름'`, `guest_name = null`, `team_member_id = '${w.M.팀원}'`])
+    await denied(w.admin, `update settlement_shares set ${set} where settlement_id = '${S}' and ${left} returning id`, '내보낸 사람의 행을 고침');
+  // 멤버 행의 주인을 바꿔치기해도 같은 일이 된다
+  for (const set of [`user_id = '${U[victim]}'`, `team_id = gen_random_uuid()`]) await denied(w.admin, `update team_members set ${set} where id = '${w.M.팀원}' returning id`, '멤버 행의 주인을 바꿈');
+};
+{
+  const w = await world();
+  await addUser('남');
+  await kick(w);
+  await attack(w, '남');
+  // 남이 계정을 지워도 이 팀의 기록은 한 줄도 줄지 않는다
+  await db.query(`delete from auth.users where id = $1`, [U.남]);
+  assert.deepEqual([await total(w.ids[0]), await total(w.ids[1])], [{ people: 3, sum: 30000 }, { people: 3, sum: 30000 }]);
+  // 앱이 쓰는 길은 그대로: 손님 넣기, 입금 확인·되돌리기, 내 송금 표시, 역할·포지션
+  const member = `팀원${w.who.slice(2)}`;
+  for (const [who, q] of [
+    [w.admin, `insert into settlement_shares (settlement_id, guest_name, amount) values ('${w.ids[0]}', '손님', 1) returning id`],
+    [w.admin, `update settlement_shares set confirmed_at = now() where settlement_id = '${w.ids[0]}' and guest_name = '${w.who}' returning id`],
+    [w.admin, `update settlement_shares set confirmed_at = null where settlement_id = '${w.ids[0]}' and guest_name = '${w.who}' returning id`],
+    [member, `update settlement_shares set marked_paid_at = now() where settlement_id = '${w.ids[0]}' and team_member_id = '${w.M.팀원}' returning id`],
+    [w.admin, `update team_members set role = 'admin', skill_tag = '상' where id = '${w.M.팀원}' returning id`],
+  ]) assert.equal(len(await as(who, q)), 1, q);
+  await db.query(`delete from teams where id = $1`, [w.team]);
+}
 // 계정 삭제는 개인정보 안내대로: 지금 몸담은 팀의 몫도, 예전에 내보내진 팀에 이름으로 남은 몫도 지운다. 팀 기록은 남는다
 {
   const v = await world();
@@ -120,11 +154,18 @@ await db.exec(draft('01-settlement-privacy.sql'));
   await db.exec(draft('03-member-removal-rollback.sql'));
   await db.exec(draft('03-member-removal-rollback.sql'));
   assert.equal((await total(w.ids[0])).people, 3);
+  // 되돌린 뒤에도 former_user_id 칸은 남으므로 그 칸을 지키는 장치도 남는다
+  await denied(w.admin, `update settlement_shares set former_user_id = null where settlement_id = '${w.ids[0]}' and guest_name = '${w.who}' returning id`, '되돌린 뒤 비움');
+  await denied(w.admin, `insert into settlement_shares (settlement_id, guest_name, amount, former_user_id) values ('${w.ids[0]}', '손님', 1, '${U[w.admin]}') returning id`, '되돌린 뒤 넣음');
   await db.query(`delete from auth.users where id = $1`, [U[w.who]]);
   assert.equal((await total(w.ids[0])).people, 2);
   const v = await world();
   await kick(v);
   assert.equal((await total(v.ids[0])).people, 2);
   await db.exec(draft('03-member-removal.sql'));
+  const again = await world();
+  await addUser('남2');
+  await kick(again);
+  await attack(again, '남2');
 }
 console.log('check-member-removal OK — 지금 지워지는 것, 03 적용 뒤 정산 보존, 계정 삭제·팀 삭제·재가입·되돌리기');

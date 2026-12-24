@@ -5,7 +5,8 @@ import { useEffect, useReducer, useRef } from 'react';
 import { AppState } from 'react-native';
 import { addMinute, clockFor, freshClock, isFresh, leftOf, pauseClock, startClock } from './clock';
 import { useTimerStore } from './timerStore';
-import { blow, blowIfGoing, blowOver, cancelAlarm, prepareWhistle, setAlarm, useWhistle } from './whistle';
+import { blow, blowIfGoing, blowOver, cancelAlarm, prepareWhistle, setAlarm } from './whistle';
+import { useSound } from './sound';
 
 export function useTimer(teamId: string, key: string, quarter: number, minutes: number) {
   const saved = useTimerStore((s) => s.clocks[key]);
@@ -15,7 +16,7 @@ export function useTimer(teamId: string, key: string, quarter: number, minutes: 
   latest.current = clock;
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
-  const on = useWhistle((s) => s.on);
+  const on = useSound((s) => s.all === true && s.whistle === true);
   useEffect(() => prepareWhistle(teamId), [teamId, on]);
 
   const { endAt } = clock;

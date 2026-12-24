@@ -7,13 +7,16 @@ import { SectionTitle } from '../../../components/ListGroup';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Sheet } from '../../../components/Sheet';
+import { SwitchRow } from '../../../components/SwitchRow';
 import { Text } from '../../../components/nativeText';
 import { Kit } from '../../../kickday/Kit';
 import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
 import { colors, font } from '../../../theme';
 import { formatClock } from '../../timer/clock';
+import { useSound } from '../../timer/sound';
 import type { useTimer } from '../../timer/useTimer';
+import { useVoice } from '../../timer/voice';
 import type { GoalRow } from '../services/matchdayService';
 import { useMatchdayStore } from '../stores/matchdayStore';
 import { ArenaTop, Score, useScoreSize, type Side } from './Arena';
@@ -100,11 +103,20 @@ export function RecordPanel({ v, timer, known, onFinish }: { v: RecordView; time
         <PrimaryButton quiet label={`${v.quarter}쿼터 종료`} disabled={!known || over} onPress={nextQuarter} style={styles.half} />
         <PrimaryButton quiet label="시간 조정" onPress={() => setTimeOpen(true)} style={styles.half} />
       </View>
+      <SoundSwitch />
       <SectionTitle title="득점 기록" />
       <GoalLog sides={v.sides} goals={v.goals} unlisted={v.unlisted} nameOf={v.nameOf} onRemove={remove} />
       <TimeSheet visible={timeOpen} onClose={() => setTimeOpen(false)} timer={timer} />
     </>
   );
+}
+
+/** 경기 중에 바로 끄기 — 항목별로는 설정에서 */
+export function SoundSwitch() {
+  const all = useSound((s) => s.all);
+  const turn = useSound((s) => s.turn);
+  const korean = useVoice((s) => s.korean);
+  return <SwitchRow title="소리 안내" sub={all === false ? '꺼져 있어요. 휘슬도 음성도 나오지 않아요.' : `타이머를 쓰면 이 기기에서 ${korean === false ? '휘슬로' : '휘슬과 음성으로'} 알려요.`} value={all === true} disabled={all === null} onChange={(on) => turn('all', on)} />;
 }
 
 /** 끝난 경기의 점수 고치기 — 타이머는 없다 */

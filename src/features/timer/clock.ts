@@ -1,4 +1,7 @@
 // 쿼터 타이머 계산 — 시각을 받아 값만 돌려준다(소리·화면·저장 없음). 점검: node scripts/check-timer-clock.ts
+/** 쿼터 종료 예약 알림의 번호 — 하나만 둔다 */
+export const QUARTER_END = 'quarter-end';
+
 export interface Clock {
   quarter: number;
   /** 쿼터 길이(분) */

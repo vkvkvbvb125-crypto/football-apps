@@ -6,6 +6,7 @@ import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ListGroup, ListRow, SectionTitle } from '../../components/ListGroup';
 import { Pressable } from '../../components/Pressable';
+import { SwitchRow } from '../../components/SwitchRow';
 import { StackHeader } from '../../components/StackHeader';
 import { showToast } from '../../components/Toast';
 import { Text } from '../../components/nativeText';
@@ -16,12 +17,17 @@ import { TermsDocModal } from '../auth/components/TermsDocModal';
 import { useAuthStore } from '../auth/stores/authStore';
 import { TERMS } from '../auth/terms';
 import { registerForPushNotifications } from '../notifications/services/pushService';
+import { useTeamStore } from '../team/stores/teamStore';
+import { useWhistle } from '../timer/whistle';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 
 const LABEL: Record<PermissionState, string> = { on: '허용됨', off: '꺼짐', unsupported: '휴대폰 앱에서만', unknown: '확인 못 함' };
 
 export function AppSettingsScreen({ navigation }: any) {
   const userId = useAuthStore((s) => s.session?.user.id);
+  const whistle = useWhistle();
+  // 휘슬은 팀장 기기에서만 울린다 — 어느 팀에서도 팀장이 아니면 켜도 달라지지 않아 보이지 않는다
+  const leads = useTeamStore((s) => s.memberships.some((m) => m.role === 'admin'));
   const [state, setState] = useState<Partial<Record<PermissionKind, PermissionState>>>({});
   const [doc, setDoc] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
@@ -66,6 +72,12 @@ export function AppSettingsScreen({ navigation }: any) {
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <SectionTitle title="알림" />
         <ListGroup>{row('notifications', '팀 알림', '경기·공지·투표·정산 소식을 받아요.')}</ListGroup>
+        {leads && (
+          <>
+            <SectionTitle title="매치데이" />
+            <ListGroup><SwitchRow title="경기 휘슬" sub="내가 팀장인 경기의 시작·쿼터 교체·종료를 이 기기에서 소리와 진동으로 알려요." value={whistle.on === true} disabled={whistle.on === null} onChange={whistle.setOn} /></ListGroup>
+          </>
+        )}
         <SectionTitle title="접근 권한" />
         <ListGroup>{row('location', '위치 사용', '가까운 풋살장을 찾을 때만 사용해요.')}</ListGroup>
         <SectionTitle title="서비스 정보" />

@@ -5,15 +5,16 @@ import { supabase } from '../../../lib/supabase';
 import { showToast } from '../../../components/Toast';
 import { pushChannel, readPermission } from '../../../lib/permissions';
 import { allNotified, notifyMessage, toNotifyResult, type NotifyResult } from '../utils/notifyResult';
+import { QUARTER_END } from '../../timer/clock';
 import type { PushScreen } from '../utils/pushTarget';
 
 // 앱이 켜져 있을 때 온 푸시도 배너·목록·소리로 보여 준다. 핸들러가 없으면 포그라운드 알림은 조용히 버려진다.
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
+    handleNotification: async ({ request }) => ({
       shouldShowBanner: true,
       shouldShowList: true,
-      shouldPlaySound: true,
+      shouldPlaySound: request.identifier !== QUARTER_END, // 앱을 보고 있으면 휘슬이 분다 — 같은 순간 두 번 울리지 않게
       shouldSetBadge: false,
     }),
   });

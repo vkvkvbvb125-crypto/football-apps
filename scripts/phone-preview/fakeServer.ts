@@ -6,7 +6,7 @@ type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 4; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 5; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'member' ? 'member' : 'admin';
 const today = params.get('today') === '1';
@@ -54,7 +54,7 @@ function seed(): Tables {
     profiles: names.map((n, i) => ({ id: `u${i + 1}`, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
     teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: '2026-10-31T15:00:00.000Z' }],
     team_members: m.map((id, i) => ({ id, team_id: 't1', user_id: `u${i + 1}`, role: id === leader ? 'admin' : 'member', skill_tag: ['상', '중', '하'][i % 3], position: null, skill_level: 3 - (i % 3), joined_at: iso(now - (900 - i) * H) })),
-    team_settings: [{ team_id: 't1', default_weekdays: [6], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, ...bank, guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
+    team_settings: [{ team_id: 't1', default_weekdays: [5], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, ...bank, guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
     matches,
     attendance_votes: [
       ...votes(1, m.slice(1, 10)), // 시안: 참석 9/10, 나는 미응답
@@ -76,9 +76,13 @@ function seed(): Tables {
     match_goal_removals: [],
     match_mvp_votes: ['m3', 'm3', 'm4'].map((c, i) => ({ match_id: g(4), team_id: 't1', voter_id: `m${i + 5}`, candidate_id: c, updated_at: iso(now) })),
     notifications: [{ id: 'n1', user_id: USER, team_id: 't1', title: '새 공지가 올라왔어요', body: '토요일은 흰색 상의 챙겨 주세요', is_read: false, created_at: iso(now - H) }],
-    announcements: [{ id: 'a1', team_id: 't1', author_id: leader, title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso(now - 2 * H), updated_at: iso(now - 2 * H) }],
-    polls: [{ id: 'p1', team_id: 't1', author_id: leader, question: '연말 회식 언제가 좋을까요?', options: ['일요일 저녁', '수요일 경기 후'], deadline: iso(now + 120 * H), created_at: iso(now - 20 * H) }],
-    poll_responses: m.slice(1, 9).map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: [1, 1, 0, 1, 0, 1, 0, 1][i], updated_at: iso(now) })),
+    announcements: [{ id: 'a1', team_id: 't1', author_id: leader, title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso(now - 2 * H), updated_at: iso(now - 2 * H) },
+      ...([['a2', '구장비 안내', '구장비는 정산 화면에서 확인해 주세요.', -4], ['a3', '연말 경기 일정', '이번 달까지 하고 다음 달 첫 주는 쉬어요.', -6], ['a4', '신규 팀원 소개', '한승우 님이 합류했어요. 반갑게 맞아 주세요.', -11]] as const)
+        .map(([id, title, body, d]) => ({ id, team_id: 't1', author_id: leader, title, body, is_pinned: false, created_at: iso(day(d, 8)), updated_at: iso(day(d, 8)) }))],
+    polls: [{ id: 'p1', team_id: 't1', author_id: leader, question: '연말 회식 언제가 좋을까요?', options: ['일요일 저녁', '수요일 경기 후'], deadline: iso(now + 120 * H), created_at: iso(now - 20 * H) },
+      { id: 'p2', team_id: 't1', author_id: leader, question: '새 조끼는 무슨 색이 좋을까요?', options: ['주황', '형광 초록'], deadline: iso(day(-3, 21)), created_at: iso(day(-8, 9)) }], // 마감된 투표
+    poll_responses: m.slice(1, 9).map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: [1, 1, 0, 1, 0, 1, 0, 1][i], updated_at: iso(now) }))
+      .concat(m.slice(0, 6).map((id, i) => ({ id: `pq${i}`, poll_id: 'p2', team_member_id: id, option_index: i < 4 ? 0 : 1, updated_at: iso(day(-4, 12)) }))),
   };
 }
 
@@ -342,7 +346,7 @@ function rpc(t: Tables, name: string, a: Row): any {
 
 const PLACES = [
   ['잠실 풋살파크', '서울 송파구 올림픽로 25', 37.515, 127.073], ['성수 하이퍼풋살', '서울 성동구 성수이로 77', 37.544, 127.056], ['왕십리 풋살장', '서울 성동구 왕십리로 410', 37.565, 127.03],
-  ['한강 풋살센터', '서울 영등포구 여의동로 330', 37.528, 126.933], ['강남 실내풋살장', '서울 강남구 테헤란로 100', 37.498, 127.03],
+  ['한강 풋살센터', '서울 영등포구 여의동로 330', 37.528, 126.933], ['강남 실내풋살장', '서울 강남구 테헤란로 100', 37.498, 127.03], ['분당 풋살파크', '경기 성남시 분당구 성남대로 55', 37.36, 127.106],
 ].map(([name, address, latitude, longitude], i) => ({ id: `place${i}`, name, category: '풋살장', address, latitude, longitude }));
 
 function fn(name: string, body: Row, t: Tables): any {

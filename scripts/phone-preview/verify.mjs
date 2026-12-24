@@ -95,16 +95,16 @@ const groups = {
       const to = async (n, who) => { await vis1(p, 'tab', n).tap(); await see(who); };
       await to('불참 1', '김범준'); await to('보류 0', '해당하는 팀원이 없어요.'); await to('미응답 2', '한도현'); await to('참석 9', '이서준'); });
     await step('미응답자에게 알림 보내기 → 뒤로 가기', async () => { await label('미응답자 2명에게 알림 보내기').tap(); await see('2명에게 알림을 보냈어요'); await label('미응답자에게 알림을 보냈어요').waitFor(); await label('뒤로 가기').tap(); await see('경기 찾기'); });
-    for (const [b, s] of [['경기 찾기', '아직 찾을 수 있는 경기가 없어요'], ['팀 관리', '초대 코드'], ['정산', '정산 만들기'], ['일정', /^예정 경기/], ['매치데이', '지금 할 일']])
+    for (const [b, s] of [['경기 찾기', '아직 찾을 수 있는 경기가 없어요'], ['팀 관리', '초대 코드'], ['정산', '납부 현황'], ['일정', /^예정 경기/], ['매치데이', '지금 할 일']])
       await step(`'${b}' 버튼 → 화면 이동`, async () => { await tab('홈'); await btn(b).tap(); await see(s); });
     await step("'공지' → 팀 공지 목록", async () => { await tab('홈'); await btn('공지').tap(); await see('토요일은 흰색 상의 챙겨 주세요'); await open(); });
     await step('경기 카드 → 경기 상세 → 뒤로', async () => { await tap('20:00'); await see('경기 안내'); await label('뒤로 가기').tap(); await see('경기 찾기'); });
     await step("'이후 일정' 줄 → 상세, 전체 보기 → 일정", async () => { await btn('성수 하이파이브 2구장', false).tap(); await see('대외전 vs FC 왕십리'); await label('뒤로 가기').tap(); await label('이후 일정 전체 보기').tap(); await see(/^예정 경기/); });
-    for (const [n, go, s] of [['회비', /입금 확인 2건/, '정산 만들기'], ['공지', '토요일은 흰색 상의 챙겨 주세요', '이번 자체전은 흰색 상의를 입고 진행해요.'], ['투표', '연말 회식 언제가 좋을까요?', '초대 코드']])
+    for (const [n, go, s] of [['회비', /입금 확인 2건/, '납부 현황'], ['공지', '토요일은 흰색 상의 챙겨 주세요', '이번 자체전은 흰색 상의를 입고 진행해요.'], ['투표', '연말 회식 언제가 좋을까요?', '초대 코드']])
       await step(`'팀 소식' ${n} 줄`, async () => { await open(); await tap(go); await see(s); });
     await step("'팀 소식' 전체 보기 → 알림 목록", async () => { await open(); await label('팀 소식 전체 보기').tap(); await see('새 공지가 올라왔어요'); await open(); });
     await step('모집 배너 → 안내 화면 → 초대 코드', async () => { await tab('홈'); await tap('지금, 함께할 팀원을 모집해보세요!'); await see('모집 글은 아직 올릴 수 없어요'); await btn('초대 코드 보기').tap(); await see('SAMPLE-01'); });
-    for (const [n, s] of [['홈', '팀 관리'], ['경기', '아직 찾을 수 있는 경기가 없어요'], ['팀', '초대 코드'], ['정산', '정산 만들기'], ['내 정보', '로그아웃']])
+    for (const [n, s] of [['홈', '팀 관리'], ['경기', '아직 찾을 수 있는 경기가 없어요'], ['팀', '초대 코드'], ['정산', '납부 현황'], ['내 정보', '로그아웃']])
       await step(`탭 '${n}'`, async () => { await tab(n); await see(s); });
     await step('경기 탭 → 팀 일정 보기', async () => { await tab('경기'); await btn('팀 일정 보기').tap(); await see(/^예정 경기/); });
   }],
@@ -165,8 +165,8 @@ const groups = {
         await p.evaluate((o) => { localStorage.clear(); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); }, old);
         await open(q); await see('성수 하이파이브 2구장'); await p.waitForTimeout(500);
         const left = await p.evaluate((v) => [JSON.parse(localStorage.getItem(`kickday-preview:${v}`)).v, Object.keys(localStorage).filter((k) => k.startsWith('matchday:') && k.includes(`:${v}-g`)).length], q.slice(6).replace('&today=1', '-today'));
-        if (left[0] !== 3 || left[1]) throw new Error(`남은 것 ${left}`);
-        await btn('참석').tap(); await see('참석으로 저장했어요.', false); await tap('20:00'); await see('경기 안내'); await label('뒤로 가기').tap(); await cal(); await tab('팀'); await see('공지사항'); await tab('정산'); await see(/12월 구장비|1인당|내 회비/); await tab('홈'); await btn('매치데이').tap(); await see(q.includes('today') ? '체크인' : '지금 할 일'); });
+        if (left[0] !== 4 || left[1]) throw new Error(`남은 것 ${left}`);
+        await btn('참석').tap(); await see('참석으로 저장했어요.', false); await tap('20:00'); await see('경기 안내'); await label('뒤로 가기').tap(); await cal(); await tab('팀'); await see('공지사항'); await tab('정산'); await see(/^(납부 현황|송금 방법 보기)$/); await tab('홈'); await btn('매치데이').tap(); await see(q.includes('today') ? '체크인' : '지금 할 일'); });
   }],
   '팀장-팀': ['?role=admin', async ({ p, t, btn, tap, see, gone, tab, open, step, label, dialogs }) => {
     await tab('팀');
@@ -183,18 +183,40 @@ const groups = {
       await tap('팀 설정'); await see('정기모임'); await p.waitForTimeout(500); await p.getByPlaceholder('10000').fill('13000'); await tap('저장'); await see('저장됐어요');
       await open(); await tab('팀'); await tap('팀 설정'); await see('정기모임'); await p.waitForTimeout(400); if ((await p.getByPlaceholder('10000').inputValue()) !== '13000') throw new Error('값이 안 남음'); await label('뒤로').tap(); await see('초대 코드'); });
   }],
-  '팀장-정산': ['?role=admin', async ({ p, btn, tap, see, gone, tab, open, step }) => {
+  // 계좌는 예시 번호(000-…)만 쓴다
+  '팀장-정산': ['?role=admin', async ({ p, t, btn, tap, see, gone, tab, open, step, label, shut, dialogs }) => {
     await tab('정산');
-    await step('계좌 복사', async () => { await tap('복사'); await see(/복사됨|복사했|완료/); });
-    await step('미확인만 보기', async () => { await tap('미확인만 6'); await tap('미확인만 6'); });
-    await step('입금 표시한 사람 한꺼번에 확인', async () => { await tap('입금 표시 2명 선택'); await tap('2명 입금 확인'); await see('60%'); });
-    await step('미납자 알림', async () => { await tap('미납 4명에게 알림 보내기'); await see(/^\d명에게 알림을 보냈어요$/); });
-    await step('전원 확인 → 정산 완료 처리', async () => { for (const n of ['김범준 (나)', '정지우', '윤서진', '한승우']) await tap(n, false); await tap('4명 입금 확인'); await tap('정산 완료 처리'); await gone('정산 완료 처리'); });
-    await step('정산 만들기 → 1인당 금액, 면제', async () => { await tap('정산 만들기'); await p.waitForTimeout(700); await p.getByPlaceholder('0', { exact: true }).fill('90000'); await see('9,000원'); await tap('한승우'); await see('10,000원'); await tap('9명에게 정산 요청 보내기'); await see('정산 대상 9명', false); });
-    await step('새로고침해도 정산이 남음', async () => { await open(); await tab('정산'); await see('정산 대상 9명', false); });
+    const seg = (n) => vis1(p, 'tab', n).tap();
+    await step('진행 카드: 모인 금액·완료 인원·비율', async () => { await see('60,000원'); await see('4명 완료 · 전체 10명'); await see('40%'); });
+    await step('정산 계좌 시트 → 번호 복사 → 닫기', async () => { await tap('정산 계좌'); await see('000-0000-0000'); await tap('계좌번호 복사'); await see('계좌번호를 복사했어요'); await p.waitForTimeout(500); await p.touchscreen.tap(196, 60); await shut('000-0000-0000'); });
+    await step('납부 현황 전환: 미납·완료·확인 대기', async () => { await seg('미납 4'); await see('한승우'); await seg('완료 4'); await see('김민준'); await seg('확인 대기 2'); await see('조현우'); });
+    await step('한 명 입금 확인 → 50%', async () => { await label('조현우 입금 확인').tap(); await see('조현우님 입금을 확인했어요'); await see('50%'); await see('5명 완료 · 전체 10명'); });
+    await step('미납자 알림', async () => { await tap('미납 4명에게만 알림 보내기'); await see('4명에게 알림을 보냈어요'); await see('미납자에게 알림을 보냈어요'); });
+    await step('송금 표시가 없는 사람 납부 처리는 한 번 더 물음', async () => { await seg('미납 4'); await label('한승우 납부 처리').tap(); await see('한승우님 입금을 확인했어요'); if (!dialogs.some((d) => d.includes('한승우님은 아직'))) throw new Error('묻지 않음'); await see('60%'); });
+    await step('새로고침해도 입금 확인이 남음', async () => { await open(); await tab('정산'); await see('60%'); });
+    await step('모두 납부 → 정산 완료 → 정산 없음 화면', async () => { await label('박도윤 입금 확인').tap(); await see('70%'); for (const [n, v] of [['김범준', 80], ['정지우', 90], ['윤서진', 100]]) { await label(`${n} 납부 처리`).tap(); await see(`${v}%`); } await tap('정산 완료'); await see('정산을 완료했어요. 지난 내역에서 볼 수 있어요'); await see('진행 중인 정산이 없어요'); });
+    await step('지난 내역 4건(방금 끝낸 것 포함) → 뒤로', async () => { await tap('지난 내역'); await see('완료된 정산 4건'); await see('590,000원'); await label('뒤로 가기').tap(); await see('진행 중인 정산이 없어요'); });
+    await step('새로고침해도 완료가 남음', async () => { await open(); await tab('정산'); await see('진행 중인 정산이 없어요'); });
   }],
-  '팀장-정산없이': ['?role=admin', async ({ tap, gone, tab, step }) => {
-    await step('정산 없이 종료', async () => { await tab('정산'); await tap('정산 없이 종료'); await gone('정산 없이 종료'); });
+  '팀장-정산만들기': ['?role=admin', async ({ p, btn, tap, see, gone, tab, open, step, label, shut }) => {
+    await tab('정산');
+    const total = () => p.getByLabel('총 금액 (원)', { exact: true }).filter({ visible: true });
+    const save = () => tap('정산 요청하기');
+    await step('입금 표시한 2명 한꺼번에 확인', async () => { await tap('2명 모두 입금 확인'); await see('2명 입금을 확인했어요'); await see('60%'); });
+    await step('새 정산 → 금액 없이 누르면 안내', async () => { await btn('새 정산').tap(); await see('정산 대상'); await p.waitForTimeout(600); await save(); await see('총 금액을 입력해 주세요'); });
+    await step('다른 경기 고르기', async () => { const d = (n) => { const x = new Date(`${kstDate(n)}T12:00:00+09:00`); return `${x.getMonth() + 1}월 ${x.getDate()}일`; }; await label('다른 경기 고르기').tap(); await see('19일 지났어요'); await p.waitForTimeout(500); await tap('19일 지났어요'); await shut('19일 지났어요'); await see(new RegExp(`^${d(-19)}.*자체전$`)); await label('다른 경기 고르기').tap(); await p.waitForTimeout(500); await tap(/^[45]일 지났어요$/); await see(new RegExp(`^${d(-5)}.*자체전$`)); await p.waitForTimeout(500); });
+    await step('1인당 금액 · 대상에서 한 명 빼기', async () => { await total().fill('90000'); await see('9,000원'); await tap('경기 참석자 전원'); await see('10명으로 나누기'); await p.waitForTimeout(500); await label('한승우').tap(); await tap('9명으로 나누기'); await shut('9명으로 나누기'); await see('참석자 10명 중 9명'); await see('10,000원'); });
+    await step('계좌 등록 → 은행 고르기(목록) → 저장 → 만들던 값 유지', async () => {
+      await tap('입금 계좌'); await see('입금받을 계좌를 확인해 주세요'); await p.waitForTimeout(600); await tap('킥데이은행'); await see('은행 목록'); await p.waitForTimeout(500); await btn('토스뱅크').tap(); await shut('은행 목록'); await see('토스뱅크');
+      await p.getByLabel('계좌번호', { exact: true }).fill('000-1111-0000'); await p.getByLabel('예금주', { exact: true }).fill('예시 예금주'); await tap('계좌 저장하고 돌아가기'); await see('계좌를 저장했어요'); await see('토스뱅크 000-1111-0000'); await see('10,000원'); });
+    await step('은행 검색 · 직접 입력 · 짧은 번호 안내', async () => {
+      await p.waitForTimeout(600); await tap('입금 계좌'); await see('입금받을 계좌를 확인해 주세요'); await p.waitForTimeout(600); await tap('토스뱅크'); await see('은행 목록'); await p.waitForTimeout(500); await p.getByLabel('은행 이름', { exact: true }).fill('신'); await see('신협'); await see('신한은행'); await gone('카카오뱅크');
+      await p.getByLabel('은행 이름', { exact: true }).fill('예시은행'); await tap('‘예시은행’ 직접 입력'); await shut('은행 목록'); await see('예시은행'); const no = p.getByLabel('계좌번호', { exact: true }); await no.fill('000'); await tap('계좌 저장하고 돌아가기'); await see('계좌번호를 확인해 주세요'); await no.fill('000-2222-0000'); await tap('계좌 저장하고 돌아가기'); await see('예시은행 000-2222-0000'); await p.waitForTimeout(600); });
+    await step('정산 요청 → 새 정산이 열리고 앞 정산도 남음', async () => { await save(); await see('9명에게 10,000원씩 정산을 만들었어요'); await see('0명 완료 · 전체 9명'); await see('다른 진행 중 정산'); await see(/^150,000원 · 확인 전 4명$/); });
+    await step('다른 진행 중 정산으로 바꾸기', async () => { await tap(/^150,000원 · 확인 전 4명$/); await see('6명 완료 · 전체 10명'); await see(/^90,000원 · 확인 전 9명$/); });
+    await step('앞 정산의 계좌는 그대로', async () => { await tap('정산 계좌'); await see('000-0000-0000'); await p.waitForTimeout(500); await tap('다음 정산 계좌 바꾸기'); await see('입금받을 계좌를 확인해 주세요'); await see('예시은행'); await label('뒤로 가기').tap(); await see('납부 현황'); });
+    await step('새로고침해도 두 정산이 남음', async () => { await open(); await tab('정산'); await see('0명 완료 · 전체 9명'); await see('다른 진행 중 정산'); });
+    await step('정산할 경기 → 정산 없이 끝내기', async () => { await tap(/^참석 10명 · /); await see('정산 대상'); await p.waitForTimeout(600); await tap('정산 없이 끝내기'); await see('정산 없이 끝냈어요'); await gone('정산할 경기'); await btn('새 정산').tap(); await see('정산할 경기가 없어요'); });
   }],
   '매치데이-전': ['?role=admin', async ({ p, btn, tap, see, tab, step }) => {
     await btn('매치데이').tap();
@@ -212,15 +234,17 @@ const groups = {
     await step('경기 종료 → MVP 투표', async () => { await tap('경기 종료'); await see('경기 리포트'); await label('이서준 MVP 투표').tap(); await see('1표'); });
     await step('새로고침해도 기록이 남음', async () => { await open(); await btn('매치데이').tap(); await see('경기 리포트'); await see('1표'); });
   }],
-  '팀원': ['?role=member', async ({ p, t, btn, tap, see, gone, tab, open, step, label, cal }) => {
+  '팀원': ['?role=member', async ({ p, t, btn, tap, see, gone, tab, open, step, label, cal, shut }) => {
     await step('팀장 전용 버튼이 없음', async () => { if (await t('경기 만들기').count()) throw new Error('경기 만들기가 보임'); });
     await step('참석 투표 → 저장 안내 줄 → 구장 정보', async () => { await btn('참석').tap(); await see('참석으로 저장했어요.', false); await label('구장 정보 보기').tap(); await see('주차 안내'); await p.waitForTimeout(700); await btn('확인').tap(); await t('주차 안내').first().waitFor({ state: 'hidden' }); });
     await step('참석 현황에 알림 보내기 버튼이 없음', async () => { await btn('참석 명단').tap(); await see('참석 현황'); if (await p.getByText('미응답자에게 알림 보내기').count()) throw new Error('보임'); await label('뒤로 가기').tap(); await see('경기 찾기'); });
     await step('공지 배너 → 공지 내용', async () => { await tap('토요일은 흰색 상의 챙겨 주세요'); await see('이번 자체전은 흰색 상의를 입고 진행해요.'); await open(); });
     await step('일정·상세에 팀장용 버튼이 없음', async () => { await cal(); if (await t('경기 만들기').count()) throw new Error('만들기 보임'); await btn('성수 하이파이브 2구장', false).tap(); await see('경기 안내'); if ((await label('경기 관리').count()) || (await t('구장 예약').count()) || (await t('실내로 변경').count())) throw new Error('관리 보임'); await label('뒤로 가기').tap(); });
-    await step('정산 버튼 → 내 회비', async () => { await tab('홈'); await btn('정산').tap(); await see('내 회비 · 미납'); });
-    await step('송금하기 시트 · 앱 고르기 · 닫기', async () => { await tap('송금하기'); await p.waitForTimeout(700); await see('카카오뱅크', false); await tap('닫기'); await gone('닫기'); });
-    await step('입금했어요 → 확인 대기, 새로고침 후 유지', async () => { await tap('입금했어요'); await see('내 회비 · 확인 대기'); await open(); await tab('정산'); await see('내 회비 · 확인 대기'); });
+    await step('정산 버튼 → 내 정산(팀장용 버튼 없음)', async () => { await tab('홈'); await btn('정산').tap(); await see('내 정산'); await see('입금 전'); await see('총 150,000원 · 10명 균등 분할'); for (const x of ['새 정산', '납부 현황', '정산할 경기', '지난 내역']) if (await t(x).count()) throw new Error(`${x} 보임`); });
+    await step('입금 계좌 → 번호 복사 → 닫기', async () => { await tap('킥데이은행 · 김민준'); await see('정산 계좌'); await tap('계좌번호 복사'); await see('계좌번호를 복사했어요'); await p.waitForTimeout(500); await p.touchscreen.tap(196, 60); await shut('정산 계좌'); });
+    await step('송금 방법 → 송금했어요 → 확인 대기', async () => { await tap('송금 방법 보기'); await see('어떻게 송금할까요?'); await p.waitForTimeout(500); await tap('송금했어요'); await see('팀장에게 송금했다고 알렸어요'); await see('확인 대기'); await shut('어떻게 송금할까요?'); });
+    await step('새로고침해도 확인 대기', async () => { await open(); await tab('정산'); await see('확인 대기'); });
+    await step('송금 표시 취소 → 입금 전, 새로고침 후 유지', async () => { await tap('아직 안 보냈어요'); await see('송금 표시를 취소했어요'); await see('입금 전'); await open(); await tab('정산'); await see('입금 전'); await see('송금 방법 보기'); });
     await step('팀 투표 참여', async () => { await tab('팀'); await tap('수요일 경기 후', false); await see(/6명|6표/); });
     await step('공지 열기', async () => { await tap('토요일은 흰색 상의 챙겨 주세요'); await see('이번 자체전은 흰색 상의를 입고 진행해요.'); });
   }],

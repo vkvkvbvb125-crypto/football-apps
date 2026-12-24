@@ -6,7 +6,7 @@ type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 3; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 4; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'member' ? 'member' : 'admin';
 const today = params.get('today') === '1';
@@ -33,12 +33,16 @@ function seed(): Tables {
   });
   const votes = (n: number, ids: string[], status = 'attend') =>
     ids.map((id, i) => ({ id: `${g(n)}-${id}`, match_id: g(n), team_member_id: id, status, updated_at: iso(now - (60 - i) * H) }));
+  const PAST = [[7, 33, 140000], [8, 61, 150000], [9, 96, 150000]]; // 완료한 정산 [경기, 며칠 전, 총액]
+  const bank = { bank_name: '킥데이은행', account_no: '000-0000-0000', account_holder: names[leader === 'm1' ? 0 : 1] }; // 예시 번호
   const matches = [
     match(1, day(today ? 0 : 2, 20), { vote_deadline: today ? null : iso(day(1, 24) - 60_000) }) /* 당일 화면은 밤 8시가 지나 열어도 눌러 볼 수 있게 마감 없음 */,
     match(2, day(3, 9), { location: '성수 하이파이브 2구장', address: '서울 성동구 성수동', latitude: 37.544, longitude: 127.056, match_type: 'external', opponent_name: 'FC 왕십리', capacity: 12 }), // 비 예보(fn) → 우천 안내
     match(3, day(7, 20)), // 정원이 다 참 → '대기 신청' 확인용
     match(4, day(-5, 20), { status: 'completed' }),
     match(5, day(-12, 20), { status: 'completed' }),
+    match(6, day(-19, 20), { status: 'completed' }), // 4·6 은 아직 정산 전 → '정산할 경기' 두 개
+    ...PAST.map(([n, ago]) => match(n, day(-ago, 20), { status: 'completed' })),
   ];
   const paid = (i: number) => ({ marked_paid_at: i > 0 && i < 7 ? iso(now - 30 * H) : null, confirmed_at: i > 0 && i < 5 ? iso(now - 20 * H) : null });
   const games = [1, 2].map((no) => ({ id: `${g(4)}-q${no}`, match_id: g(4), game_no: no, created_by: leader, created_at: iso(day(-5, 20)), ended_at: iso(day(-5, 21)) }));
@@ -50,18 +54,20 @@ function seed(): Tables {
     profiles: names.map((n, i) => ({ id: `u${i + 1}`, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
     teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: '2026-10-31T15:00:00.000Z' }],
     team_members: m.map((id, i) => ({ id, team_id: 't1', user_id: `u${i + 1}`, role: id === leader ? 'admin' : 'member', skill_tag: ['상', '중', '하'][i % 3], position: null, skill_level: 3 - (i % 3), joined_at: iso(now - (900 - i) * H) })),
-    team_settings: [{ team_id: 't1', default_weekdays: [6], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, bank_name: '킥데이은행', account_no: '000-0000-0000', account_holder: names[leader === 'm1' ? 0 : 1], guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
+    team_settings: [{ team_id: 't1', default_weekdays: [6], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, ...bank, guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
     matches,
     attendance_votes: [
       ...votes(1, m.slice(1, 10)), // 시안: 참석 9/10, 나는 미응답
       ...votes(2, m.slice(0, 7)),
       ...votes(3, m.slice(1, 11)),
       ...votes(4, m.slice(0, 10)),
-      ...votes(5, m.slice(0, 10)),
+      ...[5, 6, ...PAST.map(([n]) => n)].flatMap((n) => votes(n, m.slice(0, 10))),
     ],
     team_assignments: m.slice(0, 10).map((id, i) => ({ id: `as${i}`, match_id: g(4), team_member_id: id, group_label: i % 2 ? 'B' : 'A', updated_at: iso(now) })),
-    settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, bank_name: '킥데이은행', account_no: '000-0000-0000', account_holder: names[leader === 'm1' ? 0 : 1], status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null }],
-    settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) })),
+    settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, ...bank, status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null },
+      ...PAST.map(([n, ago, total]) => ({ id: `s${n}`, match_id: g(n), team_id: 't1', total_amount: total, per_person: total / 10, surplus: 0, memo: `${new Date(day(-ago, 20) + 9 * H).getUTCMonth() + 1}월 구장비`, ...bank, status: 'done', created_by: leader, created_at: iso(day(1 - ago, 10)), completed_at: iso(day(4 - ago, 10)), booking_fee: null }))],
+    settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) }))
+      .concat(PAST.flatMap(([n, ago, total]) => m.slice(0, 10).map((id, i) => ({ id: `sh${n}-${i}`, settlement_id: `s${n}`, team_member_id: id, guest_name: null, amount: total / 10, exempt: false, marked_paid_at: iso(day(2 - ago, 10)), confirmed_at: iso(day(3 - ago, 10)) })))),
     match_bookings: [], venues: [], venue_slots: [], waitlist: [], match_checkins: [],
     favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 150000, booking_url: null, created_by: leader, created_at: iso(now) }],
     match_games: games,

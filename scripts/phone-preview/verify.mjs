@@ -57,7 +57,7 @@ async function phone(browser, group, query, body, setup) {
     newMatch: async () => { await h.cal(); await h.btn('경기 만들기').tap(); await h.see('경기 만들고 알림 보내기'); await p.waitForTimeout(600); },
     /** 시트가 다 내려갈 때까지 */
     shut: async (text) => { await t(text).first().waitFor({ state: 'hidden' }); await p.waitForTimeout(200); },
-    open: async (q = query) => { await p.goto(base + q); await t('경기 찾기').first().waitFor({ timeout: 25000 }); },
+    open: async (q = query) => { await p.goto(base + q); await t('경기 찾기').first().waitFor({ timeout: 25000 }); await p.waitForTimeout(400); /* 화면이 뜨는 순간의 누름은 가끔 빠진다 → 사람이 보고 누르는 만큼 기다린다 */ },
     step: async (name, fn) => {
       try { await fn(); results.push([group, name, true]); }
       catch (e) { results.push([group, name, false, `${e.message.split('\n')[0].slice(0, 160)} · 직전 입력 ${await p.evaluate(() => window.__ev.join(' | ')).catch(() => '')}`]); await p.screenshot({ path: path.join(shots, `fail-${group}-${results.length}.png`) }).catch(() => {}); }
@@ -230,8 +230,8 @@ const groups = {
     await step('투표 삭제', async () => { await label('삭제').tap(); await gone('연말 회식 언제가 좋을까요?'); });
     await step('팀 대표 지역 바꾸기', async () => { await tap('서울 송파구'); await p.waitForTimeout(800); await p.getByLabel('구장명 검색').fill('성수'); await tap('성수 하이퍼풋살'); await see('이 구장으로 선택'); await p.waitForTimeout(600); await tap('이 구장으로 선택'); await p.waitForTimeout(1200); await see('초대 코드'); await see('성수 하이퍼풋살'); });
   }],
-  '팀장-반복': ['?role=admin', async ({ cal, newMatch, tap, see, step, label }) => {
-    await step('매주 반복 12경기 한 번에', async () => { await newMatch(); await tap(/^최근 이용한/); await tap('매주 같은 요일에 반복'); await tap('경기 만들고 알림 보내기'); await see('12경기를 만들었어요'); await cal(); await label('다음 달').tap(); await see(/^예정 경기 [4-6]$/); });
+  '팀장-반복': ['?role=admin', async ({ cal, newMatch, p, tap, see, step, label }) => {
+    await step('매주 반복 12경기 한 번에', async () => { await newMatch(); await tap(/^최근 이용한/); await tap('매주 같은 요일에 반복'); await tap('경기 만들고 알림 보내기'); await see('12경기를 만들었어요'); await see('한 달 보기'); await p.waitForTimeout(600); await cal(); await label('다음 달').tap(); await see(/^예정 경기 [4-6]$/); });
   }],
   '팀원-당일': ['?role=member&today=1', async ({ p, t, btn, tap, see, step }) => {
     await btn('참석').tap(); await see('참석으로 저장했어요.', false); await btn('매치데이').tap();

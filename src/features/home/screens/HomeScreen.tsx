@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
   poster: { gap: 2 },
   planet: { position: 'absolute', right: 8, top: 22 },
   dday: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft, marginRight: 2 },
-  ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  ddayText: { color: colors.green, ...font.overline },
   time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '700', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
   date: { color: colors.textStrong, ...font.title },
   meta: { color: colors.textBody, ...font.body, flexShrink: 1 },

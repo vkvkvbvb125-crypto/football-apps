@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface MonthNavigatorProps {
   offset: number;
@@ -37,8 +37,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   label: {
-    fontSize: 21,
-    fontWeight: '700',
     color: colors.text,
+    ...font.screenTitle,
   },
 });

@@ -15,7 +15,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
-import { colors, glass } from '../../../theme';
+import { colors, glass, font } from '../../../theme';
 import { GoalScore } from '../../matchday/components/GoalScore';
 
 function formatTime(totalSeconds: number) {
@@ -265,12 +265,12 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.82 },
   board: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   side: { minWidth: 76, maxWidth: 100, alignItems: 'center' },
-  team: { fontSize: 15, fontWeight: '700' },
-  scorer: { color: colors.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 19 },
+  team: { ...font.rowTitle },
+  scorer: { color: colors.textMuted, ...font.body },
   score: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '700', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   scoreSmall: { fontSize: 64, lineHeight: 70, letterSpacing: -3 },
   clock: { flex: 1, alignItems: 'center', paddingBottom: 16 },
-  state: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  state: { color: colors.textMuted, ...font.cardTitle },
   time: { color: colors.text, fontSize: 50, lineHeight: 58, fontWeight: '700', letterSpacing: -2, fontVariant: ['tabular-nums'] },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden', marginTop: 4 },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
@@ -278,10 +278,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8 },
   main: { flex: 1, height: 56, borderRadius: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
   mainPause: { backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
-  mainText: { color: colors.onGreen, fontSize: 17, fontWeight: '700' },
+  mainText: { color: colors.onGreen, ...font.section },
   ghost: { minHeight: 48, paddingHorizontal: 16, borderRadius: 14, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
-  ghostText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
-  len: { color: colors.textMuted, fontSize: 14, fontWeight: '600', marginLeft: 4 },
-  input: { width: 48, height: 44, padding: 0, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '700', borderRadius: 12, borderWidth: 1, borderColor: colors.borderControlStrong, fontVariant: ['tabular-nums'] },
+  ghostText: { color: colors.textMuted, ...font.cardTitle },
+  len: { color: colors.textMuted, ...font.body, marginLeft: 4 },
+  input: { ...font.section, width: 48, height: 44, padding: 0, textAlign: 'center', color: colors.text, borderRadius: 12, borderWidth: 1, borderColor: colors.borderControlStrong, fontVariant: ['tabular-nums'] },
   inputLocked: { color: colors.textDim, borderColor: 'transparent', width: 44, marginHorizontal: -8 },
 });

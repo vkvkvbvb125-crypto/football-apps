@@ -127,8 +127,7 @@ const styles = StyleSheet.create({
   },
   fieldText: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
+    ...font.input,
   },
   fieldTextPlaceholder: {
     color: colors.placeholder,
@@ -161,7 +160,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     color: colors.textMuted,
-    fontSize: 12,
+    ...font.meta,
     textAlign: 'center',
     marginTop: -8,
   },
@@ -173,8 +172,7 @@ const styles = StyleSheet.create({
   },
   clearText: {
     color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
+    ...font.body,
   },
   buttonRow: {
     flexDirection: 'row',

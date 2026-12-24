@@ -6,7 +6,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import { passwordChecks } from '../password';
 
 export function PasswordChecklist({ value }: { value: string }) {
@@ -37,7 +37,7 @@ export function PasswordChecklist({ value }: { value: string }) {
 }
 
 const styles = StyleSheet.create({
-  head: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  head: { color: colors.textDim, ...font.label },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -49,7 +49,7 @@ const styles = StyleSheet.create({
   },
   // 충족한 줄만 초록 배경 — 남은 것이 무엇인지 눈으로 셀 수 있다
   rowOk: { backgroundColor: colors.greenTint },
-  text: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  text: { ...font.overline, flex: 1, color: colors.textMuted },
   textOk: { color: colors.green, fontWeight: '700' },
-  example: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  example: { color: colors.textDim, ...font.label },
   });

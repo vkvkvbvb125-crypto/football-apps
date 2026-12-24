@@ -14,7 +14,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, tones, type Tone } from '../../../theme';
+import { colors, tones, type Tone, font } from '../../../theme';
 import { ToneChip } from '../../../components/ToneChip';
 import type { MatchType } from '../../../types/database';
 
@@ -119,13 +119,13 @@ const styles = StyleSheet.create({
   // 선택된 날은 날짜 숫자만 초록 (선택 상태 = 강조 색)
   dayOn: { color: colors.green },
   dateBlock: { width: 42, alignItems: 'center', gap: 1 },
-  month: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  month: { color: colors.textMuted, ...font.overline },
   day: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  dow: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  dow: { color: colors.textMuted, ...font.overline },
   divider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.divider },
-  time: { color: colors.textStrong, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  sub: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  count: { color: colors.textStrong, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  time: { color: colors.textStrong, ...font.rowTitle, fontVariant: ['tabular-nums'] },
+  sub: { color: colors.textBody, ...font.overline },
+  count: { color: colors.textStrong, ...font.cardTitle, fontVariant: ['tabular-nums'] },
   badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
-  badgeText: { fontSize: 11, fontWeight: '700' },
+  badgeText: { ...font.label },
 });

@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, alpha, iconTones } from '../../../theme';
+import { glass, colors, alpha, iconTones, font } from '../../../theme';
 
 interface Props {
   matchLabel: string; // "7월 26일 (일) · 풋살장 A구장"
@@ -121,8 +121,8 @@ const emptyStyles = StyleSheet.create({
   step: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   stepLine: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
   stepIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
-  stepTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
-  stepSub: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
+  stepTitle: { color: colors.textStrong, ...font.cardTitle },
+  stepSub: { color: colors.textMuted, ...font.meta },
 });
 
 const styles = StyleSheet.create({
@@ -137,13 +137,13 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   badgeNormal: { backgroundColor: colors.fillMuted },
   badgeOverdue: { backgroundColor: colors.goldSoft },
-  badgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
-  headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  badgeText: { color: colors.textMuted, ...font.label },
+  headSub: { color: colors.textDim, ...font.overline },
 
-  title: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.5 },
-  countLine: { fontSize: 17, fontWeight: '700' },
+  title: { color: colors.text, ...font.screenTitle },
+  countLine: { ...font.section },
   bigNum: { fontSize: 46, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  sub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  sub: { color: colors.textMuted, ...font.overline },
 
   hintBox: {
     flexDirection: 'row',
@@ -155,7 +155,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  hintText: { flex: 1, color: colors.textMuted, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  hintText: { ...font.overline, lineHeight: 17, flex: 1, color: colors.textMuted },
 
   ctaRow: { flexDirection: 'row', gap: 8 },
   ghost: {
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  ghostText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
+  ghostText: { color: colors.textMuted, ...font.control },
   cta: {
     flex: 1.4,
     height: 48,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.greenFill,
   },
-  ctaText: { color: colors.onGreen, fontSize: 16, fontWeight: '700' },
+  ctaText: { color: colors.onGreen, ...font.itemTitle },
 
   waitBox: {
     padding: 13,
@@ -188,5 +188,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  waitText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  waitText: { color: colors.textMuted, ...font.overline },
 });

@@ -18,7 +18,7 @@ import { MatchdayScreen } from '../features/matchday/screens/MatchdayScreen';
 import { SettlementScreen } from '../features/settlement/screens/SettlementScreen';
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
-import { colors, alpha } from '../theme';
+import { colors, alpha, font } from '../theme';
 import { useTeamRealtime } from '../lib/useTeamRealtime';
 
 const Tab = createBottomTabNavigator();
@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.cardAlt,
   },
-  badgeText: { color: '#1A0505', fontSize: 10, lineHeight: 12, fontWeight: '700' },
+  badgeText: { color: '#1A0505', ...font.label, lineHeight: 12 },
   ring: {
     width: RING,
     height: RING,

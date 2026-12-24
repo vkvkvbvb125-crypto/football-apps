@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
   titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   title: { color: colors.text, ...font.hero },
-  titleCompact: { fontSize: 17 },
+  titleCompact: { ...font.section },
   team: { color: colors.textMuted, ...font.body, flexShrink: 1 },
 
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },

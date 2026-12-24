@@ -5,7 +5,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -106,8 +106,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'center',
     color: colors.textBody,
-    fontSize: 13,
-    fontWeight: '600',
+    ...font.body,
     marginBottom: 16,
   },
   // 주말: 토 파랑·일 빨강 (CEO 지시 2026-12-23). 대비는 check-chip-contrast
@@ -143,7 +142,7 @@ const styles = StyleSheet.create({
   },
   dayText: {
     color: colors.text,
-    fontSize: 17,
+    ...font.section,
   },
   dayTextSunday: {
     color: colors.sunday,

@@ -9,7 +9,7 @@ import { Field } from '../../../components/Field';
 import { EmptyState } from '../../../components/EmptyState';
 import type { SkillTag } from '../../../types/database';
 import type { TeamMemberWithProfile } from '../services/teamService';
-import { colors, glass } from '../../../theme';
+import { colors, glass, font } from '../../../theme';
 
 const SKILL_CYCLE: (SkillTag | null)[] = ['상', '중', '하', null];
 
@@ -157,8 +157,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
+    ...font.sheetTitle,
   },
   pressedOpacity: {
     opacity: 0.7,
@@ -190,8 +189,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     color: colors.green,
-    fontWeight: '700',
-    fontSize: 15,
+    ...font.rowTitle,
   },
   itemInfo: {
     flex: 1,
@@ -199,13 +197,11 @@ const styles = StyleSheet.create({
   },
   itemName: {
     color: colors.text,
-    fontWeight: '700',
-    fontSize: 17,
+    ...font.section,
   },
   itemSelfTag: {
     color: colors.placeholder,
-    fontWeight: '400',
-    fontSize: 12,
+    ...font.meta,
   },
   roleBadge: {
     alignSelf: 'flex-start',
@@ -216,10 +212,9 @@ const styles = StyleSheet.create({
   },
   roleBadgeText: {
     color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '600',
+    ...font.label,
   },
-  skillLabel: { color: colors.textMuted, fontSize: 11 },
+  skillLabel: { color: colors.textMuted, ...font.label },
   skillChip: {
     alignItems: 'center',
     paddingHorizontal: 16,
@@ -231,8 +226,7 @@ const styles = StyleSheet.create({
   },
   skillChipText: {
     color: colors.textStrong,
-    fontSize: 12,
-    fontWeight: '600',
+    ...font.overline,
   },
   actionRow: {
     flexDirection: 'row',
@@ -252,8 +246,7 @@ const styles = StyleSheet.create({
   },
   actionButtonText: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
+    ...font.overline,
   },
   actionButtonTextDanger: {
     color: colors.danger,

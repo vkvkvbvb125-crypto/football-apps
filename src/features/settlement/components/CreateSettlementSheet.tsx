@@ -136,7 +136,7 @@ export function CreateSettlementSheet({
             <View style={{ gap: 8 }}>
               <Text style={styles.label}>메모 (선택)</Text>
               <TextInput
-                style={[styles.input, { height: size.control, fontSize: 14, fontWeight: '600' }]}
+                style={[styles.input, { height: size.control, ...font.input }]}
                 value={memo}
                 onChangeText={setMemo}
                 placeholder="구장비 + 음료"
@@ -174,7 +174,7 @@ export function CreateSettlementSheet({
 }
 
 const styles = StyleSheet.create({
-  bookingNote: { color: colors.green, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  bookingNote: { color: colors.green, ...font.overline, lineHeight: 17 },
   overlay: { flex: 1, backgroundColor: colors.overlay },
   sheet: {
     maxHeight: '90%',
@@ -191,12 +191,12 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.text, ...font.sheetTitle },
-  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  subtitle: { color: colors.textDim, ...font.overline },
+  close: { color: colors.textDim, ...font.control },
 
-  label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  label: { color: colors.textDim, ...font.label },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  labelHint: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
+  labelHint: { color: colors.textFaint, ...font.label },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   input: {
@@ -207,10 +207,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
-    fontSize: 20,
-    fontWeight: '700',
+    ...font.sheetTitle,
   },
-  inputUnit: { color: colors.textMuted, fontSize: 15, fontWeight: '700' },
+  inputUnit: { color: colors.textMuted, ...font.rowTitle },
   quickRow: { flexDirection: 'row', gap: 7 },
   quick: {
     flex: 1,
@@ -221,7 +220,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  quickText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  quickText: { color: colors.textMuted, ...font.overline },
 
   calcCard: {
     padding: 14,
@@ -232,8 +231,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   calcRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  calcLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  calcValue: { color: colors.textStrong, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  calcLabel: { color: colors.textMuted, ...font.overline },
+  calcValue: { color: colors.textStrong, ...font.control, fontVariant: ['tabular-nums'] },
   calcBig: {
     color: colors.green,
     fontSize: 24,
@@ -242,7 +241,7 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   calcDivider: { height: 1, backgroundColor: colors.greenSoft },
-  calcNote: { color: colors.gold, fontSize: 11, fontWeight: '600', lineHeight: 15 },
+  calcNote: { color: colors.gold, ...font.label, lineHeight: 15 },
 
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
@@ -254,7 +253,7 @@ const styles = StyleSheet.create({
     borderColor: colors.greenDeep,
   },
   chipOff: { backgroundColor: alpha(colors.text, 0.04), borderColor: colors.border },
-  chipText: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  chipText: { color: colors.green, ...font.overline },
   chipTextOff: { color: colors.textFaint, textDecorationLine: 'line-through' },
 
   accountBox: {
@@ -267,10 +266,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  accountLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
-  accountNo: { color: colors.textStrong, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  accountHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  accountEdit: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  accountLabel: { color: colors.textDim, ...font.label },
+  accountNo: { color: colors.textStrong, ...font.overline, fontVariant: ['tabular-nums'] },
+  accountHolder: { color: colors.textDim, ...font.label },
+  accountEdit: { color: colors.green, ...font.overline },
 
-  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  note: { color: colors.textFaint, ...font.label, textAlign: 'center' },
 });

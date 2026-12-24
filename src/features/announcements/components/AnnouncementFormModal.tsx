@@ -125,8 +125,7 @@ const styles = StyleSheet.create({
   },
   pinLabel: {
     color: colors.textStrong,
-    fontSize: 14,
-    fontWeight: '600',
+    ...font.body,
   },
   buttonRow: {
     flexDirection: 'row',

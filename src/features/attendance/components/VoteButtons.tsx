@@ -2,7 +2,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, radius, statusTone, tones } from '../../../theme';
+import { colors, radius, statusTone, tones, font } from '../../../theme';
 import type { AttendanceStatus } from '../../../types/database';
 
 interface Props {
@@ -72,10 +72,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pillLarge: { minHeight: 52 },
-  textLarge: { fontSize: 16 },
+  textLarge: { ...font.input },
   solid: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   absentOn: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   disabled: { opacity: 0.6 },
   pressed: { opacity: 0.82 },
-  text: { textAlign: 'center', color: colors.textBody, fontSize: 14, fontWeight: '700' },
+  text: { ...font.cardTitle, textAlign: 'center', color: colors.textBody },
 });

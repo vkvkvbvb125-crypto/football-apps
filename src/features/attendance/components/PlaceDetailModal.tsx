@@ -4,7 +4,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 const KAKAO_MAPS_JS_KEY = process.env.EXPO_PUBLIC_KAKAO_MAPS_JS_KEY;
 
@@ -133,13 +133,11 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
+    ...font.itemTitle,
   },
   placeName: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '700',
+    ...font.rowTitle,
     marginTop: 8,
   },
   categoryTag: {
@@ -151,12 +149,11 @@ const styles = StyleSheet.create({
   },
   categoryTagText: {
     color: colors.green,
-    fontSize: 11,
-    fontWeight: '700',
+    ...font.label,
   },
   address: {
     color: colors.textMuted,
-    fontSize: 13,
+    ...font.body,
   },
   mapContainer: {
     marginTop: 16,
@@ -180,8 +177,8 @@ const styles = StyleSheet.create({
   },
   webFallbackText: {
     color: colors.textMuted,
-    fontSize: 11,
-    textAlign: 'center',
+    ...font.label,
     lineHeight: 16,
+    textAlign: 'center',
   },
 });

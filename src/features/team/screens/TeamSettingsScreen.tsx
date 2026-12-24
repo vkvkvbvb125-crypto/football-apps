@@ -309,10 +309,10 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   cardHead: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  cardTitle: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  cardSub: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  label: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
-  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600', lineHeight: 17, marginTop: 2 },
+  cardTitle: { color: colors.text, ...font.cardTitle },
+  cardSub: { color: colors.green, ...font.overline },
+  label: { color: colors.textDim, ...font.label, marginTop: 4 },
+  hint: { color: colors.textFaint, ...font.label, lineHeight: 17, marginTop: 2 },
 
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginHorizontal: -9 },
   chip: { flex: 1, flexBasis: 44, paddingHorizontal: 0 },
@@ -327,8 +327,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
+    ...font.cardTitle,
   },
   inputFull: {
     height: 46,
@@ -338,9 +337,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     color: colors.text,
-    fontSize: 14,
+    ...font.body,
   },
-  unit: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
+  unit: { color: colors.textMuted, ...font.control },
 
 
   memberRow: {
@@ -359,8 +358,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: { color: colors.textSage, fontSize: 11, fontWeight: '700' },
-  memberName: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '700' },
+  avatarText: { color: colors.textSage, ...font.label },
+  memberName: { ...font.control, flex: 1, color: colors.textStrong },
   lvBtn: {
     minWidth: 44,
     height: 44,
@@ -372,11 +371,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   lvBtnOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
-  lvBtnText: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
+  lvBtnText: { color: colors.textDim, ...font.overline },
 
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 },
-  toggleTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  toggleSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  toggleTitle: { color: colors.textStrong, ...font.control },
+  toggleSub: { color: colors.textDim, ...font.label },
   switch: { width: 44, height: 26, borderRadius: 13, backgroundColor: colors.border, padding: 3, justifyContent: 'center' },
   switchOn: { backgroundColor: colors.greenFill },
   knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.textOff },
@@ -390,6 +389,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 4,
   },
-  saveError: { color: colors.danger, fontSize: 12, textAlign: 'center' },
-  saveBtnText: { color: colors.onGreen, fontSize: 15, fontWeight: '700' },
+  saveError: { color: colors.danger, ...font.meta, textAlign: 'center' },
+  saveBtnText: { color: colors.onGreen, ...font.rowTitle },
 });

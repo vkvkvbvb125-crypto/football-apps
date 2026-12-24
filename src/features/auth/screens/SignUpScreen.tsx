@@ -19,7 +19,7 @@ import { TermsDocModal } from '../components/TermsDocModal';
 import { isValidEmail, suggestEmailFix, EMAIL_FORMAT_HINT } from '../email';
 import { isValidPassword, MIN_PASSWORD } from '../password';
 import { PasswordChecklist } from '../components/PasswordChecklist';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 
 export function SignUpScreen({ navigation }: { navigation: any }) {
@@ -239,12 +239,12 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '700' },
+  headTitle: { ...font.section, flex: 1, textAlign: 'center', color: colors.text },
 
   body: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 20, gap: 16 },
   field: { gap: 7 },
-  label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
-  fieldHint: { color: colors.gold, fontSize: 11, fontWeight: '600' },
+  label: { color: colors.textDim, ...font.label },
+  fieldHint: { color: colors.gold, ...font.label },
 
   // ── 약관 ──────────────────────────────────────────────
   terms: {
@@ -257,11 +257,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   termAllRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  termAllText: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  termAllText: { color: colors.text, ...font.cardTitle },
   termDivider: { height: 1, backgroundColor: colors.divider, marginHorizontal: -16 },
   termRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   termTapArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
-  termText: { flex: 1, color: colors.textBody, fontSize: 13, fontWeight: '500' },
+  termText: { ...font.body, flex: 1, color: colors.textBody },
   termRequired: { color: colors.green, fontWeight: '700' },
   termOptional: { color: colors.textDim, fontWeight: '700' },
 
@@ -269,8 +269,8 @@ const styles = StyleSheet.create({
   checkOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   checkOff: { backgroundColor: 'transparent', borderColor: colors.border },
 
-  errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
-  noticeText: { color: colors.green, fontSize: 12, fontWeight: '600', lineHeight: 18 },
+  errorText: { color: colors.danger, ...font.overline },
+  noticeText: { color: colors.green, ...font.overline, lineHeight: 18 },
 
   // ── 약관 전문 모달 ────────────────────────────────────
 

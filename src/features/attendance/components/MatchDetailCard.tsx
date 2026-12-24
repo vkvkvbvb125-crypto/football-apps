@@ -8,7 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { glass, colors, raised } from '../../../theme';
+import { glass, colors, raised, font } from '../../../theme';
 import { ToneChip } from '../../../components/ToneChip';
 import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from './VoteButtons';
@@ -164,15 +164,13 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   title: {
     color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.2,
+    ...font.section,
     fontVariant: ['tabular-nums'],
   },
   dday: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
-  ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  ddayText: { color: colors.green, ...font.overline },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
-  place: { color: colors.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
+  place: { color: colors.textMuted, ...font.overline, flexShrink: 1 },
 
   pending: {
     flexDirection: 'row',
@@ -184,8 +182,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderSoft,
   },
-  pendingText: { flex: 1, color: colors.textBody, fontSize: 12, fontWeight: '600', lineHeight: 17 },
-  pendingCta: { color: colors.text, fontSize: 11, fontWeight: '700' },
+  pendingText: { ...font.overline, lineHeight: 17, flex: 1, color: colors.textBody },
+  pendingCta: { color: colors.text, ...font.label },
 
   track: { flexDirection: 'row', height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
   fillAttend: { backgroundColor: colors.green },
@@ -193,8 +191,8 @@ const styles = StyleSheet.create({
 
   waitBox: { paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
   waitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  waitTitle: { color: colors.textStrong, fontSize: 12, fontWeight: '700' },
-  waitSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  waitTitle: { color: colors.textStrong, ...font.overline },
+  waitSub: { color: colors.textDim, ...font.label },
   waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 },
   waitPos: {
     width: 20,
@@ -204,7 +202,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.fillMuted,
   },
-  waitPosText: { color: colors.textStrong, fontSize: 12, fontWeight: '700' },
-  waitName: { flex: 1, color: colors.textBody, fontSize: 12, fontWeight: '600' },
-  waitNote: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
+  waitPosText: { color: colors.textStrong, ...font.overline },
+  waitName: { ...font.overline, flex: 1, color: colors.textBody },
+  waitNote: { color: colors.textFaint, ...font.label },
 });

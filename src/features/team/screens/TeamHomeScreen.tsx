@@ -495,7 +495,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emblemInitials: { color: colors.text, fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
+  emblemInitials: { color: colors.text, ...font.section },
   emblemHint: { color: colors.textMuted, ...font.label },
   emblemEdit: {
     position: 'absolute',
@@ -546,7 +546,7 @@ const styles = StyleSheet.create({
   rowSub: { color: colors.textBody, ...font.meta },
 
   inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 16 },
-  label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  label: { color: colors.textMuted, ...font.overline },
   inviteCode: {
     color: colors.text,
     fontSize: 22,

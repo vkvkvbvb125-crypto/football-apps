@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   labelText: { color: colors.green, ...font.label, letterSpacing: 1 },
   titleBlock: { alignSelf: 'stretch', alignItems: 'center' },
   title: { color: colors.text, ...font.hero, fontSize: TITLE_SIZE, lineHeight: TITLE_LINE, textAlign: 'center' },
-  sub: { color: colors.textMuted, ...font.body, fontSize: 14, lineHeight: 21, textAlign: 'center' },
+  sub: { color: colors.textMuted, ...font.body, ...font.body, textAlign: 'center' },
 
   // 뒤로(알약 원) + 다음(주 버튼) — 로그인 화면과 같은 버튼 한 벌
   ctaRow: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },

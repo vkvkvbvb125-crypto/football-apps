@@ -8,7 +8,7 @@ import { create } from 'zustand';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { reduceMotion, springs } from '../lib/motion';
-import { colors, radius } from '../theme';
+import { colors, radius, font } from '../theme';
 
 interface ToastInput {
   message: string;
@@ -100,7 +100,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
-  message: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
+  message: { ...font.cardTitle, flexShrink: 1, color: colors.text },
   action: { paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center' },
-  actionText: { color: colors.green, fontSize: 14, fontWeight: '700' },
+  actionText: { color: colors.green, ...font.cardTitle },
 });

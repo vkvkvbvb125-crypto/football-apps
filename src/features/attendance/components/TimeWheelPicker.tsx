@@ -124,8 +124,7 @@ export const reelStyles = StyleSheet.create({
   },
   label: {
     color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '600',
+    ...font.body,
   },
   reel: {
     flexDirection: 'row',
@@ -151,23 +150,20 @@ export const reelStyles = StyleSheet.create({
   },
   itemText: {
     color: colors.placeholder,
-    fontSize: 18,
-    fontWeight: '700',
+    ...font.sheetTitle,
   },
   itemTextActive: {
     color: colors.bgScreen,
   },
   colon: {
     color: colors.textMuted,
-    fontSize: 20,
-    fontWeight: '700',
+    ...font.sheetTitle,
     marginHorizontal: 8,
   },
   caption: {
     marginTop: 16,
     color: colors.green,
-    fontSize: 13,
-    fontWeight: '700',
+    ...font.control,
     textAlign: 'center',
   },
 });
@@ -243,8 +239,7 @@ const styles = StyleSheet.create({
   },
   fieldText: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
+    ...font.input,
   },
   overlay: {
     flex: 1,

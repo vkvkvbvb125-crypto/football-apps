@@ -1,7 +1,7 @@
 // 팀원 아바타: 사람마다 고정 색 + 이니셜. AvatarStack은 겹친 묶음 + "+N".
 import { StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
-import { alpha, avatarColor, colors } from '../theme';
+import { alpha, avatarColor, colors, font } from '../theme';
 
 export function initialOf(name: string) {
   return Array.from(name.trim()).slice(-2).join('');
@@ -48,5 +48,5 @@ const styles = StyleSheet.create({
   stack: { flexDirection: 'row', alignItems: 'center' },
   ring: { borderWidth: 2, borderColor: colors.heroMid, backgroundColor: colors.heroMid },
   more: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.modalRaised },
-  moreText: { color: colors.textStrong, fontSize: 11, fontWeight: '700' },
+  moreText: { color: colors.textStrong, ...font.label },
 });

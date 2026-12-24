@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
-import { iconTones, tones, type IconKind, type Tone } from '../theme';
+import { iconTones, tones, type IconKind, type Tone, font } from '../theme';
 
 export function ToneChip({ tone, label, icon }: { tone: Tone; label: string; icon?: ComponentProps<typeof Ionicons>['name'] }) {
   const t = tones[tone];
@@ -26,6 +26,6 @@ export function IconTile({ kind, icon, size = 36 }: { kind: IconKind; icon: Comp
 
 const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, flexShrink: 1 },
-  chipText: { fontSize: 12, fontWeight: '700', flexShrink: 1 },
+  chipText: { ...font.overline, flexShrink: 1 },
   tile: { borderRadius: 10, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });

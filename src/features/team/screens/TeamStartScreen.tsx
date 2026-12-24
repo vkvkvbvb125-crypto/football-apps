@@ -11,7 +11,7 @@ import { Text, TextInput } from '../../../components/nativeText';
 import { Field } from '../../../components/Field';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { ScreenGradient } from '../../../components/ScreenGradient';
-import { glass, colors, alpha } from '../../../theme';
+import { glass, colors, alpha, font } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { signOutWithCleanup } from '../../../lib/sessionCleanup';
@@ -183,10 +183,10 @@ export function TeamStartScreen() {
 const styles = StyleSheet.create({
   root: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 34, gap: 18 },
   signOutRow: { alignSelf: 'flex-end', justifyContent: 'center' },
-  signOutText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
+  signOutText: { color: colors.textMuted, ...font.body },
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  greet: { flex: 1, color: colors.textDim, fontSize: 12, fontWeight: '700' },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.7, lineHeight: 34 },
+  greet: { ...font.overline, flex: 1, color: colors.textDim },
+  title: { color: colors.text, ...font.hero },
 
   card: {
     padding: 16,
@@ -195,11 +195,11 @@ const styles = StyleSheet.create({
   cardOn: { backgroundColor: alpha(colors.green, 0.09), borderColor: colors.greenDeep },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  cardSub: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
+  cardTitle: { color: colors.text, ...font.rowTitle },
+  cardSub: { color: colors.textMuted, ...font.meta },
 
   inlineForm: { paddingTop: 14, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
-  sportLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginTop: 14, marginBottom: 8 },
+  sportLabel: { color: colors.textMuted, ...font.overline, marginTop: 14, marginBottom: 8 },
   sportRow: { flexDirection: 'row', gap: 8 },
   sportCard: {
     flex: 1,
@@ -213,9 +213,9 @@ const styles = StyleSheet.create({
   },
   sportCardOn: { borderColor: colors.green, backgroundColor: alpha(colors.green, 0.09) },
   sportHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
-  sportDesc: { color: colors.textMuted, fontSize: 12, fontWeight: '500', lineHeight: 16 },
-  sportNote: { color: colors.textFaint, fontSize: 12, marginTop: 8 },
+  sportName: { ...font.cardTitle, flexShrink: 1, color: colors.text },
+  sportDesc: { color: colors.textMuted, ...font.meta, lineHeight: 16 },
+  sportNote: { color: colors.textFaint, ...font.meta, marginTop: 8 },
 
   codeRow: {
     flexDirection: 'row',
@@ -236,9 +236,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   codeCellActive: { borderColor: colors.green },
-  codeText: { color: colors.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  codeText: { color: colors.text, ...font.rowTitle, fontVariant: ['tabular-nums'] },
   hiddenInput: { position: 'absolute', minWidth: 0, minHeight: 0, width: 0, height: 0, opacity: 0 },
 
-  errorText: { color: colors.danger, fontSize: 12, textAlign: 'center' },
-  note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
+  errorText: { color: colors.danger, ...font.meta, textAlign: 'center' },
+  note: { color: colors.textFaint, ...font.meta, lineHeight: 18, textAlign: 'center' },
 });

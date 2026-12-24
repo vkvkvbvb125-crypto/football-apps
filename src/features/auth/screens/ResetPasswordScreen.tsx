@@ -12,7 +12,7 @@ import { PrimaryButton } from '../../../components/PrimaryButton';
 import { useAuthStore } from '../stores/authStore';
 import { isValidPassword, MIN_PASSWORD } from '../password';
 import { PasswordChecklist } from '../components/PasswordChecklist';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 
 export function ResetPasswordScreen() {
@@ -92,12 +92,12 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
 
   body: { paddingHorizontal: 24, gap: 8 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.6 },
-  desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 12 },
+  title: { color: colors.text, ...font.title },
+  desc: { color: colors.textMuted, ...font.body, marginBottom: 12 },
 
   form: { gap: 10 },
-  fieldHint: { color: colors.gold, fontSize: 11, fontWeight: '600' },
-  errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
+  fieldHint: { color: colors.gold, ...font.label },
+  errorText: { color: colors.danger, ...font.overline },
 
   /* 버튼이 ScrollView 밖으로 나가면서 생긴 바. 스크롤 내용과 붙지 않게 위를 띄운다 */
   footer: { paddingHorizontal: 24, paddingTop: 12 },

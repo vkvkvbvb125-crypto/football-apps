@@ -221,8 +221,8 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingHorizontal: 24, paddingBottom: 16 },
   title: { color: colors.text, ...font.sheetTitle },
-  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  subtitle: { color: colors.textDim, ...font.overline },
+  close: { color: colors.textDim, ...font.control },
 
   tabs: { flexDirection: 'row', gap: 8, marginHorizontal: 24, marginBottom: 16 },
   tab: { flex: 1, paddingHorizontal: 4 },
@@ -240,16 +240,16 @@ const styles = StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   avatarAttend: { backgroundColor: colors.greenSoft },
   avatarDefault: { backgroundColor: colors.border },
-  avatarText: { fontSize: 11, fontWeight: '700' },
+  avatarText: { ...font.label },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flexShrink: 1, color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  name: { ...font.cardTitle, flexShrink: 1, color: colors.textStrong },
   adminBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, backgroundColor: alpha(colors.gold, 0.14) },
-  adminBadgeText: { color: colors.gold, fontSize: 11, fontWeight: '700' },
-  meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  adminBadgeText: { color: colors.gold, ...font.label },
+  meta: { color: colors.textDim, ...font.label },
 
   statusChip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  statusText: { fontSize: 11, fontWeight: '700' },
+  statusText: { ...font.label },
 
   poke: {
     justifyContent: 'center',
@@ -261,10 +261,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pokeDone: { backgroundColor: colors.greenTint, borderColor: 'transparent' },
-  pokeText: { color: colors.textBody, fontSize: 11, fontWeight: '700' },
+  pokeText: { color: colors.textBody, ...font.label },
 
   empty: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
+  emptyText: { color: colors.textFaint, ...font.overline },
 
   footer: {
     flexDirection: 'row',
@@ -276,8 +276,8 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  footerTitle: { color: colors.text, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  footerSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  footerTitle: { color: colors.text, ...font.control, fontVariant: ['tabular-nums'] },
+  footerSub: { color: colors.textDim, ...font.label },
   pokeAll: {
     height: 44,
     paddingHorizontal: 16,
@@ -287,5 +287,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenFill,
   },
   pokeAllDone: { backgroundColor: alpha(colors.green, 0.12), borderWidth: 1, borderColor: colors.greenDeep },
-  pokeAllText: { color: colors.onGreen, fontSize: 13, fontWeight: '700' },
+  pokeAllText: { color: colors.onGreen, ...font.control },
 });

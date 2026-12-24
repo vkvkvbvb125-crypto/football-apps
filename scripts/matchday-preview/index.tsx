@@ -29,6 +29,8 @@ const phase = autoPost ? 'post' : q;
 // 일반 회원으로 보기: &role=member
 const role = new URLSearchParams(globalThis.location?.search ?? '').get('role') === 'member' ? ('member' as const) : ('admin' as const);
 const tab = new URLSearchParams(globalThis.location?.search ?? '').get('tab');
+// &open=create — 일정 탭에서 경기 만들기 시트를 연 채로 (시트 캡처용)
+const open = new URLSearchParams(globalThis.location?.search ?? '').get('open');
 const noop = async () => {};
 const H = 3600_000;
 const now = Date.now();
@@ -77,7 +79,15 @@ const memberRecords = members.map((m, i) => ({ team_member_id: m.id, team_id: 't
 useTeamStore.setState({ activeTeam: { membershipId: 'm1', role, team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
 useAttendanceStore.setState({ teamId: 't1', matches: [match, sunday, nextWeek], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
 useAssignmentStore.setState({ assignments, loaded: true, loadAssignments: noop, randomize: noop });
-useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] });
+// &settle=1 — 진행 중인 정산 + 미등록 경기 하나 (정산 화면 캡처용)
+const settle = new URLSearchParams(globalThis.location?.search ?? '').get('settle') === '1';
+const share = (i: number, paid: boolean, markedPaid = false) => ({ id: `s${i}`, teamMemberId: members[i].id, guestName: null, name: members[i].displayName, amount: 15000, exempt: false, paid, markedPaid, isMe: i === 0 });
+useSettlementStore.setState({
+  load: noop, loaded: true, past: [],
+  current: settle ? { id: 'st1', matchId: 'g0', totalAmount: 150000, perPerson: 15000, surplus: 0, memo: '12월 구장비', bankName: '카카오뱅크', accountNo: '3333-01-1234567', accountHolder: '김민준', status: 'open', createdAt: iso(now - 26 * H), bookingFee: null,
+    shares: [share(0, false), share(1, true), share(2, true), share(3, false, true), share(4, false, true), share(5, true), share(6, false), share(7, true), share(8, false), share(9, true)] } : null,
+  pendingMatches: settle ? [{ matchId: 'g9', label: '12월 20일 (토) 자체전', attendCount: 10, daysSince: 4 }] : [],
+});
 useNotificationsStore.setState({ load: noop });
 useAnnouncementsStore.setState({ loaded: true, loadAnnouncements: noop, announcements: [
   { id: 'a1', team_id: 't1', author_id: 'm1', title: '1월 회비 2만 원 · 25일까지 입금 부탁드려요', body: '구장비 인상분 반영했어요. 계좌는 정산 탭에 있어요.', is_pinned: true, created_at: iso(now - 30 * H), updated_at: iso(now - 30 * H) },
@@ -121,7 +131,7 @@ function Preview() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => nav.navigate(({ home: 'Home', attendance: 'Attendance', settlement: 'Settlement', team: 'Team' } as Record<string, string>)[tab ?? ''] ?? 'Matchday')}>
+        <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => (open === 'create' ? nav.navigate('Attendance', { openCreate: true }) : nav.navigate(({ home: 'Home', attendance: 'Attendance', settlement: 'Settlement', team: 'Team' } as Record<string, string>)[tab ?? ''] ?? 'Matchday'))}>
           <MainTabNavigator />
         </NavigationContainer>
       </View>

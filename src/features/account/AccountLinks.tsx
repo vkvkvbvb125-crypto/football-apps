@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable } from '../../components/Pressable';
 import { Text } from '../../components/nativeText';
-import { colors } from '../../theme';
+import { colors, font } from '../../theme';
 import { DeleteAccountSheet } from './DeleteAccountSheet';
 
 export const TERMS_URL = 'https://kickday.app/terms';
@@ -33,7 +33,7 @@ export function AccountLinks() {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingVertical: 16 },
-  link: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  link: { color: colors.textDim, ...font.overline },
   danger: { color: colors.danger },
-  dot: { color: colors.textDim, fontSize: 12 },
+  dot: { color: colors.textDim, ...font.meta },
 });

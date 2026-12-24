@@ -101,13 +101,12 @@ const styles = StyleSheet.create({
   itemTitle: {
     flex: 1,
     color: colors.text,
-    fontWeight: '700',
-    fontSize: 17,
+    ...font.section,
   },
   itemBody: {
     marginTop: 8,
     color: colors.textMuted,
-    fontSize: 13,
+    ...font.body,
   },
   fab: {
     position: 'absolute',

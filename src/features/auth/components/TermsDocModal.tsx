@@ -14,7 +14,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import type { TermDoc } from '../terms';
 
 interface Props {
@@ -91,15 +91,15 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },
-  docTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700', letterSpacing: -0.3 },
-  docBadge: { fontSize: 11, fontWeight: '700' },
+  docTitle: { ...font.rowTitle, flex: 1, color: colors.text },
+  docBadge: { ...font.label },
   docRequired: { color: colors.green },
   docOptional: { color: colors.textDim },
 
   docScroll: { flexGrow: 0 },
   docBody: { paddingHorizontal: 18, paddingVertical: 16 },
   // 조항이 많아 줄 간격을 넉넉히 — 좁으면 읽다가 줄을 놓친다
-  docText: { color: colors.textBody, fontSize: 13, fontWeight: '500', lineHeight: 21 },
+  docText: { color: colors.textBody, ...font.body },
 
   docFooter: {
     flexDirection: 'row',
@@ -118,7 +118,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  docCloseText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  docCloseText: { color: colors.textStrong, ...font.cardTitle },
   docAgree: {
     flex: 1,
     height: 46,
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.greenFill,
   },
-  docAgreeText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
+  docAgreeText: { color: colors.onGreen, ...font.cardTitle },
 
   pressed: { opacity: 0.75 },
   });

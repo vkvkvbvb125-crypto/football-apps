@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { reduceMotion } from '../../../lib/motion';
 import { Text } from '../../../components/nativeText';
+import { font } from '../../../theme';
 
 /**
  * 점수가 오를 때 한 번만: 숫자가 살짝 튀고(240ms) 위로 '골!'이 떠올랐다 사라진다(약 1초).
@@ -56,5 +57,5 @@ const styles = StyleSheet.create({
   scoreBox: { alignItems: 'center' },
   // 숫자 오른쪽 위 — 팀 이름과 겹치지 않게
   goal: { position: 'absolute', top: 2, left: '100%', marginLeft: 2 },
-  goalText: { fontSize: 14, fontWeight: '700' },
+  goalText: { ...font.cardTitle },
 });

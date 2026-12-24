@@ -411,7 +411,7 @@ function PostMatch(p: PostProps) {
             <View key={s} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
               {i > 0 && <Text style={[styles.colon, { marginTop: 24 }]}>:</Text>}
               <View style={{ alignItems: 'center', minWidth: 92 }}>
-                <Text style={{ color: p.tints[i], fontSize: 15, fontWeight: '700' }}>{p.labels[i]}</Text>
+                <Text style={{ color: p.tints[i], ...font.rowTitle }}>{p.labels[i]}</Text>
                 <Text style={styles.finalNum}>{p.score[s] ?? 0}</Text>
                 {scorerNames(p.goals, s, p.nameOf).map((t) => <Text key={t} style={styles.scorer} numberOfLines={1}>{t}</Text>)}
               </View>
@@ -513,7 +513,7 @@ const styles = StyleSheet.create({
 
   planet: { position: 'absolute', right: 10, top: 10 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft },
-  badgeText: { color: colors.green, fontSize: 12, fontWeight: '700' },
+  badgeText: { color: colors.green, ...font.overline },
   poster: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '700', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
   posterDate: { color: colors.textStrong, ...font.title },
 

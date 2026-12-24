@@ -213,6 +213,7 @@ export const font = {
   body: { fontSize: 14, lineHeight: 20, fontWeight: '500' as const }, // 본문
   link: { fontSize: 13, fontWeight: '600' as const }, // 전체보기 같은 글자 링크
   meta: { fontSize: 12, fontWeight: '400' as const }, // 보조 정보 — 가볍게
+  overline: { fontSize: 12, fontWeight: '600' as const }, // 입력칸 이름·작은 소제목·묶음 라벨
   label: { fontSize: 11, fontWeight: '600' as const }, // 배지·작은 라벨
   // 입력칸 글자
   input: { fontSize: 15, fontWeight: '500' as const },

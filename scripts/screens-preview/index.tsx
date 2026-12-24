@@ -1,6 +1,6 @@
 // 화면 20개 기준 — 새로 만들거나 채운 화면 캡처용 웹 미리보기 진입점. 앱 번들에는 들어가지 않는다 (앱 진입점은 index.ts).
 // 실제 화면 컴포넌트를 샘플 데이터로 띄운다. 스토어의 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// ?screen=permissions|mypage|settings|error|offline|notifications|notifications-error|members|team
+// ?screen=login|permissions|mypage|settings|error|offline|notifications|notifications-error|members|team
 // 실행 방법: scripts/screens-preview/capture.mjs 참고.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
@@ -26,6 +26,7 @@ import { SettingsScreen } from '../../src/features/account/SettingsScreen';
 import { TeamSettingsScreen } from '../../src/features/team/screens/TeamSettingsScreen';
 import { ErrorScreen } from '../../src/components/ErrorBoundary';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
+import { LoginScreen } from '../../src/features/auth/screens/LoginScreen';
 
 const screen = new URLSearchParams(globalThis.location?.search ?? '').get('screen') ?? 'mypage';
 const noop = async () => {};
@@ -75,6 +76,7 @@ function Preview() {
   let body;
   if (screen === 'permissions') body = <PermissionsScreen onDone={() => {}} />;
   else if (screen === 'error') body = <ErrorScreen onRetry={() => {}} />;
+  else if (screen === 'login') body = <LoginScreen navigation={{ navigate: () => {} }} />;
   else
     body = (
       <NavigationContainer theme={theme}>

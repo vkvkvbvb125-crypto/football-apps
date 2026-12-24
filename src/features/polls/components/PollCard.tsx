@@ -3,7 +3,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { PollWithResponses } from '../services/pollsService';
-import { glass, colors, alpha } from '../../../theme';
+import { glass, colors, alpha, font } from '../../../theme';
 
 interface PollCardProps {
   poll: PollWithResponses;
@@ -86,8 +86,7 @@ const styles = StyleSheet.create({
   question: {
     flex: 1,
     color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
+    ...font.section,
   },
   options: {
     gap: 8,
@@ -118,18 +117,17 @@ const styles = StyleSheet.create({
     marginRight: 8,
     flex: 1,
     color: colors.textStrong,
-    fontSize: 13,
-    fontWeight: '600',
+    ...font.body,
   },
   optionTextSelected: {
     color: colors.green,
   },
   optionCount: {
     color: colors.textMuted,
-    fontSize: 12,
+    ...font.meta,
   },
   footer: {
     color: colors.placeholder,
-    fontSize: 11,
+    ...font.label,
   },
 });

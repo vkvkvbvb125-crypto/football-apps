@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/nativeText';
 import { fetchMatchWeather, weatherEmoji, weatherLabel, type MatchWeather } from '../services/weatherService';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface WeatherBadgeProps {
   latitude: number | null;
@@ -121,26 +121,23 @@ const styles = StyleSheet.create({
     borderColor: colors.borderModal,
   },
   emoji: {
-    fontSize: 26,
+    ...font.hero,
   },
   textCol: {
     gap: 1,
   },
   condition: {
     color: colors.text,
-    fontSize: 13,
-    fontWeight: '700',
+    ...font.control,
   },
   temp: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
+    ...font.overline,
   },
   hint: {
     marginTop: 4,
     color: colors.gold,
-    fontSize: 11,
-    fontWeight: '600',
+    ...font.label,
   },
   unavailableCard: {
     marginTop: 8,
@@ -154,7 +151,6 @@ const styles = StyleSheet.create({
   },
   unavailableText: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
+    ...font.overline,
   },
 });

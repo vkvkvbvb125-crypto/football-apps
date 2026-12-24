@@ -314,8 +314,7 @@ const styles = StyleSheet.create({
   },
   fieldText: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
+    ...font.input,
   },
   fieldTextPlaceholder: {
     color: colors.placeholder,
@@ -356,7 +355,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     color: colors.text,
-    fontSize: 14,
+    ...font.body,
     padding: 0,
   },
   chipRow: {
@@ -373,7 +372,7 @@ const styles = StyleSheet.create({
   hintText: {
     marginTop: 8,
     color: colors.textMuted,
-    fontSize: 11,
+    ...font.label,
     textAlign: 'center',
   },
   hintAction: {
@@ -399,14 +398,11 @@ const styles = StyleSheet.create({
   placeName: {
     flex: 1,
     color: colors.text,
-    fontSize: 17,
-    fontWeight: '700',
-    letterSpacing: -0.3,
+    ...font.section,
   },
   distance: {
     color: colors.green,
-    fontSize: 16,
-    fontWeight: '700',
+    ...font.itemTitle,
   },
   tagRow: {
     flexDirection: 'row',
@@ -422,13 +418,11 @@ const styles = StyleSheet.create({
   },
   indoorTagText: {
     color: colors.blue,
-    fontSize: 11,
-    fontWeight: '700',
+    ...font.label,
   },
   weatherTagText: {
     color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
+    ...font.label,
   },
   weatherChip: {
     marginTop: 8,
@@ -441,19 +435,16 @@ const styles = StyleSheet.create({
   },
   weatherText: {
     color: colors.text,
-    fontSize: 12,
-    fontWeight: '700',
+    ...font.overline,
   },
   weatherMuted: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
+    ...font.overline,
   },
   sectionLabel: {
     marginTop: 16,
     color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
+    ...font.label,
   },
   categoryTag: {
     paddingHorizontal: 8,
@@ -463,17 +454,16 @@ const styles = StyleSheet.create({
   },
   categoryTagText: {
     color: colors.green,
-    fontSize: 11,
-    fontWeight: '700',
+    ...font.label,
   },
   placeAddress: {
     marginTop: 3,
     color: colors.textMuted,
-    fontSize: 12,
+    ...font.meta,
   },
   emptyText: {
     color: colors.placeholder,
-    fontSize: 13,
+    ...font.body,
     textAlign: 'center',
     paddingVertical: 24,
   },

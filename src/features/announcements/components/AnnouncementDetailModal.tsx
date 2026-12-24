@@ -5,7 +5,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
 import type { AnnouncementRow } from '../services/announcementsService';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface AnnouncementDetailModalProps {
   announcement: AnnouncementRow | null;
@@ -121,21 +121,19 @@ const styles = StyleSheet.create({
   },
   dateText: {
     color: colors.placeholder,
-    fontSize: 12,
+    ...font.meta,
   },
   bodyScroll: {
     marginTop: 16,
   },
   title: {
     color: colors.text,
-    fontSize: 18,
-    fontWeight: '700',
+    ...font.sheetTitle,
   },
   body: {
     marginTop: 16,
     color: colors.textStrong,
-    fontSize: 14,
-    lineHeight: 21,
+    ...font.body,
   },
   menuOverlay: {
     flex: 1,
@@ -160,8 +158,7 @@ const styles = StyleSheet.create({
   },
   menuOptionText: {
     color: colors.textStrong,
-    fontSize: 14,
-    fontWeight: '600',
+    ...font.body,
   },
   menuOptionTextDanger: {
     color: colors.danger,

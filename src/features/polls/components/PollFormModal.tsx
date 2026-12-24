@@ -160,8 +160,7 @@ const styles = StyleSheet.create({
   },
   addOptionText: {
     color: colors.green,
-    fontWeight: '600',
-    fontSize: 13,
+    ...font.body,
   },
   buttonRow: {
     flexDirection: 'row',

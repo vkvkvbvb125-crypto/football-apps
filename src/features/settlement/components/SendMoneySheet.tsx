@@ -244,8 +244,8 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { color: colors.text, ...font.sheetTitle },
-  subtitle: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  subtitle: { color: colors.textDim, ...font.overline },
+  close: { color: colors.textDim, ...font.control },
 
   target: {
     flexDirection: 'row',
@@ -257,10 +257,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  targetLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
-  targetAccount: { color: colors.textStrong, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  targetHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  amount: { color: colors.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  targetLabel: { color: colors.textDim, ...font.label },
+  targetAccount: { color: colors.textStrong, ...font.overline, fontVariant: ['tabular-nums'] },
+  targetHolder: { color: colors.textDim, ...font.label },
+  amount: { color: colors.text, ...font.sheetTitle, fontVariant: ['tabular-nums'] },
 
   appRow: {
     flexDirection: 'row',
@@ -275,21 +275,21 @@ const styles = StyleSheet.create({
   appRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
   appRowOff: { opacity: 0.55 },
   appIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  appMark: { fontSize: 12, fontWeight: '700' },
+  appMark: { ...font.overline },
   appNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  appName: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  appName: { color: colors.textStrong, ...font.cardTitle },
   appTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.greenSoft },
-  appTagText: { color: colors.green, fontSize: 11, fontWeight: '700' },
-  appMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  appTagText: { color: colors.green, ...font.label },
+  appMeta: { color: colors.textDim, ...font.label },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.greenFill },
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
-  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '700' },
+  checkMark: { color: colors.onGreen, ...font.label },
 
   rememberRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   rememberBox: { width: 19, height: 19, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  rememberText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  rememberText: { color: colors.textMuted, ...font.overline },
 
-  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center', lineHeight: 16 },
+  note: { color: colors.textFaint, ...font.label, lineHeight: 16, textAlign: 'center' },
 });

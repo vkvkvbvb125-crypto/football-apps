@@ -6,7 +6,7 @@ import { Animated, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
 import { reduceMotion, springs } from '../lib/motion';
-import { colors, radius } from '../theme';
+import { colors, radius, font } from '../theme';
 
 interface Props<K extends string> {
   options: readonly { key: K; label: string }[];
@@ -84,6 +84,6 @@ const styles = StyleSheet.create({
     borderColor: colors.greenDeep,
   },
   item: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 11 },
-  text: { color: colors.tabIdle, fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  text: { color: colors.tabIdle, ...font.overline, textAlign: 'center' },
   textOn: { color: colors.green },
 });

@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from './nativeText';
 import { reduceMotion } from '../lib/motion';
 import { hideToast, showToast } from './Toast';
-import { colors, radius } from '../theme';
+import { colors, radius, font } from '../theme';
 
 export function SwipeToDelete({ children, onDelete, enabled = true }: { children: ReactNode; onDelete: () => void; enabled?: boolean }) {
   const x = useRef(new Animated.Value(0)).current;
@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: 'rgba(248,113,113,0.14)',
   },
-  underText: { color: colors.danger, fontSize: 13, fontWeight: '700' },
+  underText: { color: colors.danger, ...font.control },
 });
 
 /**

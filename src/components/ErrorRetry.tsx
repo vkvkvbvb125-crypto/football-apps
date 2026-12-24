@@ -2,7 +2,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
-import { colors, radius, size } from '../theme';
+import { colors, radius, size, font } from '../theme';
 
 export function ErrorRetry({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
@@ -21,7 +21,7 @@ export function ErrorRetry({ message, onRetry }: { message: string; onRetry: () 
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 8, paddingVertical: 4 },
-  text: { color: colors.danger, fontSize: 13, textAlign: 'center' },
+  text: { color: colors.danger, ...font.body, textAlign: 'center' },
   button: {
     minHeight: size.touch,
     paddingHorizontal: 16,
@@ -32,5 +32,5 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
     backgroundColor: colors.fillSubtle,
   },
-  buttonText: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
+  buttonText: { color: colors.textStrong, ...font.control },
 });

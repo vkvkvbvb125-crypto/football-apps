@@ -689,9 +689,9 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.82 },
   errorRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 4, marginBottom: 16, paddingHorizontal: 24 },
   errorText: { color: colors.danger, textAlign: 'center', flexShrink: 1 },
-  retryText: { color: colors.green, fontSize: 13, fontWeight: '700' },
+  retryText: { color: colors.green, ...font.control },
   weatherLoading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8 },
-  weatherLoadingText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  weatherLoadingText: { color: colors.textMuted, ...font.overline },
 
   scroll: { paddingBottom: size.tabBarClearance },
   // 달력은 카드 없이 배경 위에 — 아래 범례 줄의 1px 선으로만 나눈다 (금융 앱식 평면 차트 영역)
@@ -700,7 +700,7 @@ const styles = StyleSheet.create({
   detailWrap: { paddingHorizontal: 24, paddingTop: 16, gap: 8 },
   // 카드 밖 목록 행 한 줄 (DESIGN.md 목록 행: 오른쪽 끝 chevron)
   rosterLinkRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 4 },
-  rosterLinkText: { color: colors.textBody, fontSize: 14, fontWeight: '600' },
+  rosterLinkText: { color: colors.textBody, ...font.body },
 
   noMatchHint: {
     marginHorizontal: 24,
@@ -709,12 +709,12 @@ const styles = StyleSheet.create({
     ...glass,
     alignItems: 'center',
   },
-  noMatchHintText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  noMatchHintText: { color: colors.textMuted, ...font.overline },
 
   scheduleSection: { paddingHorizontal: 24, paddingTop: 24 },
   scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 8 },
-  scheduleTitle: { color: colors.text, fontSize: 20, fontWeight: '700', letterSpacing: -0.4 },
-  scheduleCount: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
+  scheduleTitle: { color: colors.text, ...font.sheetTitle },
+  scheduleCount: { color: colors.textMuted, ...font.overline },
 
   modalOverlay: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   modalCard: {
@@ -736,7 +736,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   modalTitle: { color: colors.text, ...font.sheetTitle, marginBottom: 2 },
-  fieldLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700', marginTop: 4 },
+  fieldLabel: { color: colors.textDim, ...font.label, marginTop: 4 },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     color: colors.text,
-    fontSize: 14,
+    ...font.body,
     backgroundColor: colors.inputBg,
   },
   modalButtons: { flexDirection: 'row', gap: 8, marginTop: 8 },
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  modalCancelText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  modalCancelText: { color: colors.textMuted, ...font.cardTitle },
   modalSubmit: {
     flex: 1,
     height: 50,
@@ -767,7 +767,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.greenFill,
   },
-  modalSubmitText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
+  modalSubmitText: { color: colors.onGreen, ...font.cardTitle },
 
   popover: {
     position: 'absolute',
@@ -780,6 +780,6 @@ const styles = StyleSheet.create({
     ...shadow.floating,
   },
   popoverItem: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 16 },
-  popoverText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
+  popoverText: { color: colors.textStrong, ...font.cardTitle },
   popoverDivider: { height: 1, backgroundColor: colors.border },
 });

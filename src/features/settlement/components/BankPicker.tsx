@@ -4,7 +4,7 @@ import { Modal } from '../../../components/Modal';
 import { Pressable } from '../../../components/Pressable';
 import { Text, TextInput } from '../../../components/nativeText';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../../../theme';
+import { colors, font } from '../../../theme';
 
 interface Bank {
   name: string;
@@ -168,8 +168,7 @@ const styles = StyleSheet.create({
   },
   fieldText: {
     color: colors.text,
-    fontSize: 15,
-    fontWeight: '600',
+    ...font.input,
   },
   fieldTextPlaceholder: {
     color: colors.placeholder,
@@ -192,8 +191,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: colors.text,
-    fontSize: 16,
-    fontWeight: '700',
+    ...font.itemTitle,
     textAlign: 'center',
     marginBottom: 14,
   },
@@ -238,8 +236,7 @@ const styles = StyleSheet.create({
   },
   manualLinkText: {
     color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '600',
+    ...font.overline,
   },
   searchRow: {
     flexDirection: 'row',
@@ -255,7 +252,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     color: colors.text,
-    fontSize: 14,
+    ...font.body,
     padding: 0,
   },
   list: {
@@ -276,17 +273,15 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.bgScreen,
-    fontSize: 12,
-    fontWeight: '700',
+    ...font.overline,
   },
   bankName: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '600',
+    ...font.body,
   },
   emptyText: {
     color: colors.placeholder,
-    fontSize: 13,
+    ...font.body,
     textAlign: 'center',
     paddingVertical: 20,
   },

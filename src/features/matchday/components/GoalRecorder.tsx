@@ -6,7 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { alpha, colors, glass } from '../../../theme';
+import { alpha, colors, glass, font } from '../../../theme';
 import { GROUP_COLOR } from '../../assignment/components/TeamSplitCard';
 import { applyTap, OPP, type GoalDraft, type NewGoal } from '../utils/matchday';
 import type { GoalRow } from '../services/matchdayService';
@@ -109,16 +109,16 @@ const s = StyleSheet.create({
   pressed: { opacity: 0.8 },
   card: { padding: 16, gap: 16, ...glass },
   rule: { height: 1, backgroundColor: colors.divider },
-  hint: { color: colors.textMuted, fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: -0.3 },
+  hint: { color: colors.textMuted, ...font.itemTitle },
   col: { flex: 1, minWidth: 130, gap: 8 },
-  team: { fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  team: { ...font.cardTitle, textAlign: 'center' },
   key: { height: 48, borderRadius: 13, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
-  keyText: { color: colors.textStrong, fontSize: 16, fontWeight: '700' },
-  cancel: { color: colors.textMuted, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline', paddingVertical: 16, textAlign: 'center' },
+  keyText: { color: colors.textStrong, ...font.itemTitle },
+  cancel: { color: colors.textMuted, ...font.cardTitle, textDecorationLine: 'underline', paddingVertical: 16, textAlign: 'center' },
   log: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
-  q: { width: 24, color: colors.textFaint, fontSize: 13, fontWeight: '700' },
-  logText: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
-  assist: { color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  q: { ...font.control, width: 24, color: colors.textFaint },
+  logText: { ...font.rowTitle, flex: 1, color: colors.textStrong },
+  assist: { color: colors.textMuted, ...font.body },
   undo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingLeft: 8 },
-  undoText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
+  undoText: { color: colors.textMuted, ...font.cardTitle },
 });

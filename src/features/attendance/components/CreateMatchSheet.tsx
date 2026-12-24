@@ -413,11 +413,11 @@ const styles = StyleSheet.create({
   handle: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: colors.borderControlStrong, marginBottom: 4 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { flex: 1, color: colors.text, ...font.sheetTitle },
-  close: { color: colors.textDim, fontSize: 13, fontWeight: '700' },
+  close: { color: colors.textDim, ...font.control },
 
-  label: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  label: { color: colors.textDim, ...font.label },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  hint: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
+  hint: { color: colors.textFaint, ...font.label },
 
   defaultBox: {
     flexDirection: 'row',
@@ -430,9 +430,9 @@ const styles = StyleSheet.create({
     borderColor: colors.greenDeep,
   },
   defaultBoxOff: { backgroundColor: colors.inputBg, borderColor: colors.divider },
-  defaultTitle: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  defaultSub: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
-  defaultToggle: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  defaultTitle: { color: colors.green, ...font.overline },
+  defaultSub: { color: colors.textMuted, ...font.label },
+  defaultToggle: { color: colors.textDim, ...font.label },
 
   readonly: {
     height: 46,
@@ -450,8 +450,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '700',
+    ...font.cardTitle,
     backgroundColor: colors.inputBg,
   },
   inputError: { borderColor: colors.danger },
@@ -460,7 +459,7 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', gap: 8 },
   chipFill: { flex: 1 },
   chipTight: { paddingHorizontal: 8 },
-  readonlyText: { color: colors.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  readonlyText: { color: colors.text, ...font.cardTitle, fontVariant: ['tabular-nums'] },
 
 
   warn: {
@@ -473,24 +472,24 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: alpha(colors.gold, 0.22),
   },
-  warnText: { flex: 1, color: colors.goldText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  warnText: { ...font.overline, lineHeight: 17, flex: 1, color: colors.goldText },
 
 
   venueCard: { padding: 16, borderRadius: 14, backgroundColor: colors.inputBg, borderWidth: 1, borderColor: colors.divider },
   venueCardOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
   venueHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  venueName: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  venueName: { color: colors.text, ...font.cardTitle },
   venueTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5 },
-  venueTagText: { fontSize: 11, fontWeight: '700' },
-  venueMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  venueTagText: { ...font.label },
+  venueMeta: { color: colors.textMuted, ...font.label },
 
   slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8 },
   slot: { justifyContent: 'center', paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8, borderWidth: 1 },
   slotOpen: { backgroundColor: alpha(colors.green, 0.08), borderColor: colors.greenDeep },
   slotClosed: { backgroundColor: alpha(colors.text, 0.03), borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
-  slotText: { fontSize: 11, fontWeight: '700' },
+  slotText: { ...font.label },
   slotTextClosed: { color: colors.textOff, textDecorationLine: 'line-through' },
 
 
@@ -506,13 +505,13 @@ const styles = StyleSheet.create({
   },
   repeatRowOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
   repeatCheck: { width: 20, height: 20, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
-  repeatTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  repeatSub: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
+  repeatTitle: { color: colors.textStrong, ...font.control },
+  repeatSub: { color: colors.textMuted, ...font.label },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.greenFill },
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
-  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '700' },
+  checkMark: { color: colors.onGreen, ...font.label },
 
-  note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  note: { color: colors.textFaint, ...font.label, textAlign: 'center' },
 });

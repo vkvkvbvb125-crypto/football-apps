@@ -13,7 +13,7 @@ import { Field } from '../../../components/Field';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { useAuthStore } from '../stores/authStore';
 import { isValidEmail, suggestEmailFix, EMAIL_FORMAT_HINT } from '../email';
-import { colors, radius } from '../../../theme';
+import { colors, radius, font } from '../../../theme';
 import { ScreenBackground } from '../../../components/ScreenBackground';
 
 export function ForgotPasswordScreen({ navigation }: { navigation: any }) {
@@ -138,13 +138,13 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '700' },
+  headTitle: { ...font.section, flex: 1, textAlign: 'center', color: colors.text },
 
   body: { paddingHorizontal: 24, paddingTop: 16, gap: 14 },
-  desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', lineHeight: 20 },
+  desc: { color: colors.textMuted, ...font.body },
 
-  errorText: { color: colors.danger, fontSize: 12, fontWeight: '600' },
-  noticeText: { color: colors.green, fontSize: 12, fontWeight: '600', lineHeight: 19 },
+  errorText: { color: colors.danger, ...font.overline },
+  noticeText: { color: colors.green, ...font.overline, lineHeight: 19 },
   suggestRow: {
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -153,11 +153,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.goldLine,
   },
-  suggestText: { color: colors.gold, fontSize: 12, fontWeight: '600' },
+  suggestText: { color: colors.gold, ...font.overline },
   suggestStrong: { fontWeight: '700' },
 
   linkRow: { alignItems: 'center', paddingTop: 6 },
-  linkText: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  linkText: { color: colors.textDim, ...font.overline },
 
   footer: { paddingHorizontal: 24, paddingTop: 8 },
   });

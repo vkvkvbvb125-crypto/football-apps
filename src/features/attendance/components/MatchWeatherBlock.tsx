@@ -10,7 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { colors, alpha } from '../../../theme';
+import { colors, alpha, font } from '../../../theme';
 import { weatherEmoji, weatherLabel, type MatchWeather as ServiceWeather } from '../services/weatherService';
 
 export type WeatherLevel = 'clear' | 'cloud' | 'rain' | 'snow';
@@ -188,7 +188,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.divider,
   },
-  noneText: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
+  noneText: { color: colors.textFaint, ...font.overline },
 
   box: {
     flexDirection: 'row',
@@ -210,21 +210,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fillSubtle,
   },
   iconAlert: { backgroundColor: alpha(colors.blue, 0.12) },
-  emoji: { fontSize: 19 },
+  emoji: { ...font.sheetTitle },
   tempRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   temp: {
     color: colors.text,
-    fontSize: 19,
-    fontWeight: '700',
-    letterSpacing: -0.5,
+    ...font.sheetTitle,
     fontVariant: ['tabular-nums'],
   },
-  state: { fontSize: 12, fontWeight: '700' },
-  meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  state: { ...font.overline },
+  meta: { color: colors.textDim, ...font.label },
   note: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   noteAlert: { backgroundColor: colors.blueSoft },
   noteMuted: { backgroundColor: colors.fillSubtle },
-  noteText: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
+  noteText: { color: colors.textDim, ...font.label },
 
   advice: {
     gap: 8,
@@ -235,7 +233,7 @@ const styles = StyleSheet.create({
     borderColor: alpha(colors.blue, 0.18),
   },
   adviceRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  adviceText: { flex: 1, color: colors.blueText, fontSize: 12, fontWeight: '600', lineHeight: 17 },
+  adviceText: { ...font.overline, lineHeight: 17, flex: 1, color: colors.blueText },
   adviceCta: { flexDirection: 'row', gap: 8 },
   keep: {
     flex: 1,
@@ -247,7 +245,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  keepText: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
+  keepText: { color: colors.textBody, ...font.overline },
   indoor: {
     flex: 1,
     minHeight: 44,
@@ -258,6 +256,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.blueLine,
   },
-  indoorText: { color: colors.blue, fontSize: 12, fontWeight: '700' },
-  decided: { color: colors.blueText, fontSize: 11, fontWeight: '700' },
+  indoorText: { color: colors.blue, ...font.overline },
+  decided: { color: colors.blueText, ...font.label },
 });

@@ -1,4 +1,4 @@
-// 화면의 주 버튼 한 벌 — 알약 모양 민트 면(MintFace) + 빛 번짐 + 어두운 글자. 보조(quiet)는 평평한 회색 그대로.
+// 화면의 주 버튼 한 벌 — 민트 면(MintFace) + 빛 번짐 + 어두운 글자. 보조(quiet)는 평평한 회색 그대로.
 // 꺼져 있어도 같은 초록을 옅게 남겨 "다음에 누를 곳"이 먼저 읽히게 한다. 빛 번짐은 끈다.
 // 상태: 눌림(공용 Pressable이 살짝 축소) · 진행 중(로딩 표시 + 중복 눌림 막기) · 완료(체크).
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -42,7 +42,7 @@ export function PrimaryButton({ label, icon, onPress, disabled = false, loading 
       onPress={onPress}
       style={({ pressed }) => [styles.btn, compact && styles.compact, quiet ? styles.quiet : styles.mint, !quiet && !dimmed && (compact ? styles.glowSmall : styles.glow), dimmed && styles.off, pressed && !blocked && styles.pressed, style]}
     >
-      {!quiet && <MintFace />}
+      {!quiet && <MintFace round={(compact ? styles.compact : styles.btn).borderRadius} />}
       <View style={styles.row}>
         {busy && <ActivityIndicator size="small" color={ink} />}
         {!busy && !showDone && icon && <Icon name={icon} size={18} color={ink} />}
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   },
   compact: { minHeight: size.touch, borderRadius: 10, paddingHorizontal: 12 },
   quiet: { backgroundColor: colors.modalRaised },
-  mint: { backgroundColor: colors.greenFill, borderRadius: radius.pill },
+  mint: { backgroundColor: colors.greenFill },
   glow: { boxShadow: glow.button },
   glowSmall: { boxShadow: glow.small },
   off: { opacity: 0.6 },

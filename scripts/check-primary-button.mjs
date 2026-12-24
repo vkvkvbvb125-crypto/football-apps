@@ -48,6 +48,22 @@ for (const f of files) {
   if (/<GradientText\b/.test(source)) assert.ok(ACCENT.includes(f), `${f}: 강조 글자는 정해 둔 화면에만 쓴다`);
 }
 
+// 모서리는 평평하던 때의 값 그대로 — 큰 버튼 15, 작은 버튼 10, 참석 투표 13. 민트 면만 다른 모서리를 갖지 않는다
+const read = (f) => fs.readFileSync(path.join(root, 'src', f), 'utf8');
+const rule = (source, name) => source.match(new RegExp(String.raw`^  ${name}: \{[^}]*\}`, 'm'))?.[0] ?? assert.fail(`${name} 스타일이 없다`);
+const [primary, vote, face, theme] = [...FACE, 'components/MintFace.tsx', 'theme.ts'].map(read);
+assert.match(rule(primary, 'btn'), /borderRadius: radius\.button,/);
+assert.match(theme, /button: layout\.controlRadius,/);
+assert.match(read('kickday/tokens.ts'), /controlRadius:15\b/);
+assert.match(rule(primary, 'compact'), /borderRadius: 10,/);
+assert.match(rule(vote, 'btn'), /borderRadius: 13,/);
+for (const [source, names] of [[primary, ['quiet', 'mint', 'glow', 'glowSmall', 'off', 'pressed']], [vote, ['solid', 'first', 'main', 'glow', 'wait', 'disabled']]]) {
+  for (const name of names) assert.doesNotMatch(rule(source, name), /[rR]adius/, `${name}: 버튼 모서리는 상태에 따라 바뀌지 않는다`);
+}
+assert.match(primary, /<MintFace round=\{\(compact \? styles\.compact : styles\.btn\)\.borderRadius\} \/>/);
+assert.match(vote, /<MintFace round=\{styles\.btn\.borderRadius\} \/>/);
+assert.equal(face.match(/\{ borderRadius: round \}/g)?.length, 2, '면과 테두리가 버튼 모서리를 따라야 한다');
+
 // 강조 글자 색 띠
 const stops = ['#000000', '#808080', '#FFFFFF'];
 assert.deepEqual([0, 0.25, 0.5, 1, 9].map((t) => mixAt(stops, t)), ['#000000', '#404040', '#808080', '#ffffff', '#ffffff']);

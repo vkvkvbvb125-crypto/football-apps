@@ -5,7 +5,7 @@ import { MintFace } from '../../../components/MintFace';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
-import { colors, font, glow, radius, size } from '../../../theme';
+import { colors, font, glow, size } from '../../../theme';
 import type { AttendanceStatus } from '../../../types/database';
 
 interface Props {
@@ -44,7 +44,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onV
             accessibilityState={{ selected: on, disabled }}
             style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, main && !disabled && styles.glow, wait && styles.wait, disabled && !on && styles.disabled]}
           >
-            {main && <MintFace />}
+            {main && <MintFace round={styles.btn.borderRadius} />}
             {on && !wait && <Icon name="check" size={16} color={ink} strokeWidth={2.6} />}
             <Text style={[styles.text, { color: ink }]}>{o.status === 'attend' ? attendLabel : o.label}</Text>
           </Pressable>
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   btn: { flex: 1, minHeight: 46, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
   solid: { minHeight: size.control, backgroundColor: colors.modalRaised },
   first: { flex: 1.15 },
-  main: { backgroundColor: colors.greenFill, borderRadius: radius.pill },
+  main: { backgroundColor: colors.greenFill },
   glow: { boxShadow: glow.small },
   wait: { backgroundColor: colors.goldSoft },
   disabled: { opacity: 0.55 },

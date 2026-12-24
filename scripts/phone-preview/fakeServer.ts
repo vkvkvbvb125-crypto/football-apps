@@ -1,12 +1,12 @@
 // 브라우저 안 가짜 서버 — supabase-js 가 보내는 요청(https://preview.invalid)을 네트워크에 내보내지 않고 localStorage 표로 답한다.
 // 스토어·서비스·화면은 실제 앱 코드 그대로다. 정원·대기 계산도 앱(capacity.ts)이 한다. 여기서는 저장과, 서버가 막는 규칙(총무 권한·투표 마감)만 흉내 낸다.
-// 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기)
+// 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태). 폰이 비행기 모드여도 끊긴 것으로 답한다
 // ponytail: PostgREST 중 앱이 쓰는 것만(eq·neq·in·lt·gt·lte·gte·is, order, limit, 관계 포함 조회). 새 표·RPC 를 쓰는 화면이 생기면 FKS·seed·rpc 에 더한다.
 type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 5; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 6; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'member' ? 'member' : 'admin';
 const today = params.get('today') === '1';
@@ -52,8 +52,8 @@ function seed(): Tables {
   });
   return {
     profiles: names.map((n, i) => ({ id: `u${i + 1}`, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
-    teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: '2026-10-31T15:00:00.000Z' }],
-    team_members: m.map((id, i) => ({ id, team_id: 't1', user_id: `u${i + 1}`, role: id === leader ? 'admin' : 'member', skill_tag: ['상', '중', '하'][i % 3], position: null, skill_level: 3 - (i % 3), joined_at: iso(now - (900 - i) * H) })),
+    teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: iso(now - 2700 * H) }],
+    team_members: m.map((id, i) => ({ id, team_id: 't1', user_id: `u${i + 1}`, role: id === leader ? 'admin' : 'member', skill_tag: ['상', '중', '하'][i % 3], position: null, skill_level: 3 - (i % 3), joined_at: iso(now - (2600 - i) * H) })),
     team_settings: [{ team_id: 't1', default_weekdays: [5], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, ...bank, guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
     matches,
     attendance_votes: [
@@ -72,10 +72,13 @@ function seed(): Tables {
     favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 150000, booking_url: null, created_by: leader, created_at: iso(now) }],
     match_games: games,
     match_game_scores: [['A', 1, 2], ['B', 1, 1], ['A', 2, 0], ['B', 2, 1]].map(([l, no, s]) => ({ game_id: `${g(4)}-q${no}`, group_label: l, score: s })),
-    match_goals: [goal(1, 1, 'A', 'm3', 'm5'), goal(2, 1, 'B', 'm2', null), goal(3, 1, 'A', 'm3', null), goal(4, 2, 'B', 'm4', 'm6')],
+    match_goals: [goal(1, 1, 'A', 'm3', 'm1'), goal(2, 1, 'B', 'm2', null), goal(3, 1, 'A', 'm1', 'm3'), goal(4, 2, 'B', 'm4', 'm6')],
     match_goal_removals: [],
     match_mvp_votes: ['m3', 'm3', 'm4'].map((c, i) => ({ match_id: g(4), team_id: 't1', voter_id: `m${i + 5}`, candidate_id: c, updated_at: iso(now) })),
-    notifications: [{ id: 'n1', user_id: USER, team_id: 't1', title: '새 공지가 올라왔어요', body: '토요일은 흰색 상의 챙겨 주세요', is_read: false, created_at: iso(now - H) }],
+    // 제목 끝말은 앱·서버가 실제로 붙이는 것 그대로 (features/notifications/utils/notice.ts)
+    notifications: ([['공지사항', '토요일은 흰색 상의 챙겨 주세요', now - H, false], ['정산 요청', '경기 회비 15,000원을 보내 주세요', now - 2 * H, false], ['참석 투표 독촉', '경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요', day(-1, 19), true],
+      ['새 경기 3건', '20:00부터 매주 경기가 등록됐어요', day(-3, 20), true], ['경기 일정 변경', '20:00 · 잠실 풋살파크 A구장', day(-9, 12), true]] as const)
+      .map(([title, body, at, is_read], i) => ({ id: `n${i + 1}`, user_id: USER, team_id: 't1', title: `킥데이 FC ${title}`, body, is_read, created_at: iso(at) })),
     announcements: [{ id: 'a1', team_id: 't1', author_id: leader, title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso(now - 2 * H), updated_at: iso(now - 2 * H) },
       ...([['a2', '구장비 안내', '구장비는 정산 화면에서 확인해 주세요.', -4], ['a3', '연말 경기 일정', '이번 달까지 하고 다음 달 첫 주는 쉬어요.', -6], ['a4', '신규 팀원 소개', '한승우 님이 합류했어요. 반갑게 맞아 주세요.', -11]] as const)
         .map(([id, title, body, d]) => ({ id, team_id: 't1', author_id: leader, title, body, is_pinned: false, created_at: iso(day(d, 8)), updated_at: iso(day(d, 8)) }))],
@@ -153,6 +156,8 @@ function mayWrite(t: Tables, table: string, r: Row): boolean {
 function removeRows(t: Tables, table: string, rows: Row[]) {
   if (!rows.length) return;
   t[table] = t[table].filter((r) => !rows.includes(r));
+  if (table === 'team_members') for (const [child, col] of [['match_goals', 'scorer_member_id'], ['match_goals', 'assist_member_id'], ['announcements', 'author_id'], ['polls', 'author_id']]) // on delete set null
+    t[child].forEach((c) => { if (rows.some((r) => r.id === c[col])) c[col] = null; });
   for (const [child, col, parent] of FKS) if (parent === table && t[child]) removeRows(t, child, t[child].filter((c) => rows.some((r) => r.id === c[col])));
 }
 
@@ -338,7 +343,12 @@ function rpc(t: Tables, name: string, a: Row): any {
       return null;
     }
     case 'end_match_game': game().ended_at = a.p_ended_at ?? now; return null;
-    case 'account_deletion_plan': return isAdmin(t) ? [{ team_id: 't1', team_name: t.teams[0].name, action: 'delete', other_members: t.team_members.length - 1 }] : [];
+    case 'account_deletion_plan': {
+      if (!isAdmin(t)) return [];
+      const heirs = t.team_members.filter((x) => x.id !== ME && x.role === 'admin').sort((x, y) => (x.joined_at > y.joined_at ? 1 : -1));
+      const team = { team_id: 't1', team_name: t.teams[0].name };
+      return [heirs.length ? { ...team, action: 'handover', heir_id: heirs[0].user_id, heir_name: t.profiles.find((x) => x.id === heirs[0].user_id)!.display_name, other_admins: heirs.length } : { ...team, action: 'delete', other_members: t.team_members.length - 1 }];
+    }
     case 'delete_my_account': return null; // 앱이 로그아웃한다. 다시 접속하면 예시 계정으로 들어온다
   }
   throw new Reject(404, `Could not find the function public.${name} in the schema cache`, 'PGRST202');
@@ -383,6 +393,7 @@ async function handle(req: Request): Promise<Response> {
   const body = text ? JSON.parse(text) : {};
   const [, area, , name, sub] = url.pathname.split('/');
   await new Promise((r) => setTimeout(r, 60));
+  if (!navigator.onLine || new URLSearchParams(location.search).get('offline') === '1') throw new TypeError('Failed to fetch');
   try {
     if (area === 'auth') return name === 'token' ? json(session()) : name === 'logout' ? new Response(null, { status: 204 }) : name === 'signup' || name === 'user' ? json(user) : json({});
     if (area === 'functions') return json(fn(name, body, load()));

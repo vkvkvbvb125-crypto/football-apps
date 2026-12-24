@@ -1,6 +1,6 @@
 // 화면 20개 기준 — 새로 만들거나 채운 화면 캡처용 웹 미리보기 진입점. 앱 번들에는 들어가지 않는다 (앱 진입점은 index.ts).
 // 실제 화면 컴포넌트를 샘플 데이터로 띄운다. 스토어의 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// ?screen=login|permissions|mypage|settings|error|offline|notifications|notifications-error|members|team
+// ?screen=loading|onboarding|signup|forgot|reset|teamstart|teamsettings|login|permissions|mypage|settings|error|offline|notifications|notifications-error|members|team
 // 실행 방법: scripts/screens-preview/capture.mjs 참고.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
@@ -27,6 +27,14 @@ import { TeamSettingsScreen } from '../../src/features/team/screens/TeamSettings
 import { ErrorScreen } from '../../src/components/ErrorBoundary';
 import { OfflineBanner } from '../../src/components/OfflineBanner';
 import { LoginScreen } from '../../src/features/auth/screens/LoginScreen';
+import { SignUpScreen } from '../../src/features/auth/screens/SignUpScreen';
+import { ForgotPasswordScreen } from '../../src/features/auth/screens/ForgotPasswordScreen';
+import { ResetPasswordScreen } from '../../src/features/auth/screens/ResetPasswordScreen';
+import { OnboardingScreen } from '../../src/features/onboarding/screens/OnboardingScreen';
+import { TeamStartScreen } from '../../src/features/team/screens/TeamStartScreen';
+import { ActivityIndicator } from 'react-native';
+import { PlaceDetailModal } from '../../src/features/attendance/components/PlaceDetailModal';
+import { ScreenBackground } from '../../src/components/ScreenBackground';
 
 const screen = new URLSearchParams(globalThis.location?.search ?? '').get('screen') ?? 'mypage';
 const noop = async () => {};
@@ -69,7 +77,7 @@ useNotificationsStore.setState({
 
 const Stack = createNativeStackNavigator();
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } };
-const initial: Record<string, string> = { mypage: 'MyPage', settings: 'AppSettings' };
+const initial: Record<string, string> = { mypage: 'MyPage', settings: 'AppSettings', teamsettings: 'TeamSettings' };
 
 function Preview() {
   useAppFonts();
@@ -77,6 +85,21 @@ function Preview() {
   if (screen === 'permissions') body = <PermissionsScreen onDone={() => {}} />;
   else if (screen === 'error') body = <ErrorScreen onRetry={() => {}} />;
   else if (screen === 'login') body = <LoginScreen navigation={{ navigate: () => {} }} />;
+  else if (screen === 'signup') body = <SignUpScreen navigation={{ navigate: () => {}, goBack: () => {} }} />;
+  else if (screen === 'forgot') body = <ForgotPasswordScreen navigation={{ navigate: () => {}, goBack: () => {} }} />;
+  else if (screen === 'reset') body = <ResetPasswordScreen />;
+  else if (screen === 'onboarding') body = <OnboardingScreen onDone={() => {}} />;
+  else if (screen === 'teamstart') body = <TeamStartScreen />;
+  else if (screen === 'placedetail')
+    body = <PlaceDetailModal visible onClose={() => {}} name="[샘플] 잠실 풋살파크 A구장" category="스포츠,레저 > 풋살장" address="서울 송파구 올림픽로 25" latitude={37.5146} longitude={127.0736} />;
+  // 로딩(스플래시 뒤·팀 불러오는 중) — RootNavigator 의 LoadingScreen 과 같은 구성
+  else if (screen === 'loading')
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bgScreen }}>
+        <ScreenBackground />
+        <ActivityIndicator size="large" color={colors.green} />
+      </View>
+    );
   else
     body = (
       <NavigationContainer theme={theme}>

@@ -18,6 +18,7 @@ import { useAnnouncementsStore } from '../../src/features/announcements/stores/a
 import { usePollsStore } from '../../src/features/polls/stores/pollsStore';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
 import { useAppFonts } from '../../src/lib/fonts';
+import { ToastHost } from '../../src/components/Toast';
 import { RootNavigator } from '../../src/navigation/RootNavigator';
 import { useAuthStore } from '../../src/features/auth/stores/authStore';
 import { useOnboardingStore } from '../../src/features/onboarding/stores/onboardingStore';
@@ -77,16 +78,24 @@ const mvpVotes = phase === 'post' ? ['m3', 'm3', 'm3', 'm7', 'm4'].map((c, i) =>
 const memberRecords = members.map((m, i) => ({ team_member_id: m.id, team_id: 't1', goals: [0, 1, 7, 3, 2, 0, 4][i] ?? 0, assists: [0, 0, 3, 0, 5, 2, 1][i] ?? 0, wins: 0, draws: 0, losses: 0, attend_count: 8, checkins: 8, mvps: [0, 0, 3, 1, 0, 0, 1][i] ?? 0 }));
 
 useTeamStore.setState({ activeTeam: { membershipId: 'm1', role, team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
-useAttendanceStore.setState({ teamId: 't1', matches: [match, sunday, nextWeek], loaded: true, loadMatches: noop, vote: noop, updateMatchStatus: noop });
+// &state=empty(경기 없음)|error(불러오기 실패)|loading(불러오는 중) — 빈·오류·로딩 상태 캡처용
+const state = new URLSearchParams(globalThis.location?.search ?? '').get('state');
+useAttendanceStore.setState({ teamId: 't1', matches: state ? [] : [match, sunday, nextWeek], loaded: state !== 'loading', error: state === 'error' ? '일정을 불러오지 못했습니다.' : null, loadMatches: noop, vote: noop, updateMatchStatus: noop });
 useAssignmentStore.setState({ assignments, loaded: true, loadAssignments: noop, randomize: noop });
 // &settle=1 — 진행 중인 정산 + 미등록 경기 하나 (정산 화면 캡처용)
-const settle = new URLSearchParams(globalThis.location?.search ?? '').get('settle') === '1';
+const settleQ = new URLSearchParams(globalThis.location?.search ?? '').get('settle');
+const settle = settleQ === '1';
+// &settle=pending — 정산 미등록 경기만 (계좌 입력 단계 캡처용)
 const share = (i: number, paid: boolean, markedPaid = false) => ({ id: `s${i}`, teamMemberId: members[i].id, guestName: null, name: members[i].displayName, amount: 15000, exempt: false, paid, markedPaid, isMe: i === 0 });
 useSettlementStore.setState({
-  load: noop, loaded: true, past: [],
+  load: noop, loaded: true,
+  // &past=1 — 지난 정산 두 건
+  past: new URLSearchParams(globalThis.location?.search ?? '').get('past') === '1'
+    ? [1, 2].map((k) => ({ id: `ps${k}`, matchId: `gp${k}`, totalAmount: 120000 + k * 10000, perPerson: 12000 + k * 1000, surplus: 0, memo: k === 1 ? '12월 둘째 주 구장비' : '12월 첫째 주 구장비', bankName: '카카오뱅크', accountNo: '3333-01-1234567', accountHolder: '김민준', status: 'done' as const, createdAt: iso(now - k * 7 * 24 * H), bookingFee: null, shares: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => share(i, true)) }))
+    : [],
   current: settle ? { id: 'st1', matchId: 'g0', totalAmount: 150000, perPerson: 15000, surplus: 0, memo: '12월 구장비', bankName: '카카오뱅크', accountNo: '3333-01-1234567', accountHolder: '김민준', status: 'open', createdAt: iso(now - 26 * H), bookingFee: null,
     shares: [share(0, false), share(1, true), share(2, true), share(3, false, true), share(4, false, true), share(5, true), share(6, false), share(7, true), share(8, false), share(9, true)] } : null,
-  pendingMatches: settle ? [{ matchId: 'g9', label: '12월 20일 (토) 자체전', attendCount: 10, daysSince: 4 }] : [],
+  pendingMatches: settle || settleQ === 'pending' ? [{ matchId: 'g9', label: '12월 20일 (토) 자체전', attendCount: 10, daysSince: 4 }] : [],
 });
 useNotificationsStore.setState({ load: noop });
 useAnnouncementsStore.setState({ loaded: true, loadAnnouncements: noop, announcements: [
@@ -134,6 +143,7 @@ function Preview() {
         <NavigationContainer ref={nav} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }} onReady={() => (open === 'create' ? nav.navigate('Attendance', { openCreate: true }) : nav.navigate(({ home: 'Home', attendance: 'Attendance', settlement: 'Settlement', team: 'Team' } as Record<string, string>)[tab ?? ''] ?? 'Matchday'))}>
           <MainTabNavigator />
         </NavigationContainer>
+        <ToastHost />
       </View>
     </SafeAreaProvider>
   );

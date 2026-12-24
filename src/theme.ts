@@ -9,6 +9,8 @@ export const colors = {
   card: k.card,
   cardAlt: k.tab,
   cardEdge: '#262D31',
+  cardForest: '#192322', // 홈의 상태 카드(오류, 팀원의 경기 없음) — 경기 카드의 초록이 옅게 도는 면
+  cardAccount: '#20282A', // 간편 로그인의 계정 칸 — 초록 빛 위라 card 보다 한 단계 밝게
   fieldBg: k.card,
   fieldBgFocus: k.card,
   fieldLine: k.border, // 입력칸 테두리 = 패키지 --line. 칸은 면 밝기·이름표·안내 글로 알아보고, 포커스·오류 테두리만 3:1 이상 (check-chip-contrast)

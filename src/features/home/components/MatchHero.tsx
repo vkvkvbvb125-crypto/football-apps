@@ -7,7 +7,7 @@ import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
 import { landing, useHandoff } from '../../../lib/handoff';
-import { colors, font } from '../../../theme';
+import { alpha, colors, font } from '../../../theme';
 import { daysUntil, matchWhen } from '../../attendance/utils/matchWhen';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -18,6 +18,8 @@ export function ddayLabel(iso: string) {
 }
 
 interface Props {
+  /** 홈에서만 켠다 — 시각과 공이 더 크다. 소개 3번 장은 원래 비율 */
+  home?: boolean;
   iso: string;
   /** 자체전 / 대외전 vs 상대 */
   kind: string;
@@ -34,14 +36,15 @@ interface Props {
   children: ReactNode;
 }
 
-export function MatchHero({ iso, kind, place, rain, going, capacity, note, people, onPress, onVenue, children }: Props) {
-  const { width } = useWindowDimensions();
+export function MatchHero({ home = false, iso, kind, place, rain, going, capacity, note, people, onPress, onVenue, children }: Props) {
+  const { width, fontScale } = useWindowDimensions();
+  const styles = home ? homeStyles : baseStyles;
   // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
-  const timeSize = Math.min(56, Math.max(45, (width * 52) / 360));
+  const timeSize = home ? Math.round(Math.min(64, width * 0.164)) : Math.min(56, Math.max(45, (width * 52) / 360));
   const when = matchWhen(iso);
   const awaited = useHandoff((s) => s.landing); // 로그인 화면의 공이 이 자리로 오는 중 — 닿을 때까지 공이 둘로 보이지 않게
   return (
-    <ForestSurface kind="hero">
+    <ForestSurface kind="hero" style={home && homeStyles.surface}>
       {onVenue ? (
         <Pressable onPress={onVenue} accessibilityRole="button" accessibilityLabel="구장 정보 보기" style={styles.venueBtn}>
           <Image source={art.venue} accessible={false} resizeMode="contain" style={styles.venueArt as ImageStyle} />
@@ -59,7 +62,8 @@ export function MatchHero({ iso, kind, place, rain, going, capacity, note, peopl
           <Text style={styles.date}>{when.date}</Text>
           <Text style={styles.kind}>{kind}</Text>
         </View>
-        <Text style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.08), letterSpacing: timeSize * -0.09 }]} maxFontSizeMultiplier={1.2}>{when.time}</Text>
+        {/* 홈의 시각은 이미 커서, 글자를 키운 기기에서도 같은 크기로 둔다 — 공과 겹치지 않게 */}
+        <Text style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.08), letterSpacing: timeSize * (home ? -0.06 : -0.09) }]} maxFontSizeMultiplier={home ? 1 : 1.2}>{when.time}</Text>
         <View style={styles.whereRow}>
           <View style={styles.pin}><Icon name="map-pin" size={16} color={colors.text} /></View>
           <Text style={styles.where}>{place}</Text>
@@ -72,14 +76,14 @@ export function MatchHero({ iso, kind, place, rain, going, capacity, note, peopl
           <Text style={styles.attLabel}>참석</Text>
           <Text style={styles.attCount}>{going}<Text style={styles.attTotal}> / {capacity}명{note ? ` · ${note}` : ''}</Text></Text>
         </View>
-        <AvatarStack people={people} max={note && width < 350 ? 2 : 4} />
+        <AvatarStack people={people} max={note && width / fontScale < 350 ? 2 : 4} />
       </View>
       {children}
     </ForestSurface>
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   // 경기 카드 — 공은 카드 모서리에 붙는다(.proball 47% · 최대 158)
   ball: { position: 'absolute', right: 0, top: 0, width: '47%', maxWidth: 158, aspectRatio: 156 / 136 },
   awaited: { opacity: 0 },
@@ -108,4 +112,22 @@ const styles = StyleSheet.create({
   attLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   attCount: { color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
   attTotal: { color: colors.textBody, fontSize: 13, fontWeight: '500', ...font.num },
+});
+
+/** 홈에서만 다른 값 */
+const homeStyles = StyleSheet.create({
+  ...baseStyles,
+  surface: { borderColor: alpha(colors.green, 0.3), paddingBottom: 16 },
+  ball: { ...baseStyles.ball, right: -4, width: '48%', maxWidth: 168 },
+  heroTap: { ...baseStyles.heroTap, marginLeft: -8, paddingLeft: 8, paddingBottom: 16 },
+  topRow: { ...baseStyles.topRow, columnGap: 8 },
+  kind: { ...baseStyles.kind, color: colors.textMuted },
+  time: { ...baseStyles.time, marginTop: 8 },
+  whereRow: { ...baseStyles.whereRow, marginTop: 4 },
+  where: { ...baseStyles.where, color: colors.text, ...font.body, fontWeight: '600' },
+  rain: { ...baseStyles.rain, bottom: 4 },
+  divider: { ...baseStyles.divider, backgroundColor: colors.heroBorder },
+  attRow: { ...baseStyles.attRow, minHeight: 48 },
+  attCounts: { ...baseStyles.attCounts, gap: 8, flexShrink: 1 },
+  attCount: { ...baseStyles.attCount, flexShrink: 1, fontSize: 20 },
 });

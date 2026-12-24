@@ -8,12 +8,12 @@ export type MatchType = 'intra' | 'external';
 /** 예약 대관비 → 정산 반영 결과 */
 export type BookingSync = 'no_settlement' | 'updated' | 'unchanged' | 'locked' | 'unlinked';
 export type AttendanceStatus = 'attend' | 'absent' | 'undecided';
-/** 총무 설정. 팀 분배 균형 계산에 사용 (3 상 / 2 중 / 1 하) */
+/** 팀장 설정. 팀 분배 균형 계산에 사용 (3 상 / 2 중 / 1 하) */
 export type SkillLevel = 1 | 2 | 3;
 export type SettlementStatus = 'open' | 'done' | 'skipped';
 export type FeeMode = 'per_match' | 'monthly';
 
-/** 내가 계정을 지우면 그 팀이 어떻게 되는지 (내가 총무이거나 혼자인 팀만) */
+/** 내가 계정을 지우면 그 팀이 어떻게 되는지 (내가 팀장이거나 혼자인 팀만) */
 export type AccountDeletionTeam = { team_id: string; team_name: string } & (
   | { action: 'handover'; heir_id: string; heir_name: string; other_admins: number }
   | { action: 'delete'; other_members: number }
@@ -204,7 +204,7 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
-      /** 팀 즐겨찾기 구장 (20261219000500_booking_link.sql). 읽기 팀 멤버, 쓰기 총무 */
+      /** 팀 즐겨찾기 구장 (20261219000500_booking_link.sql). 읽기 팀 멤버, 쓰기 팀장 */
       favorite_venues: {
         Row: {
           id: string;
@@ -531,7 +531,7 @@ export interface Database {
         Args: { p_plan: AccountDeletionTeam[] };
         Returns: undefined;
       };
-      // 매치데이 득점·쿼터 종료 (20261221000200_matchday_records.sql, 총무 전용)
+      // 매치데이 득점·쿼터 종료 (20261221000200_matchday_records.sql, 팀장 전용)
       record_match_goal: {
         Args: {
           p_id: string; p_match_id: string; p_game_no: number; p_group_label: string;

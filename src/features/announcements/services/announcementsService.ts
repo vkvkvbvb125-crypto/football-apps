@@ -1,3 +1,4 @@
+import { changedRows } from '../../../lib/changedRows';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 
@@ -40,19 +41,15 @@ export interface UpdateAnnouncementInput {
 }
 
 export async function updateAnnouncement(id: string, input: UpdateAnnouncementInput) {
-  const { error } = await supabase
-    .from('announcements')
-    .update({
-      title: input.title,
-      body: input.body,
-      is_pinned: input.isPinned,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', id);
-  if (error) throw error;
+  await changedRows(
+    supabase
+      .from('announcements')
+      .update({ title: input.title, body: input.body, is_pinned: input.isPinned, updated_at: new Date().toISOString() })
+      .eq('id', id)
+      .select('id')
+  );
 }
 
 export async function deleteAnnouncement(id: string) {
-  const { error } = await supabase.from('announcements').delete().eq('id', id);
-  if (error) throw error;
+  await changedRows(supabase.from('announcements').delete().eq('id', id).select('id'));
 }

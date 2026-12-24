@@ -156,14 +156,15 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
     ? '대관비를 적어 두면 정산에 자동으로 들어가요'
     : [
         `대관비 ${booking.fee.toLocaleString()}원`,
-        !settlement
+        // 정산에 들어간 구장비는 팀장만 조회한다
+        !isAdmin ? '' : !settlement
           ? '정산 만들 때 들어가요'
           : settlement.bookingFee === booking.fee
             ? '정산에 반영됨'
             : settlement.bookingFee == null
               ? '정산에 연결 안 됨'
               : `입금이 시작돼 정산은 ${settlement.bookingFee.toLocaleString()}원 그대로`,
-      ].join(' · ');
+      ].filter(Boolean).join(' · ');
 
   return (
     <SafeAreaView style={styles.root}>
@@ -227,7 +228,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
           <>
             <SectionTitle title="팀 공지" />
             <ListGroup>
-              <ListRow icon="megaphone" title={notice.title} onPress={() => navigation.popTo('Main', { screen: 'Team', params: { open: notice.id } })} />
+              <ListRow icon="megaphone" title={notice.title} onPress={() => navigation.navigate('Announcement', { id: notice.id })} />
             </ListGroup>
           </>
         )}

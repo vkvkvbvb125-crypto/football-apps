@@ -19,6 +19,8 @@ interface Props {
   actionLabel?: string;
   actionIcon?: IconName;
   onAction?: () => void;
+  /** 버튼을 보조(회색)로 */
+  quiet?: boolean;
 }
 
 function Emblem({ icon }: { icon: IconName }) {
@@ -38,13 +40,13 @@ function Emblem({ icon }: { icon: IconName }) {
   );
 }
 
-export function EmptyState({ title, subtitle, icon, art, large, actionLabel, actionIcon, onAction }: Props) {
+export function EmptyState({ title, subtitle, icon, art, large, actionLabel, actionIcon, onAction, quiet }: Props) {
   return (
     <View style={styles.wrap}>
       {art ?? (icon && <Emblem icon={icon} />)}
       <Text accessibilityRole="header" style={[styles.title, large && styles.lead]}>{title}</Text>
       {!!subtitle && <Text style={[styles.subtitle, large && styles.leadSub]}>{subtitle}</Text>}
-      {!!actionLabel && onAction && <PrimaryButton label={actionLabel} icon={actionIcon} onPress={onAction} style={styles.action} />}
+      {!!actionLabel && onAction && <PrimaryButton label={actionLabel} icon={actionIcon} quiet={quiet} onPress={onAction} style={styles.action} />}
     </View>
   );
 }

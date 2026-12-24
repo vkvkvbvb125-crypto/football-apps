@@ -16,6 +16,7 @@ import { useMatchdayStore } from '../features/matchday/stores/matchdayStore';
 export function useTeamRealtime() {
   const teamId = useTeamStore((s) => s.activeTeam?.team.id);
   const membershipId = useTeamStore((s) => s.activeTeam?.membershipId);
+  const isAdmin = useTeamStore((s) => s.activeTeam?.role === 'admin');
 
   useEffect(() => {
     if (!teamId || !membershipId) return;
@@ -44,14 +45,15 @@ export function useTeamRealtime() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'matches', filter: byTeam }, reloadMatches)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_votes' }, reloadMatches)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'team_assignments' }, reloadAssignments)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter: byTeam }, reloadSettlements)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlement_shares' }, reloadSettlements)
+      // 정산 변경에는 행 전체(계좌 포함)가 실려 온다 — 팀장만 구독하고, 팀원은 자기 납부 행만 듣는다
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'settlement_shares', ...(isAdmin ? {} : { filter: `team_member_id=eq.${membershipId}` }) }, reloadSettlements)
       // 예약 대관비가 바뀌면 정산 금액도 서버에서 다시 계산되므로 둘 다
       .on('postgres_changes', { event: '*', schema: 'public', table: 'match_bookings', filter: byTeam }, () => {
         reloadBookings();
         reloadSettlements();
-      })
-      .subscribe();
+      });
+    if (isAdmin) channel.on('postgres_changes', { event: '*', schema: 'public', table: 'settlements', filter: byTeam }, reloadSettlements);
+    channel.subscribe();
     // 매치데이 기록 테이블은 따로 구독 — 마이그레이션 전 서버에서 없는 테이블 구독이 실패해도 위 채널(투표·정산)은 살아 있게
     const matchdayChannel = supabase.channel(`matchday-${teamId}`);
     ['match_checkins', 'match_mvp_votes'].forEach((table) =>
@@ -77,5 +79,5 @@ export function useTeamRealtime() {
       supabase.removeChannel(channel);
       supabase.removeChannel(matchdayChannel);
     };
-  }, [teamId, membershipId]);
+  }, [teamId, membershipId, isAdmin]);
 }

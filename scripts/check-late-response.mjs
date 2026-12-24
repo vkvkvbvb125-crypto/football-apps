@@ -19,7 +19,7 @@ const user = { id: 'u1' };
 globalThis.__auth = { getState: () => ({ session: { user } }) };
 const service = (names) => ({ shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(names.map((n) => `export const ${n} = (key) => globalThis.__wait(${JSON.stringify(n)}, key);`).join('\n'))}` });
 const STUBS = [
-  [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation']],
+  [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],
   [/announcementsService$/, ['createAnnouncement', 'deleteAnnouncement', 'fetchAnnouncements', 'updateAnnouncement']],
   [/pollsService$/, ['castPollVote', 'createPoll', 'deletePoll', 'fetchPolls']],
   [/notificationsService$/, ['fetchNotifications', 'markAllNotificationsRead']],
@@ -98,7 +98,7 @@ for (const [name, store, load, fetch, keyOf, field, write] of [
   });
   await check(`${name} 늦은 쓰기 실패`, async () => {
     await seed();
-    write[1]();
+    write[1]()?.catch?.(() => {}); // 실패는 화면이 알린다
     const late = await take(write[0], 'x');
     enter('B');
     late.reject(new Error('A팀 쓰기 실패'));
@@ -107,7 +107,7 @@ for (const [name, store, load, fetch, keyOf, field, write] of [
   });
   await check(`${name} 늦은 쓰기 성공`, async () => {
     await seed();
-    write[1]();
+    write[1]()?.catch?.(() => {}); // 실패는 화면이 알린다
     const late = await take(write[0], 'x');
     enter('B');
     late.resolve();

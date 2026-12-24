@@ -6,6 +6,7 @@ import { registerHooks } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { join } from 'node:path';
 import ts from 'typescript';
+import { createElement } from 'react';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -13,7 +14,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const pending = [];
 export const rpcCalls = [];
 export const alerts = []; // Alert.alert 로 뜬 확인 창 { title, buttons }
-const wait = (kind, key, row) => new Promise((resolve, reject) => pending.push({ kind, key, row, resolve, reject }));
+const wait = (kind, key, row, asked) => new Promise((resolve, reject) => pending.push({ kind, key, row, asked, resolve, reject }));
 export const flush = () => new Promise((r) => setTimeout(r, 0));
 export const take = async (kind, key) => {
   await flush();
@@ -25,18 +26,26 @@ const query = (table) => {
   const q = { filters: {} };
   const write = (op) => (row) => ((q.op = op), (q.row = row), b);
   const b = {
-    update: write('update'), insert: write('insert'), upsert: write('upsert'),
-    select: () => b, order: () => b, single: () => b, lt: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
+    update: write('update'), insert: write('insert'), upsert: write('upsert'), delete: write('delete'),
+    select: (cols) => ((q.cols = cols), b), order: () => b, single: () => b, lt: () => b, in: (k, v) => ((q.filters[k] = v.join()), b), limit: () => b, maybeSingle: () => b,
     eq: (k, v) => ((q.filters[k] = v), b),
-    then: (ok, fail) => wait(`${q.op ?? 'from'}:${table}`, q.filters.team_id ?? q.filters.id ?? '?', q.row).then(ok, fail),
+    then: (ok, fail) => wait(`${q.op ?? 'from'}:${table}`, q.filters.team_id ?? q.filters.id ?? '?', q.row, q).then(ok, fail),
   };
   return b;
 };
+export const notices = []; // notifyTeam 으로 보낸 알림 인자
+export const notifyReply = { fn: async () => ({ total: 1, pushed: 1 }) }; // 점검이 결과를 바꿔 끼운다
 globalThis.__fake = {
+  notifyTeam: (...a) => (notices.push(a), notifyReply.fn()),
   supabase: { from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
   fetchMatches: (teamId) => wait('fetchMatches', teamId),
   fetchTeamMembers: (teamId) => wait('fetchTeamMembers', teamId),
   updateTeamHomeLocation: (teamId) => wait('updateTeamHomeLocation', teamId),
+  updateTeamName: (teamId, name) => wait('updateTeamName', teamId, name),
+  updateMemberRole: (id, role) => wait('updateMemberRole', id, role),
+  updateMemberSkillTag: (id, tag) => wait('updateMemberSkillTag', id, tag),
+  removeMember: (id) => wait('removeMember', id),
+  searchPlaces: (query) => wait('searchPlaces', query),
   fetchMyMemberships: () => wait('fetchMyMemberships', '나'),
   updateMatch: (matchId) => wait('updateMatch', matchId),
   deleteMatch: (matchId) => wait('deleteMatch', matchId),
@@ -56,7 +65,7 @@ for (const f of srcFiles(join(root, 'src'))) {
     importsOf.set(m[2], names);
   }
 }
-const REAL = new Set(['react', 'react/jsx-runtime', 'zustand']);
+const REAL = new Set(['react', 'react/jsx-runtime', 'zustand', 'zustand/react/shallow']);
 const stubSource = (pkg) => {
   const names = [...(importsOf.get(pkg) ?? [])];
   return `const H = globalThis.__host;\n${names.map((n) => `export const ${n} = H(${JSON.stringify(n)});`).join('\n')}\nexport default H('Default');`;
@@ -77,6 +86,7 @@ globalThis.__host = (name) => {
       const run = () => ({ start: (cb) => cb?.({ finished: true }), stop() {} });
       return { Value: class { setValue() {} interpolate() { return 0; } }, timing: run, spring: run, sequence: run, loop: run, createAnimatedComponent: (c) => c, View: 'Animated.View' };
     })(),
+    Modal: (p) => (p.visible === false ? null : createElement('Modal', p)), // 진짜처럼 닫힌 시트는 아무것도 그리지 않는다
     Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },
     DarkTheme: { colors: {} },
     PanResponder: { create: () => ({ panHandlers: {} }) },
@@ -93,9 +103,10 @@ registerHooks({
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
       return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
-    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => ({ total: 1, pushed: 1 }); export const notifyTeamOrTell = () => {}; export const notifyPromotion = async () => {}; export const registerForPushNotifications = async () => false, subscribeToPushEvents = () => () => {};');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = (...a) => globalThis.__fake.notifyTeam(...a); export const notifyTeamOrTell = (...a) => void globalThis.__fake.notifyTeam(...a).catch(() => {}); export const notifyPromotion = async () => {}; export const registerForPushNotifications = async () => false, subscribeToPushEvents = () => () => {};');
     if (/teamService$/.test(spec))
-      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no, removeMember = no, updateMemberRole = no, updateMemberSkillTag = no;');
+      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no;');
+    if (/placeService$/.test(spec)) return stub('export const searchPlaces = (q) => globalThis.__fake.searchPlaces(q);');
     // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
     if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(['HiringScreen', spec.split('/').pop()].map((n) => `export const ${n} = () => null;`).join('') );
     if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const clearSessionData = () => {}; export const signOutWithCleanup = async () => {};');

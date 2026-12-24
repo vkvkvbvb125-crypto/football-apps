@@ -1,6 +1,6 @@
 // src/features/assignment/components/TeamSplitCard.tsx
 // 경기 하나의 팀 분배 — 매치데이에서 쓴다. store API(randomize, moveMember, addGroup, removeLastGroup) 그대로.
-// 카드는 누를 수 있는 총무에게만, 멤버에게는 카드 없이 팀별 명단만 보인다.
+// 카드는 누를 수 있는 팀장에게만, 멤버에게는 카드 없이 팀별 명단만 보인다.
 import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Pressable } from '../../../components/Pressable';
@@ -76,7 +76,7 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
           );
         })}
       </View>
-      {/* 안내 두 줄을 한 줄로 — 총무는 이동 방법, 회원은 명단 안내 */}
+      {/* 안내 두 줄을 한 줄로 — 팀장은 이동 방법, 회원은 명단 안내 */}
       {!isAdmin && mine.length > 0 && <Text style={s.sub}>팀별 명단 · 위치는 포지션과 무관해요</Text>}
       {isAdmin && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

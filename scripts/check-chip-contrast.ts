@@ -45,10 +45,12 @@ for (const bg of [colors.fieldBg, colors.fieldBgFocus]) {
     assert.ok(r >= 4.5, `입력칸 ${name} 대비 ${r.toFixed(2)} < 4.5 (${bg})`);
   }
 }
-for (const bg of [colors.fieldBg, colors.bgRoot]) {
-  const r = ratio(colors.fieldLine, bg);
-  rows.push(`field line vs ${bg}: ${r.toFixed(2)}`);
-  assert.ok(r >= 3, `입력칸 테두리 대비 ${r.toFixed(2)} < 3 (${bg})`);
+// 입력칸 테두리는 시안 값(장식). 빈 체크 칸은 테두리가 유일한 표시라 3:1 이상 (WCAG 1.4.11)
+assert.equal(colors.fieldLine.toLowerCase(), '#303739');
+for (const bg of [colors.modalRaised, colors.modal]) {
+  const r = ratio(colors.checkLine, bg);
+  rows.push(`check line vs ${bg}: ${r.toFixed(2)}`);
+  assert.ok(r >= 3, `체크 칸 테두리 대비 ${r.toFixed(2)} < 3 (${bg})`);
 }
 // 주 버튼: 진한 초록 면 위 글자 4.5:1, 버튼 면이 화면·카드·모달 면과 3:1 이상
 const btn = ratio(colors.onGreen, colors.greenFill);

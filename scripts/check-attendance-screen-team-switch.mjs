@@ -118,12 +118,14 @@ for (const outcome of ['실패', '성공']) for (const [name, Screen] of SCREENS
 
   r = await render(MatchDetailScreen, { matchId: 'matchB' });
   alerts.length = 0;
+  await act(async () => { void button(r, '경기 관리')(); });
   await act(async () => { void button(r, '경기 취소')(); });
   assert.equal(writes(), 0, '확인 전에는 취소 요청이 가면 안 됨');
   navs.length = 0;
   await act(async () => void alerts.splice(0)[0].buttons.find((b) => b.style === 'destructive').onPress());
   await act(async () => (await take('deleteMatch', 'matchB')).reject(new Error('취소 실패')));
   assert.ok(navs.length === 0 && shows(r, 'B-ground'), '취소에 실패하면 화면이 그대로 남는다');
+  await act(async () => { void button(r, '경기 관리')(); });
   await act(async () => { void button(r, '경기 취소')(); });
   await act(async () => void alerts.splice(0)[0].buttons.find((b) => b.style === 'destructive').onPress());
   await act(async () => (await take('deleteMatch', 'matchB')).resolve());
@@ -184,6 +186,9 @@ for (const order of ['A팀 응답이 먼저', 'A팀 응답이 나중']) {
   await act(async () => { void useTeamStore.getState().updateHomeLocation({ placeName: '잠실', address: '', latitude: 0, longitude: 0 }); });
   assert.ok(screens().includes('Main'), '지역을 저장하는 동안 Main 이 내려감');
   await act(async () => (await take('updateTeamHomeLocation', 'B')).resolve());
+  assert.ok(screens().includes('Main'), '지역을 저장한 뒤 Main 이 내려감');
+  assert.equal(useTeamStore.getState().activeTeam.team.home_place_name, '잠실', '저장한 지역이 화면 자료에 없음');
+  await act(async () => { void useTeamStore.getState().loadMemberships(); });
   assert.ok(screens().includes('Main'), '팀을 다시 읽는 동안 Main 이 내려감');
   await act(async () => (await take('fetchMyMemberships', '나')).resolve([membership('B')]));
   assert.ok(screens().includes('Main'));

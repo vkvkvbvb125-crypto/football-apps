@@ -29,7 +29,7 @@ import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { AccountSheet } from '../components/AccountSheet';
 import { SendMoneySheet } from '../components/SendMoneySheet';
-import { useSettlementStore, type Settlement, type ShareRow } from '../stores/settlementStore';
+import { headCount, useSettlementStore, type Settlement, type ShareRow } from '../stores/settlementStore';
 
 type Status = 'marked' | 'unpaid' | 'paid';
 const LABEL: Record<Status, string> = { marked: '확인 대기', unpaid: '미납', paid: '완료' };
@@ -57,7 +57,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
     return () => {
       stale = true;
     };
-  }, [activeTeam?.team.id]);
+  }, [activeTeam?.team.id, isAdmin]); // 역할이 바뀌면 볼 수 있는 자료도 바뀐다
 
   if (!activeTeam) {
     return (
@@ -179,6 +179,8 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
   for (const x of s.shares) by[statusOf(x)].push(x);
   const tab = filter ?? (by.marked.length ? 'marked' : by.unpaid.length ? 'unpaid' : 'paid');
   const collected = by.paid.reduce((t, x) => t + x.amount, 0);
+  // 1인당 금액을 10원 단위로 올려 실제로 모이는 돈은 총 금액보다 많을 수 있다
+  const billed = s.shares.reduce((t, x) => t + x.amount, 0);
   const percent = s.shares.length ? Math.floor((100 * by.paid.length) / s.shares.length) : 0;
   const allPaid = s.shares.length > 0 && by.paid.length === s.shares.length;
   const nameOf = (x: ShareRow) => x.guestName ?? members.find((m) => m.id === x.teamMemberId)?.displayName ?? x.name;
@@ -210,6 +212,7 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
           <Text style={[styles.billTitle, styles.billNarrow]}>{titleOf(s)}</Text>
           <Text style={styles.money}>{won(collected)}</Text>
           <Text style={styles.dim}>총 {won(s.totalAmount)} 중 입금 확인</Text>
+          {billed > s.totalAmount && <Text style={styles.dim}>10원 단위로 올려 {won(billed - s.totalAmount)}이 더 모여요</Text>}
           <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.shares.length, now: by.paid.length }}>
             <View style={[styles.fill, { width: `${percent}%` }]} />
           </View>
@@ -313,7 +316,7 @@ function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: Bot
             {status && <View><ToneChip tone={status === 'paid' ? 'green' : 'amber'} label={{ unpaid: '입금 전', marked: '확인 대기', paid: '납부 완료' }[status]} /></View>}
           </View>
           <Text style={styles.price}>{won(mine?.amount ?? 0)}</Text>
-          <Text style={[styles.dim, { marginTop: 8 }]}>총 {won(s.totalAmount)} · {s.shares.length}명 균등 분할</Text>
+          <Text style={[styles.dim, { marginTop: 8 }]}>총 {won(s.totalAmount)} · {headCount(s)}명 균등 분할</Text>
           <View style={styles.hr} />
           {status === 'unpaid' ? (
             <PrimaryButton label="송금 방법 보기" icon="arrow-up-right" onPress={() => { setSendError(null); setSheet('send'); }} />
@@ -337,7 +340,7 @@ function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: Bot
         <SectionTitle title="정산 내역" />
         <ListGroup>
           {match && <ListRow icon="calendar-days" title={`${matchWhen(match.match_date).monthDay} ${match.match_type === 'external' ? '대외전' : '자체전'}`} sub={match.location || '장소 미정'} onPress={() => navigation.navigate('MatchDetail', { matchId: match.id })} />}
-          <ListRow icon="users" title={`참석자 ${s.shares.length}명`} value={`1인당 ${won(s.perPerson)}`} />
+          <ListRow icon="users" title={`참석자 ${headCount(s)}명`} sub={s.surplus > 0 ? `10원 단위로 올려 ${won(s.surplus)}이 더 모여요` : undefined} value={`1인당 ${won(s.perPerson)}`} />
         </ListGroup>
         {status === 'unpaid' && <Text style={styles.hint}>송금 후 입금 사실을 알려 주세요. 팀장이 확인하면 납부 완료로 바뀌어요.</Text>}
       </Appear>

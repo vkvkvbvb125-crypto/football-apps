@@ -1,5 +1,5 @@
 // src/features/timer/components/TimerPanel.tsx — 타이머 가독성/터치 수정판
-// 기존 기능 100% 유지: 호루라기 사운드, 진동, 총무만 조작, 쿼터 길이 즉석 수정.
+// 기존 기능 100% 유지: 호루라기 사운드, 진동, 팀장만 조작, 쿼터 길이 즉석 수정.
 //
 // ⚠ 수정 요약:
 // 1) 시간 표시가 30px + "00:09:32"(시:분:초)라 작고 읽기 어려웠다 → 44px, 쿼터는 분:초만
@@ -32,7 +32,7 @@ function formatTime(totalSeconds: number) {
 }
 
 interface Props {
-  /** 경기 생성 시 정한 쿼터 길이(분) — 시작값으로만 쓰고 총무가 여전히 조정할 수 있다 */
+  /** 경기 생성 시 정한 쿼터 길이(분) — 시작값으로만 쓰고 팀장이 여전히 조정할 수 있다 */
   initialQuarterMinutes: number;
   totalQuarters?: number;
   quarter: number;
@@ -42,7 +42,7 @@ interface Props {
   /** 경기나 기록 출처가 바뀌면 값이 달라진다 — 불러온 점수를 새 골로 보고 축하하지 않게 */
   scoreKey: string;
   isAdmin: boolean;
-  /** 총무: 이번 쿼터 종료 저장 */
+  /** 팀장: 이번 쿼터 종료 저장 */
   onEndQuarter: () => void;
   /** 화면의 주 버튼이면 시작 버튼을 초록 면으로 — 다른 곳(체크인 등)이 주 버튼이면 테두리 버튼 */
   primary?: boolean;

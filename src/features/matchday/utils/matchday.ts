@@ -11,7 +11,7 @@ export interface MatchLike {
 }
 
 const HOUR = 3600_000;
-/** 총무가 종료를 안 눌러도 시작 후 이만큼 지나면 종료 후 단계로 본다 */
+/** 팀장이 종료를 안 눌러도 시작 후 이만큼 지나면 종료 후 단계로 본다 */
 export const AUTO_END_MS = 4 * HOUR;
 /** 종료 후 단계(MVP·리포트·정산)를 매치데이에 계속 보여 주는 기간 (경기 시작 기준) */
 export const POST_KEEP_MS = 36 * HOUR;
@@ -19,7 +19,7 @@ export const POST_KEEP_MS = 36 * HOUR;
 const kstDay = (t: number) => new Date(t + 9 * HOUR).toISOString().slice(0, 10);
 
 /**
- * 경기가 끝났는가 = 총무가 종료를 눌렀거나 시작 후 AUTO_END_MS 가 지남.
+ * 경기가 끝났는가 = 팀장이 종료를 눌렀거나 시작 후 AUTO_END_MS 가 지남.
  * '종료 후' 단계·MVP 투표·종료 처리 버튼이 모두 이 하나를 본다.
  * 서버 RLS 도 같은 기준: supabase/migrations/20261221000200_matchday_records.sql match_is_over (4시간)
  */

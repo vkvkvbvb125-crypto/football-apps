@@ -1,5 +1,6 @@
 // 정산 만들기 — Kickday 시안 50. 대상은 settlementTargetIds(정원 안 참석자), 금액은 splitAmount·create_settlement 와 같은 규칙이다.
 import { useEffect, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,6 +25,8 @@ import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
 import { matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
+import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { nextAccount, useSettlementStore } from '../stores/settlementStore';
 import { splitAmount } from '../utils/split';
@@ -40,16 +43,18 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
   const [picked, setPicked] = useState(asked);
   const [choosing, setChoosing] = useState(false);
   // 저장이 끝나 목록에서 빠진 뒤 화면이 닫히는 동안 '경기 없음'이 번쩍이지 않게
-  const [finishing, setFinishing] = useState(false);
+  const [finishing, setFinishing] = useState<string | null>(null);
   const teamId = activeTeam?.team.id;
   const isAdmin = activeTeam?.role === 'admin';
   useEffect(() => {
     if (teamId && isAdmin) loadAccount(teamId);
   }, [teamId, isAdmin]);
 
-  const matchId = picked ?? pending[0]?.matchId;
-  const match = matches.find((m) => m.id === matchId && m.team_id === teamId);
-  const open = !!match && (finishing || pending.some((p) => p.matchId === matchId));
+  // 팀을 바꾸면 고른 경기는 이전 팀 것이라 새 팀의 첫 경기로 돌아간다
+  const mine = (id?: string) => matches.find((m) => m.id === id && m.team_id === teamId);
+  const match = mine(picked) ?? mine(pending[0]?.matchId);
+  const matchId = match?.id;
+  const open = !!match && (finishing === matchId || pending.some((p) => p.matchId === matchId));
 
   if (!teamId || !isAdmin || !open) {
     return (
@@ -85,12 +90,13 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
   );
 }
 
-function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: MatchWithVotes; navigation: NativeStackScreenProps<any>['navigation']; onFinishing: (on: boolean) => void; onChoose?: () => void }) {
+function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: MatchWithVotes; navigation: NativeStackScreenProps<any>['navigation']; onFinishing: (matchId: string | null) => void; onChoose?: () => void }) {
   const teamId = match.team_id;
+  const teamName = useTeamStore((s) => s.activeTeam!.team.name);
   const membershipId = useTeamStore((s) => s.activeTeam!.membershipId);
   const members = useTeamStore((s) => s.members);
   const fee = useBookingStore((s) => s.byMatch[match.id]?.fee);
-  const account = useSettlementStore(nextAccount);
+  const account = useSettlementStore(useShallow(nextAccount)); // 지난 정산에서 만든 계좌는 매번 새 객체라 값으로 비교한다
   const create = useSettlementStore((s) => s.create);
   const skip = useSettlementStore((s) => s.skip);
   const when = matchWhen(match.match_date);
@@ -111,20 +117,30 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
   const place = match.location || '장소 미정';
 
   // 정산 만들기와 정산 없이 끝내기는 같은 잠금 — 둘이 동시에 가지 않는다
-  const finish = (job: () => Promise<void>, done: string, failed: string) =>
+  const finish = (job: () => Promise<void>, done: string, failed: string, after?: () => void) =>
     lock.run('save', async () => {
-      onFinishing(true);
+      onFinishing(match.id);
       try {
         await job();
-        if (!isActiveTeam(teamId)) return;
+        after?.();
+        if (!isActiveTeam(teamId)) return onFinishing(null);
         navigation.goBack();
         showToast({ message: done, duration: 3500 });
       } catch (e) {
+        onFinishing(null);
         if (!isActiveTeam(teamId)) return;
-        onFinishing(false);
         showToast({ message: errorText(e, failed), duration: 3500 });
       }
     });
+
+  // 정산이 저장된 뒤에만 한 번 부른다. 받을 사람은 낼 사람 중 나를 뺀 팀원(면제·대기는 targets 에 없다). 정산 이름은 직접 쓴 글이라 계좌가 섞일 수 있어 알림에 넣지 않는다
+  const ask = () => {
+    const to = targets.filter((id) => id !== membershipId).map((id) => members.find((m) => m.id === id)?.userId).filter((id): id is string => !!id);
+    const tell = (message: string) => isActiveTeam(teamId) && showToast({ message, duration: 4000 });
+    notifyTeam(teamId, `${teamName} 정산 요청`, `${when.monthDay} 경기 회비 ${perPerson.toLocaleString()}원을 보내 주세요`, undefined, to, 'Settlement')
+      .then((r) => tell(`정산을 만들었어요. ${notifyMessage(r)}`))
+      .catch(() => tell('정산은 만들었지만 알림은 보내지 못했어요. 정산 화면에서 다시 알릴 수 있어요'));
+  };
 
   const submit = () => {
     if (attendees.length === 0) return showToast({ message: '참석한 팀원이 없어 나눌 수 없어요' });
@@ -138,7 +154,8 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
     return finish(
       () => create({ matchId: match.id, teamId, totalAmount: total, targets: attendees.map((id) => ({ teamMemberId: id })), exemptIds: attendees.filter((id) => exempt[id]), memo: name.trim() || undefined, account, createdBy: membershipId }),
       `${targets.length}명에게 ${perPerson.toLocaleString()}원씩 정산을 만들었어요`,
-      '정산을 만들지 못했어요. 다시 시도해 주세요'
+      '정산을 만들지 못했어요. 다시 시도해 주세요',
+      ask
     );
   };
 

@@ -18,7 +18,7 @@ export default {
       return Response.json({ error: '알림 제목/내용이 너무 깁니다.' }, { status: 400 });
     }
 
-    // 호출자가 그 팀 멤버인지 확인. 특정 인원 지정(독촉)은 총무만.
+    // 호출자가 그 팀 멤버인지 확인. 특정 인원 지정(독촉)은 팀장만.
     const { data: caller, error: callerError } = await ctx.supabaseAdmin
       .from('team_members')
       .select('role')
@@ -31,11 +31,11 @@ export default {
     if (!caller) {
       return Response.json({ error: '이 팀의 멤버가 아닙니다.' }, { status: 403 });
     }
-    // 팀 전체 알림·특정 인원 알림 모두 총무만 (일반 멤버가 팀 전체에 임의 푸시를 보내지 못하게)
+    // 팀 전체 알림·특정 인원 알림 모두 팀장만 (일반 멤버가 팀 전체에 임의 푸시를 보내지 못하게)
     // 빈 목록은 '받을 사람 없음'이다 — 팀 전체로 읽지 않는다
     const hasTargets = Array.isArray(targetUserIds);
     if (caller.role !== 'admin') {
-      return Response.json({ error: '총무만 팀 알림을 보낼 수 있습니다.' }, { status: 403 });
+      return Response.json({ error: '팀장만 팀 알림을 보낼 수 있습니다.' }, { status: 403 });
     }
 
     let userIds: string[];

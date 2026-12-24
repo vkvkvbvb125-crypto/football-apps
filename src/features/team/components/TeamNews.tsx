@@ -1,0 +1,25 @@
+// 팀 홈의 팀 공지 묶음 — 맨 위 공지와 진행 중인 투표 (팀장·팀원 같은 모습)
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
+import { SkeletonCards } from '../../../components/Skeleton';
+import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
+import { matchWhen } from '../../attendance/utils/matchWhen';
+import { isPollOpen } from '../../polls/services/pollsService';
+import { usePollsStore } from '../../polls/stores/pollsStore';
+
+export function TeamNews({ navigation }: { navigation: any }) {
+  const { announcements, loaded, error, loadAnnouncements } = useAnnouncementsStore();
+  const poll = usePollsStore((s) => s.polls.find((p) => isPollOpen(p)));
+  const top = announcements[0];
+  return (
+    <>
+      <SectionTitle title="팀 공지" action="전체 보기" onAction={() => navigation.navigate('Announcements')} />
+      {!top && error ? <ErrorRetry message="공지를 불러오지 못했어요" onRetry={loadAnnouncements} /> : !top && !loaded ? <SkeletonCards count={1} /> : (
+        <ListGroup>
+          {top ? <ListRow icon="megaphone" title={top.title} sub={matchWhen(top.created_at).monthDay} onPress={() => navigation.navigate('Announcement', { id: top.id })} /> : <ListRow icon="megaphone" title="아직 올라온 공지가 없어요" />}
+          {poll && <ListRow icon="chart-no-axes-column" title={poll.question} sub={`${poll.responses.length}명 참여 · 투표 중`} onPress={() => navigation.navigate('Announcements', { poll: poll.id })} />}
+        </ListGroup>
+      )}
+    </>
+  );
+}

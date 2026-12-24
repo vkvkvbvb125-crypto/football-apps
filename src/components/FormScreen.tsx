@@ -1,12 +1,13 @@
 // 입력 화면 한 벌 — 머리(제목 + 취소 또는 뒤로) + 스크롤 + 바닥에 붙은 저장 버튼.
 // 키보드가 올라오면 저장 버튼이 그 위로 올라오고, 줄어든 스크롤 영역 안으로 지금 쓰는 칸을 데려온다.
-import { useRef, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Pressable } from './Pressable';
 import { PrimaryButton } from './PrimaryButton';
 import { StackHeader } from './StackHeader';
 import { Text } from './nativeText';
+import { useKeepFocused } from '../lib/useKeepFocused';
 import type { IconName } from '../kickday/Icon';
 import { colors, font, size } from '../theme';
 
@@ -25,21 +26,7 @@ interface Props {
 }
 
 export function FormScreen({ title, leave, onLeave, submitLabel, submitIcon, submitting, onSubmit, note, children }: Props) {
-  const scroll = useRef<ScrollView>(null);
-  const body = useRef<View>(null);
-  const height = useRef(0);
-
-  // 스크롤 영역이 줄었다 = 키보드가 올라왔다
-  const onHeight = (next: number) => {
-    const shrunk = next < height.current - 40;
-    height.current = next;
-    if (!shrunk || !body.current) return;
-    // 웹의 같은 함수는 이름이 다르다
-    const state = TextInput.State as Partial<typeof TextInput.State> & { currentlyFocusedField?: typeof TextInput.State.currentlyFocusedInput };
-    (state?.currentlyFocusedInput ?? state?.currentlyFocusedField)?.call(state)?.measureLayout(body.current, (_x, y, _w, h) => {
-      scroll.current?.scrollTo({ y: Math.max(0, y - (next - h) / 2), animated: true });
-    });
-  };
+  const { scroll, body, onHeight } = useKeepFocused();
 
   return (
     <SafeAreaView style={styles.root}>

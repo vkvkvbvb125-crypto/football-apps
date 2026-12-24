@@ -1,6 +1,6 @@
 // 실제 앱 화면 캡처 + 배치 재기 — 헤드리스 Chromium 만 쓴다(사용자 화면·마우스를 건드리지 않는다).
 // 번들: package.json main 을 scripts/kickday-preview/index.tsx 로 바꿔 `expo export -p web` (Supabase 주소는 가짜).
-// node shots.mjs <dist> <출력 폴더> <chromium 실행 파일> <playwright-core 경로> <폭x높이@배율> <이름|주소 쿼리|누를 글자(>로 이어 씀)>...
+// node shots.mjs <dist> <출력 폴더> <chromium 실행 파일> <playwright-core 경로> <폭x높이@배율> <이름|주소 쿼리|누를 글자(>로 이어 씀, '칸 안내=글'은 입력)>...
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -74,6 +74,7 @@ const [, W, H, S] = view.match(/^(\d+)x(\d+)@(\d)$/).map(Number);
 async function shoot(spec) {
   const [name, query = '', taps = ''] = spec.split('|');
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: S, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Seoul' });
+  await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   const errors = [];
   page.on('pageerror', (e) => errors.push(`오류 ${e.message.slice(0, 160)}`));
   await page.clock.install({ time: new Date('2026-12-24T10:00:00+09:00') });
@@ -83,7 +84,7 @@ async function shoot(spec) {
   await page.evaluate(() => document.fonts.ready);
   const settle = async () => { await page.clock.runFor(1500); await page.waitForTimeout(500); };
   await settle();
-  for (const t of taps.split('>').filter(Boolean)) { await page.getByRole(/^tab:/.test(t) ? 'tab' : 'button', { name: new RegExp(t.replace(/^tab:/, '')) }).last().click({ timeout: 8000 }); await settle(); }
+  for (const t of taps.split('>').filter(Boolean)) { const [field, text] = t.split('='); if (text) { await page.getByPlaceholder(field).last().fill(text); await settle(); continue; } await page.getByRole(/^tab:/.test(t) ? 'tab' : 'button', { name: new RegExp(t.replace(/^tab:/, '')) }).last().click({ timeout: 8000 }); await settle(); }
   await page.screenshot({ path: path.join(out, `${name}.png`) });
   // 한 화면보다 길면 높이를 내용만큼 늘려 전체도 찍는다 → 탭바는 맨 아래 한 번만 나온다
   const extra = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('div')].filter((d) => getComputedStyle(d).overflowY === 'auto' && d.clientWidth > 0 && d.getBoundingClientRect().left < innerWidth).map((d) => d.scrollHeight - d.clientHeight)));

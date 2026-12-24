@@ -37,7 +37,7 @@ const split = (d: Date): DayTime => ({ day: kstFormat(d).slice(0, 10), time: kst
 const at = (v: DayTime) => kstDate(v.day, v.time);
 
 export function MatchFormScreen({ navigation, route }: NativeStackScreenProps<any>) {
-  const p = (route.params ?? {}) as { matchId?: string; date?: string; repeat?: boolean };
+  const p = (route.params ?? {}) as { matchId?: string; date?: string; time?: string; capacity?: number; repeat?: boolean };
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const match = useAttendanceStore((s) => s.matches.find((m) => m.id === p.matchId));
   // 처음 연 팀의 양식만 보인다 — 팀이 바뀌면 이전 팀 구장·대관비가 새 팀 경기에 섞이지 않게 닫는다
@@ -51,10 +51,10 @@ export function MatchFormScreen({ navigation, route }: NativeStackScreenProps<an
       </SafeAreaView>
     );
   }
-  return <MatchForm key={p.matchId ?? 'new'} match={match} date={p.date} startRepeat={!!p.repeat} navigation={navigation} />;
+  return <MatchForm key={p.matchId ?? 'new'} match={match} date={p.date} time={p.time} capacity={p.capacity} startRepeat={!!p.repeat} navigation={navigation} />;
 }
 
-function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWithVotes; date?: string; startRepeat: boolean; navigation: NativeStackScreenProps<any>['navigation'] }) {
+function MatchForm({ match, date, time = '20:00', capacity, startRepeat, navigation }: { match?: MatchWithVotes; date?: string; /** 팀 설정의 정기 경기에서 온 시작 시간·정원 */ time?: string; capacity?: number; startRepeat: boolean; navigation: NativeStackScreenProps<any>['navigation'] }) {
   const sport = useTeamStore((s) => sportOf(s.activeTeam?.team));
   const matches = useAttendanceStore((s) => s.matches);
   const createMatch = useAttendanceStore((s) => s.createMatch);
@@ -63,7 +63,7 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
   const favorites = useBookingStore((s) => s.favorites);
 
   const [when, setWhen] = useState<DayTime>(() =>
-    match ? split(new Date(match.match_date)) : { day: date ? dayKey(new Date(date)) : dayKey(new Date(Date.now() + 2 * DAY_MS)), time: '20:00' }
+    match ? split(new Date(match.match_date)) : { day: date ? dayKey(new Date(date)) : dayKey(new Date(Date.now() + 2 * DAY_MS)), time }
   );
   const [external, setExternal] = useState(match?.match_type === 'external');
   const [opponent, setOpponent] = useState(match?.opponent_name ?? '');
@@ -139,7 +139,7 @@ function MatchForm({ match, date, startRepeat, navigation }: { match?: MatchWith
     };
     const week = (i: number) => {
       const d = new Date(start.getTime() + i * WEEK_MS);
-      return { ...base, capacity: match?.capacity ?? sport.capacity, matchDate: d.toISOString(), voteDeadline: deadlineOf(d)?.toISOString() ?? null };
+      return { ...base, capacity: match?.capacity ?? capacity ?? sport.capacity, matchDate: d.toISOString(), voteDeadline: deadlineOf(d)?.toISOString() ?? null };
     };
 
     setSaving(true);

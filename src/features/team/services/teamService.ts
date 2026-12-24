@@ -1,3 +1,4 @@
+import { changedRows } from '../../../lib/changedRows';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 import type { Sport } from '../../../lib/sport';
@@ -13,7 +14,7 @@ export interface TeamMembership {
 
 export async function fetchMyMemberships(): Promise<TeamMembership[]> {
   // RLS(team_members_select)는 "내 팀의 모든 멤버"를 보여주므로 반드시 내 user_id로 거른다.
-  // 거르지 않으면 가장 먼저 가입한 사람(보통 총무)의 행이 내 멤버십으로 잡혀 일반 멤버가 총무로 보인다.
+  // 거르지 않으면 가장 먼저 가입한 사람(보통 팀장)의 행이 내 멤버십으로 잡혀 일반 멤버가 팀장으로 보인다.
   const { data: auth } = await supabase.auth.getSession();
   const userId = auth.session?.user.id;
   if (!userId) return [];
@@ -47,7 +48,7 @@ export async function createTeam(name: string, sport: Sport) {
 
 export async function joinTeamByInvite(inviteCode: string) {
   const { data, error } = await supabase.rpc('join_team_by_invite', { p_invite_code: inviteCode });
-  // 가입하는 사이 총무가 계정을 지워 팀이 삭제되면 FK 오류(23503)
+  // 가입하는 사이 팀장이 계정을 지워 팀이 삭제되면 FK 오류(23503)
   if (error?.code === '23503') throw new Error('방금 삭제된 팀이에요. 초대한 분에게 확인해주세요.');
   if (error) throw error;
   if (!data) throw new Error('초대코드가 올바르지 않아요. 다시 확인해주세요.');
@@ -73,16 +74,22 @@ export interface TeamHomeLocation {
 }
 
 export async function updateTeamHomeLocation(teamId: string, location: TeamHomeLocation) {
-  const { error } = await supabase
-    .from('teams')
-    .update({
-      home_place_name: location.placeName,
-      home_address: location.address,
-      home_latitude: location.latitude,
-      home_longitude: location.longitude,
-    })
-    .eq('id', teamId);
-  if (error) throw error;
+  await changedRows(
+    supabase
+      .from('teams')
+      .update({
+        home_place_name: location.placeName,
+        home_address: location.address,
+        home_latitude: location.latitude,
+        home_longitude: location.longitude,
+      })
+      .eq('id', teamId)
+      .select('id')
+  );
+}
+
+export async function updateTeamName(teamId: string, name: string) {
+  await changedRows(supabase.from('teams').update({ name }).eq('id', teamId).select('id'));
 }
 
 export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithProfile[]> {
@@ -113,16 +120,13 @@ export async function fetchTeamMembers(teamId: string): Promise<TeamMemberWithPr
 }
 
 export async function updateMemberSkillTag(teamMemberId: string, skillTag: TeamMemberRow['skill_tag']) {
-  const { error } = await supabase.from('team_members').update({ skill_tag: skillTag }).eq('id', teamMemberId);
-  if (error) throw error;
+  await changedRows(supabase.from('team_members').update({ skill_tag: skillTag }).eq('id', teamMemberId).select('id'));
 }
 
 export async function updateMemberRole(teamMemberId: string, role: TeamMemberRow['role']) {
-  const { error } = await supabase.from('team_members').update({ role }).eq('id', teamMemberId);
-  if (error) throw error;
+  await changedRows(supabase.from('team_members').update({ role }).eq('id', teamMemberId).select('id'));
 }
 
 export async function removeMember(teamMemberId: string) {
-  const { error } = await supabase.from('team_members').delete().eq('id', teamMemberId);
-  if (error) throw error;
+  await changedRows(supabase.from('team_members').delete().eq('id', teamMemberId).select('id'));
 }

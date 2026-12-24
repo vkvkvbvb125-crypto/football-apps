@@ -21,6 +21,10 @@ import { SettlementFormScreen } from '../features/settlement/screens/SettlementF
 import { SettlementAccountScreen } from '../features/settlement/screens/SettlementAccountScreen';
 import { PastSettlementsScreen } from '../features/settlement/screens/PastSettlementsScreen';
 import { TeamSettingsScreen } from '../features/team/screens/TeamSettingsScreen';
+import { MembersScreen } from '../features/team/screens/MembersScreen';
+import { RegionScreen } from '../features/team/screens/RegionScreen';
+import { AnnouncementsScreen } from '../features/announcements/screens/AnnouncementsScreen';
+import { AnnouncementScreen } from '../features/announcements/screens/AnnouncementScreen';
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { usePushNavigation } from '../features/notifications/usePushNavigation';
@@ -128,6 +132,10 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="Main" component={MainTabNavigator} />
             <Stack.Screen name="TeamSettings" options={push} component={TeamSettingsScreen} />
+            <Stack.Screen name="Members" options={push} component={MembersScreen} />
+            <Stack.Screen name="Region" options={push} component={RegionScreen} />
+            <Stack.Screen name="Announcements" options={push} component={AnnouncementsScreen} />
+            <Stack.Screen name="Announcement" options={push} component={AnnouncementScreen} />
             <Stack.Screen name="Roster" options={push} component={RosterScreen} />
             <Stack.Screen name="MatchDetail" options={push} component={MatchDetailScreen} />
             <Stack.Screen name="MatchForm" options={push} component={MatchFormScreen} />

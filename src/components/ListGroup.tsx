@@ -6,10 +6,10 @@ import { Text } from './nativeText';
 import { Icon, type IconName } from '../kickday/Icon';
 import { colors, font, radius, raised } from '../theme';
 
-export function SectionTitle({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
+export function SectionTitle({ title, count, action, onAction }: { title: string; /** 제목 옆 민트 숫자 */ count?: number; action?: string; onAction?: () => void }) {
   return (
     <View style={styles.head}>
-      <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{title}{count != null && <Text style={styles.count}> {count}</Text>}</Text>
       {!!action && (
         <Pressable onPress={onAction} accessibilityRole="button" accessibilityLabel={`${title} ${action}`} style={styles.more}>
           <Text style={styles.moreText}>{action}</Text>
@@ -71,6 +71,7 @@ const styles = StyleSheet.create({
   // 제목 줄은 '전체 보기'가 있든 없든 같은 높이
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, marginTop: 8 },
   title: { color: colors.text, ...font.section },
+  count: { color: colors.iconTile, ...font.num },
   // 제목(17)과 글자 크기가 달라 가운데 맞춤이면 밑선이 2 어긋난다
   more: { top: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   moreText: { color: colors.textMuted, ...font.sub, lineHeight: 24 },

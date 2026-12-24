@@ -172,7 +172,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
       return (
         <EmptyState
           title="예정된 경기가 없어요"
-          subtitle={isAdmin ? '경기를 만들면 여기서 경기 하루를 이어서 진행해요' : '총무가 경기를 만들면 여기에 보여드릴게요'}
+          subtitle={isAdmin ? '경기를 만들면 여기서 경기 하루를 이어서 진행해요' : '팀장이 경기를 만들면 여기에 보여드릴게요'}
           actionLabel={isAdmin ? '경기 만들기' : '일정 보기'}
           onAction={() => navigation.navigate(isAdmin ? 'MatchForm' : 'Attendance')}
         />
@@ -190,7 +190,7 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
       record: isAdmin ? '득점자 → 도움 순서로 두 번 탭' : `${quarter}쿼터 · 실시간 스코어`,
       mvp: '함께 뛴 사람 중 한 명을 골라요',
       settle: `확정 참석 ${cap.attendCount}명 기준으로 나눠요`,
-      report: settlement ? `정산 ${settlement.status === 'done' ? '완료' : '진행 중'}` : '정산은 총무가 만들어요',
+      report: settlement ? `정산 ${settlement.status === 'done' ? '완료' : '진행 중'}` : '정산은 팀장이 만들어요',
       wait: myVote === 'attend' ? (cap.myWaitPosition > 0 ? `대기 ${cap.myWaitPosition}번` : '참석 확정') : '응답 완료',
     };
     const actionButton: Partial<Record<NextActionKey, { label: string; onPress: () => void }>> = {
@@ -336,8 +336,8 @@ export function MatchdayScreen({ navigation }: BottomTabScreenProps<any>) {
             myMvp={myMvp} mvpVotes={mvpVotes} nameOf={nameOf} onVote={rec.voteMvp}
             settlementLabel={
               settlement
-                ? `${settlement.status === 'done' ? '정산 완료' : '정산 진행 중'} · 1인 ${settlement.perPerson.toLocaleString()}원 · 미납 ${settlement.shares.filter((x) => !x.paid).length}명`
-                : isAdmin ? '아직 정산이 없어요 · 확정 참석자 기준으로 만들어요' : '총무가 정산을 만들면 알려드릴게요'
+                ? `${settlement.status === 'done' ? '정산 완료' : '정산 진행 중'} · 1인 ${settlement.perPerson.toLocaleString()}원${isAdmin ? ` · 미납 ${settlement.shares.filter((x) => !x.paid).length}명` : ''}`
+                : isAdmin ? '아직 정산이 없어요 · 확정 참석자 기준으로 만들어요' : '팀장이 정산을 만들면 알려드릴게요'
             }
             onSettle={() => navigation.navigate('Settlement')}
             records={rec.memberRecords}

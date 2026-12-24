@@ -16,6 +16,8 @@ interface Props {
   title: string;
   /** 'cancel' 은 제목 오른쪽 '취소', 'back' 은 제목 왼쪽 뒤로 버튼 */
   leave: 'cancel' | 'back';
+  /** 가운데 제목 머리(.ctop) */
+  center?: boolean;
   onLeave: () => void;
   /** 비우면 아래 버튼이 없다 — 아직 고를 것이 남은 화면(시안 17) */
   submitLabel?: string;
@@ -34,14 +36,14 @@ interface Props {
   children: ReactNode;
 }
 
-export function FormScreen({ title, leave, onLeave, submitLabel, submitIcon, submitting, submittingLabel = '저장하는 중', onSubmit, error, note, footer, step = '', children }: Props) {
+export function FormScreen({ title, leave, center, onLeave, submitLabel, submitIcon, submitting, submittingLabel = '저장하는 중', onSubmit, error, note, footer, step = '', children }: Props) {
   const { scroll, body, onHeight } = useKeepFocused();
   useTopOnChange(step, scroll);
 
   return (
     <SafeAreaView style={styles.root}>
       {leave === 'back' ? (
-        <StackHeader title={title} onBack={onLeave} />
+        <StackHeader center={center} title={title} onBack={onLeave} />
       ) : (
         <View style={styles.head}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>

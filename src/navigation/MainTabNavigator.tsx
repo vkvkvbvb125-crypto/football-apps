@@ -13,7 +13,7 @@ import { SettlementScreen } from '../features/settlement/screens/SettlementScree
 import { TeamHomeScreen } from '../features/team/screens/TeamHomeScreen';
 import { ClubScreen } from '../features/team/screens/ClubScreen';
 import { CostsScreen } from '../features/settlement/screens/CostsScreen';
-import { DiscoverScreen } from '../features/open/OpenScreens';
+import { DiscoverScreen } from '../features/discover/screens/DiscoverScreen';
 import { ProfileScreen } from '../features/profile/ProfileScreen';
 import { dueCount, useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useTeamStore } from '../features/team/stores/teamStore';

@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useAnnouncementsStore } from '../features/announcements/stores/announcementsStore';
 import { useAssignmentStore } from '../features/assignment/stores/assignmentStore';
+import { useOpenMatchStore } from '../features/discover/openMatchStore';
 import { usePollsStore } from '../features/polls/stores/pollsStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
@@ -25,6 +26,7 @@ function clearSessionData() {
   resetStore(useAnnouncementsStore);
   resetStore(useAssignmentStore);
   resetStore(usePollsStore);
+  resetStore(useOpenMatchStore);
   resetStore(useSettlementStore);
   resetStore(useNotificationsStore);
   void clearSchedule();

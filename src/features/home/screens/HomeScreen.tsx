@@ -35,6 +35,7 @@ import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capac
 import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/matchWhen';
 import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
+import { openMatches } from '../../discover/openMatchService';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -187,7 +188,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const belowBanner = isAdmin || (noticesLoaded && (!!topNotice || duesLoaded));
 
   const banner: { icon: IconName; title: string; sub: string; go: () => void } | null = isAdmin
-    ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '모집 글을 써서 초대 링크와 함께 보내요.', go: () => navigation.navigate('Hiring') }
+    ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '모집 글을 써서 다른 앱으로 보내요.', go: () => navigation.navigate('Hiring') }
     : topNotice
       ? { icon: 'megaphone', title: topNotice.title, sub: '팀 공지 확인하기', go: () => navigation.navigate('Announcement', { id: topNotice.id }) }
       : myShare
@@ -356,7 +357,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             <Appear index={0} style={styles.quick}>
               {(
                 [
-                  ['search', '경기 찾기', () => navigation.navigate('Discover')],
+                  // 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
+                  openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['calendar-check', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
                   ['users', '팀 관리', () => navigation.navigate(isAdmin ? 'Club' : 'Team')],
                   ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement')],
                   ['calendar-days', '일정', () => navigation.navigate('Attendance')],

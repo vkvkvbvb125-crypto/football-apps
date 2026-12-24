@@ -69,11 +69,6 @@ export function attendButtonLabel(cap: CapacityResult, myVote?: AttendanceStatus
   return '참석';
 }
 
-/** 참석자가 취소했을 때 자동 승격 대상 (대기 1번) */
-export function nextPromotion(cap: CapacityResult) {
-  return cap.waitlist[0] ?? null;
-}
-
 /**
  * 정산 대상 = 정원 안 확정 참석자 (대기자 제외).
  * 예약 시트 1인당 금액 미리보기와 정산 만들기(대상 목록·create_settlement p_targets)가 이 함수 하나를 같이 써서

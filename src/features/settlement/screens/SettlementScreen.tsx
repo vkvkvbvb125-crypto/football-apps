@@ -20,7 +20,7 @@ import { Icon } from '../../../kickday/Icon';
 import { confirmThen } from '../../../lib/confirm';
 import { errorText, useLock } from '../../../lib/useLock';
 import { useTopOnChange } from '../../../lib/useTopOnChange';
-import { colors, font, radius, raised, size } from '../../../theme';
+import { colors, font, raised, size } from '../../../theme';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
 import { matchWhen } from '../../attendance/utils/matchWhen';

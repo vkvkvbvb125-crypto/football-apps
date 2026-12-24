@@ -79,7 +79,7 @@ export function ProfileScreen({ navigation }: any) {
         <SectionTitle title="내 활동" />
         <ListGroup>
           <ListRow icon="chart-no-axes-column" title="기록 · 통계" onPress={() => navigation.navigate('Records')} />
-          <ListRow icon="calendar-days" title="참여 경기" onPress={() => navigation.navigate('Attendance')} />
+          <ListRow icon="calendar-days" title="참여 경기" onPress={() => navigation.navigate('Discover', { tab: 'mine' })} />
         </ListGroup>
         <SectionTitle title="계정" />
         <ListGroup>

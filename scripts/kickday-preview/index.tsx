@@ -51,6 +51,7 @@ import { usePollsStore } from '../../src/features/polls/stores/pollsStore';
 import { ToastHost } from '../../src/components/Toast';
 import { useAppFonts } from '../../src/lib/fonts';
 import { useMatchdayStore } from '../../src/features/matchday/stores/matchdayStore';
+import { balanceTeams, playerOf } from '../../src/features/skill/skillLevel';
 import { useAssignmentStore } from '../../src/features/assignment/stores/assignmentStore';
 import { clockKey, useTimerStore } from '../../src/features/timer/timerStore';
 import { device as whistleDevice, useWhistle } from '../../src/features/timer/whistle';
@@ -121,7 +122,17 @@ const plans: Record<string, unknown[]> = {
   alone: [{ team_id: 't1', team_name: '킥데이 FC', action: 'delete', other_members: 0 }],
 };
 const planIs = params.get('plan') ?? (role === 'admin' ? 'handover' : 'member');
-supabase.rpc = (async (name: string) => {
+// &level=none|self|captain — 레벨 서버(docs/server-approval/12)가 있을 때. 내 레벨이 없음 | 본인이 고름 | 팀장이 정함. 없으면 지금 서버(상·중·하는 &skill). &fail 이면 저장 실패
+const levelIs = params.get('level');
+let mySkill = { self_level: levelIs === 'none' ? null : 3, captain_level: levelIs === 'captain' ? 4 : null, goalkeeper: false };
+supabase.rpc = (async (name: string, args: any) => {
+  if (name === 'my_skill') return levelIs ? { data: [mySkill], error: null } : { data: null, error: { code: 'PGRST202' } };
+  if (name === 'set_my_skill' || name === 'set_member_skill') {
+    await new Promise((r) => setTimeout(r, 300));
+    if (params.has('fail')) return { data: null, error: { message: 'Network request failed' } };
+    if (name === 'set_my_skill') mySkill = { ...mySkill, self_level: args.p_level ?? mySkill.self_level, goalkeeper: args.p_goalkeeper };
+    return { data: null, error: null };
+  }
   if (name === 'account_deletion_plan') await arrived;
   if (name === 'account_deletion_plan') return planIs === 'error' ? { data: null, error: { message: 'network' }, status: 0 } : { data: plans[planIs] ?? [], error: null, status: 200 };
   if (name === 'delete_my_account') { await new Promise((r) => setTimeout(r, 300)); return params.has('fail') ? { data: null, error: { message: 'boom', code: 'XX000' }, status: 500 } : { data: null, error: null, status: 204 }; }
@@ -217,6 +228,11 @@ useSettlementStore.setState({
 // 팀·공지·투표: 실제 store 를 그대로 쓰고 서버 표만 화면 안의 배열로 흉내낸다. &fail 이면 모든 저장이 실패
 const postsAre = params.get('posts');
 const settingsAre = params.get('set');
+if (levelIs || params.has('skill')) {
+  const LV = [3, 4, 5, 3, 2, 4, 3, 2, 1, 4];
+  useTeamStore.setState((s) => ({ members: s.members.map((m, i) => ({ ...m, position: i === 1 || i === 5 ? '골레이로' : null, ...(role === 'member' ? {} : levelIs ? { level: { self: i === 9 ? null : LV[i % 10], captain: i === 2 || i === 5 ? LV[i] : null } } : { skillTag: i === 9 ? null : (['상', '중', '하'] as const)[i % 3] }) })),
+    setKeeper: async (id: string, on: boolean) => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); useTeamStore.setState((t) => ({ members: t.members.map((m) => (m.id === id ? { ...m, position: on ? '골레이로' : null } : m)) })); } }));
+}
 if (params.has('solo')) useTeamStore.setState({ members: members.slice(0, 1) });
 if (params.has('longteam')) useTeamStore.setState((s) => ({ activeTeam: { ...s.activeTeam!, team: { ...team, name: '왕십리 유나이티드 풋살 클럽 토요일 야간반 A팀', home_address: '경기 성남시 분당구 판교로 1' } }, members: s.members.map((m, i) => (i === 1 ? { ...m, displayName: '알렉산더 킴 앤더슨 주니어', position: '골키퍼' } : m)) }));
 if (postsAre) {
@@ -305,10 +321,9 @@ if (day) {
   useAttendanceStore.setState({ updateMatchStatus: async (_: string, status: string) => { await new Promise((ok) => setTimeout(ok, 300)); if (params.has('fail')) return useAttendanceStore.setState({ error: '네트워크를 확인하고 다시 시도해 주세요.' }), false; patchMatch({ status }); return true; } } as never);
   const put = (rows: { teamMemberId: string; groupLabel: string }[]) => useAssignmentStore.setState((s) => ({ assignments: [...s.assignments.filter((a) => !rows.some((x) => x.teamMemberId === a.team_member_id)), ...rows.map((x) => ({ id: `as${x.teamMemberId}`, match_id: 'g1', team_member_id: x.teamMemberId, group_label: x.groupLabel, created_at: iso('2026-12-26T10:00:00+09:00') }))] as never }));
   useAssignmentStore.setState({ loaded: true, loadAssignments: noop, assignments: [],
-    randomize: async () => put(ids.map((teamMemberId, i) => ({ teamMemberId, groupLabel: labels[(i * 7 + 1) % labels.length] }))), place: async (_: string, moves: never) => put(moves),
+    randomize: async () => put(levelIs || params.has('skill') ? balanceTeams(ids.map((id) => playerOf(id, useTeamStore.getState().members)), labels) : ids.map((teamMemberId, i) => ({ teamMemberId, groupLabel: labels[(i * 7 + 1) % labels.length] }))), place: async (_: string, moves: never) => put(moves),
     addGroup: async () => patchMatch({ team_count: labels.length + 1 }), removeLastGroup: async () => patchMatch({ team_count: 2 }) } as never);
   if (squad !== 'none' && !ext) put(ids.map((teamMemberId, i) => ({ teamMemberId, groupLabel: labels[i % labels.length] })));
-  if (params.has('skill')) useTeamStore.setState((s) => ({ members: s.members.map((m, i) => ({ ...m, skillTag: (['상', '중', '하'] as const)[i % 3] })) }));
   if (params.has('longname')) useTeamStore.setState((s) => ({ members: s.members.map((m, i) => (i < 4 ? { ...m, displayName: '알렉산더 킴 앤더슨' } : m)) }));
   const [x, y] = ext ? ['US', 'OPP'] : ['A', 'B'];
   const goal = (n: number, side: string, scorer: string | null, assist: string | null, quarter: number) => ({ id: `go${n}`, match_id: 'g1', quarter, side, scorer_id: scorer, assist_id: assist, created_at: iso(`2026-12-26T20:0${n}:00+09:00`) });

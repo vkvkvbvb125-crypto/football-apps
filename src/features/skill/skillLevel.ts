@@ -1,5 +1,8 @@
-// 실력 레벨 계산과 균형 팀 나누기 — 설계안(docs/skill-level/design.md)의 순수 함수. 아직 앱 화면에 연결하지 않았다.
+// 실력 레벨 계산과 균형 팀 나누기 — 설계안(docs/skill-level/design.md)의 순수 함수.
+// 첫 출시가 쓰는 것은 본인·팀장 레벨(scoreOf)과 균형 나누기(balanceTeams)뿐. 평가·경기 기록을 넣는 skillScore 는 아직 앱이 부르지 않는다.
 // 점검: node scripts/check-skill-level.ts
+import { isKeeper } from '../../lib/sport.ts';
+import type { TeamMemberWithProfile } from '../team/services/teamService';
 import { shuffle, splitTeams } from '../assignment/utils/splitTeams.ts';
 
 export const LEVELS = [
@@ -78,6 +81,15 @@ export function skillScore(p: SkillInput, teamPoints: number) {
 }
 
 export interface Player { id: string; score: number; goalkeeper?: boolean }
+type Rated = Pick<TeamMemberWithProfile, 'id' | 'skillTag' | 'level' | 'position'>;
+/** 예전 상·중·하를 다섯 단계로 (docs/server-approval/12 가 옮기는 값과 같다) */
+const TAG_SCORE = { 상: 4, 중: 3, 하: 2 } as const;
+/** 팀장이 정한 레벨 > 본인이 고른 레벨. 아무도 고르지 않았으면 null */
+export const scoreOf = (m: Rated | undefined) => m?.level?.captain ?? m?.level?.self ?? (m?.skillTag ? TAG_SCORE[m.skillTag] : null);
+export const playerOf = (id: string, members: Rated[]): Player => {
+  const m = members.find((x) => x.id === id);
+  return { id, score: scoreOf(m) ?? RULES.fallback, goalkeeper: isKeeper(m?.position) };
+};
 export type Placed = { teamMemberId: string; groupLabel: string }[];
 
 export function teamAverages(players: Player[], placed: Placed, labels: string[]) {

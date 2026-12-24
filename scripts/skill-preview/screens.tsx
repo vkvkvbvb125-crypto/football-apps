@@ -1,24 +1,23 @@
 // 실력 레벨 시안(docs/skill-level/design.md) — 공용 컴포넌트로 만든 화면. 자료는 모두 props 로 받고 저장하지 않는다.
-// 출시 앱의 어떤 화면도 부르지 않는다. scripts/skill-preview 에서만 열린다 (scripts/check-skill-level.ts 가 지킨다).
+// 첫 출시에 없는 화면(익명 평가, 조정 제안)이 들어 있어 앱(src) 밖에 둔다. 실제 화면은 src/features/skill 과 MemberSheet.
 import { useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Avatar } from '../../components/Avatar';
-import { FieldLabel } from '../../components/Field';
-import { ForestSurface } from '../../components/ForestSurface';
-import { Lead } from '../../components/Lead';
-import { ListGroup, ListRow, SectionTitle } from '../../components/ListGroup';
-import { Pressable } from '../../components/Pressable';
-import { PrimaryButton } from '../../components/PrimaryButton';
-import { Segmented } from '../../components/Segmented';
-import { StackHeader } from '../../components/StackHeader';
-import { SwitchRow } from '../../components/SwitchRow';
-import { ToneChip } from '../../components/ToneChip';
-import { Text } from '../../components/nativeText';
-import { Icon } from '../../kickday/Icon';
-import { Kit } from '../../kickday/Kit';
-import { colors, font, radius, raised, size } from '../../theme';
-import { LEVELS, RULES, gapOf, levelOf, type SkillInput, type skillScore } from './skillLevel';
+import { Avatar } from '../../src/components/Avatar';
+import { FieldLabel } from '../../src/components/Field';
+import { ForestSurface } from '../../src/components/ForestSurface';
+import { Lead } from '../../src/components/Lead';
+import { ListGroup, ListRow, SectionTitle } from '../../src/components/ListGroup';
+import { Pressable } from '../../src/components/Pressable';
+import { PrimaryButton } from '../../src/components/PrimaryButton';
+import { Segmented } from '../../src/components/Segmented';
+import { StackHeader } from '../../src/components/StackHeader';
+import { SwitchRow } from '../../src/components/SwitchRow';
+import { ToneChip } from '../../src/components/ToneChip';
+import { Text } from '../../src/components/nativeText';
+import { Icon } from '../../src/kickday/Icon';
+import { colors, font, radius, size } from '../../src/theme';
+import { LEVELS, RULES, levelOf, type SkillInput, type skillScore } from '../../src/features/skill/skillLevel';
 
 export interface SkillPerson { id: string; name: string; input: SkillInput; result: ReturnType<typeof skillScore> }
 
@@ -162,27 +161,6 @@ export function RateScreen({ people, keeper, onDone, onBack }: { people: { id: s
   );
 }
 
-/** 팀장: 팀 나누기 위에 붙는 균형 요약 */
-export function BalanceCard({ teams, keepers }: { teams: { label: string; count: number; average: number }[]; keepers?: boolean }) {
-  const even = gapOf(teams) <= RULES.even + 1e-9;
-  return (
-    <View style={styles.balance} accessible accessibilityLabel={`팀 균형 ${even ? '비슷해요' : '차이가 있어요'}. ${teams.map((t) => `${t.label}팀 평균 ${t.average.toFixed(1)}`).join(', ')}`}>
-      <View style={styles.between}>
-        <Text style={styles.name}>팀 균형</Text>
-        <View><ToneChip tone={even ? 'green' : 'amber'} label={even ? '비슷해요' : '차이가 있어요'} /></View>
-      </View>
-      {teams.map((t, i) => (
-        <View key={t.label} style={styles.team}>
-          <Kit index={i} text={t.label} size={24} />
-          <View style={styles.bar}><View style={[styles.fill, { width: `${(t.average / 5) * 100}%` }]} /></View>
-          <Text style={styles.teamValue}>{t.count}명 · 평균 {t.average.toFixed(1)}</Text>
-        </View>
-      ))}
-      <Text style={styles.sub}>{keepers ? '골키퍼는 서로 다른 팀에 먼저 나눴어요. ' : ''}이 숫자는 팀장에게만 보여요.</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   body: { flexGrow: 1, paddingTop: 8, paddingHorizontal: size.inset, paddingBottom: 24 },
@@ -214,10 +192,4 @@ const styles = StyleSheet.create({
   privacyText: { flex: 1, color: colors.textMuted, ...font.sub, fontSize: 12, lineHeight: 16 },
   skip: { minHeight: 48, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
   skipText: { color: colors.textMuted, ...font.button, lineHeight: 24 },
-  balance: { ...raised, gap: 8, padding: 16, borderRadius: radius.card, backgroundColor: colors.card },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  team: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bar: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.modalRaised, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
-  teamValue: { minWidth: 96, textAlign: 'right', color: colors.text, ...font.sub, ...font.num, lineHeight: 24 },
 });

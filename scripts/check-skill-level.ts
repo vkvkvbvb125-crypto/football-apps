@@ -1,10 +1,11 @@
 // 실력 레벨 설계안 점검: node scripts/check-skill-level.ts   (--print 를 붙이면 문서에 넣는 표를 찍는다)
-// 문서(docs/skill-level/design.md)의 예시 숫자가 이 계산과 같은지, 출시 앱이 이 기능을 부르지 않는지도 본다.
+// 문서(docs/skill-level/design.md)의 예시 숫자가 이 계산과 같은지, 첫 출시에 없는 평가·제안이 앱에 들어가지 않았는지도 본다.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { shuffle, splitTeams } from '../src/features/assignment/utils/splitTeams.ts';
-import { balanceTeams, gapOf, levelOf, skillScore, teamAverages, type Placed, type Player, type SkillInput } from '../src/features/skill/skillLevel.ts';
+import { balanceTeams, gapOf, levelOf, playerOf, scoreOf, skillScore, teamAverages, type Placed, type Player, type SkillInput } from '../src/features/skill/skillLevel.ts';
+import { keeperToGoal, pitchSlots } from '../src/features/assignment/utils/pitchSlots.ts';
 import { SAMPLE, TEAM_POINTS, resultOf, rosterOf } from './skill-preview/sample.ts';
 
 const near = (a: number, b: number, why: string) => assert.ok(Math.abs(a - b) < 1e-6, `${why}: ${a} ≠ ${b}`);
@@ -73,6 +74,33 @@ for (const c of compare) {
   assert.ok(c.after.gap < c.before.gap && c.after.apart === 100 && c.after.kinds > 20);
 }
 
+// 쓰는 레벨: 팀장 > 본인 > 예전 상·중·하 > 없음. 없으면 3으로 계산한다
+const m = (more: object) => ({ id: 'x', skillTag: null, position: null, ...more });
+assert.deepEqual([m({ level: { self: 2, captain: 4 } }), m({ level: { self: 2, captain: null } }), m({ level: { self: null, captain: null } }), m({ skillTag: '상' }), m({ skillTag: '하' }), m({}), undefined].map(scoreOf), [4, 2, null, 4, 2, null, null]);
+assert.deepEqual(playerOf('x', [m({ position: ' 골키퍼 ' })]), { id: 'x', score: 3, goalkeeper: true });
+assert.deepEqual([playerOf('x', [m({ position: '골레이로' })]).goalkeeper, playerOf('x', [m({ position: '피보' })]).goalkeeper, playerOf('없는 사람', []).score], [true, false, 3]);
+
+// 골키퍼 0·1·2·3명 × 인원 0~16명 × 2~5팀: 모두 한 번씩, 인원 차 1 이하, 골키퍼는 팀마다 고르게. 레벨이 없는 사람이 섞여도 같다
+for (const keepers of [0, 1, 2, 3]) for (let n = 0; n <= 16; n++) for (const labels of ['AB', 'ABC', 'ABCDE'].map((s) => [...s])) for (let k = 0; k < 20; k++) {
+  const ps: Player[] = Array.from({ length: n }, (_, i) => playerOf(`p${i}`, [{ ...m({ level: { self: i % 3 ? 1 + Math.floor(Math.random() * 5) : null, captain: null }, position: i < keepers ? '골레이로' : null }), id: `p${i}` }]));
+  const placed = balanceTeams(ps, labels);
+  const spread = (ids: string[]) => { const c = labels.map((g) => placed.filter((x) => x.groupLabel === g && ids.includes(x.teamMemberId)).length); return Math.max(...c) - Math.min(...c); };
+  const why = `골키퍼 ${keepers}, ${n}명, ${labels.length}팀`;
+  assert.deepEqual(placed.map((x) => x.teamMemberId).sort(), ps.map((p) => p.id).sort(), why);
+  assert.ok(spread(ps.map((p) => p.id)) <= 1 && spread(ps.filter((p) => p.goalkeeper).map((p) => p.id)) <= 1, why);
+}
+
+// 골키퍼는 두 팀 모두 골대 바로 앞(가운데, 골문 쪽 끝 줄)에 선다
+for (const half of [0, 1] as const) for (let n = 1; n <= 8; n++) for (let at = 0; at < n; at++) {
+  const ids = Array.from({ length: n }, (_, i) => `p${i}`);
+  const slots = pitchSlots(n, half, n > 5);
+  const order = keeperToGoal(ids, (id) => id === `p${at}` || id === 'p7', half);
+  assert.deepEqual([...order].sort(), ids);
+  const goal = slots[order.indexOf(`p${at}`)];
+  assert.deepEqual(goal, [50, half ? Math.max(...slots.map((s) => s[1])) : Math.min(...slots.map((s) => s[1]))], `half ${half} ${n}명`);
+}
+assert.deepEqual(keeperToGoal(['a', 'b'], () => false, 1), ['a', 'b']);
+
 const signed = (n: number) => (n > 0.0049 ? '+' : n < -0.0049 ? '−' : '') + f2(Math.abs(n));
 const rows = [
   ...SAMPLE.map((p) => { const r = resultOf(p.id); return `| ${p.name} | ${p.note} | ${f1(r.base)} (${p.captain ? '팀장' : p.self ? '본인' : '기본값'}) | ${r.peer === null ? `${r.answers}명, 안 씀` : `${f1(r.peer)} (${r.answers}명) → ${signed(r.peerMove)}`} | ${r.record === null ? `${f1(r.games)}경기, 안 씀` : `${signed(r.record)} (${f1(r.games)}경기) → ${signed(r.recordMove)}`} | ${f2(r.target)} | **${f1(r.next)}** · 레벨 ${r.level} |`; }),
@@ -91,7 +119,7 @@ else {
   for (const r of rows) assert.ok(doc.includes(r), `문서의 숫자가 계산과 다르다. 이 줄이 있어야 한다:\n${r}`);
 }
 
-// 출시 앱에서 보이지 않는다: 이 폴더 밖의 앱 코드가 부르지 않는다
-const files = (fs.readdirSync(path.join(root, 'src'), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/^features[\\/]skill[\\/]/.test(f)).map((f) => `src/${f}`);
-for (const f of [...files, 'App.tsx', 'index.ts']) assert.ok(!/features\/skill\/|\/skill\/|skill-preview/.test(fs.readFileSync(path.join(root, f), 'utf8')), `${f} 가 시안을 부른다`);
+// 첫 출시에 없는 것: 평가·조정 제안 계산과 시안 화면을 앱 코드가 부르지 않고, 그런 문구나 '모으는 중' 자리도 없다
+const files = (fs.readdirSync(path.join(root, 'src'), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/skillLevel\.ts$/.test(f)).map((f) => `src/${f}`);
+for (const f of [...files, 'App.tsx', 'index.ts']) assert.ok(!/skillScore|skill-preview|rate_skill|팀원 평가|조정 제안|모으는 중/.test(fs.readFileSync(path.join(root, f), 'utf8')), `${f} 에 첫 출시에 없는 것이 있다`);
 console.log('skill level ok');

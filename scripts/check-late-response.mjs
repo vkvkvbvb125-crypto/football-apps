@@ -19,7 +19,7 @@ const user = { id: 'u1' };
 globalThis.__auth = { getState: () => ({ session: { user } }), subscribe() {} };
 const service = (names) => ({ shortCircuit: true, url: `data:text/javascript,${encodeURIComponent(names.map((n) => `export const ${n} = (key) => globalThis.__wait(${JSON.stringify(n)}, key);`).join('\n'))}` });
 const STUBS = [
-  [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'fetchRemovalImpact', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],
+  [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'fetchRemovalImpact', 'joinTeamByInvite', 'removeMember', 'updateMemberLevel', 'updateMemberPosition', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],
   [/announcementsService$/, ['createAnnouncement', 'deleteAnnouncement', 'fetchAnnouncements', 'updateAnnouncement']],
   [/pollsService$/, ['castPollVote', 'createPoll', 'deletePoll', 'fetchPolls']],
   [/notificationsService$/, ['fetchNotifications', 'markAllNotificationsRead', 'markNotificationRead']],

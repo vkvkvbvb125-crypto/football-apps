@@ -9,6 +9,8 @@ import {
   fetchTeamMembers,
   joinTeamByInvite as joinTeamByInviteRequest,
   removeMember as removeMemberRequest,
+  updateMemberLevel as updateMemberLevelRequest,
+  updateMemberPosition as updateMemberPositionRequest,
   updateMemberRole as updateMemberRoleRequest,
   updateMemberSkillTag as updateMemberSkillTagRequest,
   updateTeamHomeLocation as updateTeamHomeLocationRequest,
@@ -21,7 +23,7 @@ import { keepScheduleIf } from '../../../lib/savedSchedule';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { clearInvite } from './pendingInviteStore';
 import type { SkillTag } from '../../../types/database';
-import type { Sport } from '../../../lib/sport';
+import { sportOf, type Sport } from '../../../lib/sport';
 
 interface TeamState {
   memberships: TeamMembership[];
@@ -50,6 +52,8 @@ interface TeamState {
   updateHomeLocation: (location: TeamHomeLocation) => Promise<void>;
   renameTeam: (teamId: string, name: string) => Promise<void>;
   updateMemberSkillTag: (teamMemberId: string, skillTag: SkillTag | null) => Promise<void>;
+  updateMemberLevel: (teamMemberId: string, level: number | null) => Promise<void>;
+  setKeeper: (teamMemberId: string, on: boolean) => Promise<void>;
   setMemberRole: (teamMemberId: string, role: 'admin' | 'member') => Promise<void>;
   removeMember: (teamMemberId: string) => Promise<void>;
   reset: () => void;
@@ -230,6 +234,16 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     await updateMemberSkillTagRequest(teamMemberId, skillTag);
     patchMember(teamMemberId, { skillTag });
   },
+  updateMemberLevel: async (teamMemberId, captain) => {
+    await updateMemberLevelRequest(teamMemberId, captain);
+    const level = get().members.find((m) => m.id === teamMemberId)?.level;
+    if (level) patchMember(teamMemberId, { level: { ...level, captain } }); // 그사이 팀원이 됐으면 비워진 채로 둔다
+  },
+  setKeeper: async (teamMemberId, on) => {
+    const position = on ? sportOf(get().activeTeam?.team).keeper : null;
+    await updateMemberPositionRequest(teamMemberId, position);
+    patchMember(teamMemberId, { position });
+  },
   setMemberRole: async (teamMemberId, role) => {
     if (role === 'member') guardLastAdmin(teamMemberId);
     await updateMemberRoleRequest(teamMemberId, role).catch(lastAdminError);
@@ -258,5 +272,5 @@ useTeamStore.subscribe((s, prev) => {
 // 팀장만 보는 실력은 팀원이 되는 순간 지운다 (초대 코드는 팀 목록을 다시 읽을 때 빠져서 온다)
 onRoleChange(() => {
   const { activeTeam, members } = useTeamStore.getState();
-  if (activeTeam?.role !== 'admin' && members.some((m) => m.skillTag)) useTeamStore.setState({ members: members.map((m) => ({ ...m, skillTag: null })) });
+  if (activeTeam?.role !== 'admin' && members.some((m) => m.skillTag || m.level)) useTeamStore.setState({ members: members.map((m) => ({ ...m, skillTag: null, level: undefined })) });
 });

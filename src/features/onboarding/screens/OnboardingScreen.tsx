@@ -4,13 +4,13 @@ import { Animated, BackHandler, Image, PanResponder, ScrollView, StyleSheet, use
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvatarStack } from '../../../components/Avatar';
 import { ForestSurface } from '../../../components/ForestSurface';
-import { BallArt, Glow } from '../../../components/Glow';
+import { BallArt, Glow, useAboveLogo } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Text } from '../../../components/nativeText';
 import { GradientText } from '../../../components/GradientText';
 import { Icon } from '../../../kickday/Icon';
-import { KickdayLogo } from '../../../kickday/KickdayLogo';
+import { KickdayLogo, OPENING_LOGO } from '../../../kickday/KickdayLogo';
 import { Kit } from '../../../kickday/Kit';
 import { pitchSlots } from '../../../kickday/tokens';
 import { reduceMotion } from '../../../lib/motion';
@@ -94,6 +94,7 @@ const PAGES: { head: string; accent: string; sub: string; art: (scale: number) =
 export function OnboardingScreen({ onDone, start = 0 }: { onDone: () => void; start?: number }) {
   const [page, setPage] = useState(start);
   const { height } = useWindowDimensions();
+  const above = useAboveLogo();
   const scale = Math.min(1, Math.max(0.5, (height - 424) / 344)); // 짧은 화면에서는 그림을 줄여 글과 버튼 자리를 지킨다
   const fade = useRef(new Animated.Value(1)).current;
   const go = (next: number) => {
@@ -135,10 +136,9 @@ export function OnboardingScreen({ onDone, start = 0 }: { onDone: () => void; st
       <SafeAreaView style={styles.root} {...swipe.panHandlers}>
         {!shown ? (
           <Animated.View style={[styles.splash, { opacity: fade }]}>
-            <View style={styles.scene}>
-              <BallArt height={256 * scale} />
-              <View style={styles.logo}><KickdayLogo size={44} /></View>
-            </View>
+            <View style={[styles.scene, { height: above }]}><BallArt /></View>
+            <KickdayLogo size={OPENING_LOGO} />
+            <View style={styles.grow} />
             <Pressable onPress={() => go(1)} accessibilityRole="button" style={styles.begin}>
               <Text style={styles.quiet}>시작하기</Text>
               <Icon name="arrow-right" size={16} color={colors.textBody} />
@@ -173,9 +173,8 @@ const styles = StyleSheet.create({
   grow: { flex: 1 },
   quiet: { color: colors.textBody, ...font.body, lineHeight: 24 },
   // 1 첫 화면
-  splash: { flex: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
-  scene: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  logo: { marginTop: 24 },
+  splash: { flex: 1, alignItems: 'center', paddingHorizontal: size.inset, paddingBottom: 24 },
+  scene: { alignSelf: 'stretch', justifyContent: 'flex-end', paddingBottom: 24 },
   begin: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 16 },
   // 3~8 소개
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, paddingHorizontal: size.inset },

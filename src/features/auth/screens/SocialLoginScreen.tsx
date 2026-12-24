@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BallArt, Glow } from '../../../components/Glow';
+import { BallArt, Glow, useAboveLogo } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
 import { errorText, useLock } from '../../../lib/useLock';
-import { colors, font, size } from '../../../theme';
+import { colors, font, radius, size } from '../../../theme';
 import { knownSocials, readySocials, signInWithSocial, SOCIAL_NAME, type Social } from '../services/authService';
 
 /** 제공사 표시는 그쪽 색과 모양 그대로 — 바꾸면 무슨 버튼인지 못 알아본다 */
@@ -25,6 +25,7 @@ export function SocialLoginScreen({ navigation }: any) {
   const [asking, setAsking] = useState<Social | null>(null);
   const [note, setNote] = useState({ text: '', failed: false });
   const lock = useLock();
+  const above = useAboveLogo(324);
   useEffect(() => { void readySocials().then((list) => lock.alive() && setSocials(list)); }, []);
 
   const start = (s: Social) =>
@@ -47,7 +48,8 @@ export function SocialLoginScreen({ navigation }: any) {
         <StackHeader title="간편 로그인" onBack={navigation.goBack} />
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <View style={styles.scene}>
-            <BallArt />
+            {/* 공은 로그인 첫 화면과 같은 자리(머리 줄 72, 공 아래 24) */}
+            <View style={[styles.ball, { minHeight: above - 96 }]}><BallArt /></View>
             <Text accessibilityRole="header" style={styles.title}>어떤 계정으로 시작할까요?</Text>
             <View style={styles.tiles}>
               {socials.map((s) => (
@@ -60,7 +62,7 @@ export function SocialLoginScreen({ navigation }: any) {
             </View>
             <Text accessibilityLiveRegion="polite" style={[styles.note, note.failed && styles.failed]}>{note.text}</Text>
           </View>
-          <PrimaryButton label="이메일로 로그인" quiet onPress={() => navigation.replace('EmailLogin')} />
+          <PrimaryButton label="이메일로 로그인" quiet onPress={() => navigation.replace('EmailLogin')} style={styles.pill} />
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -70,7 +72,8 @@ export function SocialLoginScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
-  scene: { flexGrow: 1, justifyContent: 'center', paddingBottom: 24 },
+  scene: { flexGrow: 1, paddingBottom: 24 },
+  ball: { justifyContent: 'flex-end' },
   title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
   tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 104, marginTop: 16 },
   tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.card },
@@ -78,6 +81,7 @@ const styles = StyleSheet.create({
   off: { opacity: 0.6 },
   mark: { width: 40, height: 40, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, ...font.sub, lineHeight: 24 },
+  pill: { borderRadius: radius.pill }, // 로그인 첫 화면 버튼과 같은 모양
   note: { minHeight: 24, marginTop: 16, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
   failed: { color: colors.danger },
 });

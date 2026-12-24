@@ -1,10 +1,13 @@
+import { errorText } from '../../../lib/useLock';
 import { create } from 'zustand';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { updateMatchTeamCount } from '../../attendance/services/attendanceService';
-import { useTeamStore } from '../../team/stores/teamStore';
-import { fetchAssignments, groupLabelsFor, saveAssignments, updateAssignment } from '../services/assignmentService';
+import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
+import { resolveCapacity } from '../../attendance/utils/capacity';
+import { SKILL_BUCKET_ORDER, shuffle, splitTeams } from '../utils/splitTeams';
+import { fetchAssignments, groupLabelsFor, placeMembers, saveAssignments } from '../services/assignmentService';
 import type { Database } from '../../../types/database';
-import { toUserMessage } from '../../../lib/dbError';
+import { sportOf } from '../../../lib/sport';
 
 type AssignmentRow = Database['public']['Tables']['team_assignments']['Row'];
 
@@ -14,14 +17,12 @@ interface AssignmentState {
   loading: boolean;
   error: string | null;
   loadAssignments: () => Promise<void>;
-  /** includeAll: 참석 투표를 무시하고 팀원 전체로 나눈다 (총무가 화면에서 고른 경우) */
-  randomize: (matchId: string, includeAll?: boolean) => Promise<void>;
-  moveMember: (matchId: string, teamMemberId: string) => Promise<void>;
+  randomize: (matchId: string) => Promise<void>;
+  /** 선수를 그 팀으로 옮긴다. 두 명을 함께 주면 자리를 맞바꾼다 */
+  place: (matchId: string, moves: { teamMemberId: string; groupLabel: string }[]) => Promise<void>;
   addGroup: (matchId: string) => Promise<void>;
   removeLastGroup: (matchId: string) => Promise<void>;
 }
-
-const SKILL_BUCKET_ORDER = ['상', '중', '하', '미지정'] as const;
 
 export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   assignments: [],
@@ -29,45 +30,26 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
   loading: false,
   error: null,
   loadAssignments: async () => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const matchIds = useAttendanceStore.getState().matches.map((m) => m.id);
     set({ loading: true, error: null });
     try {
       const assignments = await fetchAssignments(matchIds);
-      set({ assignments, loaded: true });
+      if (isActiveTeam(teamId)) set({ assignments, loaded: true });
     } catch (err) {
-      set({ error: toUserMessage(err, {}, 'loadAssignments'), loaded: true });
+      if (isActiveTeam(teamId)) set({ error: errorText(err, '팀 편성을 불러오지 못했어요.'), loaded: true });
     } finally {
-      set({ loading: false });
+      if (isActiveTeam(teamId)) set({ loading: false });
     }
   },
-  randomize: async (matchId, includeAll = false) => {
+  randomize: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     const members = useTeamStore.getState().members;
-
-    /**
-     * 기본은 "참석"을 찍은 사람만 나눈다.
-     *
-     * includeAll은 총무가 화면에서 직접 고른 경우다 — 급하게 잡힌 경기라 투표가 없거나,
-     * 투표와 상관없이 나오는 팀이 있다. 몰래 전원을 끼워 넣지는 않는다.
-     * 안 온다고 찍은 사람(absent)은 그때도 뺀다 — 명시적으로 안 온다고 했다.
-     */
-    /*
-      ⚠ **둘 다 현재 멤버로 좁힌다.** includeAll 갈래는 members에서 나와 이미 안전하지만,
-        기본 갈래는 `match.votes`에서 나온다 — 소프트 삭제 뒤로 **나간 사람의 투표가
-        남아 있어서**(2026-09-18) 그 사람이 분배 대상에 섞인다. 팀을 떠난 사람을
-        오늘 경기 팀에 넣는 셈이고, skillTag도 못 찾아 전부 「미지정」 통에 들어가
-        **균형 계산까지 흐트러진다.**
-      ⚠ 전제를 주석으로 두지 않고 코드로 건다 — 「분배 대상은 현재 멤버뿐」이
-        보장되지 않는다는 것이 이 회귀로 드러났다.
-    */
-    const activeIds = new Set(members.map((m) => m.id));
-    const attendeeIds = (
-      includeAll
-        ? members
-            .filter((m) => !match?.votes.some((v) => v.team_member_id === m.id && v.status === 'absent'))
-            .map((m) => m.id)
-        : (match?.votes ?? []).filter((v) => v.status === 'attend').map((v) => v.team_member_id)
-    ).filter((id) => activeIds.has(id));
+    // 정원을 넘겨 대기 중인 사람은 팀에 넣지 않는다 (일정·홈과 같은 정원 규칙)
+    const attendeeIds = match
+      ? resolveCapacity(match.votes, match.capacity ?? sportOf(useTeamStore.getState().activeTeam?.team).capacity, members.length).confirmed
+      : [];
 
     const buckets: Record<(typeof SKILL_BUCKET_ORDER)[number], string[]> = {
       상: [],
@@ -80,50 +62,42 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
       buckets[skillTag ?? '미지정'].push(teamMemberId);
     });
     SKILL_BUCKET_ORDER.forEach((key) => {
-      buckets[key] = [...buckets[key]].sort(() => Math.random() - 0.5);
+      buckets[key] = shuffle(buckets[key]);
     });
 
-    const teamCount = match?.team_count ?? 2;
-    const labels = groupLabelsFor(teamCount);
-    const assignments: { teamMemberId: string; groupLabel: string }[] = [];
-    SKILL_BUCKET_ORDER.forEach((key) => {
-      buckets[key].forEach((teamMemberId, i) => {
-        assignments.push({ teamMemberId, groupLabel: labels[i % teamCount] });
-      });
-    });
+    const assignments = splitTeams(buckets, groupLabelsFor(match?.team_count ?? 2));
 
     set({ loading: true, error: null });
     try {
       await saveAssignments(matchId, assignments);
-      await get().loadAssignments();
+      if (isActiveTeam(teamId)) await get().loadAssignments();
     } catch (err) {
-      set({ error: toUserMessage(err, { '23505': '이미 배정된 선수가 있어요' }, 'randomize'), loading: false });
+      if (isActiveTeam(teamId)) set({ error: errorText(err, '팀을 나누지 못했어요. 다시 시도해 주세요.'), loading: false });
     }
   },
-  moveMember: async (matchId, teamMemberId) => {
-    const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
-    const labels = groupLabelsFor(match?.team_count ?? 2);
-    const current = get().assignments.find((a) => a.match_id === matchId && a.team_member_id === teamMemberId);
-    const currentIndex = current ? labels.indexOf(current.group_label) : -1;
-    const nextLabel = labels[(currentIndex + 1) % labels.length];
+  place: async (matchId, moves) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
+    set({ error: null });
     try {
-      await updateAssignment(matchId, teamMemberId, nextLabel);
-      await get().loadAssignments();
+      await placeMembers(matchId, moves);
+      if (isActiveTeam(teamId)) await get().loadAssignments();
     } catch (err) {
-      set({ error: toUserMessage(err, {}, 'moveMember') });
+      if (isActiveTeam(teamId)) set({ error: errorText(err, '선수를 옮기지 못했어요. 다시 시도해 주세요.') });
     }
   },
   addGroup: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     if (!match || match.team_count >= 5) return;
     try {
       await updateMatchTeamCount(matchId, match.team_count + 1);
-      await useAttendanceStore.getState().loadMatches();
+      if (isActiveTeam(teamId)) await useAttendanceStore.getState().loadMatches();
     } catch (err) {
-      set({ error: toUserMessage(err, { '23505': '이미 있는 팀이에요' }, 'addGroup') });
+      if (isActiveTeam(teamId)) set({ error: errorText(err, '팀을 늘리지 못했어요. 다시 시도해 주세요.') });
     }
   },
   removeLastGroup: async (matchId) => {
+    const teamId = useTeamStore.getState().activeTeam?.team.id;
     const match = useAttendanceStore.getState().matches.find((m) => m.id === matchId);
     if (!match || match.team_count <= 2) return;
     const labels = groupLabelsFor(match.team_count);
@@ -135,14 +109,15 @@ export const useAssignmentStore = create<AssignmentState>((set, get) => ({
 
     set({ loading: true, error: null });
     try {
-      for (const a of membersInLastGroup) {
-        await updateAssignment(matchId, a.team_member_id, prevLabel);
-      }
+      if (membersInLastGroup.length > 0) await placeMembers(matchId, membersInLastGroup.map((a) => ({ teamMemberId: a.team_member_id, groupLabel: prevLabel })));
       await updateMatchTeamCount(matchId, match.team_count - 1);
-      await useAttendanceStore.getState().loadMatches();
-      await get().loadAssignments();
+      if (isActiveTeam(teamId)) await useAttendanceStore.getState().loadMatches();
+      if (isActiveTeam(teamId)) await get().loadAssignments();
     } catch (err) {
-      set({ error: toUserMessage(err, {}, 'removeLastGroup'), loading: false });
+      if (isActiveTeam(teamId)) set({ error: errorText(err, '팀을 줄이지 못했어요. 다시 시도해 주세요.'), loading: false });
     }
   },
 }));
+
+// 이전 팀 편성이 새 팀 화면에 남지 않게
+onTeamSwitch(() => useAssignmentStore.setState({ assignments: [], loaded: false, loading: false, error: null }));

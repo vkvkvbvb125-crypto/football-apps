@@ -60,9 +60,11 @@ export const PASSWORD_RESET_REDIRECT = 'https://kickday.app/auth/reset';
  *   바로 그걸 막는 것이었는데 **한 칸이 빠져나갔다.** 그래서 키만 내보내지 않고
  *   **객체를 만드는 함수**로 둔다 — 쓰는 쪽이 키를 적을 일이 아예 없어진다.
  *
+ * agreed: 가입하면서 동의한 약관(terms.ts 의 key). 예전에는 화면에서만 확인하고 어디에도 남지 않았다.
+ *
  * ⚠ **문자열 둘을 검사로 비교하는 것보다 확실하다.** 비교는 두 벌이 있다는 뜻이고,
  *   이건 한 벌이다.
  */
-export function signUpMetadata(displayName: string) {
-  return { full_name: displayName.trim() };
+export function signUpMetadata(displayName: string, agreed: string[] = []) {
+  return { full_name: displayName.trim(), agreed_terms: agreed, agreed_at: new Date().toISOString() };
 }

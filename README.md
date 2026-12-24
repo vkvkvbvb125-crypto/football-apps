@@ -1,22 +1,30 @@
-# 풋살모임 (Futsal Club App)
+# 킥데이 (풋살모임 운영 앱)
 
-풋살 모임 운영 앱 MVP. React Native(Expo) + Supabase 기반, 멀티테넌시(팀별 데이터 완전 분리) 구조로 설계됨.
+풋살 모임을 운영하는 앱입니다. 앱 이름은 `app.json`의 `"name": "킥데이"`입니다.
+React Native(Expo SDK 57) + Supabase 기반이고, 모든 데이터는 `team_id` 기준으로 나뉘며 RLS로 팀별 접근을 제한합니다.
 
 ## 기술 스택
 
-- Expo (React Native, TypeScript)
+- Expo SDK 57 (React Native 0.86, TypeScript)
 - Zustand (상태관리)
-- React Navigation
-- Supabase (Postgres, Auth, Realtime)
-- 카카오 소셜 로그인 (Supabase Auth의 Kakao OAuth provider 사용)
+- React Navigation (native-stack, bottom-tabs)
+- Supabase (Postgres, Auth, Edge Functions)
+- 카카오 로그인: 앱이 직접 카카오 OAuth를 열고, `kakao-login` Edge Function이 Supabase 세션용 매직링크 토큰을 발급 (아래 [카카오 로그인 구조](#카카오-로그인-구조) 참고)
 
-## 개발 순서 (MVP)
+## 구현된 기능
 
-1. **카카오 로그인 + 팀 생성/가입** ← 현재 단계
-2. 참석투표
-3. 회비 정산
-4. 팀 분배
-5. 경기 타이머 (오프라인 동작)
+| 화면 / 기능 | 내용 | 주요 코드 |
+|---|---|---|
+| 온보딩 | 첫 실행 소개 화면 | `src/features/onboarding` |
+| 카카오 로그인 | 카카오 OAuth + `kakao-login` Edge Function + 매직링크 | `src/features/auth`, `supabase/functions/kakao-login` |
+| 팀 생성/가입 | 팀 만들기, 초대 코드로 가입, `kickday://join?code=...` 딥링크 | `src/features/team`, `App.tsx`, `supabase/functions/invite-redirect` |
+| 홈 탭 | 홈 화면 | `src/features/home` |
+| 일정 탭 | 달력, 경기 생성, 참석투표, 정원, 장소 검색(카카오 로컬), 장소 지도(카카오맵 WebView), 제휴구장(`venues`/`venue_slots`) 조회, 경기 날씨 | `src/features/attendance`, `supabase/functions/search-places`, `supabase/functions/fetch-weather` |
+| 매치데이 탭 (가운데) | 경기 전·당일·종료 후 자동 전환: 팀 분배, 체크인, 경기 타이머(호루라기 소리), 득점·도움 기록, MVP 투표, 누적 기록 | `src/features/matchday`, `src/features/assignment`, `src/features/timer` |
+| 정산 탭 | 정산 생성, 송금(은행 선택) | `src/features/settlement` |
+| 팀 탭 | 팀 홈, 멤버 목록, 공지, 설문, 초대 링크 | `src/features/team`, `src/features/announcements`, `src/features/polls` |
+| 팀 설정 | 팀 설정 화면 (`team_settings` 테이블) | `src/features/team/screens/TeamSettingsScreen.tsx` |
+| 푸시 알림 | Expo 푸시 토큰을 `profiles.push_token`에 저장, `notify-team` Edge Function으로 팀원에게 발송 | `src/features/notifications`, `supabase/functions/notify-team` |
 
 ## 시작하기
 
@@ -26,104 +34,127 @@
 pnpm install
 ```
 
-### 2. Supabase 프로젝트 설정
+### 2. Supabase 설정
 
-1. [supabase.com](https://supabase.com)에서 새 프로젝트 생성
-2. 스키마 적용 — 아래 「스키마는 어디에 있나」 참고
-3. **Authentication > Providers > Kakao** 활성화
-   - [Kakao Developers](https://developers.kakao.com)에서 앱 생성 후 REST API 키, Client Secret 발급
-   - Kakao 앱 설정에서 Redirect URI에 Supabase가 제공하는 콜백 URL(`https://<project-ref>.supabase.co/auth/v1/callback`) 등록
-   - Kakao Login 동의항목에서 `profile_nickname`, `profile_image` 활성화 (이메일은 선택)
-   - `account_email`을 요청하지 않는다면 Supabase 대시보드에서 "Allow users without an email" 옵션 켜기
+#### 2-1. DB 스키마
 
-### ⚠ 스키마는 어디에 있나 — 2026-09-14
+SQL Editor에서 아래 순서대로 실행합니다.
 
-**원본은 Supabase의 실제 DB다. 저장소에 사본을 두지 않는다.**
+1. `supabase/schema.sql` — 기본 테이블, RLS 정책, 트리거, RPC 함수
+2. `supabase/migrations/20260727_kickday_redesign.sql` — 리디자인용 보강 (경기 정원, `venues`, `venue_slots`, `waitlist`, `team_settings`, 정산 테이블 재생성 등)
 
-`supabase/schema.sql`이 있었고 위 2번이 그것을 실행하라고 했다. 지웠다.
+> 주의: 마이그레이션은 기존 `settlements`/`payments` 테이블을 **DROP 후 다시 만듭니다**(파일 상단 주석 참고). 이미 정산 데이터가 있는 DB에서는 실행 전에 확인하세요.
 
-이유는 「낡아서」가 아니다. **한 파일 안에 두 시절이 섞여 있어서, 파일만 봐서는
-무엇이 참인지 못 갈랐다.** 2026-07-27 리디자인이 `settlements`·`payments`를
-`drop table` 후 새로 만들었는데 그 파일은 안 따라갔다 — 그래서 같은 파일에
-현재 정의 10개와 폐기된 정의 2개가 나란히 있었고, **둘 다 똑같이 그럴듯해 보였다.**
-실제로 2026-09-14에 그 파일의 `settlements`를 근거로 판단하다 잡았다.
+#### 2-2. Edge Functions
 
-참고용 사본은 갈리기 마련이다. 이 저장소는 「사본을 시험하는 검사」를 이미 셋
-걷어냈고(score·timerring·upcoming), `dupmatch.check`가 넷째였다 —
-하필 **갈려 있던 그 파일**을 읽고 있었다. 같이 거뒀다.
+`supabase/functions/`에 있는 함수 5개를 배포해야 합니다.
 
-#### 실제 스키마가 필요하면 그때 뽑는다
+| 함수 | 용도 | 필요한 시크릿 |
+|---|---|---|
+| `kakao-login` | 카카오 인가 코드 교환 → 사용자 생성/조회 → 매직링크 `token_hash` 반환 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` |
+| `search-places` | 카카오 로컬 API로 장소 검색 | `KAKAO_CLIENT_ID` (카카오 REST API 키) |
+| `fetch-weather` | 기상청 예보 조회 (서울 리전 릴레이 경유) | `KMA_SERVICE_KEY`, `WEATHER_RELAY_URL`, `WEATHER_RELAY_SECRET` |
+| `notify-team` | 팀원에게 Expo 푸시 발송 (`exp.host` push API) | 없음 (Supabase 기본 제공 값만 사용) |
+| `invite-redirect` | 초대 링크용 HTML 페이지, 앱 딥링크로 이동 | 없음 |
 
 ```bash
-# 전체 (테이블·정책·트리거·함수)
-npx supabase db dump --project-ref <ref> --schema public > /tmp/schema.sql
+supabase functions deploy kakao-login
+supabase functions deploy search-places
+supabase functions deploy fetch-weather
+supabase functions deploy notify-team
+supabase functions deploy invite-redirect
 
-# 한 테이블만 보고 싶을 때는 대시보드 SQL Editor가 더 빠르다
-#   select column_name, data_type, is_nullable
-#   from information_schema.columns where table_name = 'matches';
+supabase secrets set KAKAO_CLIENT_ID=... KAKAO_CLIENT_SECRET=... KMA_SERVICE_KEY=... WEATHER_RELAY_URL=... WEATHER_RELAY_SECRET=...
 ```
 
-⚠ 뽑은 파일을 **저장소에 커밋하지 마라.** 커밋하는 순간 다시 사본이 되고,
-같은 일이 반복된다. 필요할 때 뽑아 쓰고 버린다.
+- 시크릿 값은 이 저장소에 적지 않습니다.
+- `fetch-weather`의 릴레이(`WEATHER_RELAY_URL`)는 이 저장소에 코드가 없는 외부 서버(AWS Lambda)입니다. 코드 주석에 따르면 기상청 API가 Edge Function 발신 IP를 막아서 사용합니다.
+- `invite-redirect`는 코드에서 `auth: 'none'`이고 브라우저에서 바로 열리는 링크입니다. 게이트웨이 JWT 검증(`--no-verify-jwt`) 설정이 필요한지는 **미확인**입니다 (저장소에 `supabase/config.toml` 없음).
 
-#### ⚠ 그래서 빈 DB를 새로 세우려면
+### 3. 카카오 로그인 구조
 
-**마이그레이션만으로는 안 선다.** 테이블 12개 중 11개가 지운 파일에만 있었고
-(`teams`·`team_members`·`matches`·`profiles`·`announcements`·`attendance_votes`·
-`notifications`·`polls`·`poll_responses`·`team_assignments`·`payments`),
-`20260727_kickday_redesign.sql`은 그것들이 **이미 있다고 전제하고** 시작한다.
+Supabase 대시보드의 Kakao provider는 **쓰지 않습니다**. 내장 provider가 `account_email` 스코프를 강제로 넣는데, 이 스코프는 비즈 인증 없이 켤 수 없기 때문입니다(`authService.ts` 주석).
 
-지금 운영 중인 프로젝트가 하나뿐이라 새로 세울 일이 없어서 이 비용을 받아들였다.
-새 환경이 필요해지면 순서는 이렇다:
+흐름 (`src/features/auth/services/authService.ts`, `supabase/functions/kakao-login/index.ts`):
 
-1. 운영 DB에서 위 명령으로 뽑는다 → 그것이 원본이다
-2. 운영 DB가 없는 상황이면 **git 이력에서 꺼낸다** —
-   `git show 73a6026^:supabase/schema.sql`
-   ⚠ 그건 **2026-07-27 이전 시절의 `settlements`·`payments`를 담고 있다.**
-   그 두 절은 버리고 `20260727_kickday_redesign.sql`의 정의를 쓴다.
+1. 앱이 `https://kauth.kakao.com/oauth/authorize`를 엽니다. `client_id`는 `EXPO_PUBLIC_KAKAO_REST_API_KEY`, 스코프는 `profile_nickname profile_image`, `redirect_uri`는 앱(Android·iOS)에서 `https://kickday.app/auth/kakao`(중계 페이지 `web/auth/kakao/index.html`), 웹에서는 `Linking.createURL('auth-callback')`입니다. 무작위 `state`를 붙입니다.
+   중계 페이지는 `code`·`state`·`error`·`error_description`만 골라 `kickday://auth-callback`으로 넘깁니다(네이버 `web/auth/naver`와 같은 구조). 앱은 돌아온 `state`가 보낸 값과 다르면 거부합니다.
+2. 돌아온 인가 코드를 `kakao-login` 함수에 `{ code, redirect_uri }`로 보냅니다(`redirect_uri`는 1번과 같은 값).
+3. 함수가 카카오 토큰 교환 → `/v2/user/me` 조회 → `profiles.kakao_id`로 기존 사용자를 찾고, 없으면 `kakao-<카카오ID>@users.futsalclub.app` 가짜 이메일로 `auth.users`를 만듭니다.
+4. 함수가 `generateLink({ type: 'magiclink' })`로 만든 `hashed_token`을 반환합니다 (메일은 보내지 않음).
+5. 앱이 `supabase.auth.verifyOtp({ token_hash, type: 'magiclink' })`로 세션을 만듭니다.
 
-### 3. 환경변수 설정
+카카오 디벨로퍼스 설정:
 
-`.env.example`을 복사해 `.env` 생성 후 Supabase 프로젝트 값 입력:
+- REST API 키와 Client Secret 발급 → 앱에는 REST API 키(`EXPO_PUBLIC_KAKAO_REST_API_KEY`), Edge Function 시크릿에는 `KAKAO_CLIENT_ID`(같은 REST API 키)와 `KAKAO_CLIENT_SECRET`
+- 카카오 로그인 동의항목: `profile_nickname`, `profile_image`
+- Redirect URI: `https://kickday.app/auth/kakao`(앱)와 웹 개발 주소(`http://localhost:8081/auth-callback` 등)를 등록합니다. 카카오 콘솔은 http/https만 받으므로 `kickday://`는 등록하지 않습니다. Expo Go(`exp://`)는 중계 페이지가 `kickday://`로만 넘기므로 카카오 로그인이 앱으로 돌아오지 않습니다 — 개발 빌드나 설치 빌드로 확인합니다.
+- JavaScript 키: 장소 지도 표시용(`EXPO_PUBLIC_KAKAO_MAPS_JS_KEY`). 카카오맵 웹 도메인 등록 등 콘솔 설정은 **미확인**입니다.
+
+### 4. 환경변수
+
+`.env.example`을 복사해 `.env`를 만들고 값을 채웁니다. `.env`는 커밋하지 않습니다.
 
 ```bash
 cp .env.example .env
 ```
 
-```
-EXPO_PUBLIC_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-```
+| 변수 | 값 위치 | 사용처 |
+|---|---|---|
+| `EXPO_PUBLIC_SUPABASE_URL` | Supabase 프로젝트 설정 > API | `src/lib/supabase.ts`, 초대 링크(`TeamHomeScreen.tsx`) |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase 프로젝트 설정 > API | `src/lib/supabase.ts` |
+| `EXPO_PUBLIC_KAKAO_REST_API_KEY` | Kakao Developers > 앱 키 > REST API 키 | 카카오 로그인 (`authService.ts`) |
+| `EXPO_PUBLIC_KAKAO_MAPS_JS_KEY` | Kakao Developers > 앱 키 > JavaScript 키 | 장소 지도 (`PlaceDetailModal.tsx`) |
 
-값은 Supabase 대시보드 **Project Settings > API**에서 확인. `.env`는 git에 커밋되지 않음.
-
-### 4. 앱 실행 (Expo Go)
-
-여기서 쓴 라이브러리(AsyncStorage, React Navigation, expo-web-browser, expo-linking 등)는 모두 Expo Go에 내장되어 있어 **커스텀 네이티브 빌드 없이 Expo Go 앱만으로 테스트 가능**합니다. 안드로이드/iOS 기기 아무거나, 심지어 서로 다른 OS라도 상관없습니다.
+### 5. 앱 실행
 
 ```bash
-pnpm start
+pnpm start          # 같은 Wi-Fi가 아니면 pnpm start --tunnel
 ```
 
-터미널에 뜨는 QR코드를 휴대폰의 Expo Go 앱(또는 카메라 앱)으로 스캔하면 실행됩니다. PC와 휴대폰이 같은 Wi-Fi가 아니면 `pnpm start --tunnel`을 사용하세요.
+- 대부분의 기능은 Expo Go로 확인할 수 있습니다.
+- **푸시 알림은 development build가 필요합니다.** `expo-notifications`의 원격 푸시는 Expo Go(Android, SDK 53+)에서 지원되지 않습니다. 현재 `package.json`에 `expo-dev-client`가 없어서 development build를 쓰려면 추가가 필요합니다.
+- Expo Go에서는 `redirect_uri`가 `exp://...` 주소가 되므로 카카오 Redirect URI 설정과 맞아야 합니다(위 3번 참고).
 
-**카카오 로그인 테스트 시 주의**: Expo Go에서는 딥링크 주소가 `app.json`의 `scheme`이 아니라 `exp://192.168.x.x:8081/--/...` 같은 임시 주소로 대체됩니다. Supabase 대시보드 **Authentication > URL Configuration > Redirect URLs**에 이 주소(또는 `exp://*/**` 와일드카드)를 추가해야 카카오 로그인 리다이렉트가 정상 동작합니다.
+## 타입 검사
 
-`expo run:android` / `expo run:ios`는 네이티브 모듈을 추가하거나 EAS Build로 실제 배포를 준비할 때 필요한 것으로, 지금 단계에서는 필요하지 않습니다.
+```bash
+npx tsc --noEmit
+```
 
 ## 폴더 구조
 
 ```
+App.tsx              # 폰트 로드, 초대 딥링크(kickday://join) 처리
 src/
+  components/        # 공용 컴포넌트 (EmptyState, TabHeader, ScreenGradient 등)
   features/
-    auth/        # 로그인 (screens, services, stores)
-    team/        # 팀 생성/가입/홈 (screens, services, stores)
-  navigation/    # RootNavigator
-  lib/           # Supabase 클라이언트
-  types/         # DB 타입 (실제 DB와 대응 — 위 「스키마는 어디에 있나」)
+    announcements/   # 공지
+    assignment/      # 팀 분배 (매치데이 탭)
+    attendance/      # 일정, 참석투표, 장소 검색, 제휴구장, 날씨
+    auth/            # 카카오 로그인
+    home/            # 홈 탭
+    matchday/        # 매치데이 탭 (체크인, 득점, MVP)
+    notifications/   # 푸시 토큰 등록, notify-team 호출
+    onboarding/      # 온보딩
+    polls/           # 설문
+    settlement/      # 정산
+    team/            # 팀 생성/가입, 팀 홈, 멤버, 팀 설정
+    timer/           # 경기 타이머
+  lib/               # Supabase 클라이언트, 폰트
+  navigation/        # RootNavigator, MainTabNavigator
+  theme.ts           # 색상, 간격, 폰트, 그림자 토큰
+  types/             # DB 타입
 supabase/
+  schema.sql         # 기본 테이블, RLS, 트리거, RPC
+  migrations/        # schema.sql 이후 추가 변경
+  functions/         # Edge Functions 5개
+assets/              # 폰트, 이미지, 호루라기 소리
+docs/                # 설계 문서(specs), 작업 계획(plans)
 ```
 
 ## 배포 (EAS Build)
 
-`eas.json`은 이후 단계에서 추가 예정입니다. 안드로이드 배포부터 진행합니다.
+`app.json`에 EAS `projectId`와 `owner`는 설정되어 있지만, `eas.json`은 아직 없습니다. `eas.json`은 별도 PR에서 추가할 예정입니다.
+
+`EXPO_PUBLIC_*` 값은 `.env`가 EAS 빌드 서버에 올라가지 않으므로 EAS 환경변수로 따로 등록해야 합니다.

@@ -1,71 +1,53 @@
 // src/features/team/services/teamSettingsService.ts
-// team_settings: 정기모임 기본값 / 회비 / 게스트 / 가입 승인. 팀당 한 행 (없으면 아직 설정 안 한 것).
+// 팀 설정(team_settings) 중 앱이 쓰는 것: 정기 경기 기본값과 입금 계좌. 팀당 한 행 (없으면 아직 설정 안 한 것).
+// 회비 방식·게스트·가입 승인 칸도 표에 있지만 읽어서 쓰는 곳이 없어 화면에서 뺐다. 저장된 값은 건드리지 않는다.
 import { supabase } from '../../../lib/supabase';
-import type { Database } from '../../../types/database';
-import { diffSettings, hhmm, settingsToRow, type TeamSettings } from '../utils/teamSettingsPatch';
+import { isTeamAdmin } from '../stores/teamStore';
 
-export { diffSettings, hhmm, settingsToRow, type TeamSettings };
-
-type Row = Database['public']['Tables']['team_settings']['Row'];
-
-function mapRow(r: Row): TeamSettings {
-  return {
-    teamId: r.team_id,
-    defaultWeekdays: r.default_weekdays,
-    defaultTime: r.default_time,
-    defaultVenueId: r.default_venue_id,
-    defaultCapacity: r.default_capacity,
-    feeMode: r.fee_mode,
-    defaultFee: r.default_fee,
-    bankName: r.bank_name,
-    accountNo: r.account_no,
-    accountHolder: r.account_holder,
-    guestAllowed: r.guest_allowed,
-    guestFee: r.guest_fee,
-    joinApprovalRequired: r.join_approval_required,
-  };
+export interface TeamSettings {
+  defaultWeekdays: number[];
+  /** 'HH:MM:SS' */
+  defaultTime: string | null;
+  defaultCapacity: number;
 }
 
 /** 아직 한 번도 설정 안 한 팀은 null — 화면에서 기본값으로 처리 */
 export async function fetchTeamSettings(teamId: string): Promise<TeamSettings | null> {
-  const { data, error } = await supabase.from('team_settings').select('*').eq('team_id', teamId).maybeSingle();
+  const { data, error } = await supabase
+    .from('team_settings')
+    .select('default_weekdays, default_time, default_capacity')
+    .eq('team_id', teamId)
+    .maybeSingle();
   if (error) throw error;
-  return data ? mapRow(data) : null;
+  return data && { defaultWeekdays: data.default_weekdays, defaultTime: data.default_time, defaultCapacity: data.default_capacity };
 }
 
-const COLUMN: Record<keyof Omit<TeamSettings, 'teamId'>, string> = {
-  defaultWeekdays: 'default_weekdays',
-  defaultTime: 'default_time',
-  defaultVenueId: 'default_venue_id',
-  defaultCapacity: 'default_capacity',
-  feeMode: 'fee_mode',
-  defaultFee: 'default_fee',
-  bankName: 'bank_name',
-  accountNo: 'account_no',
-  accountHolder: 'account_holder',
-  guestAllowed: 'guest_allowed',
-  guestFee: 'guest_fee',
-  joinApprovalRequired: 'join_approval_required',
-};
+/** 아직 만들지 않은 표를 물었을 때의 오류 (PostgREST · Postgres) */
+export const missingTable = (error: { code?: string } | null) => error?.code === 'PGRST205' || error?.code === '42P01';
 
-/*
-  ⚠ **동시 편집 — 마지막 쓰기가 이기는 것이 맞다. 재보고 정한 것이다(2026-09-14).**
+const onlyAdmin = (teamId: string) => { if (!isTeamAdmin(teamId)) throw new Error('팀장만 볼 수 있고 바꿀 수 있어요. 역할이 바뀌었는지 확인해 주세요'); };
 
-  두 총무가 같은 값을 동시에 고치면 나중 쓰기가 앞의 것을 덮는다. 여기서는 그게 맞다:
-    · 단일 컬럼 부분 갱신이라 **다른 칸이 같이 밀리지 않는다**
-    · 덮이는 것이 「누군가의 뜻」이고, 나중 사람의 뜻이 더 최신이다
-    · 틀린 값이 만들어지지 않는다 — 둘 중 하나가 그대로 남을 뿐이다
+/** 팀 입금 계좌 — 지금 보는 팀의 팀장이 아니면 서버에 묻지 않고 던진다. 계좌만 따로 둔 표(team_accounts)를 먼저 보고, 아직 없는 서버면 팀 설정에서 읽는다 */
+export async function fetchTeamAccount(teamId: string) {
+  onlyAdmin(teamId);
+  const columns = 'bank_name, account_no, account_holder';
+  let { data, error } = await supabase.from('team_accounts' as 'team_settings').select(columns).eq('team_id', teamId).maybeSingle();
+  if (missingTable(error)) ({ data, error } = await supabase.from('team_settings').select(columns).eq('team_id', teamId).maybeSingle());
+  if (error) throw error;
+  return data?.bank_name && data.account_no && data.account_holder ? { bankName: data.bank_name, accountNo: data.account_no, accountHolder: data.account_holder } : null;
+}
 
-  실시간 구독을 붙일 자리가 아니다. 화면이 잠깐 낡을 뿐이고, 다음 로드에 맞춰진다.
-  ⚠ 다른 판단이 필요한 자리는 settlementStore의 exemptShare다 — 거기는 **읽은
-    스냅샷으로 계산해서 여러 행에 쓰기** 때문에 마지막 쓰기가 이기면 금액이 틀린다.
-    그래서 그쪽에만 낙관적 잠금이 있다. 이 구분이 핵심이다.
-*/
-export async function upsertTeamSettings(teamId: string, patch: Partial<Omit<TeamSettings, 'teamId'>>) {
-  const row = settingsToRow(teamId, patch);
-  // team_id뿐이면 바뀐 게 없다 — 빈 upsert로 updated_at만 흔들 이유가 없다
-  if (Object.keys(row).length === 1) return;
-
-  const { error } = await supabase.from('team_settings').upsert(row);
+/** 준 값만 바꾼다 (undefined 는 요청에 실리지 않는다) */
+export async function upsertTeamSettings(teamId: string, patch: Partial<TeamSettings & { bankName: string; accountNo: string; accountHolder: string }>) {
+  onlyAdmin(teamId);
+  const { error } = await supabase.from('team_settings').upsert({
+    team_id: teamId,
+    default_weekdays: patch.defaultWeekdays,
+    default_time: patch.defaultTime,
+    default_capacity: patch.defaultCapacity,
+    bank_name: patch.bankName,
+    account_no: patch.accountNo,
+    account_holder: patch.accountHolder,
+  });
   if (error) throw error;
 }

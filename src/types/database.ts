@@ -1,11 +1,23 @@
+import type { Sport } from '../lib/sport';
+
 export type TeamRole = 'admin' | 'member';
 export type SkillTag = '상' | '중' | '하';
 export type MatchStatus = 'open' | 'locked' | 'completed';
+/** 자체전 / 대외전 */
+export type MatchType = 'intra' | 'external';
+/** 예약 대관비 → 정산 반영 결과 */
+export type BookingSync = 'no_settlement' | 'updated' | 'unchanged' | 'locked' | 'unlinked';
 export type AttendanceStatus = 'attend' | 'absent' | 'undecided';
-/** 총무 설정. 팀 분배 균형 계산에 사용 (3 상 / 2 중 / 1 하) */
+/** 팀장 설정. 팀 분배 균형 계산에 사용 (3 상 / 2 중 / 1 하) */
 export type SkillLevel = 1 | 2 | 3;
 export type SettlementStatus = 'open' | 'done' | 'skipped';
 export type FeeMode = 'per_match' | 'monthly';
+
+/** 내가 계정을 지우면 그 팀이 어떻게 되는지 (내가 팀장이거나 혼자인 팀만) */
+export type AccountDeletionTeam = { team_id: string; team_name: string } & (
+  | { action: 'handover'; heir_id: string; heir_name: string; other_admins: number }
+  | { action: 'delete'; other_members: number }
+);
 
 export interface Database {
   public: {
@@ -17,15 +29,11 @@ export interface Database {
           display_name: string;
           avatar_url: string | null;
           push_token: string | null;
-          phone: string | null;
-          dominant_foot: string | null;
           created_at: string;
         };
         Insert: {
           id: string;
           kakao_id?: string | null;
-          phone?: string | null;
-          dominant_foot?: string | null;
           display_name: string;
           avatar_url?: string | null;
           push_token?: string | null;
@@ -42,16 +50,9 @@ export interface Database {
           home_address: string | null;
           home_latitude: number | null;
           home_longitude: number | null;
-          slogan: string | null;
-          logo_url: string | null;
-          /* 팀 프로필 — 매칭을 열 때 쓸 데이터를 미리 모은다 (20260822) */
-          region_code: string | null;
-          region_label: string | null;
-          avg_headcount: number | null;
-          skill_level: 'beginner' | 'intermediate' | 'advanced' | null;
-          /** 매칭 공개 여부 — UI 없음 */
-          open_to_match: boolean;
-          created_by: string | null;
+          /** 종목 — 팀 단위 고정 (20261219000300_team_sport.sql 적용 전 서버엔 없음) */
+          sport?: Sport;
+          created_by: string | null; // 계정 삭제 시 null (20261220000100)
           created_at: string;
         };
         Insert: {
@@ -61,13 +62,7 @@ export interface Database {
           home_address?: string | null;
           home_latitude?: number | null;
           home_longitude?: number | null;
-          slogan?: string | null;
-          logo_url?: string | null;
-          region_code?: string | null;
-          region_label?: string | null;
-          avg_headcount?: number | null;
-          skill_level?: 'beginner' | 'intermediate' | 'advanced' | null;
-          open_to_match?: boolean;
+          sport?: Sport;
         };
         Update: Partial<Database['public']['Tables']['teams']['Insert']>;
         Relationships: [];
@@ -81,26 +76,7 @@ export interface Database {
           skill_tag: SkillTag | null;
           position: string | null;
           skill_level: SkillLevel;
-          jersey_number: number | null;
-          notify_match: boolean;
-          notify_announcement: boolean;
-          notify_board: boolean;
-          notify_settlement: boolean;
-          /* 옛 컬럼 — 읽지 않는다. 지우지도 않았다(20260830_notify_prefs_v2.sql) */
-          notify_new_match: boolean;
-          notify_deadline: boolean;
           joined_at: string;
-          /* 탈퇴 시각. null이면 현재 멤버. 조회는 team_members_active 뷰를 쓴다 */
-          left_at: string | null;
-          /*
-            강퇴 표식 — **`left_at`만으로는 자진 탈퇴와 강퇴를 못 가른다**(둘 다 left_at만 찍는다).
-            `removed_at`이 **판정 근거**고(재참여 차단이 이걸 본다), `removed_by`는 표시용이다.
-            ⚠ `leave_team()`이 자진 탈퇴 때 둘을 **비운다** — 되돌아왔다가 스스로 나간 사람이
-              옛 removed_at 때문에 차단되면 안 된다.
-          */
-          removed_at: string | null;
-          /* 내보낸 총무. 그 계정이 지워지면 null이 되지만 removed_at은 남는다 */
-          removed_by: string | null;
         };
         Insert: {
           team_id: string;
@@ -109,34 +85,9 @@ export interface Database {
           skill_tag?: SkillTag | null;
           position?: string | null;
           skill_level?: SkillLevel;
-          jersey_number?: number | null;
-          notify_match?: boolean;
-          notify_announcement?: boolean;
-          notify_board?: boolean;
-          notify_settlement?: boolean;
-          notify_new_match?: boolean;
-          notify_deadline?: boolean;
         };
-        /*
-          ⚠ **`Update`가 `Partial<Insert>`보다 넓은 자리가 있다.** `Insert`는 DB가
-            기본값을 넣는 칸(`joined_at`·`created_at`)을 **일부러 뺀다** — 넣을 때는
-            적을 이유가 없다. 그런데 **고칠 때는 적는다**: 심사 데이터 스크립트가
-            「합류 시각을 지난 경기보다 앞으로」 옮겨야 홈의 「이번 달 활동」이
-            0회로 안 나온다(분모가 그 경기 시점의 멤버 수다).
-          ⚠ 2026-10-03에 reviewdata.ts의 `as any`를 걷다가 드러났다. 그 캐스팅이
-            **타입과 DB가 어긋난 자리를 덮고 있었다** — 스크립트는 몇 달 동안
-            돌고 있었으니 **틀린 쪽은 타입이다.**
-        */
-        Update: Partial<Database['public']['Tables']['team_members']['Insert']> & { joined_at?: string };
-        Relationships: [
-          {
-            foreignKeyName: 'team_members_team_id_fkey';
-            columns: ['team_id'];
-            isOneToOne: false;
-            referencedRelation: 'teams';
-            referencedColumns: ['id'];
-          },
-        ];
+        Update: Partial<Database['public']['Tables']['team_members']['Insert']>;
+        Relationships: [];
       };
       matches: {
         Row: {
@@ -155,9 +106,10 @@ export interface Database {
           capacity: number;
           venue_id: string | null;
           location_pending: boolean;
-          /** 20260806 마이그레이션 전 앱에서는 undefined일 수 있다 */
-          match_type?: string | null;
-          created_by: string | null;
+          /** 20261219000400_match_type.sql 적용 전 서버엔 없음 → 없으면 자체전 */
+          match_type?: MatchType;
+          opponent_name?: string | null;
+          created_by: string | null; // 계정 삭제 시 null (20261220000100)
           created_at: string;
         };
         Insert: {
@@ -175,6 +127,8 @@ export interface Database {
           capacity?: number;
           venue_id?: string | null;
           location_pending?: boolean;
+          match_type?: MatchType;
+          opponent_name?: string | null;
           created_by: string;
         };
         Update: Partial<Database['public']['Tables']['matches']['Insert']>;
@@ -209,11 +163,11 @@ export interface Database {
           account_no: string | null;
           account_holder: string | null;
           status: SettlementStatus;
-          /** 납부 기한 yyyy-mm-dd (20260806 마이그레이션). 총무가 안 정하면 null */
-          due_date?: string | null;
           created_by: string | null;
           created_at: string;
           completed_at: string | null;
+          /** 이 정산 총액에 들어 있는 예약 대관비. null = 예약 기록과 연결 안 됨 (20261219000200_match_booking_settlement.sql) */
+          booking_fee: number | null;
         };
         Insert: {
           match_id: string;
@@ -226,11 +180,49 @@ export interface Database {
           account_no?: string | null;
           account_holder?: string | null;
           status?: SettlementStatus;
-          due_date?: string | null;
           created_by?: string | null;
           completed_at?: string | null;
         };
         Update: Partial<Database['public']['Tables']['settlements']['Insert']>;
+        Relationships: [];
+      };
+      match_bookings: {
+        Row: {
+          match_id: string;
+          team_id: string;
+          venue_name: string;
+          fee: number;
+          booking_ref: string | null;
+          memo: string | null;
+          /** 외부 예약 페이지(http/https). 20261219000500_booking_link.sql 적용 전 서버엔 없음 */
+          booking_url?: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      /** 팀 즐겨찾기 구장 (20261219000500_booking_link.sql). 읽기 팀 멤버, 쓰기 팀장 */
+      favorite_venues: {
+        Row: {
+          id: string;
+          team_id: string;
+          name: string;
+          default_fee: number | null;
+          booking_url: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          team_id: string;
+          name: string;
+          default_fee?: number | null;
+          booking_url?: string | null;
+          created_by?: string | null;
+        };
+        Update: Partial<Database['public']['Tables']['favorite_venues']['Insert']>;
         Relationships: [];
       };
       settlement_shares: {
@@ -381,6 +373,54 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['team_assignments']['Insert']>;
         Relationships: [];
       };
+      /** 매치데이 기록 — 20261221000200_matchday_records.sql 적용 전 서버엔 없음 (앱은 기기 안에서만 유지) */
+      match_checkins: {
+        Row: { match_id: string; team_id: string; team_member_id: string; checked_in_at: string };
+        Insert: { match_id: string; team_id: string; team_member_id: string };
+        Update: Partial<Database['public']['Tables']['match_checkins']['Insert']>;
+        Relationships: [];
+      };
+      /** 판(쿼터)별 기록 — 20261220000200_match_records.sql. 쓰기는 record_match_goal·remove_match_goal·end_match_game */
+      match_games: {
+        Row: { id: string; match_id: string; game_no: number; created_by: string | null; created_at: string; ended_at: string | null };
+        Insert: { match_id: string; game_no: number; created_by?: string | null; ended_at?: string | null };
+        Update: Partial<Database['public']['Tables']['match_games']['Insert']>;
+        Relationships: [];
+      };
+      match_game_scores: {
+        Row: { game_id: string; group_label: string; score: number };
+        Insert: { game_id: string; group_label: string; score?: number };
+        Update: Partial<Database['public']['Tables']['match_game_scores']['Insert']>;
+        Relationships: [
+          { foreignKeyName: 'match_game_scores_game_id_fkey'; columns: ['game_id']; isOneToOne: false; referencedRelation: 'match_games'; referencedColumns: ['id'] },
+        ];
+      };
+      match_goals: {
+        Row: {
+          id: string;
+          game_id: string;
+          /** 골이 들어간 쪽: 자체전 'A'~'E', 대외전 'US'/'OPP' */
+          group_label: string;
+          scorer_member_id: string | null;
+          scorer_guest_name: string | null;
+          assist_member_id: string | null;
+          assist_guest_name: string | null;
+          is_own_goal: boolean;
+          minute: number | null;
+          created_at: string;
+        };
+        Insert: { game_id: string; group_label: string };
+        Update: Partial<Database['public']['Tables']['match_goals']['Insert']>;
+        Relationships: [
+          { foreignKeyName: 'match_goals_game_id_fkey'; columns: ['game_id']; isOneToOne: false; referencedRelation: 'match_games'; referencedColumns: ['id'] },
+        ];
+      };
+      match_mvp_votes: {
+        Row: { match_id: string; team_id: string; voter_id: string; candidate_id: string; updated_at: string };
+        Insert: { match_id: string; team_id: string; voter_id: string; candidate_id: string; updated_at?: string };
+        Update: Partial<Database['public']['Tables']['match_mvp_votes']['Insert']>;
+        Relationships: [];
+      };
       notifications: {
         Row: {
           id: string;
@@ -405,7 +445,7 @@ export interface Database {
         Row: {
           id: string;
           team_id: string;
-          author_id: string | null;
+          author_id: string | null; // 계정 삭제 시 null
           title: string;
           body: string;
           is_pinned: boolean;
@@ -420,73 +460,14 @@ export interface Database {
           is_pinned?: boolean;
           updated_at?: string;
         };
-        /* 위 team_members 머리말과 같은 이유 — 고칠 때는 created_at을 적는다 */
-        Update: Partial<Database['public']['Tables']['announcements']['Insert']> & { created_at?: string };
-        Relationships: [];
-      };
-      // 20260812_announcement_reads.sql — 공지 읽음 기록 (총무의 "N명 읽음")
-      announcement_reads: {
-        Row: {
-          announcement_id: string;
-          user_id: string;
-          read_at: string;
-        };
-        Insert: {
-          announcement_id: string;
-          user_id: string;
-        };
-        Update: Partial<Database['public']['Tables']['announcement_reads']['Insert']>;
-        Relationships: [];
-      };
-      posts: {
-        Row: {
-          id: string;
-          team_id: string;
-          author_id: string;
-          category: string;
-          body: string;
-          image_url: string | null;
-          created_at: string;
-          /** null이면 한 번도 안 고친 글 */
-          updated_at: string | null;
-        };
-        Insert: {
-          team_id: string;
-          author_id: string;
-          category?: string;
-          body: string;
-          image_url?: string | null;
-          /** 글을 만들 때는 넣지 않는다. 수정할 때 Update가 이 키를 쓴다 */
-          updated_at?: string | null;
-        };
-        /* 위 team_members 머리말과 같은 이유 — 고칠 때는 created_at을 적는다 */
-        Update: Partial<Database['public']['Tables']['posts']['Insert']> & { created_at?: string };
-        Relationships: [];
-      };
-      post_likes: {
-        Row: { post_id: string; user_id: string; created_at: string };
-        Insert: { post_id: string; user_id: string };
-        Update: Partial<Database['public']['Tables']['post_likes']['Insert']>;
-        Relationships: [];
-      };
-      post_comments: {
-        Row: { id: string; post_id: string; author_id: string; body: string; created_at: string };
-        Insert: { post_id: string; author_id: string; body: string };
-        Update: Partial<Database['public']['Tables']['post_comments']['Insert']>;
-        Relationships: [];
-      };
-      /** 글 고정 — posts를 건드리지 않고 여기에 줄을 넣고 뺀다 (총무만, RLS가 막는다) */
-      post_pins: {
-        Row: { post_id: string; pinned_by: string; created_at: string };
-        Insert: { post_id: string; pinned_by: string };
-        Update: Partial<Database['public']['Tables']['post_pins']['Insert']>;
+        Update: Partial<Database['public']['Tables']['announcements']['Insert']>;
         Relationships: [];
       };
       polls: {
         Row: {
           id: string;
           team_id: string;
-          author_id: string | null;
+          author_id: string | null; // 계정 삭제 시 null
           question: string;
           options: string[];
           deadline: string | null;
@@ -518,80 +499,14 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['poll_responses']['Insert']>;
         Relationships: [];
       };
-      /**
-       * 경기 스코어. 키가 (match_id, squad_label)이라 팀이 3~5개로 늘어도
-       * 컬럼이 아니라 행이 늘어난다 — squad_label은 team_assignments.group_label과 같은 값.
-       */
-      match_scores: {
-        Row: {
-          match_id: string;
-          squad_label: string;
-          score: number;
-          updated_at: string;
-          updated_by: string | null;
-        };
-        Insert: {
-          match_id: string;
-          squad_label: string;
-          score?: number;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Update: Partial<Database['public']['Tables']['match_scores']['Insert']>;
-        Relationships: [];
-      };
     };
     Views: {
-      /*
-        현재 멤버만. `select * from team_members where left_at is null`.
-
-        ⚠ 행을 지우지 않는 이유는 CASCADE다 — settlement_shares·attendance_votes 등이
-          team_member_id를 물고 있어 지우면 정산 몫과 참석 기록이 함께 사라진다.
-        ⚠ **읽기 전용이다.** security_invoker 뷰라 UPDATE/DELETE는 테이블로 가야 하고,
-          나가기는 leave_team() RPC가 한다.
-      */
-      team_members_active: {
+      /** 멤버 누적 기록 — 20261220000200_match_records.sql, checkins·mvps 는 20261221000200 에서 추가 */
+      team_member_records: {
         Row: {
-          id: string;
-          team_id: string;
-          user_id: string;
-          role: TeamRole;
-          skill_tag: SkillTag | null;
-          position: string | null;
-          skill_level: SkillLevel;
-          jersey_number: number | null;
-          notify_match: boolean;
-          notify_announcement: boolean;
-          notify_board: boolean;
-          notify_settlement: boolean;
-          notify_new_match: boolean;
-          notify_deadline: boolean;
-          joined_at: string;
-          /* 뷰의 조건이 `left_at is null`이라 여기서는 늘 null이다. 모양을 맞춰 둔다 */
-          left_at: string | null;
-        };
-        Relationships: [];
-      };
-      /*
-        내보낸 멤버만. `select … from team_members where removed_at is not null`.
-
-        ⚠ **이 뷰는 총무만 읽게 막지 않는다.** security_invoker라 team_members_select
-          (`is_team_member`)가 그대로 걸리고, 그건 「그 팀의 현재 멤버면 읽는다」다 —
-          **팀원도 읽을 수 있다.** 총무 전용은 **화면이 가른다**(MemberListModal).
-          뷰가 막아준다고 오해하지 마라. 노출 범위는 지금과 같다: 팀원은 이미
-          team_members의 나간 사람 행을 읽을 수 있었다.
-        ⚠ 읽기 전용이다. 되돌리기는 restore_member() RPC가 한다.
-      */
-      team_members_removed: {
-        Row: {
-          id: string;
-          team_id: string;
-          user_id: string;
-          role: TeamRole;
-          joined_at: string;
-          left_at: string | null;
-          removed_at: string;
-          removed_by: string | null;
+          team_member_id: string; team_id: string;
+          goals: number; assists: number; wins: number; draws: number; losses: number; attend_count: number;
+          checkins: number; mvps: number;
         };
         Relationships: [];
       };
@@ -607,56 +522,53 @@ export interface Database {
       };
     };
     Functions: {
-      create_team: {
-        Args: { p_name: string };
-        Returns: Database['public']['Tables']['teams']['Row'];
+      // 20261221000100_account_deletion_handover.sql — p_plan 은 account_deletion_plan 결과 그대로. 그 사이 달라졌으면 'PLAN_CHANGED' 예외
+      account_deletion_plan: {
+        Args: Record<string, never>;
+        Returns: AccountDeletionTeam[];
       };
-      leave_team: {
-        Args: { p_team_id: string };
-        /* { ok: true, disbanded: boolean }. 막히는 경우는 예외로 온다(P0001) */
-        Returns: { ok: boolean; disbanded: boolean };
+      delete_my_account: {
+        Args: { p_plan: AccountDeletionTeam[] };
+        Returns: undefined;
+      };
+      // 매치데이 득점·쿼터 종료 (20261221000200_matchday_records.sql, 팀장 전용)
+      record_match_goal: {
+        Args: {
+          p_id: string; p_match_id: string; p_game_no: number; p_group_label: string;
+          p_scorer_member_id?: string | null; p_assist_member_id?: string | null; p_created_at?: string | null;
+        };
+        Returns: Database['public']['Tables']['match_goals']['Row'];
+      };
+      remove_match_goal: { Args: { p_id: string; p_match_id: string }; Returns: undefined };
+      end_match_game: { Args: { p_match_id: string; p_game_no: number; p_ended_at?: string | null }; Returns: undefined };
+      save_match_booking: {
+        Args: { p_match_id: string; p_venue_name: string; p_fee: number; p_booking_ref?: string | null; p_memo?: string | null; p_booking_url?: string | null };
+        Returns: { sync: BookingSync; settlement_id: string | null };
+      };
+      create_team: {
+        Args: { p_name: string; p_sport?: Sport };
+        Returns: Database['public']['Tables']['teams']['Row'];
       };
       join_team_by_invite: {
         Args: { p_invite_code: string };
-        Returns: Database['public']['Tables']['team_members']['Row'];
+        // 틀린 코드면 null (실패 횟수 기록 때문에 예외 대신 null을 돌려준다)
+        Returns: Database['public']['Tables']['team_members']['Row'] | null;
       };
-      /**
-       * 총무의 강퇴. **행을 지우지 않고 `left_at`을 찍는다** — 지우면
-       * settlement_shares·attendance_votes가 CASCADE로 함께 사라진다.
-       * `role`도 `member`로 내린다(강퇴당한 총무가 초대 코드로 총무 복귀하는 것을 막는다).
-       * 막히는 경우는 예외로 온다(P0001): 총무 아님 · 나 자신 · 마지막 총무 · 이미 나감.
-       */
-      remove_member: {
-        Args: { p_team_member_id: string };
-        Returns: { ok: boolean };
-      };
-      /**
-       * 강퇴 되돌리기. **표식(`removed_at`·`removed_by`)만 지우고 팀에 되돌리지는 않는다** —
-       * 본인이 초대 코드로 들어온다. 총무가 남의 계정을 팀에 밀어 넣는 모양을 안 만든다.
-       * ⚠ 그래서 되돌린 뒤 **현재 초대 코드를 알려줘야 한다**(재발급했으면 옛 코드는 죽었다).
-       * 막히는 경우는 P0001: 총무 아님 · 내보낸 멤버가 아님.
-       */
-      restore_member: {
-        Args: { p_team_member_id: string };
-        Returns: { ok: boolean };
-      };
-      /**
-       * 초대 코드 재발급. **지금까지 뿌린 코드와 링크가 전부 죽는다** — 아직 안 들어온
-       * 정상 초대자까지 포함이다. 차단은 `removed_at`이 하고, 이건 강퇴당한 사람이
-       * **다른 계정**으로 들어오는 것을 막을 때 쓴다. UNIQUE라 충돌하면 서버가 다시 뽑는다.
-       */
-      rotate_invite_code: {
-        Args: { p_team_id: string };
+      /** 내가 팀장인 팀들의 초대 코드 (docs/server-approval/04 — 적용 전 서버엔 없음) */
+      team_invite_codes: { Args: Record<string, never>; Returns: { team_id: string; invite_code: string }[] };
+      /** 팀원별 실력, 팀장만 (docs/server-approval/04) */
+      team_member_skills: { Args: { p_team_id: string }; Returns: { team_member_id: string; skill_tag: SkillTag | null }[] };
+      create_settlement: {
+        Args: {
+          p_match_id: string;
+          p_total_amount: number;
+          p_targets: { team_member_id?: string; guest_name?: string }[];
+          p_memo: string | null;
+          p_bank_name: string;
+          p_account_no: string;
+          p_account_holder: string;
+        };
         Returns: string;
-      };
-      /**
-       * 탈퇴해도 되는지. 인자가 없고 auth.uid()만 본다 — 대상을 받으면 남의 미납
-       * 건수를 물어볼 수 있다. 인증이 없으면 can_delete: false + reason: 'no_auth'.
-       * 실제 모양은 accountService.DeletionStatus.
-       */
-      account_deletion_status: {
-        Args: Record<string, never>;
-        Returns: unknown;
       };
     };
   };

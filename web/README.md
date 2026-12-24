@@ -38,8 +38,7 @@ npx wrangler deploy
 
 ```bash
 # 계정 삭제 페이지 — 랜딩 페이지가 오면 아직 안 올라간 것이다
-curl -sL https://kickday.app/delete-account | grep -c "무엇이 지워지나"   # 1이어야 한다
-curl -sL https://kickday.app/account-deletion | grep -c "삭제되는 정보"   # 1이어야 한다
+curl -sL https://kickday.app/delete-account/ | grep -c "삭제되는 정보"   # 1이어야 한다
 
 # 약관 시행일 — [시행일]이 보이면 옛 배포본이다
 curl -sL https://kickday.app/privacy | grep -o "이 방침은 [^부]*부터"

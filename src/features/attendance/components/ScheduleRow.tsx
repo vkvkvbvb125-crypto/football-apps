@@ -1,110 +1,90 @@
-// src/features/attendance/components/ScheduleRow.tsx
-// "다가오는 경기" 목록의 한 줄 — 날짜 블록 + 장소/날씨 + 참석 수 + 상태 배지
-//
-// 배지 규칙 (한 곳에서만 정의한다):
-//   정원 마감 : confirmed >= capacity
-//   마감 임박 : 남은 자리 <= 2  (정원까지 2자리 이하)
-//   투표 마감 : vote_deadline 지남 또는 status !== 'open'
-//   모집중    : 그 외
-//
-// capacity는 matches 테이블에 컬럼이 없으므로 아래 순서로 결정한다:
-//   1) match.capacity (컬럼을 추가했다면)
-//   2) venue.capacity (제휴구장 정원)
-//   3) DEFAULT_CAPACITY (팀 설정값 없을 때의 최종 폴백)
+// 경기 한 줄(gameLine) — 날짜 칸 + 시각·유형·장소 + 내 상태 칩·참석 수. 월간 일정(27)과 홈 '이후 일정'이 같이 쓴다.
 import { StyleSheet, View } from 'react-native';
+import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { DateBlock, RowCard } from '../../../components/Surface';
-import { font, radius, type Palette } from '../../../theme';
-import { useThemed } from '../../../lib/useThemed';
+import { colors, font, type Tone } from '../../../theme';
+import type { MatchType } from '../../../types/database';
+import type { MatchWithVotes } from '../services/attendanceService';
+import { resolveCapacity } from '../utils/capacity';
+import { isVoteClosed, matchWhen } from '../utils/matchWhen';
 
-export const DEFAULT_CAPACITY = 12;
-
-export type MatchBadge = '정원 마감' | '마감 임박' | '투표 마감' | '모집중';
-
-export function resolveCapacityValue(match: { capacity?: number | null; venue_capacity?: number | null }): number {
-  return match.capacity ?? match.venue_capacity ?? DEFAULT_CAPACITY;
+/** 자체전/대외전 표기 — 어느 화면이나 같은 말. match_type 이 없으면(마이그레이션 전) 자체전 */
+export function matchTypeChip(m: { match_type?: MatchType | null; opponent_name?: string | null }): { tone: Tone; label: string } {
+  return m.match_type === 'external' ? { tone: 'neutral', label: `대외전 vs ${m.opponent_name ?? ''}`.trim() } : { tone: 'neutral', label: '자체전' };
 }
 
-export function resolveBadge(p: {
-  confirmed: number;
-  capacity: number;
-  voteDeadline?: string | null;
-  status?: string | null;
-}): MatchBadge {
-  const closed = p.status !== 'open' || (p.voteDeadline ? new Date(p.voteDeadline) < new Date() : false);
-  if (closed) return '투표 마감';
-  if (p.confirmed >= p.capacity) return '정원 마감';
-  if (p.capacity - p.confirmed <= 2) return '마감 임박';
-  return '모집중';
-}
+type ChipLook = 'yes' | 'wait' | 'no' | 'plain';
 
-/* 테마마다 값이 다르므로 표를 함수로 바꿨다 — 모듈 최상단에서 만들면 굳는다 */
-const badgeToneOf = (colors: Palette): Record<MatchBadge, { bg: string; fg: string }> => ({
-  '정원 마감': { bg: 'rgba(34,197,94,0.14)', fg: colors.green },
-  '마감 임박': { bg: 'rgba(210,163,76,0.16)', fg: colors.gold },
-  '투표 마감': { bg: colors.overlaySoft, fg: colors.textDim },
-  '모집중': { bg: colors.overlay, fg: colors.textMuted },
-});
+/** 내 응답이 먼저, 없으면 자리·마감 상태 (web/prototype.js gameLine 순서 + 대기·투표 마감) */
+export function matchStatus(match: MatchWithVotes, memberCount: number, myId: string): { label: string; look: ChipLook; confirmed: number } {
+  const cap = resolveCapacity(match.votes, match.capacity, memberCount, myId);
+  const mine = match.votes.find((v) => v.team_member_id === myId)?.status;
+  const of = (label: string, look: ChipLook) => ({ label, look, confirmed: cap.attendCount });
+  if (cap.myWaitPosition > 0) return of(`대기 ${cap.myWaitPosition}번`, 'wait');
+  if (mine === 'attend') return of('참석', 'yes');
+  if (mine === 'undecided') return of('보류', 'wait');
+  if (mine === 'absent') return of('불참', 'no');
+  if (isVoteClosed(match)) return of('투표 마감', 'plain');
+  return cap.isFull ? of('정원 마감', 'plain') : of('투표하기', 'wait');
+}
 
 interface Props {
-  monthLabel: string; // "8월"
-  dayLabel: string; // "4"
-  dowLabel: string; // "화"
-  timeLabel: string; // "20:00"
-  subLabel: string; // "풋살장 C구장 · 맑음 27°" / "장소 미정 · 투표 먼저 진행"
-  confirmed: number;
-  capacity: number;
-  badge: MatchBadge;
-  selected?: boolean;
-  onPress?: () => void;
+  match: MatchWithVotes;
+  memberCount: number;
+  myId: string;
+  /** 다른 달 경기도 섞이는 목록이면 날짜를 '1/2' 처럼 */
+  showMonth?: boolean;
+  onPress: () => void;
 }
 
-export function ScheduleRow({
-  monthLabel,
-  dayLabel,
-  dowLabel,
-  timeLabel,
-  subLabel,
-  confirmed,
-  capacity,
-  badge,
-  selected,
-  onPress,
-}: Props) {
-  const { colors, styles } = useThemed(makeStyles);
-  const tone = badgeToneOf(colors)[badge];
+export function ScheduleRow({ match, memberCount, myId, showMonth, onPress }: Props) {
+  const when = matchWhen(match.match_date);
+  const status = matchStatus(match, memberCount, myId);
+  const type = matchTypeChip(match).label;
+  const place = match.location || '장소 미정';
   return (
-    <View style={styles.wrap}>
-      <RowCard
-        left={<DateBlock month={monthLabel} day={dayLabel} dow={dowLabel} />}
-        divider
-        title={timeLabel}
-        sub={subLabel}
-        selected={selected}
-        onPress={onPress}
-        accessibilityLabel={`${monthLabel} ${dayLabel}일 ${timeLabel} ${subLabel}`}
-        right={
-          <View style={styles.right}>
-            <Text style={styles.count}>
-              {confirmed}/{capacity}
-            </Text>
-            <View style={[styles.badge, { backgroundColor: tone.bg }]}>
-              <Text style={[styles.badgeText, { color: tone.fg }]}>{badge}</Text>
-            </View>
-          </View>
-        }
-      />
-    </View>
+    <Pressable
+      onPress={onPress}
+      scaleOnPress={false}
+      style={styles.row}
+      accessibilityRole="button"
+      accessibilityLabel={`${when.date} ${when.time}, ${type}, ${place}, ${status.label}, 참석 ${status.confirmed}명, 정원 ${match.capacity}명`}
+    >
+      <View style={styles.date}>
+        <Text style={styles.day}>{showMonth ? `${when.month}/` : ''}{when.day}</Text>
+        <Text style={styles.weekday}>{when.weekday}요일</Text>
+      </View>
+      <View style={styles.body}>
+        <Text style={styles.time}>{when.time}<Text style={styles.type}>{'  '}{type}</Text></Text>
+        <Text style={styles.place}>{place}</Text>
+      </View>
+      <View style={styles.right}>
+        <View style={[styles.chip, { backgroundColor: LOOK[status.look][0] }]}><Text style={[styles.chipText, { color: LOOK[status.look][1] }]}>{status.label}</Text></View>
+        <Text style={styles.count}>{status.confirmed} / {match.capacity}명</Text>
+      </View>
+    </Pressable>
   );
 }
 
-// 껍데기·날짜 블록·본문은 전부 RowCard/DateBlock이 갖는다.
-// 여기 남은 건 이 화면에만 있는 우측 칸(정원 카운트 + 상태 배지)뿐이다.
-const makeStyles = (colors: Palette) =>
-  StyleSheet.create({
-  wrap: { marginBottom: 10 },
-  right: { alignItems: 'flex-end', gap: 4 },
-  count: { ...font.meta, ...font.num, color: colors.text, fontWeight: '800' },
-  badge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.chip },
-  badgeText: { ...font.micro },
-  });
+// .chip.yes / .wait / .no / 기본
+const LOOK: Record<ChipLook, [string, string]> = {
+  yes: [colors.greenSurface, colors.green],
+  wait: ['#3A2F21', '#FFCD87'],
+  no: ['#462B2E', '#FFACA7'],
+  plain: [colors.modalRaised, colors.textBody],
+};
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingVertical: 8 },
+  date: { minWidth: 48, minHeight: 48, paddingHorizontal: 8, borderRadius: 11, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  day: { color: colors.text, fontSize: 17, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4, ...font.num },
+  weekday: { color: colors.textMuted, fontSize: 11, lineHeight: 16, fontWeight: '500' },
+  body: { flex: 1, minWidth: 0 },
+  time: { color: colors.text, fontSize: 14, lineHeight: 24, fontWeight: '700', ...font.num },
+  type: { color: colors.textMuted, fontSize: 12, fontWeight: '500', letterSpacing: -0.4 },
+  place: { color: colors.textMuted, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4 },
+  right: { alignItems: 'flex-end' },
+  chip: { borderRadius: 8, paddingHorizontal: 8 },
+  chipText: { fontSize: 12, lineHeight: 24, fontWeight: '700', letterSpacing: -0.4 },
+  count: { color: colors.textMuted, fontSize: 12, lineHeight: 24, fontWeight: '500', ...font.num },
+});

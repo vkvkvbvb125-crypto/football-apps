@@ -1,65 +1,70 @@
-// src/components/EmptyState.tsx — 리디자인 적용판
-import { Pressable, StyleSheet, View } from 'react-native';
+// 빈 화면·오류·준비 중 안내 한 벌(.scene) — 기울어진 아이콘 배지(.emblem)나 그림, 제목, 설명, 주 버튼
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { PrimaryButton } from './PrimaryButton';
+import { SkeletonCards } from './Skeleton';
 import { Text } from './nativeText';
-import { type Palette } from '../theme';
-import { useThemed } from '../lib/useThemed';
+import { Icon, type IconName } from '../kickday/Icon';
+import { colors, font } from '../theme';
 
 interface Props {
-  emoji?: string;
   title: string;
   subtitle?: string;
+  icon?: IconName;
+  /** 아이콘 대신 넣는 그림 */
+  art?: ReactNode;
+  /** 화면 전체를 쓰는 안내(.lead 25)는 large, 카드 안(h2 20)은 기본 */
+  large?: boolean;
   actionLabel?: string;
+  actionIcon?: IconName;
   onAction?: () => void;
-  /** 섹션 안에 끼워 넣을 때 — 화면 전체용 여백(56)은 목록 자리에 쓰면 첫 화면 밖으로 밀린다 */
-  compact?: boolean;
+  /** 버튼을 보조(회색)로 */
+  quiet?: boolean;
 }
 
-export function EmptyState({ emoji, title, subtitle, actionLabel, onAction, compact }: Props) {
-  const { colors, styles } = useThemed(makeStyles);
+function Emblem({ icon }: { icon: IconName }) {
   return (
-    <View style={[styles.wrap, compact && styles.wrapCompact]}>
-      {!!emoji && (
-        <View style={styles.emojiBox}>
-          <Text style={styles.emoji}>{emoji}</Text>
-        </View>
-      )}
-      <Text style={styles.title}>{title}</Text>
-      {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-      {!!actionLabel && onAction && (
-        <Pressable accessibilityRole="button" onPress={onAction} style={({ pressed }) => [styles.action, pressed && { opacity: 0.85 }]}>
-          <Text style={styles.actionText}>{actionLabel}</Text>
-        </Pressable>
-      )}
+    <View style={styles.emblem}>
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+        <Defs>
+          <LinearGradient id="emblem" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor="#153E32" />
+            <Stop offset="1" stopColor="#192B27" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#emblem)" />
+      </Svg>
+      <View style={styles.upright}><Icon name={icon} size={34} color={colors.green} /></View>
     </View>
   );
 }
 
-const makeStyles = (colors: Palette) =>
-  StyleSheet.create({
-  wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 56, paddingHorizontal: 32, gap: 10 },
-  wrapCompact: { paddingVertical: 28 },
-  emojiBox: {
-    width: 58,
-    height: 58,
-    borderRadius: 20,
-    backgroundColor: colors.overlaySoft,
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
-  emoji: { fontSize: 26 },
-  title: { color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.2, textAlign: 'center' },
-  subtitle: { color: colors.textMuted, fontSize: 12, fontWeight: '500', lineHeight: 19, textAlign: 'center' },
-  action: {
-    marginTop: 8,
-    height: 46,
-    paddingHorizontal: 20,
-    borderRadius: 14,
-    backgroundColor: colors.green,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  actionText: { color: colors.bgRoot, fontSize: 13, fontWeight: '800' },
-  });
+export function EmptyState({ title, subtitle, icon, art, large, actionLabel, actionIcon, onAction, quiet }: Props) {
+  return (
+    <View style={styles.wrap}>
+      {art ?? (icon && <Emblem icon={icon} />)}
+      <Text accessibilityRole="header" style={[styles.title, large && styles.lead]}>{title}</Text>
+      {!!subtitle && <Text style={[styles.subtitle, large && styles.leadSub]}>{subtitle}</Text>}
+      {!!actionLabel && onAction && <PrimaryButton label={actionLabel} icon={actionIcon} quiet={quiet} onPress={onAction} style={styles.action} />}
+    </View>
+  );
+}
+
+export function LoadingState() {
+  return (
+    <SkeletonCards count={3} style={styles.skeleton} />
+  );
+}
+
+const styles = StyleSheet.create({
+  skeleton: { paddingHorizontal: 16 },
+  wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 16 },
+  emblem: { width: 72, height: 72, borderRadius: 25, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }], marginBottom: 24 },
+  upright: { transform: [{ rotate: '6deg' }] },
+  title: { color: colors.text, ...font.sheetTitle, lineHeight: 24, textAlign: 'center' },
+  lead: font.lead,
+  subtitle: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
+  leadSub: { fontSize: 14, maxWidth: 272 },
+  action: { alignSelf: 'stretch', marginTop: 16 },
+});

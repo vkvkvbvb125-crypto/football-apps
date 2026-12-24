@@ -366,7 +366,9 @@ async function fetchShortTermForecast(
 
   let slotItems = items.filter((i) => i.fcstDate === fcstDate && i.fcstTime === fcstTime);
 
-  if (slotItems.length === 0) {
+  // 강수확률은 다른 시각 값으로 채우지 않는다. 앱은 slotMatched 로 이 서버인지도 안다
+  const slotMatched = slotItems.length > 0;
+  if (!slotMatched) {
     // 정확히 원하는 시각 데이터가 없으면(예보 범위 경계) 가장 가까운 시각의 데이터로 대체한다.
     const wanted = slotToComparable(fcstDate, fcstTime);
     const uniqueSlots = [...new Set(items.map((i) => `${i.fcstDate} ${i.fcstTime}`))];
@@ -406,7 +408,8 @@ async function fetchShortTermForecast(
       available: true,
       range: 'short',
       temperature: valueOf('TMP'),
-      precipitationChance: valueOf('POP'),
+      slotMatched,
+      precipitationChance: slotMatched ? valueOf('POP') : null,
       precipitationType: valueOf('PTY'),
       sky: valueOf('SKY'),
       humidity: valueOf('REH'),
@@ -415,7 +418,7 @@ async function fetchShortTermForecast(
 }
 
 export default {
-  fetch: withSupabase({ auth: ['publishable', 'secret'] }, async (req) => {
+  fetch: withSupabase({ auth: 'user' }, async (req) => {
     const { latitude, longitude, matchDateIso } = await req.json();
     if (typeof latitude !== 'number' || typeof longitude !== 'number' || !matchDateIso) {
       return Response.json({ error: 'latitude, longitude, matchDateIso가 필요합니다.' }, { status: 400 });

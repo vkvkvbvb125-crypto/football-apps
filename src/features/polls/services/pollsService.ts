@@ -1,3 +1,5 @@
+import { changedRows } from '../../../lib/changedRows';
+import { afterId, readAllIn } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 
@@ -8,6 +10,8 @@ export interface PollWithResponses extends PollRow {
   responses: PollResponseRow[];
 }
 
+export const isPollOpen = (p: { deadline: string | null }, now = Date.now()) => !p.deadline || Date.parse(p.deadline) > now;
+
 export async function fetchPolls(teamId: string): Promise<PollWithResponses[]> {
   const { data: polls, error } = await supabase
     .from('polls')
@@ -17,16 +21,11 @@ export async function fetchPolls(teamId: string): Promise<PollWithResponses[]> {
   if (error) throw error;
   if (!polls || polls.length === 0) return [];
 
-  const pollIds = polls.map((p) => p.id);
-  const { data: responses, error: responsesError } = await supabase
-    .from('poll_responses')
-    .select('*')
-    .in('poll_id', pollIds);
-  if (responsesError) throw responsesError;
+  const responses = await readAllIn(polls.map((p) => p.id), (ids, after, size) => afterId(supabase.from('poll_responses').select('*', { count: 'exact' }).in('poll_id', ids), after).order('id').limit(size));
 
   return polls.map((p) => ({
     ...p,
-    responses: (responses ?? []).filter((r) => r.poll_id === p.id),
+    responses: responses.filter((r) => r.poll_id === p.id),
   }));
 }
 
@@ -50,8 +49,7 @@ export async function createPoll(input: CreatePollInput) {
 }
 
 export async function deletePoll(id: string) {
-  const { error } = await supabase.from('polls').delete().eq('id', id);
-  if (error) throw error;
+  await changedRows(supabase.from('polls').delete().eq('id', id).select('id'));
 }
 
 export async function castPollVote(pollId: string, teamMemberId: string, optionIndex: number) {

@@ -228,6 +228,11 @@ const tables: Record<string, any[]> = {
   settlement_shares: params.has('owes') ? [{ team_member_id: 'm3', exempt: false, confirmed_at: null, settlements: { status: 'open' } }] : [],
   teams: [team], team_members: members.map((m) => ({ id: m.id })),
 };
+// &made=1|2 — 팀 만들기 답이 끊긴 사이 내가 만든 팀이 생겨 있다 (start.tsx 의 create_team 과 함께)
+if (params.has('made')) {
+  tables.teams = [{ ...team, id: 't1', home_place_name: null, created_at: iso('2026-12-24T09:59:00+09:00') }, { ...team, id: 't9', name: '왕십리 유나이티드 풋살 클럽 토요일 야간반', home_place_name: '서울 성동구', created_at: iso('2026-12-24T09:41:00+09:00') }].slice(0, Number(params.get('made')));
+  tables.team_members = tables.teams.map((t) => ({ id: `mm-${t.id}`, team_id: t.id, user_id: 'u1', role: 'admin', joined_at: t.created_at }));
+}
 const realFrom = supabase.from.bind(supabase);
 (supabase as never as { from: unknown }).from = (table: string) => {
   if (!tables[table]) return realFrom(table as never);
@@ -305,8 +310,13 @@ if (day) {
   const none = day === 'pre' || reads === 'none';
   const goals = none || reads === 'error' ? [] : [goal(1, x, 'm1', 'm3', 1), goal(2, y, ext ? null : 'm2', null, 1), goal(3, x, 'm5', null, 1), goal(4, y, ext ? null : 'm4', ext ? null : 'm6', 2), goal(5, x, 'm1', 'm7', 2)];
   const change = (f: (s: any) => object) => async (...a: any[]) => useMatchdayStore.setState((s: any) => (f as any)(s, ...a));
-  useMatchdayStore.setState({ load: noop, retry: noop, discard: noop, teamId: 't1', matchId: 'g1', available: reads === 'error' ? null : reads !== 'local', error: reads === 'error' ? '연결이 끊겼어요' : reads === 'stuck' ? '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 팀장만 기록할 수 있어요' : null,
-    pending: reads === 'local' ? 2 : 0, stuck: reads === 'stuck' ? 1 : 0, goals, quarters: none || reads === 'error' ? [] : [{ match_id: 'g1', quarter: 1, ended_at: iso('2026-12-26T20:12:00+09:00') }],
+  // &records=stuck 거절된 골 하나 · local 못 올린 골 둘 · notables 기록 표가 없는 서버
+  const unsent = (reads === 'stuck' ? goals.slice(-1) : reads === 'local' || reads === 'notables' ? goals.slice(-2) : []).map((g) => ({ id: g.id, goal: g, remove: false, stuck: reads === 'stuck', reason: '팀장만 기록할 수 있어요' }));
+  // &autoend — 두 번째로 누른 뒤(득점자를 고른 뒤) 경기 시각을 4시간 반 전으로 바꿔 자동 종료된 것으로 만든다. 시계도 타이머도 돌리지 않는다
+  if (params.has('autoend')) { let n = 0; document.addEventListener('click', () => ++n === 2 && setTimeout(() => patchMatch({ match_date: new Date(Date.now() - 4.5 * 3600_000).toISOString() }), 50), true); }
+  useMatchdayStore.setState({ load: async () => reads !== 'local' && reads !== 'error', retry: async () => { await new Promise((ok) => setTimeout(ok, 300)); }, teamId: 't1', unsent, noTables: reads === 'notables',
+    discard: async (id?: string) => useMatchdayStore.setState((s) => ({ stuck: 0, error: null, unsent: s.unsent.filter((u) => id && u.id !== id), goals: s.goals.filter((g) => !s.unsent.some((u) => u.id === g.id && (!id || u.id === id))) })), matchId: 'g1', available: reads === 'error' ? null : reads !== 'local' && reads !== 'notables', error: reads === 'error' ? '연결이 끊겼어요' : reads === 'stuck' ? '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 팀장만 기록할 수 있어요' : null,
+    pending: reads === 'local' || reads === 'notables' ? 2 : 0, stuck: reads === 'stuck' ? 1 : 0, goals, quarters: none || reads === 'error' ? [] : [{ match_id: 'g1', quarter: 1, ended_at: iso('2026-12-26T20:12:00+09:00') }],
     checkins: ids.slice(0, day === 'pre' ? 4 : 9).map((id) => ({ match_id: 'g1', team_id: 't1', team_member_id: id, checked_in_at: iso('2026-12-26T19:50:00+09:00') })) as never,
     mvpVotes: (none ? [] : ['m3', 'm4', 'm5', ...(params.has('voted') ? ['m1'] : [])]).map((v, i) => ({ match_id: 'g1', team_id: 't1', voter_id: v, candidate_id: i === 1 ? 'm6' : 'm2', updated_at: iso('2026-12-26T22:00:00+09:00') })) as never,
     memberRecords: ids.slice(0, 5).map((id, i) => ({ team_member_id: id, team_id: 't1', goals: 9 - i, assists: 2 + i, wins: 0, draws: 0, losses: 0, attend_count: 12, checkins: 9, mvps: i === 0 ? 2 : 0 })) as never,

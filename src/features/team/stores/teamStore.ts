@@ -18,6 +18,7 @@ import {
   type TeamMemberWithProfile,
 } from '../services/teamService';
 import { keepScheduleIf } from '../../../lib/savedSchedule';
+import { useAuthStore } from '../../auth/stores/authStore';
 import { clearInvite } from './pendingInviteStore';
 import type { SkillTag } from '../../../types/database';
 import type { Sport } from '../../../lib/sport';
@@ -37,8 +38,11 @@ interface TeamState {
   loadMembers: () => Promise<void>;
   /** 내보내면 함께 지워지는 납부 기록 수. 아직 끝나지 않은 몫이 있으면 던진다 */
   checkRemoval: (teamMemberId: string) => Promise<number>;
-  /** 팀을 만들고 그 팀으로 들어간다. 팀은 만들었는데 활동 지역을 저장하지 못했으면 false. 실패하면 던진다 */
-  createTeam: (name: string, sport: Sport, region?: TeamHomeLocation) => Promise<boolean>;
+  /**
+   * 팀을 만들고 그 팀으로 들어간다. 팀은 만들었는데 활동 지역을 저장하지 못했으면 false. 실패하면 던진다.
+   * 앞서 답을 못 받았고 그사이 생긴 내 팀이 있으면 MaybeMadeError — 사용자가 고른 팀 id 나 'new'(새로 만들기)를 picked 로 다시 부른다.
+   */
+  createTeam: (name: string, sport: Sport, region?: TeamHomeLocation, picked?: string) => Promise<boolean>;
   /** 초대 코드로 들어가고 그 팀을 연다. 이미 들어가 있던 팀이면 true. 실패하면 던진다 */
   joinTeam: (inviteCode: string) => Promise<boolean>;
   /** 내 팀 가운데 다른 팀을 연다 */
@@ -77,8 +81,18 @@ const remember = (teamId: string) => {
   last = Promise.resolve(teamId);
   void AsyncStorage.setItem(LAST_KEY, teamId).catch(() => {});
 };
-/** 답을 못 받은 팀 만들기 — 이미 만들어졌을 수 있어, 다시 누르면 먼저 확인한다. before 는 그 전부터 있던 내 팀 */
-let unsure: { before: string[] } | null = null;
+/** 답을 못 받은 팀 만들기 — 이미 만들어졌을 수 있어, 다시 누르면 먼저 확인한다. known 은 방금 만든 팀이 아닌 것이 확실한 내 팀 */
+let unsure: { known: string[] } | null = null;
+/** 마지막으로 보여 준 후보 */
+let shown: TeamMembership['team'][] = [];
+/** 방금 만든 팀일 수도 있는 팀들. 서버에 요청 번호가 없어(docs/server-approval/07) 앱은 다른 기기에서 만든 팀과 가릴 수 없다 — 사용자에게 묻는다 */
+export class MaybeMadeError extends Error {
+  made: TeamMembership['team'][];
+  constructor(made: TeamMembership['team'][]) {
+    super('그사이 만들어진 팀이 있어요');
+    this.made = made;
+  }
+}
 
 // 마지막 팀장 보호 — 앱에서 먼저 막고, 다른 팀장이 동시에 빠진 경우는 서버 트리거가 LAST_ADMIN:<팀이름> 으로 막는다
 const lastAdminMessage = '마지막 팀장은 내보내거나 팀원으로 바꿀 수 없어요. 먼저 다른 팀장을 지정해 주세요.';
@@ -154,26 +168,34 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     if (open > 0) throw new Error(`진행 중인 정산 ${open}건에 이 멤버의 납부 기록이 있어요. 지금 내보내면 그 기록이 사라져요. 정산을 먼저 완료한 뒤 내보내 주세요.`);
     return past;
   },
-  createTeam: async (name, sport, region) => {
-    const before = unsure?.before ?? get().memberships.map((m) => m.team.id);
-    const made = async () => (await fetchMyMemberships()).find((m) => m.role === 'admin' && !before.includes(m.team.id))?.team;
+  createTeam: async (name, sport, region, picked) => {
+    // 내가 만든 팀 가운데 그 전부터 있던 것을 뺀 나머지. 초대로 들어간 팀은 만든 사람이 달라 빠진다
+    const made = async () => {
+      const me = useAuthStore.getState().session?.user.id;
+      return (await fetchMyMemberships()).filter((m) => m.role === 'admin' && m.team.created_by === me && !unsure?.known.includes(m.team.id)).map((m) => m.team);
+    };
     const lost = new Error('연결이 끊겨 팀이 만들어졌는지 확인하지 못했어요. 연결되면 다시 눌러 주세요. 두 번 만들어지지 않게 먼저 확인할게요');
-    let id: string | undefined;
-    if (unsure) {
-      const team = await made().catch(() => { throw lost; });
-      if (team && team.name !== name) await updateTeamNameRequest(team.id, name).catch(() => {}); // 그 사이 이름을 고쳐 적었다
-      id = team?.id;
+    if (picked && picked !== 'new') {
+      const saved = !region || !!shown.find((t) => t.id === picked)?.home_place_name || (await updateTeamHomeLocationRequest(picked, region).then(() => true, () => false)); // 이미 정한 지역은 덮지 않는다
+      unsure = null;
+      await enter(picked);
+      return saved;
     }
-    if (!id) {
-      try {
-        id = await createTeamRequest(name, sport);
-      } catch (err) {
-        const { code, message = '' } = err as { code?: string; message?: string };
-        if (code || /[가-힣]/.test(message)) throw err; // 서버가 거절했거나 보내지 않았다 — 만들어지지 않았다
-        unsure = { before };
-        id = (await made().catch(() => undefined))?.id;
-        if (!id) throw lost;
-      }
+    if (unsure && picked !== 'new') {
+      const found = await made().catch(() => { throw lost; });
+      if (found.length) throw new MaybeMadeError((shown = found));
+    }
+    // 목록을 못 읽었으면 '그 전부터 있던 팀'을 모른다 — 비워 두면 답을 못 받았을 때 내 팀을 모두 보여 준다
+    const known = [...(unsure?.known ?? (get().loaded && !get().membershipsFailed ? get().memberships.map((m) => m.team.id) : [])), ...(picked === 'new' ? shown.map((t) => t.id) : [])];
+    let id: string;
+    try {
+      id = await createTeamRequest(name, sport);
+    } catch (err) {
+      const { code, message = '' } = err as { code?: string; message?: string };
+      if (code || /[가-힣]/.test(message)) throw err; // 서버가 거절했거나 보내지 않았다 — 만들어지지 않았다
+      unsure = { known };
+      const found = await made().catch(() => []);
+      throw found.length ? new MaybeMadeError((shown = found)) : lost;
     }
     unsure = null;
     const saved = !region || (await updateTeamHomeLocationRequest(id, region).then(() => true, () => false));

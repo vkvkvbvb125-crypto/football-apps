@@ -54,6 +54,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     calls[name] = (calls[name] ?? 0) + 1;
     await new Promise((r) => setTimeout(r, 400));
     if (params.has('teamfail')) return { data: null, error: { message: 'Failed to fetch' }, status: 0 };
+    if (params.has('made') && calls[name] === 1) return { data: null, error: { message: 'Failed to fetch' }, status: 0 }; // 서버는 만들었는데 답이 끊김
     if (params.get('code') === 'wrong') return { data: { id: null, team_id: null }, error: null, status: 200 };
     joined = true;
     const id = name === 'create_team' ? { id: 't1' } : { id: 'm1', team_id: 't1' };

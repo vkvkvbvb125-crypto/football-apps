@@ -564,6 +564,16 @@ const tests = {
     await page.getByRole('button', { name: '팀 만들기', exact: true }).evaluate((b) => { b.click(); b.click(); });
     await page.locator('[role=tablist]').locator('visible=true').first().waitFor();
     assert.equal(await page.evaluate(() => globalThis.calls.create_team), 1);
+    // 답이 끊긴 사이 생긴 팀 — 묻기 전에는 들어가지도 또 만들지도 않고, 새로 만들기를 골라야 한 번 더 만든다
+    const lost = await open('start=team&made=2');
+    await lost.getByRole('radio', { name: /팀 만들기/ }).click();
+    await lost.getByRole('textbox', { name: '팀 이름' }).fill('킥데이 FC');
+    await lost.getByRole('button', { name: '팀 만들기', exact: true }).click();
+    await lost.getByText('방금 만든 팀인가요?').waitFor();
+    assert.equal(await lost.evaluate(() => globalThis.calls.create_team), 1);
+    await lost.getByRole('button', { name: '아니요, 새 팀 만들기' }).evaluate((b) => { b.click(); b.click(); });
+    await lost.locator('[role=tablist]').locator('visible=true').first().waitFor();
+    assert.equal(await lost.evaluate(() => globalThis.calls.create_team), 2);
     const inv = await open('start=login&link=' + encodeURIComponent('kickday://join?code=abcd1234efgh'));
     await inv.getByRole('button', { name: '이메일로 로그인' }).click();
     await inv.getByRole('textbox', { name: '이메일', exact: true }).fill('kickday@example.com');

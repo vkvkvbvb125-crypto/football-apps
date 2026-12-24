@@ -89,10 +89,10 @@ function HeroSkeleton() {
     <View style={styles.skeleton} accessibilityRole="progressbar" accessibilityLabel="다음 경기를 불러오고 있어요">
       <Pulse>
         <Skeleton width="40%" height={12} />
-        <Skeleton width="60%" height={45} style={styles.skTime} />
+        <Skeleton width="60%" height={48} style={styles.skTime} />
         <Skeleton width="75%" height={12} />
         <View style={styles.skLine} />
-        <Skeleton height={43} round={13} />
+        <Skeleton height={48} round={13} />
       </Pulse>
       <Text style={styles.skText}>다음 경기를 불러오고 있어요</Text>
     </View>
@@ -411,32 +411,32 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   content: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 16 },
   mint: { color: colors.green },
-  card: { ...raised, backgroundColor: colors.card, borderRadius: 19 },
+  card: { ...raised, backgroundColor: '#192322', borderRadius: 19 },
 
   live: { marginBottom: 16 },
   hello: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.3, marginTop: 4, marginBottom: 16 },
 
   note: { marginTop: 12 },
 
-  skeleton: { ...raised, backgroundColor: colors.card, borderRadius: 23, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 },
-  skTime: { marginTop: 18, marginBottom: 10 },
-  skLine: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
-  skText: { color: colors.textMuted, ...font.sub, lineHeight: 16, marginTop: 13 },
+  skeleton: { ...raised, backgroundColor: colors.card, borderRadius: 23, padding: 16 },
+  skTime: { marginTop: 16, marginBottom: 12 },
+  skLine: { height: 1, backgroundColor: colors.border, marginVertical: 16 },
+  skText: { color: colors.textBody, ...font.sub, lineHeight: 20, marginTop: 12 },
 
   emptyTop: { flexGrow: 1, justifyContent: 'center', marginHorizontal: -16 },
-  emptyArt: { width: 266, maxWidth: '89%', height: 136, marginBottom: 16 },
+  emptyArt: { width: 280, maxWidth: '89%', height: 144, marginBottom: 12 },
 
-  quick: { flexDirection: 'row', gap: 9, marginTop: 16, marginBottom: 14 },
-  quickTile: { ...raised, flex: 1, minHeight: 81, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  quickText: { color: colors.text, fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: -0.5 },
+  quick: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 16 },
+  quickTile: { ...raised, flex: 1, minHeight: 80, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  quickText: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600', letterSpacing: -0.3 },
 
-  cta: { minHeight: 69, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 6, borderWidth: 1, borderColor: raised.borderColor },
+  cta: { minHeight: 72, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 8, borderWidth: 1, borderColor: raised.borderColor },
   ctaBody: { flex: 1, minWidth: 0 },
   ctaTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   ctaSub: { color: '#c2cfca', fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4 },
 
   rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
-  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 13 },
+  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 12 },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8 },
-  linkText: { color: LINK, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
+  linkText: { color: LINK, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
 });

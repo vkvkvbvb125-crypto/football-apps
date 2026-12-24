@@ -59,7 +59,7 @@ export function MatchHero({ iso, kind, place, rain, going, capacity, note, peopl
           <Text style={styles.date}>{when.date}</Text>
           <Text style={styles.kind}>{kind}</Text>
         </View>
-        <Text style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.08), letterSpacing: timeSize * -0.09 }]} maxFontSizeMultiplier={1.2}>{when.time}</Text>
+        <Text style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.08), letterSpacing: timeSize * -0.065 }]} maxFontSizeMultiplier={1.2}>{when.time}</Text>
         <View style={styles.whereRow}>
           <View style={styles.pin}><Icon name="map-pin" size={16} color={colors.text} /></View>
           <Text style={styles.where}>{place}</Text>
@@ -88,24 +88,24 @@ const styles = StyleSheet.create({
   venueArt: { width: '98%', height: 80, transform: [{ rotate: '-6deg' }] },
   venueLabel: { flexDirection: 'row', alignItems: 'center' },
   venueText: { color: colors.text, fontSize: 12, lineHeight: 24, fontWeight: '600', letterSpacing: -0.4 },
-  heroTap: { alignSelf: 'stretch', paddingBottom: 12 },
+  heroTap: { alignSelf: 'stretch', paddingBottom: 16 },
   // 긴 상대 팀 이름은 공·코트와 겹치지 않게 다음 줄로
-  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, minHeight: 24, maxWidth: '64%' },
+  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, minHeight: 24, maxWidth: '64%' },
   dday: { backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 6 },
   // 날짜(14)와 크기가 달라 밑선을 1 내려 맞춘다
   ddayText: { top: 1, color: colors.onGreen, fontSize: 12, lineHeight: 24, fontWeight: '800', ...font.num },
   date: { color: colors.text, fontSize: 14, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, ...font.num },
-  kind: { top: 1, color: colors.textBody, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
-  time: { color: colors.text, fontWeight: '800', marginTop: 10, paddingRight: 8, /* 좁힌 자간만큼 끝 글자가 잘리지 않게 */ transform: [{ translateX: -2 }, { skewX: '-5deg' }], alignSelf: 'flex-start', ...font.num },
+  kind: { top: 1, color: colors.textMuted, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
+  time: { color: colors.text, fontWeight: '800', marginTop: 8, paddingLeft: 4, paddingRight: 8, /* 좁힌 자간만큼 끝 글자가 잘리지 않게 */ transform: [{ skewX: '-5deg' }], alignSelf: 'flex-start', ...font.num },
   pin: { height: 24, justifyContent: 'center' },
-  whereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24, maxWidth: '58%', marginTop: 3 },
-  where: { color: colors.textBody, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.6, flexShrink: 1 },
+  whereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24, maxWidth: '58%', marginTop: 4 },
+  where: { color: colors.text, fontSize: 14, lineHeight: 24, fontWeight: '600', letterSpacing: -0.4, flexShrink: 1 },
   // 공·코트 아래 빈 곳. 늦게 와도 아래 투표 버튼을 밀지 않게 자리를 차지하지 않는다
-  rain: { position: 'absolute', right: 0, bottom: 2, maxWidth: '42%', textAlign: 'right', color: colors.textBody, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4, ...font.num },
+  rain: { position: 'absolute', right: 0, bottom: 4, maxWidth: '42%', textAlign: 'right', color: colors.textBody, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4, ...font.num },
   divider: { height: 1, backgroundColor: '#ffffff1b' },
-  attRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 51 },
-  attCounts: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  attRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48 },
+  attCounts: { flexDirection: 'row', alignItems: 'baseline', gap: 8, flexShrink: 1 },
   attLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
-  attCount: { color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
+  attCount: { flexShrink: 1, color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
   attTotal: { color: colors.textBody, fontSize: 13, fontWeight: '500', ...font.num },
 });

@@ -44,8 +44,8 @@ export function SocialLoginScreen({ navigation }: any) {
     });
 
   return (
-    <View style={styles.root}>
-      <Glow />
+    <View style={styles.backdrop}>
+      <View pointerEvents="none" style={styles.light}><Glow /></View>
       <SafeAreaView style={styles.root}>
         <StackHeader title="간편 로그인" onBack={navigation.goBack} />
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -74,17 +74,19 @@ export function SocialLoginScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  backdrop: { flex: 1, backgroundColor: colors.bgRoot },
+  light: { ...StyleSheet.absoluteFill, opacity: 0.64 },
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
   scene: { flexGrow: 1, paddingBottom: 24 },
   ball: { justifyContent: 'flex-end' },
-  title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
-  hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
+  title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 24, letterSpacing: -0.8, lineHeight: 32, textAlign: 'center' },
+  hint: { marginTop: 8, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
   tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 104, marginTop: 16 },
-  tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.card },
+  tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: '#20282A' },
   blank: { backgroundColor: 'transparent' },
   off: { opacity: 0.6 },
   mark: { width: 40, height: 40, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  name: { color: colors.text, ...font.sub, lineHeight: 24 },
+  name: { color: colors.text, ...font.sub, fontSize: 15, fontWeight: '700', lineHeight: 24 },
   note: { minHeight: 24, marginTop: 16, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
   failed: { color: colors.danger },
 });

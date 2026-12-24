@@ -38,8 +38,8 @@ export function LoginScreen({ navigation }: any) {
   );
 
   return (
-    <View style={styles.root}>
-      <Glow />
+    <View style={styles.backdrop}>
+      <View pointerEvents="none" style={styles.light}><Glow /></View>
       <SafeAreaView style={styles.root}>
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <View style={[styles.scene, { minHeight: above }]}><BallArt /></View>
@@ -69,18 +69,20 @@ export function LoginScreen({ navigation }: any) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  backdrop: { flex: 1, backgroundColor: colors.bgRoot },
+  light: { ...StyleSheet.absoluteFill, opacity: 0.64 },
   body: { flexGrow: 1, alignItems: 'center', paddingHorizontal: size.inset, paddingBottom: 16 },
   scene: { alignSelf: 'stretch', justifyContent: 'flex-end', paddingBottom: 24 },
-  title: { marginTop: 24, marginBottom: 24, color: colors.text, ...font.lead, fontSize: 24, textAlign: 'center' },
+  title: { marginTop: 24, marginBottom: 24, color: colors.text, ...font.lead, fontSize: 26, letterSpacing: -0.9, textAlign: 'center' },
   notice: { marginBottom: 16, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
   button: { alignSelf: 'stretch', marginBottom: 12 },
   slot: { alignSelf: 'stretch' },
   hidden: { opacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   bar: { width: 1, height: 12, backgroundColor: colors.border },
-  touch: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  link: { color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  touch: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  link: { color: colors.textBody, ...font.sub, fontSize: 14, fontWeight: '600', lineHeight: 24 },
   inline: { textDecorationLine: 'underline' },
-  terms: { marginTop: 24, paddingHorizontal: 8, justifyContent: 'center' },
-  termsText: { color: colors.textMuted, ...font.sub, lineHeight: 20, textAlign: 'center' },
+  terms: { minHeight: 44, marginTop: 12, paddingHorizontal: 8, justifyContent: 'center' },
+  termsText: { color: colors.textMuted, ...font.sub, letterSpacing: -0.2, lineHeight: 20, textAlign: 'center' },
 });

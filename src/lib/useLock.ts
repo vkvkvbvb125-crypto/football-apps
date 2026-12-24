@@ -32,6 +32,6 @@ export function useLock() {
 
 /** 우리가 쓴 한국어 안내면 그대로, 서버의 영어 오류면 대신할 문구 */
 export const errorText = (e: unknown, fallback: string) => {
-  const message = (e as { message?: string } | null)?.message ?? '';
+  const message = ((e as { message?: string } | null)?.message ?? '').replace(/^\w*Error: /, ''); // supabase 는 연결 오류 앞에 이름을 붙인다
   return /[가-힣]/.test(message) ? message.replace(/총무/g, '팀장') : fallback; // 서버 함수 안내는 아직 옛 이름을 쓴다
 };

@@ -32,6 +32,7 @@ const take = async (table, teamId) => {
 
 registerHooks({
   resolve(spec, ctx, next) {
+    if (/async-storage$/.test(spec)) return { url: 'data:text/javascript,export default { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };', shortCircuit: true }; // 오프라인 일정 보관
     if (/\/lib\/supabase$/.test(spec)) return { url: 'data:text/javascript,export const supabase = globalThis.__fakeSupabase;', shortCircuit: true };
     // bookingStore 가 불러오는 attendanceStore 의 알림·인증 의존성 (이 점검에서는 쓰지 않음)
     if (/\/notifications\/services\/pushService$/.test(spec)) return { url: 'data:text/javascript,export const notifyTeam = async () => ({ total: 1, pushed: 1 }); export const notifyTeamOrTell = () => {}; export const notifyPromotion = async () => {};', shortCircuit: true };

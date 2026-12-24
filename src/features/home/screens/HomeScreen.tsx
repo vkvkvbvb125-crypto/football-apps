@@ -15,6 +15,7 @@ import { Pulse, Skeleton } from '../../../components/Skeleton';
 import { StatusNote } from '../../../components/StatusNote';
 import { TabHeader } from '../../../components/TabHeader';
 import { Text } from '../../../components/nativeText';
+import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { sportOf } from '../../../lib/sport';
 import { Icon, type IconName } from '../../../kickday/Icon';
@@ -31,6 +32,7 @@ import { ScheduleRow, matchTypeChip } from '../../attendance/components/Schedule
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
 import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/matchWhen';
+import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -128,16 +130,17 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const timeSize = Math.min(56, Math.max(45, (width * 52) / 360));
 
   const [venueOpen, setVenueOpen] = useState(false);
-  const newsPanel = useState(false);
   const loadAll = () =>
     activeTeam
       ? Promise.all([loadMatches(), loadMembers(), loadSettlements(activeTeam.team.id, activeTeam.membershipId), loadAnnouncements(), loadPolls()])
       : Promise.resolve();
   const { refreshing, onRefresh } = useRefresh(loadAll);
 
+  // 끊겼다가 다시 연결되면 저장된 일정 대신 새 자료로
+  const online = useOnline((s) => s.online);
   useEffect(() => {
-    loadAll();
-  }, [activeTeam?.team.id]);
+    if (online) loadAll();
+  }, [activeTeam?.team.id, online]);
 
   const [next = null, ...upcoming] = useMemo(() => {
     const now = Date.now();
@@ -148,6 +151,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
   if (!activeTeam) return null;
+  if (!online) return <SavedScheduleScreen teamId={activeTeam.team.id} />;
 
   const isAdmin = activeTeam.role === 'admin';
   const capacity = next?.capacity ?? sportOf(activeTeam.team).capacity;
@@ -210,7 +214,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   // 시안 23·24 아래쪽 — 경기를 못 불러와도 다른 소식과 화면으로는 갈 수 있다
   const newsAndLinks = (
     <>
-      <SectionTitle title="팀 소식" action="전체 보기" onAction={() => newsPanel[1](true)} />
+      <SectionTitle title="팀 소식" action="전체 보기" onAction={() => navigation.navigate('Notifications')} />
       <ListGroup>
         {news()}
         {!topNotice && <ListRow icon="megaphone" title="아직 올라온 공지가 없어요" />}
@@ -225,7 +229,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <TabHeader title="홈" brand panel={newsPanel} onTeamPress={showLoading || showError ? () => navigation.navigate('Team') : undefined} />
+      <TabHeader title="홈" brand onTeamPress={showLoading || showError ? () => navigation.navigate('Team') : undefined} />
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -392,7 +396,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             )}
             {news({ notice: !isAdmin && !!topNotice, share: shareInBanner }).length > 0 && (
               <>
-                <SectionTitle title="팀 소식" action="전체 보기" onAction={() => newsPanel[1](true)} />
+                <SectionTitle title="팀 소식" action="전체 보기" onAction={() => navigation.navigate('Notifications')} />
                 <ListGroup>{news({ notice: !isAdmin && !!topNotice, share: shareInBanner })}</ListGroup>
               </>
             )}

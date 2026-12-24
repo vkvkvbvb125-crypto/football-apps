@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/useLock';
 import { create } from 'zustand';
 import { notifyPromotion } from '../../notifications/services/pushService';
 import {
@@ -15,6 +16,7 @@ import {
   type TeamMembership,
   type TeamMemberWithProfile,
 } from '../services/teamService';
+import { keepScheduleIf } from '../../../lib/savedSchedule';
 import type { SkillTag } from '../../../types/database';
 import type { Sport } from '../../../lib/sport';
 
@@ -25,6 +27,8 @@ interface TeamState {
   /** 멤버 목록을 불러오지 못했다 */
   membersFailed: boolean;
   loaded: boolean;
+  /** 팀 목록을 불러오지 못했다 — 팀이 없는 것과 구분한다 (시안 71) */
+  membershipsFailed: boolean;
   loading: boolean;
   error: string | null;
   loadMemberships: () => Promise<void>;
@@ -99,6 +103,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   activeTeam: null,
   members: [],
   membersFailed: false,
+  membershipsFailed: false,
   loaded: false,
   loading: false,
   error: null,
@@ -109,10 +114,11 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       const memberships = await fetchMyMemberships();
       if (seq !== membershipSeq) return;
       const current = memberships.find((m) => isActiveTeam(m.team.id)); // 다시 읽어도 보던 팀 그대로
-      set({ memberships, activeTeam: current ?? memberships[0] ?? null, loaded: true });
+      set({ memberships, activeTeam: current ?? memberships[0] ?? null, loaded: true, membershipsFailed: false });
+      void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId)); // 나간 팀의 일정은 기기에서도 지운다
       void readMembers(false); // 방금 읽은 역할이니 명단과 달라도 되묻지 않는다
     } catch (err) {
-      if (seq === membershipSeq) set({ error: err instanceof Error ? err.message : '팀 정보를 불러오지 못했습니다.', loaded: true });
+      if (seq === membershipSeq) set({ error: errorText(err, '팀 정보를 불러오지 못했습니다.'), loaded: true, membershipsFailed: true });
     } finally {
       if (seq === membershipSeq) set({ loading: false });
     }
@@ -130,7 +136,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       await createTeamRequest(name, sport);
       await get().loadMemberships();
     } catch (err) {
-      set({ error: err instanceof Error ? err.message : '팀 생성에 실패했습니다.', loading: false });
+      set({ error: errorText(err, '팀 생성에 실패했습니다.'), loading: false });
     }
   },
   joinTeam: async (inviteCode) => {
@@ -140,7 +146,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       await get().loadMemberships();
     } catch (err) {
       set({
-        error: err instanceof Error ? err.message : '팀 가입에 실패했습니다. 초대코드를 확인하세요.',
+        error: errorText(err, '팀 가입에 실패했습니다. 초대코드를 확인하세요.'),
         loading: false,
       });
     }
@@ -175,7 +181,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   },
   reset: () => {
     membershipSeq++;
-    set({ memberships: [], activeTeam: null, members: [], membersFailed: false, loaded: false, loading: false, error: null });
+    set({ memberships: [], activeTeam: null, members: [], membersFailed: false, membershipsFailed: false, loaded: false, loading: false, error: null });
   },
 }));
 

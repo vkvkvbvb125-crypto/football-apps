@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류). 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -21,6 +21,17 @@ import { MembersScreen } from '../../src/features/team/screens/MembersScreen';
 import { RegionScreen } from '../../src/features/team/screens/RegionScreen';
 import { AnnouncementsScreen } from '../../src/features/announcements/screens/AnnouncementsScreen';
 import { AnnouncementScreen } from '../../src/features/announcements/screens/AnnouncementScreen';
+import { NotificationsScreen } from '../../src/features/notifications/NotificationsScreen';
+import { MyPageScreen } from '../../src/features/profile/MyPageScreen';
+import { RecordsScreen } from '../../src/features/profile/RecordsScreen';
+import { AppSettingsScreen } from '../../src/features/account/AppSettingsScreen';
+import { ConnectionErrorScreen } from '../../src/features/offline/ConnectionErrorScreen';
+import { SavedScheduleScreen } from '../../src/features/offline/SavedScheduleScreen';
+import { useRecordsStore } from '../../src/features/profile/recordsStore';
+import { useAuthStore } from '../../src/features/auth/stores/authStore';
+import { useOnline } from '../../src/lib/online';
+import { device } from '../../src/lib/permissions';
+import { toSaved, useSavedSchedule } from '../../src/lib/savedSchedule';
 import { colors } from '../../src/theme';
 import { useTeamStore } from '../../src/features/team/stores/teamStore';
 import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
@@ -51,7 +62,7 @@ const match = {
   id: 'g1', team_id: 't1', match_date: iso('2026-12-26T20:00:00+09:00'), location: '잠실 풋살파크 A구장', address: '서울 송파구 잠실동', latitude: params.has('weather') ? 37.51 : null, longitude: params.has('weather') ? 127.07 : null,
   place_category: null, vote_deadline: iso('2026-12-25T23:59:00+09:00'), status: 'open' as const, quarter_minutes: 10, team_count: 2, capacity: 10, venue_id: null, location_pending: false,
   match_type: 'intra' as const, opponent_name: null, created_by: 'm1', created_at: iso('2026-12-20T00:00:00+09:00'),
-  votes: members.slice(1, 10).map((m, i) => ({ id: `v${i}`, match_id: 'g1', team_member_id: m.id, status: 'attend' as const, updated_at: iso(`2026-12-2${1 + Math.floor(i / 3)}T1${i % 3}:00:00+09:00`) })),
+  votes: members.slice(params.has('pend') ? 4 : 1, 10).map((m, i) => ({ id: `v${i}`, match_id: 'g1', team_member_id: m.id, status: 'attend' as const, updated_at: iso(`2026-12-2${1 + Math.floor(i / 3)}T1${i % 3}:00:00+09:00`) })),
 };
 
 const fullMatch = { ...match, capacity: 9 };
@@ -74,8 +85,8 @@ const fav = (id: string, name: string, default_fee: number | null) => ({ id, tea
 useBookingStore.setState({ teamId: 't1', loaded: true, error: null, load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
   byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
 // 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않고 결과만 흉내낸다 (&notify=partial|none|fail, 없으면 모두 성공)
-const sendNotice = ({ userIds }: { userIds?: string[] }) => {
-  const n = userIds?.length ?? members.length - 1;
+const sendNotice = ({ userIds, excludeUserId }: { userIds?: string[]; excludeUserId?: string }) => {
+  const n = userIds?.filter((id) => id !== excludeUserId).length ?? members.length - 1;
   const how = params.get('notify');
   if (how === 'fail') return { error: new Error('끊김'), data: null };
   if (how === 'none') return { error: null, data: { sent: 0, recipients: n } };
@@ -86,14 +97,30 @@ const wx = params.get('weather');
 Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : ({ error: null, data: name === 'fetch-weather'
   ? wx === 'rain' ? { available: true, range: 'short', temperature: '4', precipitationChance: '80', precipitationType: '1', sky: '4' } : { available: true, range: 'short', temperature: '3', precipitationChance: '10', precipitationType: '0', sky: '1' }
   : name === 'search-places' ? { results: [place('k1', '하이파이브 스타디움 1구장', '서울 성동구 성수동', 37.52, 127.08), place('k2', '뚝섬 풋살장', '서울 광진구 자양동', 37.53, 127.07)] } : {} }) } });
-supabase.rpc = (async () => ({ data: { sync: 'no_settlement' }, error: null })) as never;
+// 회원 탈퇴는 예시 응답만 — &fail 이면 실패, 성공해도 아무것도 지우지 않는다
+const plans: Record<string, unknown[]> = {
+  handover: [{ team_id: 't1', team_name: '킥데이 FC', action: 'handover', other_admins: 1, heir_id: 'u2', heir_name: '김민준' }],
+  mixed: [{ team_id: 't1', team_name: '킥데이 FC', action: 'delete', other_members: 9 }, { team_id: 't2', team_name: '왕십리 유나이티드', action: 'handover', other_admins: 2, heir_id: 'u2', heir_name: '김민준' }],
+  alone: [{ team_id: 't1', team_name: '킥데이 FC', action: 'delete', other_members: 0 }],
+};
+const planIs = params.get('plan') ?? (role === 'admin' ? 'handover' : 'member');
+supabase.rpc = (async (name: string) => {
+  if (name === 'account_deletion_plan') return planIs === 'error' ? { data: null, error: { message: 'network' }, status: 0 } : { data: plans[planIs] ?? [], error: null, status: 200 };
+  if (name === 'delete_my_account') { await new Promise((r) => setTimeout(r, 300)); return params.has('fail') ? { data: null, error: { message: 'boom', code: 'XX000' }, status: 500 } : { data: null, error: null, status: 204 }; }
+  return { data: { sync: 'no_settlement' }, error: null, status: 200 };
+}) as never;
 if (params.has('geo')) {
   const pos = { coords: { latitude: 37.515, longitude: 127.08, accuracy: 10 }, timestamp: Date.now() };
   Object.defineProperty(navigator, 'permissions', { value: { query: async () => ({ state: 'granted' }) } });
   Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: (ok: (p: unknown) => void) => ok(pos), watchPosition: () => 0, clearWatch() {} } });
 }
 
-useTeamStore.setState({ activeTeam: { membershipId: 'm1', role, team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
+const mine = { membershipId: 'm1', role, team };
+const second = { membershipId: 'z1', role: planIs === 'mixed' ? ('admin' as const) : ('member' as const), team: { ...team, id: 't2', name: '왕십리 유나이티드' } };
+useTeamStore.setState({ activeTeam: mine, memberships: planIs === 'alone' ? [mine] : [mine, second], members, loaded: true, loadMembers: noop, loadMemberships: noop });
+const session = { user: { id: 'u1', email: 'kickday@example.com' } } as never;
+useAuthStore.setState({ session, initialized: true });
+useAuthStore.subscribe((s) => { if (s.session !== session) useAuthStore.setState({ session }); }); // 시작 때 '로그인 없음'으로 덮이지 않게
 useAttendanceStore.setState({ teamId: 't1', matches: [past, roomy, later, filled], loaded: true, loadMatches: noop,
   createMatch: async (input: unknown) => addMatches([input]), createMatches: async (inputs: unknown[]) => addMatches(inputs),
   updateMatch: async (id: string, input: unknown) => (useAttendanceStore.setState((s) => ({ matches: s.matches.map((m) => (m.id === id ? { ...m, ...toRow(input) } : m)) })), true),
@@ -101,9 +128,32 @@ useAttendanceStore.setState({ teamId: 't1', matches: [past, roomy, later, filled
   // 서버 대신 화면 안의 표만 바꾼다 — 실제 voteWithToast·토스트를 눌러 볼 수 있게
   vote: async (id: string, status: 'attend' | 'absent' | 'undecided') => useAttendanceStore.setState((s) => ({ matches: s.matches.map((m) => m.id !== id ? m : { ...m, votes: [...m.votes.filter((v) => v.team_member_id !== 'm1'), { id: 'mine', match_id: id, team_member_id: 'm1', status, updated_at: new Date().toISOString() }] }) })) } as never);
 useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] });
-useNotificationsStore.setState({ load: noop, loaded: true, notifications: [
-  { id: 'n1', user_id: 'u1', team_id: 't1', title: '새 공지가 올라왔어요', body: '토요일은 흰색 상의 챙겨 주세요', is_read: false, created_at: iso('2026-12-24T09:00:00+09:00') } as never,
-] });
+const notes = params.get('notes');
+const note = (id: string, title: string, body: string, at: string, is_read = true, team_id = 't1') => ({ id, user_id: 'u1', team_id, title: `${team_id === 't1' ? '킥데이 FC' : '왕십리 유나이티드'} ${title}`, body, is_read, created_at: iso(`2026-12-${at}+09:00`) });
+useNotificationsStore.setState({ load: noop, loaded: notes !== 'loading', loading: notes === 'loading', failed: notes === 'error', markRead: async (id: string) => useNotificationsStore.setState((s) => ({ notifications: s.notifications.map((n) => (n.id === id ? { ...n, is_read: true } : n)) })),
+  markAllRead: async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); useNotificationsStore.setState((s) => ({ notifications: s.notifications.map((n) => ({ ...n, is_read: true })) })); },
+  notifications: notes ? [] : [
+    note('n1', '정산 요청', '12월 19일 경기 회비 15,000원을 보내 주세요', '24T09:50:00', false), note('n2', '공지사항', '토요일은 흰색 상의 챙겨 주세요', '24T09:00:00', false), note('n3', '참석 투표 독촉', '12월 26일 경기 참석 투표를 아직 안 하셨어요', '24T07:00:00'),
+    note('n4', '새 경기 4건', '12월 26일 (토) 20:00부터 매주 경기가 등록됐어요', '23T20:00:00'), note('n5', '경기 일정 변경', '12월 26일 (토) 20:00 · 잠실 풋살파크 A구장', '22T12:00:00'), note('n6', '정산 요청', '12월 5일 경기 회비 12,000원을 보내 주세요', '21T12:00:00', true, 't2'),
+  ] as never });
+// 내 기록: 시안 87·89 와 같은 숫자
+const rec = params.get('rec');
+const games = [past, { ...past, id: 'h1', match_date: iso('2026-12-12T20:00:00+09:00'), location: '성수 하이파이브' }, { ...past, id: 'h2', team_id: 't2', match_date: iso('2026-12-05T09:00:00+09:00'), location: null, match_type: 'external' as const, opponent_name: 'FC 서초' }];
+const zero = rec === 'none';
+useRecordsStore.setState({ key: 'preview', load: noop, failed: rec === 'error', data: rec === 'loading' || rec === 'error' ? null : {
+  played: zero ? 0 : 32, goals: rec === 'nogoals' ? null : zero ? 0 : 18, assists: rec === 'nogoals' ? null : zero ? 0 : 7, month: zero ? { played: 0, total: 0 } : { played: 8, total: 10 },
+  months: [4, 5, 3, 6, 6, 8].map((n, i) => ({ label: `${7 + i}월`, played: zero ? 0 : n })), recent: zero ? [] : games.map((m, i) => ({ match: m, score: ['3 : 2', '2 : 2', null][i] })) } });
+// 기기 권한과 연결 상태. 미리보기의 요청은 모두 막혀 있으므로 &offline 이 아니면 연결된 것으로 붙잡아 둔다
+const perm = params.get('perm');
+for (const kind of ['notifications', 'location'] as const) {
+  const now = { granted: kind === 'notifications' && !perm, canAskAgain: true };
+  Object.assign(device[kind], { supported: !(perm === 'web' && kind === 'notifications'), get: async () => { if (perm === 'unknown') throw new Error('모름'); return now; }, ask: async () => ((now.granted = true), now) });
+}
+device.openSettings = async () => {};
+const offline = params.has('offline');
+useOnline.setState({ online: !offline });
+useOnline.subscribe((s) => { if (s.online === offline) useOnline.setState({ online: !offline }); });
+useSavedSchedule.setState({ saved: params.get('offline') === 'empty' ? null : toSaved({ userId: 'u1', teamId: 't1', teamName: team.name, membershipId: 'm1' }, [match, later, filled], Date.parse('2026-12-24T09:40:00+09:00')) });
 useAnnouncementsStore.setState({ loaded: true, announcements: [
   { id: 'a1', team_id: 't1', author_id: role === 'member' ? 'm2' : 'm1', title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 주 토요일 자체전은 흰색 상의를 입고 진행해요. 조끼는 제가 챙겨 갈게요.\n\n팀을 나누고 바로 시작할 수 있게 오후 7시 50분까지 A구장 입구에 모여 주세요!', is_pinned: true, created_at: iso('2026-12-24T08:00:00+09:00'), updated_at: iso('2026-12-24T08:00:00+09:00') },
   ...([['a2', '12월 구장비 안내', '구장비는 정산 화면에서 확인해 주세요.', 20], ['a3', '연말 경기 일정', '31일 경기까지 하고 1월 첫 주는 쉬어요.', 18], ['a4', '신규 팀원 소개', '한승우 님이 합류했어요. 반갑게 맞아 주세요.', 13]] as const).map(([id, title, body, day]) => ({ id, team_id: 't1', author_id: role === 'member' ? 'm2' : 'm1', title, body, is_pinned: false, created_at: iso(`2026-12-${day}T08:00:00+09:00`), updated_at: iso(`2026-12-${day}T08:00:00+09:00`) })),
@@ -218,8 +268,14 @@ function Preview() {
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
         <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Navigator initialRouteName={params.has('blocked') ? 'ConnectionError' : 'Main'} screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Main" component={MainTabNavigator} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
+            <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
+            <Stack.Screen name="SavedSchedule">{() => <SavedScheduleScreen />}</Stack.Screen>
+            <Stack.Screen name="Notifications" component={NotificationsScreen} />
+            <Stack.Screen name="MyPage" component={MyPageScreen} />
+            <Stack.Screen name="Records" component={RecordsScreen} />
+            <Stack.Screen name="AppSettings" component={AppSettingsScreen} />
             <Stack.Screen name="TeamSettings" component={TeamSettingsScreen} />
             <Stack.Screen name="Members" component={MembersScreen} />
             <Stack.Screen name="Region" component={RegionScreen} />

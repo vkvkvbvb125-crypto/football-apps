@@ -64,7 +64,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
   return (
     <ScreenGradient>
-      <TabHeader title={isAdmin ? '팀' : '우리 팀'} hideTeam hideBell right={<PrimaryButton compact quiet icon={isAdmin ? 'circle-user-round' : undefined} label="내 정보" onPress={() => navigation.navigate('Profile')} />} />
+      <TabHeader title={isAdmin ? '팀' : '우리 팀'} hideTeam hideBell right={<PrimaryButton compact quiet icon={isAdmin ? 'circle-user-round' : undefined} label="내 정보" onPress={() => navigation.navigate('MyPage')} />} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Appear index={0}>
           {isAdmin ? (

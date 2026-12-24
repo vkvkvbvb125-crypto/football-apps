@@ -1,40 +1,110 @@
-// src/features/profile/ProfileScreen.tsx — '내 정보' 탭 임시 화면
-// ponytail: 시안 65(마이페이지)·87(내 정보: 레벨·경기 수·득점)이 아직 없어 이름·팀·계정 메뉴만 둔다. 87 구현 때 이 파일을 교체.
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { ScreenGradient } from '../../components/ScreenGradient';
-import { TabHeader } from '../../components/TabHeader';
+// 내 정보 탭 (시안 87) — 숫자는 모두 지난 경기 기록에서 계산한다(records.ts). 자료가 없는 레벨·매칭 팀·관심 경기는 두지 않는다.
+import { useEffect } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Avatar } from '../../components/Avatar';
+import { ErrorRetry } from '../../components/ErrorRetry';
+import { IconButton } from '../../components/IconButton';
+import { ListGroup, ListRow, SectionTitle } from '../../components/ListGroup';
 import { Pressable } from '../../components/Pressable';
+import { ScreenGradient } from '../../components/ScreenGradient';
+import { Pulse, Skeleton } from '../../components/Skeleton';
+import { StackHeader } from '../../components/StackHeader';
 import { Text } from '../../components/nativeText';
-import { AccountLinks } from '../account/AccountLinks';
+import { useRefresh } from '../../lib/useRefresh';
+import { Icon, type IconName } from '../../kickday/Icon';
+import { colors, font, raised, size } from '../../theme';
 import { useTeamStore } from '../team/stores/teamStore';
-import { signOutWithCleanup } from '../../lib/sessionCleanup';
-import { color, layout } from '../../kickday/tokens';
+import { useRecordsStore } from './recordsStore';
 
-export function ProfileScreen() {
+export function ProfileScreen({ navigation }: any) {
   const activeTeam = useTeamStore((s) => s.activeTeam);
+  const teams = useTeamStore((s) => s.memberships.length);
   const me = useTeamStore((s) => s.members.find((m) => m.id === s.activeTeam?.membershipId));
+  const loadMembers = useTeamStore((s) => s.loadMembers);
+  const { data, failed, load } = useRecordsStore();
+  const reload = () => Promise.all([load(), loadMembers()]);
+  const { refreshing, onRefresh } = useRefresh(reload);
+  const teamId = activeTeam?.team.id;
+
+  // 다른 화면에서 경기를 끝내거나 기록을 남기고 돌아왔을 때도 맞는 숫자가 되게 들어올 때마다 다시 센다
+  useEffect(() => {
+    if (!teamId) return;
+    void reload();
+    return navigation.addListener('focus', () => void load());
+  }, [teamId]);
+
+  if (!activeTeam) return null;
+  const name = me?.displayName ?? '';
+  const month = data?.month;
+  const stats: [IconName, string, string | null][] = [
+    ['goal', '참여 경기', data && `${data.played}회`],
+    ['target', '득점', data && (data.goals == null ? '—' : `${data.goals}골`)],
+    ['users-round', '도움', data && (data.assists == null ? '—' : `${data.assists}개`)],
+  ];
+
   return (
     <ScreenGradient>
-      <TabHeader title="내 정보" hideTeam />
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.card}>
-          <Text style={styles.name}>{me?.displayName ?? '내 계정'}</Text>
-          <Text style={styles.sub}>{activeTeam ? `${activeTeam.team.name} · ${activeTeam.role === 'admin' ? '팀장' : '팀원'}` : ''}</Text>
+      <StackHeader center title="내 정보" onBack={() => navigation.navigate('Home')} right={<IconButton bare icon="settings" label="설정" onPress={() => navigation.navigate('AppSettings')} />} />
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
+        <View style={styles.player}>
+          <Avatar id={activeTeam.membershipId} name={name || activeTeam.team.name} size={78} />
+          <View style={styles.grow}>
+            {name ? <Text accessibilityRole="header" style={styles.name}>{name}</Text> : <Skeleton width="45%" height={20} />}
+            <Text style={styles.small}>{activeTeam.team.name} · {activeTeam.role === 'admin' ? '팀장' : '팀원'}</Text>
+            {!data && !failed && <Pulse><View style={styles.meter}><Skeleton height={8} /></View></Pulse>}
+            {month && month.total > 0 && (
+              <View style={styles.meter} accessible accessibilityLabel={`이번 달 ${month.total}경기 가운데 ${month.played}경기 참석`}>
+                <View style={styles.track}><View style={[styles.fill, { width: `${(month.played / month.total) * 100}%` }]} /></View>
+                <Text style={[styles.small, styles.right]}>이번 달 참석 {month.played} / {month.total}경기</Text>
+              </View>
+            )}
+          </View>
         </View>
-        <Pressable style={styles.row} onPress={signOutWithCleanup} accessibilityRole="button">
-          <Text style={styles.rowText}>로그아웃</Text>
-        </Pressable>
-        <AccountLinks />
+
+        {!data && failed ? (
+          <View style={styles.stats}><View style={[styles.grow, styles.failed]}><ErrorRetry message="기록을 불러오지 못했어요" onRetry={load} /></View></View>
+        ) : (
+          <View style={styles.stats}>
+            {stats.map(([icon, label, value], i) => (
+              <Pressable key={label} onPress={() => navigation.navigate('Records')} accessibilityRole="button" accessibilityLabel={`${label} ${value === '—' ? '기록 없음' : value ?? '불러오는 중'}, 기록 보기`} style={[styles.stat, i > 0 && styles.line]}>
+                <Icon name={icon} size={21} color={colors.iconTint} />
+                <Text style={styles.small}>{label}</Text>
+                {value ? <Text style={styles.value}>{value}</Text> : <Pulse><View style={styles.wait}><Skeleton width={40} height={16} /></View></Pulse>}
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {data && teams > 1 && <Text style={styles.note}>참여 중인 {teams}개 팀의 기록을 더했어요.</Text>}
+
+        <SectionTitle title="내 활동" />
+        <ListGroup>
+          <ListRow icon="chart-no-axes-column" title="기록 · 통계" onPress={() => navigation.navigate('Records')} />
+          <ListRow icon="calendar-days" title="참여 경기" onPress={() => navigation.navigate('Attendance')} />
+        </ListGroup>
+        <SectionTitle title="계정" />
+        <ListGroup>
+          <ListRow icon="circle-user-round" title="프로필과 팀 설정" onPress={() => navigation.navigate('MyPage')} />
+        </ListGroup>
       </ScrollView>
     </ScreenGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: layout.inset, gap: 12 },
-  card: { backgroundColor: color.card, borderRadius: layout.cardRadius, padding: 18, gap: 4 },
-  name: { color: color.text, fontSize: 20, fontWeight: '700' },
-  sub: { color: color.secondary, fontSize: 13, fontWeight: '500' },
-  row: { backgroundColor: color.card, borderRadius: layout.controlRadius, minHeight: layout.buttonHeight, justifyContent: 'center', paddingHorizontal: 18 },
-  rowText: { color: color.text, fontSize: 15, fontWeight: '600' },
+  body: { paddingHorizontal: size.inset, paddingBottom: size.tabBarClearance },
+  player: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, marginBottom: 24, minHeight: 80 },
+  grow: { flex: 1, minWidth: 0 },
+  name: { color: colors.text, ...font.sheetTitle, lineHeight: 24 },
+  small: { color: colors.textMuted, ...font.sub, ...font.num, lineHeight: 16 },
+  right: { textAlign: 'right' },
+  meter: { minHeight: 32, marginTop: 8, gap: 8 },
+  track: { height: 8, borderRadius: 8, backgroundColor: '#FFFFFF22', overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 8, backgroundColor: colors.green },
+  stats: { ...raised, flexDirection: 'row', borderRadius: 16, paddingVertical: 12, backgroundColor: colors.card },
+  stat: { flex: 1, minHeight: 80, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4 },
+  failed: { minHeight: 80, justifyContent: 'center' },
+  line: { borderLeftWidth: 1, borderLeftColor: '#FFFFFF0E' },
+  value: { color: colors.text, fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, ...font.num },
+  wait: { height: 24, justifyContent: 'center' },
+  note: { marginTop: 8, color: colors.textMuted, ...font.sub, fontSize: 12, lineHeight: 16 },
 });

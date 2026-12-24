@@ -9,6 +9,8 @@ type TeamRow = Database['public']['Tables']['teams']['Row'];
 export interface TeamMembership {
   membershipId: string;
   role: TeamMemberRow['role'];
+  /** 이 팀에 들어온 시각 */
+  joinedAt?: string;
   team: Team;
 }
 /** 초대 코드는 팀장일 때만 들어 있다 */
@@ -57,7 +59,7 @@ export async function fetchMyMemberships(): Promise<TeamMembership[]> {
     .map((m): TeamMembership | null => {
       const team = teamsById.get(m.team_id);
       if (!team) return null;
-      return { membershipId: m.id, role: m.role, team: { ...team, invite_code: codes.get(team.id) } };
+      return { membershipId: m.id, role: m.role, joinedAt: m.joined_at, team: { ...team, invite_code: codes.get(team.id) } };
     })
     .filter((m): m is TeamMembership => m !== null);
 }

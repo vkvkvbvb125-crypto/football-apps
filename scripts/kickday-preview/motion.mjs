@@ -149,8 +149,8 @@ const tests = {
   },
   async '미응답 알림 결과를 사실대로'() {
     const seen = [];
-    for (const [how, text, done] of [['', '1명에게 알림을 보냈어요', true], ['partial&many', /명 중 .명에게 푸시를 보냈어요/, true], ['none', /푸시를 받은 팀원이 없어요/, false], ['fail', '알림을 보내지 못했어요. 다시 눌러 주세요', false]]) {
-      const page = await open(`role=admin&notify=${how}`);
+    for (const [how, text, done] of [['', '3명에게 알림을 보냈어요', true], ['partial', /명 중 .명에게 푸시를 보냈어요/, true], ['none', /푸시를 받은 팀원이 없어요/, false], ['fail', '알림을 보내지 못했어요. 다시 눌러 주세요', false]]) {
+      const page = await open(`role=admin&pend&notify=${how}`);
       await page.getByRole('button', { name: '참석 명단' }).click();
       await page.getByRole('button', { name: /미응답자 .명에게 알림 보내기/ }).click();
       await page.getByText(text).waitFor({ timeout: 3000 });
@@ -158,6 +158,11 @@ const tests = {
       seen.push(how.split('&')[0] || '성공');
       await page.close();
     }
+    // 미응답자가 나뿐이면 보낼 사람이 없다 — 눌러도 아무에게도 가지 않는 버튼을 두지 않는다
+    const alone = await open('role=admin');
+    await alone.getByRole('button', { name: '참석 명단' }).click();
+    await alone.getByText('나만 아직 투표하지 않았어요').waitFor({ timeout: 3000 });
+    assert.equal(await alone.getByRole('button', { name: /알림 보내기/ }).count(), 0);
     return seen.join('·');
   },
   async '탭 전환'() {
@@ -413,6 +418,55 @@ const tests = {
     await member.waitForTimeout(700);
     for (const name of [/팀장으로 지정/, /내보내기/, '미지정', '팀 설정', /초대/]) assert.equal(await member.getByRole('button', { name }).count(), 0, `팀원에게 ${name}`);
     return '확인 두 번, 목록 반영, 팀원에게 관리 버튼 0';
+  },
+  async '내 정보: 탈퇴는 두 번 묻고 실패하면 그대로, 되돌아가기'() {
+    const page = await open('role=admin&tab=Profile&plan=mixed&fail');
+    const asked = [];
+    let yes = false;
+    page.on('dialog', (d) => (asked.push(d.message()), yes ? d.accept() : d.dismiss()));
+    await page.getByRole('button', { name: '설정', exact: true }).click();
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: '회원 탈퇴' }).click();
+    await page.getByText('왕십리 유나이티드', { exact: true }).last().waitFor();
+    const up = await track(page, '정말 탈퇴하시겠어요?', 700);
+    assert.ok(new Set(up.map((f) => f[0])).size > 3, '시트가 올라오지 않음');
+    const leave = page.getByRole('button', { name: '회원 탈퇴' }).last();
+    await leave.click();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByText(/탈퇴하지 못했어요/).count(), 0, '취소했는데 요청함');
+    yes = true;
+    await leave.click();
+    await page.getByText(/탈퇴하지 못했어요. 계정과 팀은 그대로예요/).waitFor();
+    assert.equal(asked.length, 2);
+    await page.getByRole('button', { name: '팀장 권한 넘기기' }).click();
+    await page.getByRole('heading', { name: /멤버/ }).last().waitFor();
+    await page.getByRole('button', { name: '뒤로 가기' }).last().click();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByRole('heading', { name: '설정' }).count(), 1, '설정으로 돌아오지 않음');
+    return '취소·실패 모두 계정 그대로, 멤버 화면에 갔다가 설정으로';
+  },
+  async '알림: 읽음, 모두 읽음 실패, 관련 화면으로'() {
+    const page = await open('role=admin');
+    await page.getByRole('button', { name: '알림 2개 안 읽음' }).last().click();
+    const dots = page.getByLabel('안 읽음', { exact: true });
+    await dots.first().waitFor();
+    assert.equal(await dots.count(), 2);
+    await page.getByRole('button', { name: /공지사항/ }).last().click();
+    await page.getByRole('heading', { name: '공지' }).last().waitFor();
+    await page.getByRole('button', { name: '뒤로 가기' }).last().click();
+    await page.waitForTimeout(500);
+    assert.equal(await dots.count(), 1, '눌러 본 알림이 읽음이 아님');
+    await page.getByRole('button', { name: '모두 읽음' }).click();
+    await page.waitForTimeout(700);
+    assert.equal(await dots.count(), 0);
+    await page.getByRole('button', { name: /정산 요청/ }).first().click();
+    await page.waitForTimeout(700);
+    assert.equal(await page.getByRole('tab', { name: /정산/ }).last().getAttribute('aria-selected'), 'true');
+    const bad = await open('role=admin&fail');
+    await bad.getByRole('button', { name: '알림 2개 안 읽음' }).last().click();
+    await bad.getByRole('button', { name: '모두 읽음' }).click();
+    await bad.getByText('읽음으로 바꾸지 못했어요. 다시 눌러 주세요').waitFor();
+    return '하나만 읽음 → 모두 읽음 → 정산 탭, 실패 안내';
   },
   async '시각 휠'() {
     const page = await open('role=admin&tab=Attendance');

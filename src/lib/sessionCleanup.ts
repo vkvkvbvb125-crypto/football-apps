@@ -9,6 +9,7 @@ import { usePollsStore } from '../features/polls/stores/pollsStore';
 import { useSettlementStore } from '../features/settlement/stores/settlementStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { useAuthStore } from '../features/auth/stores/authStore';
+import { clearSchedule } from './savedSchedule';
 import { clearPushToken } from '../features/notifications/services/pushService';
 
 const resetStore = <T,>(store: { setState: (s: T, replace: true) => void; getInitialState: () => T }) =>
@@ -20,6 +21,7 @@ export function clearSessionData() {
   resetStore(usePollsStore);
   resetStore(useSettlementStore);
   resetStore(useNotificationsStore);
+  void clearSchedule();
   if (Platform.OS !== 'web') {
     Notifications.dismissAllNotificationsAsync().catch(() => {});
     Notifications.setBadgeCountAsync(0).catch(() => {});

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Session } from '@supabase/supabase-js';
+import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
 import { supabase } from '../../../lib/supabase';
 import {
   signInWithKakao,
@@ -20,6 +20,10 @@ export type SocialProvider = 'kakao' | 'naver' | OAuthProvider;
 interface AuthState {
   session: Session | null;
   initialized: boolean;
+  /** 로그인은 돼 있지만 연결이 끊겨 확인하지 못했다 — 로그아웃한 것이 아니므로 로그인 화면으로 보내지 않는다 (시안 71) */
+  unreachable: boolean;
+  /** 로그인 상태를 다시 확인한다 */
+  checkSession: () => Promise<void>;
   signingIn: boolean;
   error: string | null;
   /** 회원가입 후 "메일함을 확인하세요" 안내를 띄울지 */
@@ -85,17 +89,19 @@ function readableError(err: unknown) {
 }
 
 export const useAuthStore = create<AuthState>((set) => {
-  supabase.auth
-    .getSession()
-    .then(({ data }) => {
-      set({ session: data.session, initialized: true });
-    })
-    .catch(() => {
+  const checkSession = async () => {
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      set({ session: data.session, initialized: true, unreachable: !data.session && isAuthRetryableFetchError(error) });
+    } catch {
       set({ initialized: true });
-    });
+    }
+  };
+  void checkSession();
 
-  supabase.auth.onAuthStateChange((_event, session) => {
-    set({ session, initialized: true });
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'INITIAL_SESSION') return; // 첫 상태는 checkSession 이 연결 실패와 로그아웃을 나눠서 정한다
+    set({ session, initialized: true, unreachable: false });
   });
 
   /** 모든 로그인 흐름이 같은 로딩·오류 처리를 쓰도록 한 곳에 모은다 */
@@ -113,6 +119,8 @@ export const useAuthStore = create<AuthState>((set) => {
   return {
     session: null,
     initialized: false,
+    unreachable: false,
+    checkSession,
     signingIn: false,
     error: null,
     needsEmailConfirm: false,

@@ -22,7 +22,7 @@ const STUBS = [
   [/teamService$/, ['createTeam', 'fetchMyMemberships', 'fetchTeamMembers', 'fetchRemovalImpact', 'joinTeamByInvite', 'removeMember', 'updateMemberRole', 'updateMemberSkillTag', 'updateTeamHomeLocation', 'updateTeamName']],
   [/announcementsService$/, ['createAnnouncement', 'deleteAnnouncement', 'fetchAnnouncements', 'updateAnnouncement']],
   [/pollsService$/, ['castPollVote', 'createPoll', 'deletePoll', 'fetchPolls']],
-  [/notificationsService$/, ['fetchNotifications', 'markAllNotificationsRead']],
+  [/notificationsService$/, ['fetchNotifications', 'markAllNotificationsRead', 'markNotificationRead']],
   [/attendanceService$/, ['castVote', 'createMatch', 'deleteMatch', 'fetchMatches', 'updateMatch', 'updateMatchStatus', 'updateMatchTeamCount']],
   [/pushService$/, ['notifyTeam', 'notifyTeamOrTell', 'notifyPromotion']],
 ];
@@ -34,6 +34,7 @@ registerHooks({
     const hit = STUBS.find(([re]) => re.test(spec));
     if (hit) return service(hit[1]);
     if (/assignmentService$/.test(spec)) return code("export const fetchAssignments = (ids) => globalThis.__wait('fetchAssignments', ids.join()); export const saveAssignments = (id) => globalThis.__wait('saveAssignments', id); export const updateAssignment = saveAssignments; export const groupLabelsFor = () => ['A', 'B'];");
+    if (/async-storage$/.test(spec)) return { url: 'data:text/javascript,export default { getItem: async () => null, setItem: async () => {}, removeItem: async () => {} };', shortCircuit: true }; // 오프라인 일정 보관
     if (/\/lib\/supabase$/.test(spec)) return code('export const supabase = globalThis.__supabase;');
     if (/authStore$/.test(spec)) return code('export const useAuthStore = globalThis.__auth;');
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
@@ -157,13 +158,22 @@ await check('벨: 읽음 처리 뒤 도착한 옛 조회', async () => {
 });
 await check('벨: 읽음 저장이 실패하면 서버 상태로', async () => {
   useNotificationsStore.setState({ notifications: [row('n2')] });
-  bell().markAllRead();
+  const all = assert.rejects(bell().markAllRead(), /끊김/); // 화면이 알 수 있게 던진다
   (await take('markAllNotificationsRead', 'u1')).reject(new Error('끊김'));
-  await flush();
+  await all;
+  assert.equal(unread(), 1, '저장이 실패했는데 읽은 것으로 보임');
   bell().load();
   (await take('fetchNotifications', 'u1')).resolve([row('n2')]);
   await flush();
   assert.equal(unread(), 1);
+});
+await check('벨: 하나만 읽음, 실패하면 점이 돌아옴', async () => {
+  useNotificationsStore.setState({ notifications: [row('n4'), row('n5')] });
+  void bell().markRead('n4');
+  assert.deepEqual(bell().notifications.map((n) => n.is_read), [true, false]);
+  (await take('markNotificationRead', 'n4')).reject(new Error('끊김'));
+  await flush();
+  assert.equal(unread(), 2);
 });
 await check('벨: 다른 사용자의 늦은 조회', async () => {
   useNotificationsStore.setState({ notifications: [] });

@@ -14,6 +14,11 @@ export async function fetchNotifications(userId: string): Promise<NotificationRo
   return data ?? [];
 }
 
+export async function markNotificationRead(id: string) {
+  const { error } = await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+  if (error) throw error;
+}
+
 export async function markAllNotificationsRead(userId: string) {
   const { error } = await supabase
     .from('notifications')

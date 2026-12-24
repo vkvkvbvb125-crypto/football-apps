@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/useLock';
 import { create } from 'zustand';
 import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -35,7 +36,7 @@ export const useAnnouncementsStore = create<AnnouncementsState>((set, get) => ({
       const announcements = await fetchAnnouncements(activeTeam.team.id);
       if (isActiveTeam(activeTeam.team.id)) set({ announcements, loaded: true });
     } catch (err) {
-      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '공지사항을 불러오지 못했습니다.', loaded: true });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: errorText(err, '공지사항을 불러오지 못했습니다.'), loaded: true });
     } finally {
       if (isActiveTeam(activeTeam.team.id)) set({ loading: false });
     }

@@ -28,6 +28,15 @@ import { AnnouncementScreen } from '../features/announcements/screens/Announceme
 import { registerForPushNotifications, subscribeToPushEvents } from '../features/notifications/services/pushService';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 import { usePushNavigation } from '../features/notifications/usePushNavigation';
+import { NotificationsScreen } from '../features/notifications/NotificationsScreen';
+import { MyPageScreen } from '../features/profile/MyPageScreen';
+import { RecordsScreen } from '../features/profile/RecordsScreen';
+import { AppSettingsScreen } from '../features/account/AppSettingsScreen';
+import { ConnectionErrorScreen } from '../features/offline/ConnectionErrorScreen';
+import { SavedScheduleScreen } from '../features/offline/SavedScheduleScreen';
+import { reconnect } from '../features/offline/reconnect';
+import { useOnline } from '../lib/online';
+import { clearSchedule, keepScheduleIf } from '../lib/savedSchedule';
 import { clearSessionData } from '../lib/sessionCleanup';
 import { ScreenBackground } from '../components/ScreenBackground';
 import { colors } from '../theme';
@@ -51,14 +60,20 @@ function LoadingScreen() {
   );
 }
 
+// 저장된 일정은 teamId 를 받는 화면이라 라우트용으로 감싼다
+const SavedSchedule = () => <SavedScheduleScreen />;
+
 export function RootNavigator() {
   const session = useAuthStore((s) => s.session);
   const authInitialized = useAuthStore((s) => s.initialized);
   // 비밀번호 재설정 링크로 세션이 선 상태 — 새 비밀번호를 정할 때까지 재설정 화면을 붙잡아 둔다
   const recoveryMode = useAuthStore((s) => s.recoveryMode);
+  const unreachable = useAuthStore((s) => s.unreachable);
+  const online = useOnline((s) => s.online);
 
   const teamLoaded = useTeamStore((s) => s.loaded);
   const activeTeam = useTeamStore((s) => s.activeTeam);
+  const membershipsFailed = useTeamStore((s) => s.membershipsFailed);
   const loadMemberships = useTeamStore((s) => s.loadMemberships);
   const resetTeam = useTeamStore((s) => s.reset);
 
@@ -83,6 +98,7 @@ export function RootNavigator() {
         clearSessionData();
       }
       signedInUserRef.current = userId;
+      void keepScheduleIf((s) => s.userId === userId); // 다른 계정이 남긴 일정은 지운다
       loadMemberships();
       registerForPushNotifications(userId);
     } else {
@@ -91,6 +107,17 @@ export function RootNavigator() {
       signedInUserRef.current = null;
     }
   }, [userId]);
+
+  // 로그인 확인이나 팀 목록부터 막혔다 — 로그인 화면이나 '팀 만들기'로 보내지 않고 연결 오류(71)를 보여 준다
+  const stuck = unreachable || (!authInitialized && !online) || (!!session && !activeTeam && membershipsFailed);
+  // 연결이 돌아오면 누르지 않아도 멈춘 데부터 다시 불러온다
+  useEffect(() => {
+    if (online && stuck) void reconnect();
+  }, [online]);
+  // 앱을 열었더니 로그아웃된 상태 — 앞사람의 일정을 기기에 남기지 않는다 (연결이 안 돼 모르는 것이면 둔다)
+  useEffect(() => {
+    if (authInitialized && !session && !unreachable) void clearSchedule();
+  }, [authInitialized, session, unreachable]);
 
   // 푸시를 받거나 누르면 알림벨 목록·배지를 바로 새로 불러온다
   useEffect(() => {
@@ -112,7 +139,7 @@ export function RootNavigator() {
   // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
   usePushNavigation(navRef, navReady, teamLoaded ? activeTeam?.team.id : null);
 
-  if (!authInitialized || !onboardingLoaded) {
+  if ((!authInitialized && !stuck) || !onboardingLoaded) {
     return <LoadingScreen />;
   }
 
@@ -125,6 +152,11 @@ export function RootNavigator() {
           <Stack.Screen name="Onboarding">
             {() => <OnboardingScreen onDone={markOnboardingSeen} />}
           </Stack.Screen>
+        ) : stuck ? (
+          <>
+            <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
+            <Stack.Screen name="SavedSchedule" options={push} component={SavedSchedule} />
+          </>
         ) : !session ? (
           <>
             <Stack.Screen name="Login" component={LoginScreen} />
@@ -150,6 +182,10 @@ export function RootNavigator() {
             <Stack.Screen name="SettlementForm" options={push} component={SettlementFormScreen} />
             <Stack.Screen name="SettlementAccount" options={push} component={SettlementAccountScreen} />
             <Stack.Screen name="PastSettlements" options={push} component={PastSettlementsScreen} />
+            <Stack.Screen name="Notifications" options={push} component={NotificationsScreen} />
+            <Stack.Screen name="MyPage" options={push} component={MyPageScreen} />
+            <Stack.Screen name="Records" options={push} component={RecordsScreen} />
+            <Stack.Screen name="AppSettings" options={push} component={AppSettingsScreen} />
             <Stack.Screen name="Hiring" options={push} component={HiringScreen} />
           </>
         )}

@@ -1,3 +1,4 @@
+import { errorText } from '../../../lib/useLock';
 import { create } from 'zustand';
 import { isActiveTeam, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
 import {
@@ -32,7 +33,7 @@ export const usePollsStore = create<PollsState>((set, get) => ({
       const polls = await fetchPolls(activeTeam.team.id);
       if (isActiveTeam(activeTeam.team.id)) set({ polls, loaded: true });
     } catch (err) {
-      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '투표를 불러오지 못했습니다.', loaded: true });
+      if (isActiveTeam(activeTeam.team.id)) set({ error: errorText(err, '투표를 불러오지 못했습니다.'), loaded: true });
     } finally {
       if (isActiveTeam(activeTeam.team.id)) set({ loading: false });
     }

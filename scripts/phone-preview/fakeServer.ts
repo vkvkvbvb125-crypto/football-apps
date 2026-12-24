@@ -6,7 +6,7 @@ type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
 
 export const ORIGIN = 'https://preview.invalid';
-const SEED_VERSION = 2; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
+const SEED_VERSION = 3; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
 const role = params.get('role') === 'member' ? 'member' : 'admin';
 const today = params.get('today') === '1';
@@ -17,7 +17,7 @@ const USER = 'u1';
 const H = 3600_000;
 const iso = (t: number) => new Date(t).toISOString();
 
-// ── 예시 데이터: scripts/kickday-preview(묶음 1 시안)와 같은 팀·경기·공지·투표·회비. 날짜만 오늘 기준으로 움직인다 ──
+// ── 예시 데이터: scripts/kickday-preview(묶음 1·2 시안)와 같은 팀·경기·공지·투표·회비. 날짜만 오늘 기준으로 움직인다 ──
 function seed(): Tables {
   const now = Date.now();
   const k = new Date(now + 9 * H);
@@ -34,9 +34,9 @@ function seed(): Tables {
   const votes = (n: number, ids: string[], status = 'attend') =>
     ids.map((id, i) => ({ id: `${g(n)}-${id}`, match_id: g(n), team_member_id: id, status, updated_at: iso(now - (60 - i) * H) }));
   const matches = [
-    match(1, day(today ? 0 : 2, 20)),
-    match(2, day(7, 20), { location: '성수 하이퍼풋살 2구장', address: '서울 성동구 성수이로 77', latitude: 37.544, longitude: 127.056, match_type: 'external', opponent_name: 'FC 왕십리' }),
-    match(3, day(14, 20)),
+    match(1, day(today ? 0 : 2, 20), { vote_deadline: iso(today ? day(0, 20) : day(1, 24) - 60_000) }),
+    match(2, day(3, 9), { location: '성수 하이파이브 2구장', address: '서울 성동구 성수동', latitude: 37.544, longitude: 127.056, match_type: 'external', opponent_name: 'FC 왕십리', capacity: 12 }), // 비 예보(fn) → 우천 안내
+    match(3, day(7, 20)), // 정원이 다 참 → '대기 신청' 확인용
     match(4, day(-5, 20), { status: 'completed' }),
     match(5, day(-12, 20), { status: 'completed' }),
   ];
@@ -54,8 +54,8 @@ function seed(): Tables {
     matches,
     attendance_votes: [
       ...votes(1, m.slice(1, 10)), // 시안: 참석 9/10, 나는 미응답
-      ...votes(2, m.slice(1, 11)), // 정원이 다 참 → '대기 신청' 확인용
-      ...votes(3, m.slice(1, 6)),
+      ...votes(2, m.slice(0, 7)),
+      ...votes(3, m.slice(1, 11)),
       ...votes(4, m.slice(0, 10)),
       ...votes(5, m.slice(0, 10)),
     ],
@@ -63,7 +63,7 @@ function seed(): Tables {
     settlements: [{ id: 's1', match_id: g(5), team_id: 't1', total_amount: 150000, per_person: 15000, surplus: 0, memo: `${k.getUTCMonth() + 1}월 구장비`, bank_name: '킥데이은행', account_no: '000-0000-0000', account_holder: names[leader === 'm1' ? 0 : 1], status: 'open', created_by: leader, created_at: iso(now - 48 * H), completed_at: null, booking_fee: null }],
     settlement_shares: m.slice(0, 10).map((id, i) => ({ id: `sh${i}`, settlement_id: 's1', team_member_id: id, guest_name: null, amount: 15000, exempt: false, ...paid(i) })),
     match_bookings: [], venues: [], venue_slots: [], waitlist: [], match_checkins: [],
-    favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 100000, booking_url: null, created_by: leader, created_at: iso(now) }],
+    favorite_venues: [{ id: 'f1', team_id: 't1', name: '잠실 풋살파크 A구장', default_fee: 150000, booking_url: null, created_by: leader, created_at: iso(now) }],
     match_games: games,
     match_game_scores: [['A', 1, 2], ['B', 1, 1], ['A', 2, 0], ['B', 2, 1]].map(([l, no, s]) => ({ game_id: `${g(4)}-q${no}`, group_label: l, score: s })),
     match_goals: [goal(1, 1, 'A', 'm3', 'm5'), goal(2, 1, 'B', 'm2', null), goal(3, 1, 'A', 'm3', null), goal(4, 2, 'B', 'm4', 'm6')],
@@ -77,8 +77,9 @@ function seed(): Tables {
 }
 
 // ── 저장소: 요청마다 새로 읽는다 (같은 폰에서 탭 두 개를 열어도 서로 덮어쓰지 않게) ──
+const forget = () => Object.keys(localStorage).filter((k) => k === DB_KEY || k.includes(`${V}-g`)).forEach((k) => localStorage.removeItem(k)); // 표 + 기기에 남은 매치데이 기록
 if (params.get('reset') === '1') {
-  Object.keys(localStorage).filter((k) => k === DB_KEY || k.includes(`${V}-g`)).forEach((k) => localStorage.removeItem(k));
+  forget();
   params.delete('reset');
   history.replaceState(null, '', `${location.pathname}?${params}`);
 }
@@ -87,6 +88,7 @@ function load(): Tables {
     const saved = JSON.parse(localStorage.getItem(DB_KEY) ?? 'null');
     if (saved?.v === SEED_VERSION) return saved.t;
   } catch {}
+  forget(); // 예전 예시 데이터는 섞지 않고 통째로 버린다
   const t = seed();
   save(t);
   return t;
@@ -337,17 +339,24 @@ const PLACES = [
   ['한강 풋살센터', '서울 영등포구 여의동로 330', 37.528, 126.933], ['강남 실내풋살장', '서울 강남구 테헤란로 100', 37.498, 127.03],
 ].map(([name, address, latitude, longitude], i) => ({ id: `place${i}`, name, category: '풋살장', address, latitude, longitude }));
 
-function fn(name: string, body: Row): any {
+function fn(name: string, body: Row, t: Tables): any {
   if (name === 'search-places') {
     const words = String(body.query ?? '').split(/\s+/).filter(Boolean);
-    const hit = PLACES.filter((p) => words.some((w) => `${p.name} ${p.address}`.includes(w)));
-    return { results: hit.length ? hit : PLACES };
+    const hit = PLACES.filter((p) => words.some((w) => `${p.name} ${p.category} ${p.address}`.includes(w)));
+    return { results: hit };
   }
   if (name === 'fetch-weather') {
     const h = (Date.parse(body.matchDateIso) - Date.now()) / H;
-    return h > 240 || h < -3 ? { available: false } : { available: true, range: 'short', temperature: '4', precipitationChance: '10', precipitationType: '0', sky: '1', humidity: '45' };
+    const wet = body.latitude > 37.53; // 성수 쪽만 비
+    if (h > 240 || h < -3) return { available: false };
+    if (h > 84) return { available: true, range: 'mid', amWeather: '맑음', pmWeather: '구름많음', amPop: '10', pmPop: '20', minTemp: '-2', maxTemp: '5' };
+    return { available: true, range: 'short', temperature: wet ? '6' : '4', precipitationChance: wet ? '80' : '10', precipitationType: wet ? '1' : '0', sky: wet ? '4' : '1', humidity: '45' };
   }
-  if (name === 'notify-team' || name === 'notify-promotion') return { sent: 0 }; // 푸시는 보내지 않는다
+  if (name === 'notify-team') { // 실제로는 아무에게도 보내지 않는다 — 모두 받은 것처럼 답해 화면만 보여 준다
+    const n = (body.userIds ?? t.team_members.map((m) => m.user_id)).filter((id: string) => id !== body.excludeUserId).length;
+    return { sent: n, recipients: n, result: { data: Array.from({ length: n }, () => ({ status: 'ok' })) } };
+  }
+  if (name === 'notify-promotion') return { sent: 0 };
   throw new Reject(404, `미리보기에 없는 기능: ${name}`);
 }
 
@@ -366,7 +375,7 @@ async function handle(req: Request): Promise<Response> {
   await new Promise((r) => setTimeout(r, 60));
   try {
     if (area === 'auth') return name === 'token' ? json(session()) : name === 'logout' ? new Response(null, { status: 204 }) : name === 'signup' || name === 'user' ? json(user) : json({});
-    if (area === 'functions') return json(fn(name, body));
+    if (area === 'functions') return json(fn(name, body, load()));
     const t = load();
     if (name === 'rpc') {
       const data = rpc(t, sub, body);

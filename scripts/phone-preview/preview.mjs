@@ -76,10 +76,21 @@ module.exports = c;\n`);
   const id = `${new Date().toISOString().replace(/\D/g, '').slice(0, 14)}-${sha}`;
   fs.mkdirSync(at('builds'), { recursive: true });
   fs.cpSync(dist, at('builds', id), { recursive: true });
-  write('current.json', { id, sha, source: isDir ? src : source, builtAt: kst(Date.now()) }); // 이 한 줄이 교체 순간
   fs.rmSync(work, { recursive: true, force: true }); // 정션은 링크만 지워진다
+  swap({ id, sha, source: isDir ? src : source, builtAt: kst(Date.now()) });
+}
+
+/** 다른 실행 폴더(KICKDAY_PREVIEW_HOME)에서 검증을 마친 빌드를 그대로 가져와 바꾼다 */
+function adopt(from) {
+  const c = JSON.parse(fs.readFileSync(path.join(from, 'current.json'), 'utf8'));
+  scan(path.join(from, 'builds', c.id));
+  fs.cpSync(path.join(from, 'builds', c.id), at('builds', c.id), { recursive: true });
+  swap(c);
+}
+function swap(c) {
+  write('current.json', c); // 이 한 줄이 교체 순간
   for (const old of fs.readdirSync(at('builds')).sort().slice(0, -2)) fs.rmSync(at('builds', old), { recursive: true, force: true });
-  console.log(`바꿨어요: ${id} (주소는 그대로)`);
+  console.log(`바꿨어요: ${c.id} (주소는 그대로)`);
 }
 
 /** 결과물에 운영 값·소스맵이 없는지. 하나라도 있으면 교체하지 않는다 */
@@ -246,7 +257,7 @@ async function stop() {
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) {
   fs.mkdirSync(home, { recursive: true });
   const [cmd, arg] = process.argv.slice(2);
-  const run = { update: () => update(arg), start: () => start(arg ? Number(arg) : 72), status, stop, serve, qr }[cmd];
-  if (!run) { console.log('사용법: preview.mjs update <커밋|작업공간 폴더> | start [시간] | status | stop'); process.exit(1); }
+  const run = { update: () => update(arg), adopt: () => adopt(arg), start: () => start(arg ? Number(arg) : 72), status, stop, serve, qr }[cmd];
+  if (!run) { console.log('사용법: preview.mjs update <커밋|작업공간 폴더> | adopt <검증한 실행 폴더> | start [시간] | status | stop'); process.exit(1); }
   await Promise.resolve().then(run).catch((e) => { console.error(e.message); process.exit(1); });
 }

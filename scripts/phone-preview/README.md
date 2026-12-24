@@ -14,6 +14,8 @@
 | 켜진 링크를 WebKit 으로 전부 눌러 보기 | `node scripts/phone-preview/verify.mjs [묶음 이름…]` |
 
 - 묶음이 끝날 때: `update ../butterfish` (커밋 안 한 변경까지 포함) 또는 `update feature/kickday-kit-full` (커밋된 것만). 그 작업공간은 읽기만 한다. 폰에서는 새로고침하면 된다.
+- 검증한 빌드만 올리기: `KICKDAY_PREVIEW_HOME` 을 다른 폴더로 두고(`bin`·`tools` 는 원래 폴더로 정션) `update` → `start 3` → `verify.mjs`. 통과하면 이 환경변수 없이 `preview.mjs adopt <그 폴더>` 로 같은 빌드를 공개 주소에 올린다.
+- `SEED_VERSION` 을 올리면 폰에 남은 예전 예시 데이터는 버려지고 새 예시로 시작한다 (폰에서 눌러 둔 투표·기록도 처음으로).
 - 빌드 결과에 실제 `.env` 값·Supabase 주소·키 모양·소스맵이 있으면 교체하지 않고 멈춘다.
 - 패키지가 바뀐 커밋은 `pnpm install` 을 마친 작업공간 폴더로 지정한다.
 

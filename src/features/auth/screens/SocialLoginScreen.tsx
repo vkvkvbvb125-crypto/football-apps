@@ -45,12 +45,12 @@ export function SocialLoginScreen({ navigation }: any) {
 
   return (
     <View style={styles.root}>
-      <Glow />
+      <Glow strength={0.64} />
       <SafeAreaView style={styles.root}>
         <StackHeader title="간편 로그인" onBack={navigation.goBack} />
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <View style={styles.scene}>
-            {/* 공은 로그인 첫 화면과 같은 자리(머리 줄 72, 공 아래 24) */}
+            {/* 공은 로그인 첫 화면과 거의 같은 자리(머리 줄 72, 공 아래 24) */}
             <View style={[styles.ball, { minHeight: above - 96 }]}><BallArt /></View>
             <Text accessibilityRole="header" style={styles.title}>어떤 계정으로 시작할까요?</Text>
             {!!apart && <Text style={styles.hint}>{apart}는 이메일 계정과 따로 만들어져요. 이미 이메일로 가입했다면 이메일로 로그인해 주세요.</Text>}
@@ -77,14 +77,14 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
   scene: { flexGrow: 1, paddingBottom: 24 },
   ball: { justifyContent: 'flex-end' },
-  title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
-  hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
+  title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 24, letterSpacing: -0.8, lineHeight: 32, textAlign: 'center' },
+  hint: { marginTop: 8, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
   tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 104, marginTop: 16 },
-  tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.card },
+  tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.cardAccount },
   blank: { backgroundColor: 'transparent' },
   off: { opacity: 0.6 },
   mark: { width: 40, height: 40, borderRadius: 13, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  name: { color: colors.text, ...font.sub, lineHeight: 24 },
+  name: { color: colors.text, ...font.sub, fontSize: 15, fontWeight: '700', lineHeight: 24 },
   note: { minHeight: 24, marginTop: 16, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
   failed: { color: colors.danger },
 });

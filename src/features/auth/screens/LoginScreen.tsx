@@ -1,6 +1,6 @@
 // 로그인 첫 화면 (시안 10). 이메일(11)·간편 로그인(12)·비밀번호 찾기(15)·회원가입(13)으로 갈라진다.
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BallArt, Glow, useAboveLogo } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
@@ -18,6 +18,7 @@ import { TERMS } from '../terms';
 const BELOW = 324;
 
 export function LoginScreen({ navigation }: any) {
+  const { height } = useWindowDimensions();
   const notice = useAuthStore((s) => s.notice);
   const [social, setSocial] = useState(() => knownSocials().list.length > 0);
   // 쓸 수 있는지 아직 모르면 자리만 잡아 둔다. 답이 '없음'이어도 이번에는 그대로 — 아래 버튼이 누르는 순간 움직이지 않게
@@ -39,10 +40,10 @@ export function LoginScreen({ navigation }: any) {
 
   return (
     <View style={styles.root}>
-      <Glow />
+      <Glow strength={0.32} />
       <SafeAreaView style={styles.root}>
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-          <View style={[styles.scene, { minHeight: above }]}><BallArt /></View>
+          <View style={[styles.scene, { minHeight: above }]}><BallArt height={Math.min(264, Math.round(height * 0.35))} /></View>
           <KickdayLogo size={OPENING_LOGO} />
           <Text accessibilityRole="header" style={styles.title}>우리 팀의 <GradientText>매주 그 시간</GradientText></Text>
           {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
@@ -70,17 +71,17 @@ export function LoginScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flexGrow: 1, alignItems: 'center', paddingHorizontal: size.inset, paddingBottom: 16 },
-  scene: { alignSelf: 'stretch', justifyContent: 'flex-end', paddingBottom: 24 },
-  title: { marginTop: 24, marginBottom: 24, color: colors.text, ...font.lead, fontSize: 24, textAlign: 'center' },
+  scene: { alignSelf: 'stretch', justifyContent: 'flex-end', paddingBottom: 12 },
+  title: { marginTop: 16, marginBottom: 32, color: colors.text, ...font.lead, fontSize: 28, letterSpacing: -0.9, textAlign: 'center' },
   notice: { marginBottom: 16, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
   button: { alignSelf: 'stretch', marginBottom: 12 },
   slot: { alignSelf: 'stretch' },
   hidden: { opacity: 0 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   bar: { width: 1, height: 12, backgroundColor: colors.border },
-  touch: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  link: { color: colors.textMuted, ...font.sub, lineHeight: 24 },
+  touch: { minHeight: size.touch, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  link: { color: colors.textMuted, ...font.body, fontWeight: '600', lineHeight: 24 },
   inline: { textDecorationLine: 'underline' },
-  terms: { marginTop: 24, paddingHorizontal: 8, justifyContent: 'center' },
-  termsText: { color: colors.textMuted, ...font.sub, lineHeight: 20, textAlign: 'center' },
+  terms: { minHeight: size.touch, marginTop: 16, paddingHorizontal: 8, justifyContent: 'center' },
+  termsText: { color: colors.textMuted, ...font.sub, letterSpacing: -0.2, lineHeight: 20, textAlign: 'center' },
 });

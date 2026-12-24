@@ -1,7 +1,7 @@
 // src/features/home/screens/HomeScreen.tsx — Kickday 시안 20(팀장)·21(팀원)·22(첫 경기)·23(오류)·24(로딩)·26(참석 후)·90(구장 정보)
 // 값: docs/kickday-kit/web/theme.css. 데이터·투표 규칙은 attendanceStore·resolveCapacity·voteWithToast 그대로 쓴다.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, RefreshControl, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type ImageStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -19,7 +19,7 @@ import { useOnline } from '../../../lib/online';
 import { useRefresh } from '../../../lib/useRefresh';
 import { sportOf } from '../../../lib/sport';
 import { EvenIcon, Icon, type IconName } from '../../../kickday/Icon';
-import { colors, font, raised, size } from '../../../theme';
+import { alpha, colors, font, radius, raised, size } from '../../../theme';
 import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { voteWithToast } from '../../attendance/voteToast';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -88,11 +88,11 @@ function HeroSkeleton() {
   return (
     <View style={styles.skeleton} accessibilityRole="progressbar" accessibilityLabel="다음 경기를 불러오고 있어요">
       <Pulse>
-        <Skeleton width="40%" height={12} />
-        <Skeleton width="60%" height={45} style={styles.skTime} />
-        <Skeleton width="75%" height={12} />
+        <Skeleton width="44%" height={16} style={styles.skBlock} />
+        <Skeleton width="56%" height={56} style={styles.skTime} />
+        <Skeleton width="72%" height={12} style={styles.skBlock} />
         <View style={styles.skLine} />
-        <Skeleton height={43} round={13} />
+        <Skeleton height={48} round={13} style={styles.skBlock} />
       </Pulse>
       <Text style={styles.skText}>다음 경기를 불러오고 있어요</Text>
     </View>
@@ -100,6 +100,7 @@ function HeroSkeleton() {
 }
 
 export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
+  const compact = useWindowDimensions().height <= 680; // 짧은 화면 — 배너 제목이 탭바 위에 보이게 간격을 줄인다
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const loadMembers = useTeamStore((s) => s.loadMembers);
@@ -258,10 +259,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
         {showEmpty && (
           <>
-            <Appear index={0} style={styles.emptyTop}>
+            <Appear index={0} style={isAdmin ? styles.emptyTop : styles.memberEmpty}>
               <EmptyState
                 large
-                art={<Image source={art.venue} accessible={false} resizeMode="contain" style={styles.emptyArt as ImageStyle} />}
+                art={<Image source={art.venue} accessible={false} resizeMode="contain" style={(isAdmin ? styles.emptyArt : styles.memberArt) as ImageStyle} />}
                 title={!isAdmin ? '아직 잡힌 경기가 없어요' : matches.length === 0 ? '첫 경기를 잡아 볼까요?' : '다음 경기를 잡아 볼까요?'}
                 subtitle={isAdmin ? '시간만 정해도 참석 투표를 시작할 수 있어요.\n구장은 나중에 골라도 돼요.' : '팀장이 경기를 만들면\n여기서 바로 참석 투표를 할 수 있어요.'}
                 actionLabel={isAdmin ? '경기 만들기' : undefined}
@@ -294,6 +295,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </Appear>
             )}
             <Appear index={0}><MatchHero
+              home
               iso={next.match_date}
               kind={matchTypeChip(next).label}
               place={next.location || '장소 미정'}
@@ -324,7 +326,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </View>
             )}
 
-            <Appear index={0} style={styles.quick}>
+            <Appear index={0} style={[styles.quick, compact && styles.quickCompact]}>
               {(
                 [
                   // 탭과 같은 곳으로 가면 탭과 같은 그림을 쓴다. 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
@@ -347,14 +349,14 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Backdrop>
                     <Defs>
                       <LinearGradient id="ctaLin" x1="0" y1="0" x2="1" y2="1">
-                        <Stop offset="0" stopColor="#22312e" />
-                        <Stop offset="1" stopColor="#1b2124" />
+                        <Stop offset="0" stopColor={colors.greenSurface} />
+                        <Stop offset="1" stopColor={colors.card} />
                       </LinearGradient>
                     </Defs>
                     <Rect width="100%" height="100%" fill="url(#ctaLin)" />
                   </Backdrop>
                   {/* 배경 SVG 위로 올라오게 View 로 감싼다 (웹은 위치가 정해진 요소가 위) */}
-                  <View><Icon name={banner.icon} size={29} color={colors.iconTint} /></View>
+                  <View><Icon name={banner.icon} size={28} color={colors.iconTint} /></View>
                   <View style={styles.ctaBody}>
                     <Text style={styles.ctaTitle} numberOfLines={2}>{banner.title}</Text>
                     <Text style={styles.ctaSub}>{banner.sub}</Text>
@@ -373,7 +375,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 ] as [IconName, string, () => void, (typeof targets)['split']?][]
               ).map(([icon, label, go, spot]) => (
                 <Pressable key={label} ref={spot} style={styles.link} onPress={go} accessibilityRole="button">
-                  <Icon name={icon} size={15} color={LINK} />
+                  <Icon name={icon} size={16} color={colors.textMuted} />
                   <Text style={styles.linkText}>{label}</Text>
                 </Pressable>
               ))}
@@ -405,38 +407,40 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   );
 }
 
-const LINK = '#c5d3cf';
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   content: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 16 },
   mint: { color: colors.green },
-  card: { ...raised, backgroundColor: colors.card, borderRadius: 19 },
+  card: { ...raised, backgroundColor: colors.cardForest, borderRadius: radius.card },
 
   live: { marginBottom: 16 },
   hello: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.3, marginTop: 4, marginBottom: 16 },
 
   note: { marginTop: 12 },
 
-  skeleton: { ...raised, backgroundColor: colors.card, borderRadius: 23, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 },
-  skTime: { marginTop: 18, marginBottom: 10 },
-  skLine: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
-  skText: { color: colors.textMuted, ...font.sub, lineHeight: 16, marginTop: 13 },
+  skeleton: { ...raised, backgroundColor: colors.heroMid, borderColor: colors.heroBorder, borderRadius: radius.hero, padding: 16 },
+  skBlock: { backgroundColor: colors.fillMuted },
+  skTime: { backgroundColor: alpha(colors.textBody, 0.18), marginTop: 16, marginBottom: 12 },
+  skLine: { height: 1, backgroundColor: colors.heroBorder, marginVertical: 16 },
+  skText: { color: colors.textBody, ...font.body, lineHeight: 24, marginTop: 16 },
 
   emptyTop: { flexGrow: 1, justifyContent: 'center', marginHorizontal: -16 },
-  emptyArt: { width: 266, maxWidth: '89%', height: 136, marginBottom: 16 },
+  memberEmpty: { ...raised, marginVertical: 'auto', borderRadius: radius.hero, backgroundColor: colors.cardForest },
+  memberArt: { width: '100%', maxWidth: 360, height: 168, marginBottom: 16 },
+  emptyArt: { width: 280, maxWidth: '89%', height: 144, marginBottom: 12 },
 
-  quick: { flexDirection: 'row', gap: 9, marginTop: 16, marginBottom: 14 },
-  quickTile: { ...raised, flex: 1, minHeight: 81, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  quickText: { color: colors.text, fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: -0.5 },
+  quick: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 16 },
+  quickCompact: { marginTop: 12, marginBottom: 12 },
+  quickTile: { ...raised, flex: 1, minHeight: 72, borderRadius: 14, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  quickText: { color: colors.textBody, fontSize: 14, lineHeight: 20, fontWeight: '600', letterSpacing: -0.3 },
 
-  cta: { minHeight: 69, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 6, borderWidth: 1, borderColor: raised.borderColor },
+  cta: { minHeight: 72, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 12, borderWidth: 1, borderColor: colors.heroBorder },
   ctaBody: { flex: 1, minWidth: 0 },
-  ctaTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
-  ctaSub: { color: '#c2cfca', fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4 },
+  ctaTitle: { color: colors.text, ...font.cardTitle, fontSize: 16, lineHeight: 24 },
+  ctaSub: { color: colors.textBody, fontSize: 13, lineHeight: 20, fontWeight: '500', letterSpacing: -0.4 },
 
   rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
-  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 13 },
+  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 8 },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8 },
-  linkText: { color: LINK, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
+  linkText: { color: colors.textMuted, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
 });

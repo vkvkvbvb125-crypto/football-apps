@@ -7,14 +7,14 @@ import { OPENING_LOGO } from '../kickday/KickdayLogo';
 import { colors } from '../theme';
 
 /** 공이 놓이는 곳(높이 30%)을 가운데로 둔, 반지름이 폭 80%·높이 47%인 타원. 웹의 SVG 는 rx·ry 를 모르므로 사각형 크기로 타원을 만든다 */
-export function Glow() {
+export function Glow({ strength = 1 }: { /** 빛의 세기 0~1 */ strength?: number }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ''); // 웹은 여러 화면이 한 문서에 있어 id 가 겹치면 안 된다
   return (
     <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.bgRoot }]} pointerEvents="none">
       <Svg width="100%" height="100%" preserveAspectRatio="none">
         <Defs>
           <RadialGradient id={`glow${id}`}>
-            <Stop offset="0" stopColor="#144331" stopOpacity="1" />
+            <Stop offset="0" stopColor="#144331" stopOpacity={strength} />
             <Stop offset="0.95" stopColor="#144331" stopOpacity="0" />
           </RadialGradient>
         </Defs>

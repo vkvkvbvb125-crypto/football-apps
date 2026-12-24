@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 바탕 | `bgRoot`, `bgScreen` | `#0E1113` |
 | 카드, 시트, 입력칸 | `card`, `modal`, `fieldBg` | `#1B2024` |
+| 홈 상태 카드(오류, 팀원의 경기 없음) / 간편 로그인 계정 칸 | `cardForest` / `cardAccount` | `#192322` / `#20282A` |
 | 카드 위 컨트롤, 꺼진 칩 | `modalRaised`, `chipTones.off` | `#292F33` |
 | 선 / 카드 가장자리 | `border` / `cardEdge` | `#303739` / `#262D31` |
 | 글자 / 보조 글자 | `text` / `textMuted` | `#F7FAF9` / `#AEB9B5` |

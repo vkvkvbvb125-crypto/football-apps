@@ -90,16 +90,16 @@ function TinyBall({ size: s }: { size: number }) {
   );
 }
 
-/** 시안 24 — 줄 높이를 경기 카드와 똑같이 잡아, 다 불러왔을 때 카드가 움직이지 않는다 */
+/** 시안 24 — 카드 224, 줄 높이·사이는 시안 PNG 에서 잰 값 */
 function HeroSkeleton() {
   return (
     <View style={styles.skeleton} accessibilityRole="progressbar" accessibilityLabel="다음 경기를 불러오고 있어요">
       <Pulse>
-        <View style={styles.skRow}><Skeleton width="40%" height={12} /></View>
-        <Skeleton width="60%" height={48} style={styles.skTime} />
-        <View style={styles.skRow}><Skeleton width="75%" height={12} /></View>
-        <View style={styles.divider} />
-        <Skeleton height={size.control} round={13} style={{ marginTop: 8 }} />
+        <Skeleton width="40%" height={12} />
+        <Skeleton width="60%" height={45} style={styles.skTime} />
+        <Skeleton width="75%" height={12} />
+        <View style={styles.skLine} />
+        <Skeleton height={43} round={13} />
       </Pulse>
       <Text style={styles.skText}>다음 경기를 불러오고 있어요</Text>
     </View>
@@ -123,6 +123,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const polls = usePollsStore((s) => s.polls);
   const loadPolls = usePollsStore((s) => s.loadPolls);
   const { width } = useWindowDimensions();
+
+  // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
+  const timeSize = Math.min(56, Math.max(45, (width * 52) / 360));
 
   const [venueOpen, setVenueOpen] = useState(false);
   const newsPanel = useState(false);
@@ -231,7 +234,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       >
         {showLoading && (
           <>
-            {hello}
             <HeroSkeleton />
             {newsAndLinks}
           </>
@@ -272,8 +274,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
         {next && cap && (
           <>
-            {hello}
-            <ForestSurface kind="hero">
+            {/* 로딩(시안 24)에는 인사말이 없어 카드가 아래로 옮겨 간다 — 새 자리에서 다른 카드처럼 떠오르게 해 튀어 보이지 않게 */}
+            <Appear index={0}>{hello}</Appear>
+            <Appear index={0}><ForestSurface kind="hero">
               {showVenue ? (
                 <Pressable onPress={() => setVenueOpen(true)} accessibilityRole="button" accessibilityLabel="구장 정보 보기" style={styles.venueBtn}>
                   <Image source={art.venue} accessible={false} resizeMode="contain" style={styles.venueArt as ImageStyle} />
@@ -291,7 +294,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.date}>{matchWhen(next.match_date).date}</Text>
                   <Text style={styles.kind}>{matchTypeChip(next).label}</Text>
                 </View>
-                <Text style={styles.time} maxFontSizeMultiplier={1.2}>{matchWhen(next.match_date).time}</Text>
+                <Text style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.08), letterSpacing: timeSize * -0.09 }]} maxFontSizeMultiplier={1.2}>{matchWhen(next.match_date).time}</Text>
                 <View style={styles.whereRow}>
                   <View style={styles.pin}><Icon name="map-pin" size={16} color={colors.text} /></View>
                   <Text style={styles.where}>{next.location || '장소 미정'}</Text>
@@ -303,7 +306,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <Text style={styles.attLabel}>참석</Text>
                   <Text style={styles.attCount}>{cap.attendCount}<Text style={styles.attTotal}> / {capacity}명{voteNote ? ` · ${voteNote}` : ''}</Text></Text>
                 </View>
-                <AvatarStack people={people} max={locked || (closing && width < 380) ? 2 : 4} />
+                <AvatarStack people={people} max={voteNote && width < 350 ? 2 : 4} />
               </View>
               <VoteButtons
                 myVote={myVote}
@@ -312,7 +315,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 disabled={locked}
                 onVote={(status) => voteWithToast(next.id, status, status === 'attend')}
               />
-            </ForestSurface>
+            </ForestSurface></Appear>
             {myVote === 'attend' && (
               <View style={styles.note}>
                 <StatusNote
@@ -410,7 +413,7 @@ const styles = StyleSheet.create({
   mint: { color: colors.green },
   card: { ...raised, backgroundColor: colors.card, borderRadius: 19 },
 
-  hello: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.95, marginBottom: 16 },
+  hello: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.3, marginTop: 4, marginBottom: 16 },
 
   // 경기 카드 — 공은 카드 모서리에 붙는다(.proball 47% · 최대 158)
   ball: { position: 'absolute', right: 0, top: 0, width: '47%', maxWidth: 158, aspectRatio: 156 / 136 },
@@ -421,43 +424,43 @@ const styles = StyleSheet.create({
   venueText: { color: colors.text, fontSize: 12, lineHeight: 24, fontWeight: '600', letterSpacing: -0.4 },
   heroTap: { alignSelf: 'stretch' },
   // 긴 상대 팀 이름은 공·코트와 겹치지 않게 다음 줄로
-  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, minHeight: 24, maxWidth: '64%' },
-  dday: { backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 8 },
+  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, minHeight: 24, maxWidth: '64%' },
+  dday: { backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 6 },
   // 날짜(14)와 크기가 달라 밑선을 1 내려 맞춘다
   ddayText: { top: 1, color: colors.onGreen, fontSize: 12, lineHeight: 24, fontWeight: '800', ...font.num },
   date: { color: colors.text, fontSize: 14, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, ...font.num },
   kind: { top: 1, color: colors.textBody, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
-  time: { color: colors.text, fontSize: 54, lineHeight: 56, fontWeight: '800', letterSpacing: -4.5, marginTop: 8, paddingRight: 8, /* 좁힌 자간만큼 끝 글자가 잘리지 않게 */ transform: [{ translateX: -2 }, { skewX: '-5deg' }], alignSelf: 'flex-start', ...font.num },
+  time: { color: colors.text, fontWeight: '800', marginTop: 10, paddingRight: 8, /* 좁힌 자간만큼 끝 글자가 잘리지 않게 */ transform: [{ translateX: -2 }, { skewX: '-5deg' }], alignSelf: 'flex-start', ...font.num },
   pin: { height: 24, justifyContent: 'center' },
-  whereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24, maxWidth: '58%' },
+  whereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24, maxWidth: '58%', marginTop: 3 },
   where: { color: colors.textBody, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.6, flexShrink: 1 },
-  divider: { height: 1, backgroundColor: '#ffffff1b', marginTop: 16 },
-  attRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48 },
-  attCounts: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  divider: { height: 1, backgroundColor: '#ffffff1b', marginTop: 12 },
+  attRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 51 },
+  attCounts: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   attLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
-  attCount: { color: colors.green, fontSize: 20, lineHeight: 32, fontWeight: '800', ...font.num },
+  attCount: { color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
   attTotal: { color: colors.textBody, fontSize: 13, fontWeight: '500', ...font.num },
-  note: { marginTop: 16 },
+  note: { marginTop: 12 },
 
-  skeleton: { ...raised, backgroundColor: colors.card, borderRadius: 23, padding: 16 },
-  skRow: { height: 24, justifyContent: 'center' },
-  skTime: { marginTop: 8, marginBottom: 8 },
-  skText: { color: colors.textMuted, ...font.sub, lineHeight: 32, marginTop: 8 },
+  skeleton: { ...raised, backgroundColor: colors.card, borderRadius: 23, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 },
+  skTime: { marginTop: 18, marginBottom: 10 },
+  skLine: { height: 1, backgroundColor: colors.border, marginVertical: 14 },
+  skText: { color: colors.textMuted, ...font.sub, lineHeight: 16, marginTop: 13 },
 
   emptyTop: { flexGrow: 1, justifyContent: 'center', marginHorizontal: -16 },
   emptyArt: { width: 266, maxWidth: '89%', height: 136, marginBottom: 16 },
 
-  quick: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 16 },
-  quickTile: { ...raised, flex: 1, minHeight: 80, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  quick: { flexDirection: 'row', gap: 9, marginTop: 16, marginBottom: 14 },
+  quickTile: { ...raised, flex: 1, minHeight: 81, borderRadius: 14, backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center', gap: 8 },
   quickText: { color: colors.text, fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: -0.5 },
 
-  cta: { minHeight: 72, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 16, gap: 16, borderWidth: 1, borderColor: raised.borderColor },
+  cta: { minHeight: 69, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 6, borderWidth: 1, borderColor: raised.borderColor },
   ctaBody: { flex: 1, minWidth: 0 },
   ctaTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   ctaSub: { color: '#c2cfca', fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4 },
 
   rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
-  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 8 },
-  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
+  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 13 },
+  link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8 },
   linkText: { color: LINK, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
 });

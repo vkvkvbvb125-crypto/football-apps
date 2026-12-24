@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -65,10 +65,17 @@ const addMatches = (inputs: unknown[]) => {
 const fav = (id: string, name: string, default_fee: number | null) => ({ id, team_id: 't1', name, default_fee, booking_url: null, created_by: 'm1', created_at: iso('2026-12-01T00:00:00+09:00') });
 useBookingStore.setState({ teamId: 't1', loaded: true, error: null, load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
   byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
-// 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않는다
+// 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않고 결과만 흉내낸다 (&notify=partial|none|fail, 없으면 모두 성공)
+const sendNotice = ({ userIds }: { userIds?: string[] }) => {
+  const n = userIds?.length ?? members.length - 1;
+  const how = params.get('notify');
+  if (how === 'fail') return { error: new Error('끊김'), data: null };
+  if (how === 'none') return { error: null, data: { sent: 0, recipients: n } };
+  return { error: null, data: { sent: n, recipients: n, result: { data: Array.from({ length: n }, (_, i) => ({ status: how === 'partial' && i % 2 ? 'error' : 'ok' })) } } };
+};
 const place = (id: string, place_name: string, address: string, lat: number, lng: number) => ({ id, name: place_name, category: '스포츠,레저 > 풋살장', address, phone: '', latitude: lat, longitude: lng });
 const wx = params.get('weather');
-Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string) => ({ error: null, data: name === 'fetch-weather'
+Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : ({ error: null, data: name === 'fetch-weather'
   ? wx === 'rain' ? { available: true, range: 'short', temperature: '4', precipitationChance: '80', precipitationType: '1', sky: '4' } : { available: true, range: 'short', temperature: '3', precipitationChance: '10', precipitationType: '0', sky: '1' }
   : name === 'search-places' ? { results: [place('k1', '하이파이브 스타디움 1구장', '서울 성동구 성수동', 37.52, 127.08), place('k2', '뚝섬 풋살장', '서울 광진구 자양동', 37.53, 127.07)] } : {} }) } });
 supabase.rpc = (async () => ({ data: { sync: 'no_settlement' }, error: null })) as never;

@@ -38,6 +38,9 @@ const query = (table) => {
 globalThis.__fake = {
   supabase: { from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
   fetchMatches: (teamId) => wait('fetchMatches', teamId),
+  fetchTeamMembers: (teamId) => wait('fetchTeamMembers', teamId),
+  updateTeamHomeLocation: (teamId) => wait('updateTeamHomeLocation', teamId),
+  fetchMyMemberships: () => wait('fetchMyMemberships', '나'),
   updateMatch: (matchId) => wait('updateMatch', matchId),
   deleteMatch: (matchId) => wait('deleteMatch', matchId),
 };
@@ -67,6 +70,8 @@ globalThis.__host = (name) => {
     Platform: { OS: 'ios', select: (o) => o.ios ?? o.native ?? o.default },
     Alert: { alert: (title, _message, buttons) => alerts.push({ title, buttons }) },
     Linking: { openURL: async () => {} },
+    createNativeStackNavigator: () => ({ Navigator: 'Stack.Navigator', Screen: 'Stack.Screen' }),
+    createNavigationContainerRef: () => ({ current: null }),
     AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
     useWindowDimensions: () => ({ width: 390, height: 844, scale: 2, fontScale: 1 }),
     useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -76,6 +81,7 @@ globalThis.__host = (name) => {
       return { Value: class { setValue() {} interpolate() { return 0; } }, timing: run, spring: run, sequence: run, loop: run, createAnimatedComponent: (c) => c, View: 'Animated.View' };
     })(),
     Easing: { linear: (x) => x, quad: (x) => x, cubic: (x) => x, in: (f) => f, out: (f) => f, inOut: (f) => f },
+    DarkTheme: { colors: {} },
     PanResponder: { create: () => ({ panHandlers: {} }) },
     AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }), announceForAccessibility() {} },
   }[name];
@@ -89,10 +95,16 @@ registerHooks({
   resolve(spec, ctx, next) {
     if (/\/lib\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase;');
     if (/\/attendance\/services\/attendanceService$|^\.\.\/services\/attendanceService$/.test(spec))
-      return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
-    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};');
+      return stub('export const fetchMatches = (t) => globalThis.__fake.fetchMatches(t); const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createMatch = no, castVote = no, updateMatchStatus = no, updateMatchTeamCount = no; export const updateMatch = (m) => globalThis.__fake.updateMatch(m), deleteMatch = (m) => globalThis.__fake.deleteMatch(m);');
+    if (/\/notifications\/services\/pushService$/.test(spec)) return stub('export const notifyTeam = async () => ({ total: 1, pushed: 1 }); export const notifyTeamOrTell = () => {}; export const notifyPromotion = async () => {}; export const registerForPushNotifications = async () => false, subscribeToPushEvents = () => () => {};');
+    if (/teamService$/.test(spec))
+      return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, fetchMyMemberships } = f; const no = async () => { throw new Error("이 점검에서 쓰지 않음"); }; export const createTeam = no, joinTeamByInvite = no, removeMember = no, updateMemberRole = no, updateMemberSkillTag = no;');
+    // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
+    if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(['HiringScreen', spec.split('/').pop()].map((n) => `export const ${n} = () => null;`).join('') );
+    if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const clearSessionData = () => {}; export const signOutWithCleanup = async () => {};');
+    if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, checkSeen() {}, markSeen() {} }; export const useOnboardingStore = (sel) => sel(s);');
     if (/\/auth\/stores\/authStore$/.test(spec))
-      return stub('const s = { session: { user: { id: "u1" } } }; export const useAuthStore = Object.assign((sel) => sel(s), { getState: () => s, subscribe: () => () => {} });');
+      return stub('const s = { session: { user: { id: "u1" } }, initialized: true, recoveryMode: false }; export const useAuthStore = Object.assign((sel) => sel(s), { getState: () => s, subscribe: () => () => {} });');
     // 앱 코드(src)가 부르는 외부 패키지만 가짜로 (react·zustand 는 진짜)
     if (ctx.parentURL?.includes('/src/') && !spec.startsWith('.') && !spec.startsWith('node:') && !REAL.has(spec)) return stub(stubSource(spec));
     if (ctx.parentURL?.startsWith('data:')) ctx = { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href };
@@ -122,6 +134,7 @@ const { MatchDetailScreen } = await import('../src/features/attendance/screens/M
 const { MatchFormScreen } = await import('../src/features/attendance/screens/MatchFormScreen.tsx');
 const { BookingScreen } = await import('../src/features/booking/BookingScreen.tsx');
 const { RosterScreen } = await import('../src/features/attendance/screens/RosterScreen.tsx');
+const { RootNavigator } = await import('../src/navigation/RootNavigator.tsx');
 const { useAttendanceStore } = await import('../src/features/attendance/stores/attendanceStore.ts');
 const { useBookingStore } = await import('../src/features/booking/bookingStore.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
@@ -264,6 +277,51 @@ for (const outcome of ['실패', '성공']) for (const [name, Screen] of SCREENS
   await act(async () => (await take('rpc:save_match_booking', 'matchB')).resolve({ data: { sync: 'no_settlement' }, error: null }));
   assert.equal(rpcCalls.length, 1, '정상 경로에서는 예약 RPC 를 1회 불러야 함');
   assert.deepEqual(rpcCalls[0], { name: 'save_match_booking', args: { p_match_id: 'matchB', p_venue_name: 'B-ground', p_fee: 90000, p_booking_ref: 'R-1', p_memo: '조끼', p_booking_url: 'https://a.kr/1' } });
+  await act(async () => r.unmount());
+}
+
+// ── 4) 명단을 연 채 팀 전환: 늦게 온 A팀 멤버가 B팀 명단에 나오지 않는다 (응답 순서 두 가지) ──
+const person = (t, n) => ({ id: `m-${t}${n}`, userId: `u-${t}${n}`, role: 'member', skillTag: null, position: null, displayName: `${t}팀원${n}`, avatarUrl: null });
+for (const order of ['A팀 응답이 먼저', 'A팀 응답이 나중']) {
+  pending.length = 0;
+  await loadTeam('A', [matchA]);
+  const r = await render(RosterScreen, { matchId: 'matchA' });
+  await act(async () => (await take('fetchTeamMembers', 'A')).resolve([person('A', 1)]));
+  await act(async () => { void button(r, '미응답 1')(); });
+  assert.ok(shows(r, 'A팀원1'), '대조: A팀 명단에는 A팀원이 보여야 함');
+  await act(async () => { void useTeamStore.getState().loadMembers(); }); // 새로 고침이 떠 있는 사이 전환
+  const late = await take('fetchTeamMembers', 'A');
+
+  // 같은 명단 화면이 떠 있는 채로 B팀이 되고, 알림 이동 등으로 B팀 경기를 가리킨다
+  await act(async () => { useTeamStore.setState({ activeTeam: membership('B') }); void useAttendanceStore.getState().loadMatches(); });
+  await act(async () => (await take('fetchMatches', 'B')).resolve([matchB]));
+  await act(async () => r.update(React.createElement(RosterScreen, { navigation: nav, route: { params: { matchId: 'matchB' } } })));
+  const none = (when) => assert.ok(!shows(r, 'A팀원') && !shows(r, '경기를 찾을 수 없어요'), `${order}, ${when}: B팀 명단에 A팀원이 보임`);
+  none('B팀 멤버를 기다리는 중');
+  const reqB = await take('fetchTeamMembers', 'B');
+  const answers = [() => late.resolve([person('A', 1), person('A', 2)]), () => reqB.resolve([person('B', 1)])];
+  if (order === 'A팀 응답이 나중') answers.reverse();
+  for (const answer of answers) { await act(async () => answer()); none('응답 하나가 온 뒤'); }
+  assert.ok(shows(r, 'B팀원1'), `${order}: B팀 명단에는 B팀원이 보여야 함`);
+  await act(async () => r.unmount());
+}
+
+// ── 5) 팀 대표 지역을 바꾸는 동안 앱 화면이 내려가지 않는다 (내려가면 홈부터 다시 열린다) ──
+{
+  pending.length = 0;
+  useTeamStore.setState({ activeTeam: null, loaded: false, loading: false });
+  let r;
+  await act(async () => { r = create(React.createElement(RootNavigator)); });
+  const screens = () => r.root.findAll((n) => n.type === 'Stack.Screen').map((n) => n.props.name);
+  assert.deepEqual(screens(), ['TeamLoading'], '대조: 처음 불러올 때는 로딩 화면');
+  await act(async () => (await take('fetchMyMemberships', '나')).resolve([membership('B')]));
+  assert.ok(screens().includes('Main'));
+  await act(async () => { void useTeamStore.getState().updateHomeLocation({ placeName: '잠실', address: '', latitude: 0, longitude: 0 }); });
+  assert.ok(screens().includes('Main'), '지역을 저장하는 동안 Main 이 내려감');
+  await act(async () => (await take('updateTeamHomeLocation', 'B')).resolve());
+  assert.ok(screens().includes('Main'), '팀을 다시 읽는 동안 Main 이 내려감');
+  await act(async () => (await take('fetchMyMemberships', '나')).resolve([membership('B')]));
+  assert.ok(screens().includes('Main'));
   await act(async () => r.unmount());
 }
 

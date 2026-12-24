@@ -25,7 +25,7 @@
   - 모달/시트: TermsDoc, PlaceSearch, PlaceDetail, CreateMatchSheet, DeadlinePicker, TimeWheelPicker, RosterSheet, BookingSheet, CreateSettlementSheet, SendMoneySheet, BankPicker, MemberListModal, Announcement List/Detail/Form, PollForm, DeleteAccountSheet, TabHeader 알림 패널, Toast.
 - 데이터(스토어 → 서비스 → Supabase): team(teams·team_members·role admin/member), attendance(matches·attendance_votes, 정원·대기·승격), booking(venue·booking 기록), settlement(settlements·payments·계좌), announcements, polls(poll_responses), notifications(+push), assignment(team_assignments), matchday(골·쿼터·체크인·MVP·member_records, 기기 보관/복구), weather(Edge relay).
 - 권한: `activeTeam.role === 'admin'`(팀장/총무)과 member. 서버는 RLS(`20261218_security_rls.sql` 등)와 RPC에서 검증(마지막 관리자 보호, 정산 대상 등).
-- 검사: `npx tsc --noEmit`, `node scripts/checks.mjs`(24개, 로컬 pglite). 캡처: `scripts/matchday-preview` 방식(가짜 데이터 웹 번들 + 헤드리스 Chromium).
+- 검사: `npx tsc --noEmit`, `node scripts/checks.mjs`(27개, 로컬 pglite). 캡처: `scripts/matchday-preview` 방식(가짜 데이터 웹 번들 + 헤드리스 Chromium).
 
 ## 2. 패키지 vs 이전 CEO 결정 차이 (패키지를 따름)
 
@@ -193,7 +193,7 @@
 
 ## 8. 검수 방법
 
-- `npx tsc --noEmit`, `scripts/check-*`(24개, `node scripts/checks.mjs`).
+- `npx tsc --noEmit`, `scripts/check-*`(27개, `node scripts/checks.mjs`).
 - 캡처·측정: package.json `main`을 잠시 `scripts/kickday-preview/index.tsx`로 바꾸고 `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:9 EXPO_PUBLIC_SUPABASE_ANON_KEY=preview npx expo export -p web --output-dir <dist>` 후 되돌린다. 이어서 `node scripts/kickday-preview/shots.mjs`(캡처 + 간격·터치·겹침·잘림·밑선 재기), `motion.mjs`(움직임을 프레임으로 재기). 예시 데이터는 이 폴더에만 있고 네트워크는 모두 끊는다.
 - 결과: `docs/kickday-kit-full/bundle-1/`, `bundle-2/`(11개 화면 + 새 홈 20·21).
 - 실기기 확인은 따로 필요하다(글꼴 렌더링, 안전 영역, 흑백 공 필터, 스프링 느낌).
@@ -202,11 +202,15 @@
 
 | 패키지 | 앱 | 이유 |
 | --- | --- | --- |
-| 좌우 여백 18, 버튼 50/46, 빠른 버튼 81·사이 9, 배너 69, 머리 68, 줄 58 | 16, 48, 80·8, 72, 72, 56 | 8의 배수. 눈에 띄는 차이 없음 |
+| 버튼 50, 다른 탭 머리 68, 줄 54~58 | 48, 72, 56 | 8의 배수. 눈에 띄는 차이 없음 |
+| 홈(20~26) | 시안 PNG(360 폭)에서 잰 값 그대로: 좌우 18(모든 화면 공통), 머리 68, 경기 카드 144/259, 응답 버튼 46·사이 6, 빠른 버튼 81·사이 9, 배너 69, 안내 줄 58 | 8의 배수보다 시안 비율 우선 (검수 반영) |
+| 시각 글자 54 (폭 15%, 45~58) | 52 (폭 14.4%, 45~56) | 시안 PNG 는 다른 글꼴로 그려져 있다. Pretendard 에서 같은 높이(38)가 되는 크기 |
+| 인사말 자간 -0.95 | -0.3 | 위와 같은 이유. 시안 PNG 와 줄 폭이 같아진다 |
+| 달력 카드 안쪽 여백 8 | 6 | 좌우 18 에서도 360 폭 날짜 칸 44 |
 | 뒤로·닫기·벨 42, 응답 칸 37 | 44, 44 | 터치 44 |
 | 명단 줄 44·아바타 35 | 48·32 | 8의 배수 |
 | 입력칸 테두리 #303739 | #6F7D78 | 면과 대비 3:1 이상 |
-| 24 로딩에 인사말 없음 | 인사말을 먼저 보여 줌 | 본 화면으로 바뀔 때 경기 카드가 72 아래로 튀지 않게 |
+| 24 로딩 카드 68/224 → 본 화면 144/259 | 배치는 시안 그대로. 인사말·경기 카드가 새 자리에서 등장 움직임(220ms, 10)으로 나타남 | 자리 차이 76 은 남는다. 미끄러뜨리지 않고 새 자리에서 떠오르게 한다 |
 | 응답 칸 안쪽 여백 4 | 2 | 바깥 높이 48 안에 터치 44를 넣기 위해 (8의 배수 예외) |
 | 정원 차면 참석 불가 | '대기 신청'·'대기 N번' | 기존 대기 규칙 유지 |
 
@@ -224,3 +228,10 @@
 | 36·37 | 위치 허용 안내, 저장한 대관비 | 기존 기능 유지 |
 | 달력 칸 42 등 | 44(320 폭에서는 가로 38) | 터치 44. 320 폭은 7칸이 물리적으로 들어가지 않는다 |
 | 20·21 아래 빈 곳 | 이후 일정(2경기)·팀 소식, 오늘·내일 닫히는 투표는 참석 수 옆에 '내일 마감' | CEO 결정. 기존 요소 위치는 그대로 |
+
+### 검수에서 찾아 고친 공통 규칙 (뒤 묶음에도 적용)
+
+- 팀 자료를 담는 store 는 응답을 쓰기 전에 `isActiveTeam(요청한 팀)`을 확인하고, `onTeamSwitch` 로 전환 순간 비운다. 점검: `scripts/check-late-response.mjs`.
+- 알림을 보낸 뒤에는 `notifyMessage(결과)`로 0명·일부·실패·성공을 구분해 말한다. 저장에 딸린 알림은 `notifyTeamOrTell`.
+- `notify-team` 서버 함수에 `recipients`(대상 수)를 더했다. **배포 전이다.** 배포 전에도 앱은 동작하지만 팀 전체 알림에서 '몇 명 중'을 알 수 없다.
+- 내 팀 목록을 다시 불러올 때 화면을 로딩으로 바꾸지 않는다(`RootNavigator`). 63 팀 대표 지역을 바꾸면 홈으로 튕기던 원인이 여기라 지금 고쳤다. 묶음 4 에서는 63 화면의 저장 중·실패 표시만 다룬다.

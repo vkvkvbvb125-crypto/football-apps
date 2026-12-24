@@ -82,7 +82,7 @@ registerHooks({
   resolve(spec, ctx, next) {
     if (spec === '@react-native-async-storage/async-storage') return { url: 'data:text/javascript,export default globalThis.__fakeStorage;', shortCircuit: true };
     if (/\/lib\/supabase$/.test(spec)) return { url: 'data:text/javascript,export const supabase = globalThis.__fakeSupabase;', shortCircuit: true };
-    if (/\/notifications\/services\/pushService$/.test(spec)) return { url: 'data:text/javascript,export const notifyTeam = async () => {}; export const notifyPromotion = async () => {};', shortCircuit: true };
+    if (/\/notifications\/services\/pushService$/.test(spec)) return { url: 'data:text/javascript,export const notifyTeam = async () => ({ total: 1, pushed: 1 }); export const notifyTeamOrTell = () => {}; export const notifyPromotion = async () => {};', shortCircuit: true };
     if (/\/auth\/stores\/authStore$/.test(spec)) return { url: 'data:text/javascript,export const useAuthStore = globalThis.__fakeAuthStore;', shortCircuit: true };
     if (spec.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(spec)) {
       try { return next(spec + '.ts', ctx); } catch { return next(spec + '.tsx', ctx); }

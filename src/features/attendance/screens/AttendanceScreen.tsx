@@ -194,7 +194,7 @@ function RowsSkeleton() {
 
 const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: size.tabBarClearance },
-  calendar: { ...raised, backgroundColor: colors.card, borderRadius: 19, paddingHorizontal: 8, paddingBottom: 8 },
+  calendar: { ...raised, backgroundColor: colors.card, borderRadius: 19, paddingHorizontal: 6 /* 360 폭에서 칸 44 */, paddingBottom: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, marginTop: 8 },
   heading: { color: colors.text, ...font.section, ...font.num },
   count: { color: colors.green },

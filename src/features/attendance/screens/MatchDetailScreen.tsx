@@ -23,6 +23,7 @@ import { useBookingStore } from '../../booking/bookingStore';
 import { VenueInfoSheet } from '../../home/components/VenueInfoSheet';
 import { pickMatchdayMatch } from '../../matchday/utils/matchday';
 import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { matchTypeChip } from '../components/ScheduleRow';
@@ -140,7 +141,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
     redraw((n) => n + 1);
     const body = decision === 'indoor' ? `${when.monthDay} 경기 장소가 실내구장으로 변경될 예정이에요` : `${when.monthDay} 경기는 예정대로 진행돼요`;
     notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 우천 안내`, body, myUserId, undefined, 'Attendance')
-      .then(() => showToast({ message: '팀원에게 알렸어요' }))
+      .then((r) => showToast({ message: notifyMessage(r), duration: 4000 }))
       .catch(() => {
         rainDecisions.delete(match.id);
         redraw((n) => n + 1);

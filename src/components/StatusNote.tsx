@@ -14,6 +14,6 @@ export function StatusNote({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, borderRadius: 14, backgroundColor: colors.greenSurface },
+  wrap: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 13, paddingHorizontal: 16, borderRadius: 14, backgroundColor: colors.greenSurface },
   text: { flex: 1, color: colors.green, fontSize: 13, lineHeight: 16, fontWeight: '600', letterSpacing: -0.4 },
 });

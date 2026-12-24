@@ -1,5 +1,5 @@
 // 참석 현황 — Kickday 시안 25. 홈 '참석 명단'과 일정의 '참석 명단 보기'에서 연다.
-// 정원·대기는 resolveCapacity 그대로, 미응답 알림은 notifyTeam 으로 실제로 보낸 뒤에만 '보냈어요'로 바뀐다.
+// 정원·대기는 resolveCapacity 그대로, 미응답 알림은 한 명이라도 푸시를 받았을 때만 '보냄'으로 바뀌고, 몇 명에게 갔는지 그대로 알린다.
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { sportOf } from '../../../lib/sport';
 import { colors, font, size } from '../../../theme';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { notifyTeam } from '../../notifications/services/pushService';
+import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../stores/attendanceStore';
 import { resolveCapacity } from '../utils/capacity';
@@ -68,8 +69,9 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
     const userIds = lists.pending.map((m) => m.userId);
     setRemind('sending');
     try {
-      await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 참석 투표 독촉`, `${when.monthDay} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`, myUserId, userIds, 'Attendance');
-      setRemind('sent');
+      const result = await notifyTeam(activeTeam.team.id, `${activeTeam.team.name} 참석 투표 독촉`, `${when.monthDay} 경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요`, myUserId, userIds, 'Attendance');
+      setRemind(result.pushed > 0 ? 'sent' : 'idle');
+      showToast({ message: notifyMessage(result), duration: 4000 });
     } catch {
       setRemind('idle');
       showToast({ message: '알림을 보내지 못했어요. 다시 눌러 주세요' });
@@ -100,7 +102,7 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
         />
 
         {shown.length === 0 ? (
-          <Text style={styles.empty}>해당하는 팀원이 없어요.</Text>
+          <Text style={styles.empty}>{members.length === 0 ? '팀원 명단을 아직 불러오지 못했어요.' : '해당하는 팀원이 없어요.'}</Text>
         ) : (
           shown.map((m) => {
             const wait = cap.waitlist.indexOf(m.id) + 1;
@@ -118,7 +120,7 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
         )}
       </ScrollView>
       <View style={styles.footer}>
-        {lists.pending.length === 0 ? (
+        {members.length === 0 ? null : lists.pending.length === 0 ? (
           <Text style={styles.done}>모든 팀원이 투표했어요.</Text>
         ) : isAdmin ? (
           <PrimaryButton

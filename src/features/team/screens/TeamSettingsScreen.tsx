@@ -48,11 +48,13 @@ export function TeamSettingsScreen({ navigation }: any) {
 
   useEffect(() => {
     if (!teamId) return;
+    let live = true; // 팀이 바뀐 뒤 늦게 온 이전 팀 설정(계좌 포함)이 새 팀 양식에 들어가 저장되지 않게
     (async () => {
       setLoaded(false);
       setLoadError(false);
       try {
         const [settings, profiles] = await Promise.all([fetchTeamSettings(teamId), fetchMemberProfiles(teamId)]);
+        if (!live) return;
         if (settings) {
           setWeekdays(Object.fromEntries(settings.defaultWeekdays.map((d) => [d, true])));
           setTime(settings.defaultTime?.slice(0, 5) ?? null);
@@ -70,11 +72,14 @@ export function TeamSettingsScreen({ navigation }: any) {
       } catch {
         // 설정 행이 없는 팀은 fetchTeamSettings가 null을 돌려주므로 여기는 진짜 실패(네트워크 등)다.
         // 기본값 폼을 그대로 보여주면 저장 시 실제 설정을 덮어쓰게 되므로 에러 화면으로 막는다.
-        setLoadError(true);
+        if (live) setLoadError(true);
       } finally {
-        setLoaded(true);
+        if (live) setLoaded(true);
       }
     })();
+    return () => {
+      live = false;
+    };
   }, [teamId, reloadKey]);
 
   const setLevel = async (m: MemberProfile, level: SkillLevel) => {

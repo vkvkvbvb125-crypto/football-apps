@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import type { AttendanceStatus } from '../../../types/database';
-import { useTeamStore } from '../../team/stores/teamStore';
+import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
-import { notifyPromotion, notifyTeam } from '../../notifications/services/pushService';
+import { notifyPromotion, notifyTeamOrTell } from '../../notifications/services/pushService';
 import {
   castVote as castVoteRequest,
   createMatch as createMatchRequest,
@@ -37,9 +37,8 @@ interface AttendanceState {
 }
 
 // 요청을 보낸 팀이 아직 활성 팀인지 — 팀을 바꾼 뒤 늦게 온 이전 팀 응답(일정·오류·로딩 해제)이 새 팀 화면을 덮지 않게
-// (settlementStore.isActiveTeam 과 같은 방식)
+// (teamStore.isActiveTeam)
 // 성공 뒤 다시 불러오기도 요청을 시작한 팀이 아직 활성 팀일 때만 — 아니면 새 팀 조회를 한 번 더 하거나 새 팀 로딩·오류를 건드리게 된다 (M-4)
-const isActiveTeam = (teamId: string | undefined) => !!teamId && useTeamStore.getState().activeTeam?.team.id === teamId;
 
 /**
  * 지금 활성 팀 일정에 있는 경기인지 — 렌더 시점 값이 아니라 store 에서 바로 읽는다.
@@ -88,16 +87,14 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
         minute: '2-digit',
       });
       const myUserId = useAuthStore.getState().session?.user.id;
-      notifyTeam(
+      notifyTeamOrTell(
         activeTeam.team.id,
         `${activeTeam.team.name} 새 경기`,
         `${dateLabel}${input.location ? ` · ${input.location}` : ''}에 경기가 등록됐어요`,
         myUserId,
         undefined,
         'Attendance'
-      ).catch(() => {
-        // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
-      });
+      );
       return [id];
     } catch (err) {
       // 생성 대기 중 다른 팀으로 바꿨으면 이전 팀 실패를 새 팀 화면(오류·로딩)에 쓰지 않는다
@@ -119,16 +116,14 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       const first = inputs[0];
       const dateLabel = new Date(first.matchDate).toLocaleString('ko-KR', { month: 'long', day: 'numeric' });
       const myUserId = useAuthStore.getState().session?.user.id;
-      notifyTeam(
+      notifyTeamOrTell(
         activeTeam.team.id,
         `${activeTeam.team.name} 새 경기 ${inputs.length}건`,
         `${dateLabel}부터 매주 경기가 등록됐어요`,
         myUserId,
         undefined,
         'Attendance'
-      ).catch(() => {
-        // 알림 전송 실패는 조용히 무시 (경기 생성 자체는 이미 성공)
-      });
+      );
     } catch (err) {
       if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '경기 생성에 실패했습니다.', loading: false });
     }

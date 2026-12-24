@@ -37,7 +37,7 @@ export function ForestSurface({ kind = 'banner', style, children }: { kind?: 'he
 
 const styles = StyleSheet.create({
   base: { overflow: 'hidden', padding: 16 },
-  hero: { borderRadius: radius.hero, borderWidth: 1, borderColor: colors.heroBorder },
+  hero: { paddingBottom: 14, borderRadius: radius.hero, borderWidth: 1, borderColor: colors.heroBorder, backgroundColor: colors.heroMid },
   banner: { borderRadius: 20 },
   stripes: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '51%' },
 });

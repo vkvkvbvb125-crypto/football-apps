@@ -27,7 +27,7 @@ const OPTIONS: { status: AttendanceStatus; label: string }[] = [
 
 export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onVote }: Props) {
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, solid && styles.rowSolid]}>
       {OPTIONS.map((o) => {
         const on = myVote === o.status;
         const wait = on && o.status === 'attend' && waiting;
@@ -53,9 +53,10 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, onV
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8 },
-  btn: { flex: 1, minHeight: size.control, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
-  solid: { backgroundColor: colors.modalRaised },
+  row: { flexDirection: 'row', gap: 6 }, // .hero .buttons
+  rowSolid: { gap: 8 },
+  btn: { flex: 1, minHeight: 46, borderRadius: 13, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: colors.fillMuted },
+  solid: { minHeight: size.control, backgroundColor: colors.modalRaised },
   first: { flex: 1.15 },
   main: { backgroundColor: colors.greenFill },
   wait: { backgroundColor: colors.goldSoft },

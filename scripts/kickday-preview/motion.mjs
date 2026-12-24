@@ -174,17 +174,48 @@ const tests = {
     assert.ok(xs.length > 3, `x 변화 ${xs}`);
     return `x ${xs[0]} → ${xs.at(-1)}, 프레임 ${xs.length}`;
   },
+  async '물방울이 선택한 탭 뒤로 미끄러짐'() {
+    // 물방울 가운데와 다섯 탭 가운데를 프레임마다 잰다
+    const slide = (page, name) => page.evaluate((name) => new Promise((done) => {
+      const bar = [...document.querySelectorAll('[role=tablist]')].find((t) => t.querySelectorAll('[role=tab]').length === 5);
+      const mid = (e) => { const b = e.getBoundingClientRect(); return b.left + b.width / 2; };
+      const bubble = [...bar.children].find((e) => e.getAttribute('role') !== 'tab' && getComputedStyle(e).transform !== 'none');
+      const tab = [...bar.querySelectorAll('[role=tab]')].find((t) => t.innerText.trim().endsWith(name));
+      const xs = [mid(bubble)]; tab.click();
+      const t0 = performance.now();
+      const step = () => { xs.push(mid(bubble)); performance.now() - t0 < 900 ? requestAnimationFrame(step) : done({ xs, to: mid(tab) }); };
+      requestAnimationFrame(step);
+    }), name);
+    const out = [];
+    for (const still of [false, true]) {
+      const page = await open('role=admin', still ? 'reduce' : 'no-preference');
+      for (const name of ['내 정보', '팀', '홈', '정산', '경기']) {
+        const { xs, to } = await slide(page, name);
+        assert.ok(Math.abs(xs.at(-1) - to) < 0.6, `${name}: 멈춘 자리 ${xs.at(-1)} ≠ ${to}`);
+        const way = Math.abs(to - xs[0]), mids = new Set(xs.filter((x) => Math.abs(x - xs[0]) > 1 && Math.abs(x - to) > 1).map(Math.round)).size;
+        assert.ok(still ? mids === 0 : mids >= 4, `${name}: ${still ? '동작 줄이기인데 미끄러짐' : '중간 자리'} ${mids}`);
+        assert.ok(Math.max(...xs.map((x) => Math.abs(x - xs[0]))) - way < 6, `${name}: 너무 지나침`);
+        if (!still) out.push(mids);
+      }
+      await page.close();
+    }
+    return `다섯 번 이동, 중간 자리 ${range(out)}, 동작 줄이기에서는 바로`;
+  },
   async '떠 있는 탭바가 내용·토스트를 가리지 않음'() {
     const measure = (page) => page.evaluate(() => {
       const box = (e) => e.getBoundingClientRect();
       const bar = [...document.querySelectorAll('[role=tablist]')].find((t) => t.querySelectorAll('[role=tab]').length === 5);
       const tabs = [...bar.querySelectorAll('[role=tab]')];
-      const c = box(bar);
+      const c = box(bar), bubble = [...bar.children].find((e) => e.getAttribute('role') !== 'tab' && getComputedStyle(e).transform !== 'none');
       const scroll = [...document.querySelectorAll('div')].filter((d) => getComputedStyle(d).overflowY === 'auto' && box(d).width && box(d).left >= 0 && box(d).left < innerWidth).at(-1);
       scroll.scrollTop = 1e6;
       const low = Math.max(0, ...[...scroll.querySelectorAll('[dir=auto],[role=button],img,svg,input')].map(box).filter((x) => x.width).map((x) => x.bottom));
       const labels = tabs.map((t) => box(t.lastElementChild));
-      return { gap: c.top - low, bar: [c.left, c.top, c.right, c.bottom], under: innerHeight - c.bottom, tops: [...new Set(labels.map((l) => Math.round(l.top * 2) / 2))], ring: labels[2].top - box(tabs[2].querySelector('img').parentElement).bottom, spill: c.bottom - Math.max(...labels.map((l) => l.bottom)), small: tabs.filter((t) => box(t).width < 44 || box(t).height < 44).length };
+      return { gap: c.top - low, bar: [c.left, c.top, c.right, c.bottom], under: innerHeight - c.bottom, tops: [...new Set(labels.map((l) => Math.round(l.top * 2) / 2))], icon: Math.min(...tabs.map((t, i) => labels[i].top - box(t.querySelector('svg')).bottom)), inside: Math.min(...labels.map((l) => {
+        // 이름표 아랫변의 두 끝이 물방울의 둥근 모서리 안에 드는지: 남는 폭(작은 쪽). 물방울을 그 탭 뒤로 옮겼다고 보고 잰다
+        const b = box(bubble), rad = Math.min(parseFloat(getComputedStyle(bubble).borderTopLeftRadius), b.height / 2, b.width / 2), up = Math.max(0, rad - (b.bottom - l.bottom + 2)); // 글자 아래 빈 줄 2
+        return b.width / 2 - rad + Math.sqrt(rad ** 2 - up ** 2) - l.width / 2;
+      })), spill: c.bottom - Math.max(...labels.map((l) => l.bottom)), small: tabs.filter((t) => box(t).width < 44 || box(t).height < 44).length };
     });
     const live = 'now=2026-12-26T20:20:00%2B09:00', gaps = [];
     const cases = [
@@ -198,13 +229,14 @@ const tests = {
       const m = await measure(page);
       assert.ok(m.gap >= 12, `${q}: 맨 아래 내용과 바 사이 ${m.gap.toFixed(1)}`);
       assert.ok(m.under >= Math.max(18, +(q.match(/inset=(\d+)/)?.[1] ?? 0)), `${q}: 바 아래 ${m.under}`);
+      assert.ok(m.inside >= 3, `${q}: 이름표와 물방울 옆 ${m.inside}`);
       assert.equal(m.small, 0, `${q}: 터치 44 미만`);
       assert.equal(m.tops.length, 1, `${q}: 이름표 윗줄 ${m.tops}`);
       gaps.push(m.gap);
       // 큰 글씨: 이름표 배율 상한 1.3 을 그대로 입힌다
       await page.evaluate(() => { for (const e of document.querySelectorAll('[role=tab] > [dir=auto]')) Object.assign(e.style, { fontSize: '15.6px', lineHeight: '20.8px' }); });
       const big = await measure(page);
-      assert.ok(big.tops.length === 1 && big.ring >= 0 && big.spill >= 2 && big.gap >= 8, `${q}: 큰 글씨 ${JSON.stringify(big)}`);
+      assert.ok(big.tops.length === 1 && big.icon >= 0 && big.inside >= 0 && big.spill >= 2 && big.gap >= 8, `${q}: 큰 글씨 ${JSON.stringify(big)}`);
       await page.close();
     };
     for (let i = 0; i < cases.length; i += 6) await Promise.all(cases.slice(i, i + 6).map(one));

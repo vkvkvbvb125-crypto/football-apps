@@ -6,7 +6,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { DarkTheme, NavigationContainer } from '@react-navigation/native';
 import { MainTabNavigator } from '../../src/navigation/MainTabNavigator';
-import { color } from '../../src/kickday/tokens';
+import { colors } from '../../src/theme';
 import { useTeamStore } from '../../src/features/team/stores/teamStore';
 import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
 import { useSettlementStore } from '../../src/features/settlement/stores/settlementStore';
@@ -20,8 +20,8 @@ const role = params.get('role') === 'member' ? ('member' as const) : ('admin' as
 const noop = async () => {};
 const iso = (s: string) => new Date(s).toISOString();
 
-// 시안 예시: 범준(나, 미응답) + 참석 9명(김·이·최·강 …) + 미응답 2명
-const NAMES = ['김범준', '김민준', '이서준', '최예준', '강하준', '정시우', '조지호', '윤주원', '장지후', '임준우', '한도현', '오건우'];
+// 시안 예시: 범준(나, 미응답) + 참석 10명(정원 10, 김·이·최·강 …) + 미응답 2명 → 나는 '대기 신청'. 투표 마감 12/25 22시, 이후 일정 1개, 공지·투표
+const NAMES = ['김범준', '김민준', '이서준', '최예준', '강하준', '정시우', '조지호', '윤주원', '장지후', '임준우', '한도현', '오건우', '서우진'];
 const members = NAMES.map((n, i) => ({
   id: `m${i + 1}`, userId: `u${i + 1}`, role: i === 0 ? role : ('member' as const),
   skillTag: null, position: null, displayName: n, avatarUrl: null,
@@ -29,13 +29,16 @@ const members = NAMES.map((n, i) => ({
 const team = { id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso('2026-11-01T00:00:00+09:00') };
 const match = {
   id: 'g1', team_id: 't1', match_date: iso('2026-12-26T20:00:00+09:00'), location: '잠실 풋살파크 A구장', address: null, latitude: null, longitude: null,
-  place_category: null, vote_deadline: null, status: 'open' as const, quarter_minutes: 10, team_count: 2, capacity: 10, venue_id: null, location_pending: false,
+  place_category: null, vote_deadline: iso('2026-12-25T22:00:00+09:00'), status: 'open' as const, quarter_minutes: 10, team_count: 2, capacity: 10, venue_id: null, location_pending: false,
   match_type: 'intra' as const, opponent_name: null, created_by: 'm1', created_at: iso('2026-12-20T00:00:00+09:00'),
-  votes: members.slice(1, 10).map((m, i) => ({ id: `v${i}`, match_id: 'g1', team_member_id: m.id, status: 'attend' as const, updated_at: iso(`2026-12-2${1 + Math.floor(i / 3)}T1${i % 3}:00:00+09:00`) })),
+  votes: members.slice(1, 11).map((m, i) => ({ id: `v${i}`, match_id: 'g1', team_member_id: m.id, status: 'attend' as const, updated_at: iso(`2026-12-2${1 + Math.floor(i / 3)}T1${i % 3}:00:00+09:00`) })),
 };
 
+const later = { ...match, id: 'g2', match_date: iso('2026-12-31T20:00:00+09:00'), location: '성수 하이퍼풋살 2구장', match_type: 'external' as const, opponent_name: 'FC 왕십리', vote_deadline: null, capacity: 12,
+  votes: match.votes.slice(0, 6).map((v) => ({ ...v, id: `l${v.id}`, match_id: 'g2' })) };
+
 useTeamStore.setState({ activeTeam: { membershipId: 'm1', role, team }, members, loaded: true, loadMembers: noop, loadMemberships: noop });
-useAttendanceStore.setState({ teamId: 't1', matches: [match], loaded: true, loadMatches: noop, vote: noop });
+useAttendanceStore.setState({ teamId: 't1', matches: [match, later], loaded: true, loadMatches: noop, vote: noop });
 useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] });
 useNotificationsStore.setState({ load: noop, loaded: true, notifications: [
   { id: 'n1', user_id: 'u1', team_id: 't1', title: '새 공지가 올라왔어요', body: '토요일은 흰색 상의 챙겨 주세요', is_read: false, created_at: iso('2026-12-24T09:00:00+09:00') } as never,
@@ -43,14 +46,17 @@ useNotificationsStore.setState({ load: noop, loaded: true, notifications: [
 useAnnouncementsStore.setState({ loaded: true, loadAnnouncements: noop, announcements: [
   { id: 'a1', team_id: 't1', author_id: 'm1', title: '토요일은 흰색 상의 챙겨 주세요', body: '12월 26일 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso('2026-12-24T08:00:00+09:00'), updated_at: iso('2026-12-24T08:00:00+09:00') },
 ] });
-usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [] });
+usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [
+  { id: 'p1', team_id: 't1', author_id: 'm1', question: '연말 회식 언제가 좋을까요?', options: ['12월 27일 (일) 저녁', '12월 30일 (수) 경기 후'], deadline: iso('2026-12-27T00:00:00+09:00'), created_at: iso('2026-12-23T00:00:00+09:00'),
+    responses: ['m2', 'm3', 'm4', 'm5', 'm6'].map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: i % 2, updated_at: iso('2026-12-23T12:00:00+09:00') })) } as never,
+] });
 
 function Preview() {
   useAppFonts();
   return (
     <SafeAreaProvider>
-      <View style={{ flex: 1, backgroundColor: color.bg }}>
-        <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: color.bg, card: color.bg } }}>
+      <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
+        <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
           <MainTabNavigator />
         </NavigationContainer>
       </View>

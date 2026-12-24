@@ -3,13 +3,13 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from './nativeText';
 import { colors } from '../theme';
 
-export function StatStrip({ items }: { items: [label: string, value: string, accent?: boolean][] }) {
+export function StatStrip({ items }: { items: [label: string, value: string, accent?: boolean | string][] }) {
   return (
     <View style={styles.row}>
       {items.map(([label, value, accent], i) => (
         <View key={label} style={[styles.cell, i > 0 ? styles.line : { paddingLeft: 0 }]}>
           <Text style={styles.label} numberOfLines={1}>{label}</Text>
-          <Text style={[styles.value, accent && { color: colors.green }]} numberOfLines={1}>{value}</Text>
+          <Text style={[styles.value, !!accent && { color: accent === true ? colors.green : accent }]} numberOfLines={1}>{value}</Text>
         </View>
       ))}
     </View>

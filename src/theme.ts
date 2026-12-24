@@ -81,6 +81,9 @@ export const colors = {
   amber: '#F5B544',
   red: '#FF7A7A',
 
+  // 노란 강조 글씨 — 마감·독촉·정산에만 (CEO 2026-12-24). 면·배경에 쓰지 않는다
+  alert: '#FFC94D',
+
   // 달력 주말 — 토 파랑·일 빨강. 화면 배경·카드·비선택 칩 면 모두 4.5:1 이상 (check-chip-contrast)
   saturday: '#6FA8FF',
   sunday: '#FF7A7A',
@@ -127,6 +130,8 @@ export const statusTone = {
 /** 팀원 아바타 색 — 같은 사람은 어느 화면에서나 같은 색 */
 // DESIGN.md: 아바타는 핫핑크·라벤더·탠저린 없이 초록 계열 + 중립 두 벌만 (이니셜 글자 색)
 export const avatarPalette = ['#6EFF87', '#A6BDB4', '#D6FFAE', '#C9D3CF'] as const;
+/** Kickday-Kit 아바타 5벌 [면, 글자] (docs/kickday-kit/web/prototype.js) — 홈 참석자 묶음에서 쓴다 (CEO 2026-12-24 '패키지 아바타 색') */
+export const facePalette = [['#3c385d', '#cfc3ff'], ['#3b4125', '#def884'], ['#483036', '#ffb6a3'], ['#45324f', '#e3bef7'], ['#273d48', '#aadaef']] as const;
 export function avatarColor(key: string) {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;

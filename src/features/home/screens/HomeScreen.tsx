@@ -1,8 +1,10 @@
-// src/features/home/screens/HomeScreen.tsx — 분리 배치
-// 다음 경기는 카드 없이 큰 제목, 카드는 누르는 곳(내 참석 응답·총무 독촉·내 회비)에만. 참석 현황·팀 소식·이후 일정은 구분선과 여백.
-// 자주 쓰는 세 가지(참석 체크·다음 일정·내 정산)를 탭 이동 없이 홈에서 끝낼 수 있게 한다.
+// src/features/home/screens/HomeScreen.tsx — 기존 홈 + Kickday-Kit 섞은 버전 (CEO 2026-12-24)
+// 기존 그대로: 탭·행성 구·초록(#6EFF87)·다크그린 배경, 'D-2 다음 경기'·큰 시간·날짜·장소, 내 응답, 참석 게이지·미투표·마감·독촉, 팀 소식, 이후 일정.
+// 패키지에서: 카드 질감(테두리 안쪽 옅은 초록 선 + 오른쪽 위 빛)·큰 모서리, 넓은 여백, 큰 글자 위계, 아바타 색(facePalette), 채운 초록 버튼은 화면에 하나.
+// 노란 강조(colors.alert)는 마감·독촉·정산에만. 간격은 8의 배수, 누르는 곳은 44 이상.
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { SkeletonCards } from '../../../components/Skeleton';
 import { useRefresh } from '../../../lib/useRefresh';
 import { voteWithToast } from '../../attendance/voteToast';
@@ -14,8 +16,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { glass, colors, radius, alpha, size, statusTone, tones } from '../../../theme';
-import { AvatarStack } from '../../../components/Avatar';
+import { colors, radius, alpha, size, statusTone, tones, facePalette } from '../../../theme';
+import { initialOf } from '../../../components/Avatar';
 import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -77,6 +79,46 @@ export function useMatchWeather(match?: MatchWithVotes | null) {
   }, [match?.id, match?.latitude, match?.longitude, match?.match_date]);
 
   return text;
+}
+
+/** 패키지 .hero 질감 — 기존 다크그린(heroTop→heroMid→cardAlt) 선형 + 행성 쪽(오른쪽 위) 빛 */
+function HeroTexture() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+      <Defs>
+        <LinearGradient id="homeHeroLin" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor={colors.heroTop} />
+          <Stop offset="0.58" stopColor={colors.heroMid} />
+          <Stop offset="1" stopColor={colors.cardAlt} />
+        </LinearGradient>
+        <RadialGradient id="homeHeroGlow" cx="0.86" cy="0.14" rx="0.66" ry="0.7" fx="0.86" fy="0.14">
+          <Stop offset="0" stopColor={colors.green} stopOpacity="0.16" />
+          <Stop offset="1" stopColor={colors.green} stopOpacity="0" />
+        </RadialGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#homeHeroLin)" />
+      <Rect width="100%" height="100%" fill="url(#homeHeroGlow)" />
+    </Svg>
+  );
+}
+
+/** 참석자 묶음 — 패키지 아바타 색(facePalette), 겹침 -8 */
+function Faces({ people, max = 4 }: { people: { id: string; name: string }[]; max?: number }) {
+  const rest = people.length - Math.min(people.length, max);
+  return (
+    <View style={styles.faces} accessibilityLabel={`참석자 ${people.length}명`}>
+      {people.slice(0, max).map((p, i) => (
+        <View key={p.id} style={[styles.face, i > 0 && styles.faceOverlap, { backgroundColor: facePalette[i % 5][0] }]}>
+          <Text maxFontSizeMultiplier={1} style={[styles.faceText, { color: facePalette[i % 5][1] }]}>{initialOf(p.name)}</Text>
+        </View>
+      ))}
+      {rest > 0 && (
+        <View style={[styles.face, styles.faceOverlap, { backgroundColor: colors.modalRaised }]}>
+          <Text maxFontSizeMultiplier={1} style={[styles.faceText, { color: colors.text }]}>+{rest}</Text>
+        </View>
+      )}
+    </View>
+  );
 }
 
 function MatchWeatherText({ match }: { match: MatchWithVotes }) {
@@ -275,16 +317,19 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         {showLoading ? (
           <SkeletonCards count={2} tall />
         ) : showError ? (
-          <View style={styles.poster}>
+          <View style={styles.hero}>
+            <HeroTexture />
             <Text style={styles.date}>일정을 불러오지 못했어요</Text>
             <Text style={styles.meta}>네트워크 상태를 확인한 뒤 다시 시도해주세요</Text>
             <Pressable style={styles.solid} onPress={() => loadMatches()}><Text style={styles.solidText}>다시 시도</Text></Pressable>
           </View>
         ) : next && d ? (
           <>
-            {/* 다음 경기 — 카드 없이 큰 제목 */}
-            <Pressable style={styles.poster} onPress={() => navigation.navigate('Attendance')} accessibilityRole="button" accessibilityLabel="다음 경기 일정 자세히 보기">
-              <View style={styles.planet}><PlanetStill size={104} glow /></View>
+            {/* 다음 경기 + 내 응답 — 패키지 히어로 카드 한 장에 (기존 구성·순서 그대로) */}
+            <View style={styles.hero}>
+            <HeroTexture />
+            <Pressable style={styles.poster} scaleOnPress={false} onPress={() => navigation.navigate('Attendance')} accessibilityRole="button" accessibilityLabel="다음 경기 일정 자세히 보기">
+              <View style={styles.planet}><PlanetStill size={88} glow /></View>
               <View style={styles.line}>
                 <View style={styles.dday}><Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text></View>
                 <Text style={styles.meta}>다음 경기</Text>
@@ -300,33 +345,35 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </View>
             </Pressable>
 
-            {/* 내 응답 — 행동할 항목이라 카드 */}
-            <View style={styles.card}>
+            <View style={styles.heroRule} />
+            <View style={styles.respond}>
               <Text style={[styles.cardTitle, { color: voteHintColor }]}>{voteHint}</Text>
               <VoteButtons
                 large
+                suggest
                 myVote={myVote}
                 attendLabel={nextCap ? attendButtonLabel(nextCap, myVote) : '참석'}
                 waiting={myWait > 0}
                 onVote={(status) => voteWithToast(next.id, status)}
               />
             </View>
+            </View>
 
-            {/* 참석 현황 — 읽기만 하는 정보라 카드 없음 */}
-            <View style={styles.section}>
+            {/* 참석 현황 — 패키지 패널 질감 */}
+            <View style={[styles.panel, styles.section]}>
               <View style={styles.between}>
                 <View style={styles.baseline}>
                   <Text style={styles.big}>{attend}</Text>
                   <Text style={styles.bigUnit}>/ {capacity}명 참석</Text>
                 </View>
-                {attendees.length > 0 && <AvatarStack people={attendees} max={4} size={30} />}
+                {attendees.length > 0 && <Faces people={attendees} />}
               </View>
               <View style={styles.track}><View style={[styles.trackFill, { width: `${pct * 100}%` }]} /></View>
               {/* 숫자 띠 — 라벨 위·숫자 아래 (운동 기록 앱식). 모집 %는 위 '10 / 10명'과 같은 정보라 뺐다 */}
               <StatStrip
                 items={[
                   ['미투표', `${pending}명`],
-                  next.vote_deadline ? ['투표 마감', ddayLabel(next.vote_deadline)] : ['대기', `${nextCap?.waitlist.length ?? 0}명`],
+                  next.vote_deadline ? ['투표 마감', ddayLabel(next.vote_deadline), colors.alert] : ['대기', `${nextCap?.waitlist.length ?? 0}명`],
                   [isAdmin ? '이번 달 팀' : '이번 달 나', matchesLoaded && !showError ? `${monthRate}%` : '–'],
                 ]}
               />
@@ -334,8 +381,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               {isAdmin && (
                 <View style={styles.actions}>
                   <Pressable disabled={pending === 0} style={[styles.ghost, styles.fill, pending === 0 && { opacity: 0.4 }]} onPress={remindNotVoted}>
-                    <Ionicons name="notifications-outline" size={16} color={colors.textStrong} />
-                    <Text style={styles.ghostText}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '미투표 독촉'}</Text>
+                    <Ionicons name="notifications-outline" size={16} color={colors.alert} />
+                    <Text style={[styles.ghostText, { color: colors.alert }]}>{remindState === 'sent' ? '알림을 보냈어요' : remindState === 'failed' ? '전송 실패 · 다시 시도' : '미투표 독촉'}</Text>
                   </Pressable>
                   <Pressable style={styles.icon} onPress={() => setRosterOpen(true)} accessibilityRole="button" accessibilityLabel="참석 명단">
                     <Ionicons name="people-outline" size={20} color={colors.textStrong} />
@@ -348,7 +395,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             </View>
           </>
         ) : (
-          <View style={styles.poster}>
+          <View style={styles.hero}>
+            <HeroTexture />
             <Text style={styles.date}>예정된 경기가 없어요</Text>
             <Text style={styles.meta}>{isAdmin ? '새 경기를 만들어 참석 투표를 시작해보세요' : '총무가 경기를 만들면 여기에 보여드릴게요'}</Text>
             {isAdmin && (
@@ -358,8 +406,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         )}
 
         {!!myShare && (
-          <View style={styles.card}>
-            <Text style={[styles.cardTitle, { color: colors.textBody }]}>
+          <View style={[styles.panel, styles.card]}>
+            <Text style={[styles.cardTitle, { color: colors.alert }]}>
               {myShare.markedPaid ? '입금 표시함 · 총무 확인 대기' : '내 회비'}
               {current?.memo ? ` · ${current.memo}` : ''}
             </Text>
@@ -388,6 +436,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
 
         <View style={styles.list}>
           <Text style={styles.h2}>팀 소식</Text>
+          <View style={styles.group}>
           <Pressable style={styles.news} onPress={() => navigation.navigate('Team')} accessibilityRole="button" accessibilityLabel="공지 보기">
             <View style={styles.tile}><Ionicons name="megaphone-outline" size={20} color={colors.textMuted} /></View>
             <View style={styles.newsBody}>
@@ -415,7 +464,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12 }}>
                   <Text style={[styles.newsTitle, { color: tones[statusTone.paid].fg }]}>입금 {duesSummary.paid}</Text>
                   <Text style={[styles.newsTitle, { color: tones[statusTone.unpaid].fg }]}>미납 {duesSummary.unpaid}</Text>
-                  <Text style={[styles.newsTitle, { color: tones[statusTone.marked].fg }]}>확인 대기 {duesSummary.marked}</Text>
+                  <Text style={[styles.newsTitle, { color: colors.alert }]}>확인 대기 {duesSummary.marked}</Text>
                 </View>
               ) : (
                 <Text style={styles.newsTitle}>진행 중인 정산이 없어요</Text>
@@ -423,6 +472,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             </View>
             <Ionicons name="chevron-forward" size={16} color={colors.textDim} />
           </Pressable>
+          </View>
         </View>
 
         {later.length > 0 && (
@@ -431,6 +481,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <Text style={styles.h2}>이후 일정</Text>
               <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.textMuted }]}>전체보기 ›</Text></Pressable>
             </View>
+            <View style={styles.group}>
             {later.map((m, i) => {
               const at = new Date(m.match_date);
               const cap = m.capacity ?? sportOf(activeTeam.team).capacity;
@@ -460,6 +511,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </View>
               );
             })}
+            </View>
           </View>
         )}
       </ScrollView>
@@ -487,54 +539,73 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   );
 }
 
+// 간격은 8의 배수(CEO 2026-12-24). 모서리: 히어로 24 · 패널 20 (패키지 .hero 23 · .panel 19를 8 격자에 맞춤)
+const panelFace = {
+  backgroundColor: alpha(colors.card, 0.78),
+  borderWidth: 1,
+  borderColor: colors.borderSoft,
+  borderTopColor: alpha(colors.text, 0.08),
+  borderRadius: 20,
+} as const;
+
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: size.tabBarClearance, gap: 28 },
+  content: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: size.tabBarClearance, gap: 24 },
   fill: { flex: 1 },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   rule: { height: 1, backgroundColor: colors.divider },
   ruleSoft: { height: 1, backgroundColor: colors.borderSoft },
   tick: { width: 1, height: 11, backgroundColor: colors.neutralLine, marginHorizontal: 4 },
 
-  poster: { gap: 2 },
-  planet: { position: 'absolute', right: 8, top: 22 },
-  dday: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft, marginRight: 2 },
+  // 패키지 히어로 질감: 테두리 안쪽 옅은 초록 선(#69ffab29 ≈ 초록 16%) + HeroTexture
+  hero: { borderRadius: 24, overflow: 'hidden', borderWidth: 1, borderColor: alpha(colors.green, 0.16), padding: 16 },
+  poster: { alignItems: 'stretch', justifyContent: 'flex-start' },
+  planet: { position: 'absolute', right: -8, top: 24 },
+  dday: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.chip, backgroundColor: colors.greenSoft },
   ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 10, fontVariant: ['tabular-nums'] },
+  time: { color: colors.text, fontSize: 48, lineHeight: 56, fontWeight: '800', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
   date: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
   meta: { color: colors.textBody, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
   small: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
+  heroRule: { height: 1, backgroundColor: alpha(colors.text, 0.1), marginVertical: 16 },
+  respond: { gap: 16 },
 
-  card: { padding: 16, gap: 14, ...glass },
+  panel: { ...panelFace, padding: 16 },
+  card: { gap: 16 },
   cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.3 },
   actions: { flexDirection: 'row', gap: 8 },
-  ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
+  ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
   ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
   icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
-  solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
+  solid: { minHeight: 48, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
   solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
 
-  section: { gap: 12 },
-  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  section: { gap: 16 },
+  big: { color: colors.text, fontSize: 60, lineHeight: 64, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
   bigUnit: { color: colors.textBody, fontSize: 16, fontWeight: '700' },
-  track: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
-  trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
+  track: { height: 8, borderRadius: 4, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
+  trackFill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
+  faces: { flexDirection: 'row', alignItems: 'center' },
+  face: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: colors.card, alignItems: 'center', justifyContent: 'center' },
+  faceOverlap: { marginLeft: -8 },
+  faceText: { fontSize: 11, fontWeight: '800', letterSpacing: -0.3 },
 
-  amount: { color: colors.text, fontSize: 34, lineHeight: 42, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  amount: { color: colors.text, fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   account: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600', textAlign: 'right' },
 
-  list: { marginTop: 8 },
-  h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, marginBottom: 4 },
-  news: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 10 },
-  // 음악 앱식 정사각 타일 — 목록 행 왼쪽 아이콘 자리 (면 2)
-  tile: { width: 44, height: 44, borderRadius: radius.chip + 2, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
-  newsBody: { flex: 1, minWidth: 0, gap: 3 },
+  list: { gap: 8 },
+  group: { ...panelFace, paddingHorizontal: 16 },
+  h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4 },
+  news: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, paddingVertical: 8 },
+  // 패키지 .square — 목록 행 왼쪽 아이콘 자리
+  tile: { width: 40, height: 40, borderRadius: radius.tile, backgroundColor: colors.greenSoft, alignItems: 'center', justifyContent: 'center' },
+  newsBody: { flex: 1, minWidth: 0, gap: 4 },
   newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   // 목록 행 안 글자 버튼 — 초록은 주 버튼에만 쓰고 여기는 밝은 흰 글자
   join: { color: colors.text, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
   match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
-  day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  day: { color: colors.text, fontSize: 32, lineHeight: 40, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rowMeta: { color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
 });

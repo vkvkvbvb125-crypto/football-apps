@@ -14,6 +14,8 @@ interface Props {
   disabled?: boolean;
   /** 홈·매치데이: 더 크게, 참석 버튼을 넓게 */
   large?: boolean;
+  /** 아직 투표 전이면 참석(대기 신청) 버튼을 채운 초록으로 — 화면의 주 버튼 하나 (홈) */
+  suggest?: boolean;
   onVote: (status: AttendanceStatus) => void;
 }
 
@@ -23,13 +25,13 @@ const OPTIONS: { status: AttendanceStatus; label: string }[] = [
   { status: 'undecided', label: '미정' },
 ];
 
-export function VoteButtons({ myVote, attendLabel, waiting, disabled, large, onVote }: Props) {
+export function VoteButtons({ myVote, attendLabel, waiting, disabled, large, suggest, onVote }: Props) {
   return (
     <View style={styles.row}>
       {OPTIONS.map((o) => {
         const on = myVote === o.status;
         const tone = o.status === 'attend' && waiting ? tones[statusTone.waiting] : tones[statusTone[o.status as keyof typeof statusTone]];
-        const solid = on && o.status === 'attend' && !waiting;
+        const solid = o.status === 'attend' && !waiting && (on || (!!suggest && !myVote && !disabled));
         return (
           <Pressable
             key={o.status}

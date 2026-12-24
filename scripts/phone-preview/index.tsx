@@ -4,6 +4,8 @@ import './fakeServer';
 import { registerRootComponent } from 'expo';
 import { Alert } from 'react-native';
 import App from '../../App';
+import { start } from './fakeServer';
+import { startHelp } from './start';
 
 // react-native-web 의 Alert.alert 는 아무 일도 안 한다 → 눌렀을 때 반응이 있게 브라우저 창으로 보여 준다
 Alert.alert = (title, message, buttons) => {
@@ -17,4 +19,5 @@ Alert.alert = (title, message, buttons) => {
   (window.confirm(text) ? buttons.find((b) => b !== cancel) : cancel)?.onPress?.();
 };
 
+if (start) startHelp();
 registerRootComponent(App);

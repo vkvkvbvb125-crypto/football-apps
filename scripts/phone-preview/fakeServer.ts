@@ -1,6 +1,6 @@
 // 브라우저 안 가짜 서버 — supabase-js 가 보내는 요청(https://preview.invalid)을 네트워크에 내보내지 않고 localStorage 표로 답한다.
 // 스토어·서비스·화면은 실제 앱 코드 그대로다. 정원·대기 계산도 앱(capacity.ts)이 한다. 여기서는 저장과, 서버가 막는 규칙(총무 권한·투표 마감)만 흉내 낸다.
-// 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태). 폰이 비행기 모드여도 끊긴 것으로 답한다
+// 주소: ?role=member (없으면 팀장) · &today=1 (다음 경기를 오늘로 → 매치데이 당일 화면) · &reset=1 (예시 데이터로 되돌리기) · &offline=1 (서버에 닿지 않는 상태) · ?start=1 (소개·로그인·가입·팀 만들기부터. 새로고침하면 다시 처음). 폰이 비행기 모드여도 끊긴 것으로 답한다
 // ponytail: PostgREST 중 앱이 쓰는 것만(eq·neq·in·lt·gt·lte·gte·is·not, order, limit, 관계 포함 조회). 새 표·RPC 를 쓰는 화면이 생기면 FKS·seed·rpc 에 더한다.
 type Row = Record<string, any>;
 type Tables = Record<string, Row[]>;
@@ -8,14 +8,23 @@ type Tables = Record<string, Row[]>;
 export const ORIGIN = 'https://preview.invalid';
 const SEED_VERSION = 7; // 예시 데이터 모양을 바꾸면 올린다 → 폰에 남은 예전 데이터를 버린다
 const params = new URLSearchParams(location.search);
-const role = params.get('role') === 'member' ? 'member' : 'admin';
-const today = params.get('today') === '1';
-const V = `${role}${today ? '-today' : ''}`; // 팀장·팀원 화면은 데이터를 따로 가진다
+/** 처음 쓰는 사람 — 로그인도 팀도 없다 */
+export const start = params.get('start') === '1';
+const role = start || params.get('role') === 'member' ? 'member' : 'admin';
+const today = !start && params.get('today') === '1';
+const V = start ? 'start' : `${role}${today ? '-today' : ''}`; // 팀장·팀원 화면은 데이터를 따로 가진다
 const DB_KEY = `kickday-preview:${V}`;
-const ME = 'm1';
-const USER = 'u1';
+const USER = start ? 'u0' : 'u1';
 const H = 3600_000;
 const iso = (t: number) => new Date(t).toISOString();
+if (start) {
+  // 넣은 이름·이메일·비밀번호가 이 폰에 남지 않게 저장소를 통째로 메모리로 바꾼다. 새로고침하면 사라져 처음부터 시작하고, 팀장·팀원 화면의 저장소와도 섞이지 않는다
+  const m = new Map<string, string>();
+  const memory = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k), clear: () => m.clear(), key: (i: number) => [...m.keys()][i] ?? null, get length() { return m.size; } };
+  Object.defineProperty(window, 'localStorage', { value: memory, configurable: true });
+  if (window.localStorage !== (memory as unknown)) throw new Error('저장소를 메모리로 바꾸지 못했어요'); // 바꾸지 못했으면 아무것도 받지 않는다
+  (globalThis as any).BroadcastChannel = undefined; // 같은 폰에 열린 팀장·팀원 탭에 로그인 상태를 알리지 않는다
+}
 const DAY = iso(Date.now() + 9 * H).slice(0, 10); // 연 날(한국 시간)
 
 // ── 예시 데이터: scripts/kickday-preview(묶음 1·2 시안)와 같은 팀·경기·공지·투표·회비. 날짜만 오늘 기준으로 움직인다 ──
@@ -57,7 +66,7 @@ function seed(): Tables {
   const teamed = RECORDS.map(([n]) => n);
   const noes = (r: (typeof RECORDS)[number]) => [...new Set([...Array.from({ length: r[2] }, (_, i) => i + 1), ...r[3].map((x) => x[0])])];
   return {
-    profiles: names.map((n, i) => ({ id: `u${i + 1}`, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
+    profiles: [...names, ...(start ? ['이하늘'] : [])].map((n, i) => ({ id: i < 12 ? `u${i + 1}` : USER, kakao_id: null, display_name: n, avatar_url: null, push_token: null, created_at: iso(now) })),
     teams: [{ id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: '서울 송파구', home_latitude: 37.515, home_longitude: 127.073, sport: 'futsal', created_by: leader.replace('m', 'u'), created_at: iso(now - 2700 * H) }],
     team_members: m.map((id, i) => ({ id, team_id: 't1', user_id: `u${i + 1}`, role: id === leader ? 'admin' : 'member', skill_tag: ['상', '중', '하'][i % 3], position: null, skill_level: 3 - (i % 3), joined_at: iso(now - (2600 - i) * H) })),
     team_settings: [{ team_id: 't1', default_weekdays: [5], default_time: '20:00', default_venue_id: null, default_capacity: 10, fee_mode: 'per_match', default_fee: 15000, ...bank, guest_allowed: true, guest_fee: 12000, join_approval_required: false, updated_at: iso(now) }],
@@ -86,7 +95,7 @@ function seed(): Tables {
     // 제목 끝말은 앱·서버가 실제로 붙이는 것 그대로 (features/notifications/utils/notice.ts)
     notifications: ([['공지사항', '토요일은 흰색 상의 챙겨 주세요', now - H, false], ['정산 요청', '경기 회비 15,000원을 보내 주세요', now - 2 * H, false], ['참석 투표 독촉', '경기 참석 투표를 아직 안 하셨어요 — 지금 투표해주세요', day(-1, 19), true],
       ['새 경기 3건', '20:00부터 매주 경기가 등록됐어요', day(-3, 20), true], ['경기 일정 변경', '20:00 · 잠실 풋살파크 A구장', day(-9, 12), true]] as const)
-      .map(([title, body, at, is_read], i) => ({ id: `n${i + 1}`, user_id: USER, team_id: 't1', title: `킥데이 FC ${title}`, body, is_read, created_at: iso(at) })),
+      .map(([title, body, at, is_read], i) => ({ id: `n${i + 1}`, user_id: 'u1', team_id: 't1', title: `킥데이 FC ${title}`, body, is_read, created_at: iso(at) })),
     announcements: [{ id: 'a1', team_id: 't1', author_id: leader, title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso(now - 2 * H), updated_at: iso(now - 2 * H) },
       ...([['a2', '구장비 안내', '구장비는 정산 화면에서 확인해 주세요.', -4], ['a3', '연말 경기 일정', '이번 달까지 하고 다음 달 첫 주는 쉬어요.', -6], ['a4', '신규 팀원 소개', '한승우 님이 합류했어요. 반갑게 맞아 주세요.', -11]] as const)
         .map(([id, title, body, d]) => ({ id, team_id: 't1', author_id: leader, title, body, is_pinned: false, created_at: iso(day(d, 8)), updated_at: iso(day(d, 8)) }))],
@@ -143,23 +152,29 @@ class Reject extends Error {
 }
 const denied = () => new Reject(403, 'new row violates row-level security policy', '42501');
 const uid = () => crypto.randomUUID();
-const isAdmin = (t: Tables) => t.team_members.some((x) => x.id === ME && x.role === 'admin');
+/** 그 팀에서 나 */
+const meIn = (t: Tables, team: string) => t.team_members.find((x) => x.user_id === USER && x.team_id === team);
+const isMe = (t: Tables, member: string) => t.team_members.some((x) => x.id === member && x.user_id === USER);
+const isAdmin = (t: Tables, team: string) => meIn(t, team)?.role === 'admin';
+const matchTeam = (t: Tables, match: string) => t.matches.find((x) => x.id === match)?.team_id;
+const teamOf = (t: Tables, table: string, r: Row): string => (table === 'teams' ? r.id : r.team_id)
+  ?? matchTeam(t, r.match_id ?? t.match_games.find((x) => x.id === r.game_id)?.match_id) ?? t.settlements.find((x) => x.id === r.settlement_id)?.team_id ?? t.venues.find((x) => x.id === r.venue_id)?.team_id;
 
 /** 서버 RLS 가운데 화면에 영향을 주는 것만 (supabase/migrations) */
 function mayWrite(t: Tables, table: string, r: Row): boolean {
   const open = (at?: string | null) => !at || Date.parse(at) > Date.now();
   switch (table) {
-    case 'attendance_votes': return r.team_member_id === ME && open(t.matches.find((m) => m.id === r.match_id)?.vote_deadline);
-    case 'poll_responses': return r.team_member_id === ME && open(t.polls.find((p) => p.id === r.poll_id)?.deadline);
+    case 'attendance_votes': return isMe(t, r.team_member_id) && open(t.matches.find((m) => m.id === r.match_id)?.vote_deadline);
+    case 'poll_responses': return isMe(t, r.team_member_id) && open(t.polls.find((p) => p.id === r.poll_id)?.deadline);
     case 'match_mvp_votes': {
       const m = t.matches.find((x) => x.id === r.match_id);
-      return r.voter_id === ME && r.candidate_id !== ME && !!m && (m.status === 'completed' || Date.now() >= Date.parse(m.match_date) + 4 * H);
+      return isMe(t, r.voter_id) && !isMe(t, r.candidate_id) && !!m && (m.status === 'completed' || Date.now() >= Date.parse(m.match_date) + 4 * H);
     }
     case 'match_checkins':
-    case 'settlement_shares': return isAdmin(t) || r.team_member_id === ME;
+    case 'settlement_shares': return isAdmin(t, teamOf(t, table, r)) || isMe(t, r.team_member_id);
     case 'notifications': return r.user_id === USER;
     case 'profiles': return r.id === USER;
-    default: return isAdmin(t);
+    default: return isAdmin(t, teamOf(t, table, r));
   }
 }
 
@@ -274,8 +289,8 @@ function rest(t: Tables, method: string, table: string, q: URLSearchParams, body
     }
   } else {
     hit = rows.filter(filters(q)).filter((r) => mayWrite(t, table, r)); // 권한이 없으면 실제 서버처럼 오류 없이 0행
-    const lastAdmin = (r: Row) => table === 'team_members' && r.role === 'admin' && t.team_members.filter((x) => x.role === 'admin').length === 1;
-    if (hit.some(lastAdmin) && (method === 'DELETE' || body?.role === 'member')) throw new Reject(400, `LAST_ADMIN:${t.teams[0].name}`);
+    const lastAdmin = (r: Row) => table === 'team_members' && r.role === 'admin' && t.team_members.filter((x) => x.team_id === r.team_id && x.role === 'admin').length === 1;
+    if (hit.some(lastAdmin) && (method === 'DELETE' || body?.role === 'member')) throw new Reject(400, `LAST_ADMIN:${t.teams.find((x) => x.id === hit[0].team_id)?.name}`);
     if (method === 'PATCH') hit.forEach((r) => Object.assign(r, body));
     else removeRows(t, table, hit);
   }
@@ -291,12 +306,14 @@ function rest(t: Tables, method: string, table: string, q: URLSearchParams, body
 
 function rpc(t: Tables, name: string, a: Row): any {
   const now = iso(Date.now());
-  const admin = () => { if (!isAdmin(t)) throw denied(); };
+  const team = matchTeam(t, a.p_match_id);
+  const me = team && meIn(t, team)?.id;
+  const admin = () => { if (!team || !isAdmin(t, team)) throw denied(); };
   const perPerson = (total: number, n: number) => (n ? Math.ceil(total / n / 10) * 10 : 0); // create_settlement 과 같은 10원 올림
   const game = () => {
     admin();
     let g = t.match_games.find((x) => x.match_id === a.p_match_id && x.game_no === a.p_game_no);
-    if (!g) t.match_games.push((g = { id: uid(), match_id: a.p_match_id, game_no: a.p_game_no, created_by: ME, created_at: now, ended_at: null }));
+    if (!g) t.match_games.push((g = { id: uid(), match_id: a.p_match_id, game_no: a.p_game_no, created_by: me, created_at: now, ended_at: null }));
     return g;
   };
   switch (name) {
@@ -306,8 +323,8 @@ function rpc(t: Tables, name: string, a: Row): any {
       const per = perPerson(a.p_total_amount, a.p_targets.length);
       const id = uid();
       t.settlements.push({
-        id, match_id: a.p_match_id, team_id: 't1', total_amount: a.p_total_amount, per_person: per, surplus: per * a.p_targets.length - a.p_total_amount, memo: a.p_memo, bank_name: a.p_bank_name,
-        account_no: a.p_account_no, account_holder: a.p_account_holder, status: 'open', created_by: ME, created_at: now, completed_at: null, booking_fee: t.match_bookings.find((b) => b.match_id === a.p_match_id)?.fee ?? null,
+        id, match_id: a.p_match_id, team_id: team, total_amount: a.p_total_amount, per_person: per, surplus: per * a.p_targets.length - a.p_total_amount, memo: a.p_memo, bank_name: a.p_bank_name,
+        account_no: a.p_account_no, account_holder: a.p_account_holder, status: 'open', created_by: me, created_at: now, completed_at: null, booking_fee: t.match_bookings.find((b) => b.match_id === a.p_match_id)?.fee ?? null,
       });
       a.p_targets.forEach((x: Row) => t.settlement_shares.push({ id: uid(), settlement_id: id, team_member_id: x.team_member_id ?? null, guest_name: x.guest_name ?? null, amount: per, exempt: false, marked_paid_at: null, confirmed_at: null }));
       return id;
@@ -317,7 +334,7 @@ function rpc(t: Tables, name: string, a: Row): any {
       const old = t.match_bookings.find((b) => b.match_id === a.p_match_id);
       const next = { venue_name: a.p_venue_name.trim(), fee: a.p_fee, booking_ref: a.p_booking_ref?.trim() || null, memo: a.p_memo ?? null, booking_url: a.p_booking_url ?? null, updated_at: now };
       if (old) Object.assign(old, next);
-      else t.match_bookings.push({ match_id: a.p_match_id, team_id: 't1', created_by: ME, created_at: now, ...next });
+      else t.match_bookings.push({ match_id: a.p_match_id, team_id: team, created_by: me, created_at: now, ...next });
       const s = t.settlements.find((x) => x.match_id === a.p_match_id);
       const sync = (v: string) => ({ sync: v, settlement_id: s?.id ?? null });
       if (!s) return sync('no_settlement');
@@ -353,12 +370,29 @@ function rpc(t: Tables, name: string, a: Row): any {
       return null;
     }
     case 'end_match_game': game().ended_at = a.p_ended_at ?? now; return null;
-    case 'account_deletion_plan': {
-      if (!isAdmin(t)) return [];
-      const heirs = t.team_members.filter((x) => x.id !== ME && x.role === 'admin').sort((x, y) => (x.joined_at > y.joined_at ? 1 : -1));
-      const team = { team_id: 't1', team_name: t.teams[0].name };
-      return [heirs.length ? { ...team, action: 'handover', heir_id: heirs[0].user_id, heir_name: t.profiles.find((x) => x.id === heirs[0].user_id)!.display_name, other_admins: heirs.length } : { ...team, action: 'delete', other_members: t.team_members.length - 1 }];
+    case 'create_team': {
+      const row = { id: uid(), name: a.p_name, sport: a.p_sport ?? 'futsal', invite_code: uid().replace(/-/g, '').slice(0, 12), home_place_name: null, home_address: null, home_latitude: null, home_longitude: null, created_by: USER, created_at: now };
+      t.teams.push(row);
+      t.team_members.push({ id: uid(), team_id: row.id, user_id: USER, role: 'admin', skill_tag: null, position: null, skill_level: null, joined_at: now });
+      return row;
     }
+    case 'join_team_by_invite': {
+      const plain = (x: string) => x.replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); // 예시 코드 SAMPLE-01 은 앱이 sample01 로 보낸다
+      const to = t.teams.find((x) => plain(x.invite_code) === plain(a.p_invite_code));
+      if (!to) return null;
+      const old = meIn(t, to.id);
+      if (old) return old;
+      const row = { id: uid(), team_id: to.id, user_id: USER, role: 'member', skill_tag: null, position: null, skill_level: null, joined_at: now };
+      t.team_members.push(row);
+      return row;
+    }
+    case 'account_deletion_plan':
+      return t.team_members.filter((x) => x.user_id === USER && x.role === 'admin').map((x) => {
+        const rest = t.team_members.filter((y) => y.team_id === x.team_id && y.id !== x.id);
+        const heirs = rest.filter((y) => y.role === 'admin').sort((p, q) => (p.joined_at > q.joined_at ? 1 : -1));
+        const plan = { team_id: x.team_id, team_name: t.teams.find((y) => y.id === x.team_id)!.name };
+        return heirs.length ? { ...plan, action: 'handover', heir_id: heirs[0].user_id, heir_name: t.profiles.find((y) => y.id === heirs[0].user_id)!.display_name, other_admins: heirs.length } : { ...plan, action: 'delete', other_members: rest.length };
+      });
     case 'delete_my_account': return null; // 앱이 로그아웃한다. 다시 접속하면 예시 계정으로 들어온다
   }
   throw new Reject(404, `Could not find the function public.${name} in the schema cache`, 'PGRST202');
@@ -383,18 +417,54 @@ function fn(name: string, body: Row, t: Tables): any {
     return { available: true, range: 'short', temperature: wet ? '6' : '4', precipitationChance: wet ? '80' : '10', precipitationType: wet ? '1' : '0', sky: wet ? '4' : '1', humidity: '45' };
   }
   if (name === 'notify-team') { // 실제로는 아무에게도 보내지 않는다 — 모두 받은 것처럼 답해 화면만 보여 준다
-    const n = (body.userIds ?? t.team_members.map((m) => m.user_id)).filter((id: string) => id !== body.excludeUserId).length;
+    const n = (body.userIds ?? t.team_members.filter((m) => m.team_id === body.teamId).map((m) => m.user_id)).filter((id: string) => id !== body.excludeUserId).length;
     return { sent: n, recipients: n, result: { data: Array.from({ length: n }, () => ({ status: 'ok' })) } };
   }
   if (name === 'notify-promotion') return { sent: 0 };
+  if (name === 'kakao-login' || name === 'naver-login') return { token_hash: 'preview' };
   throw new Reject(404, `미리보기에 없는 기능: ${name}`);
 }
 
-// ── 로그인: 열면 항상 예시 계정으로 들어간다. 로그아웃 뒤에는 아무 이메일·비밀번호나 통과 ──
+// ── 로그인: 열면 예시 계정으로 들어간다(?start=1 은 로그인 전). 로그인·가입에는 아무 이메일·비밀번호나 통과하고, 받은 이메일·비밀번호는 읽고 버린다 ──
+// 안내 문구를 볼 수 있는 이메일: wrong@… 는 맞지 않는 비밀번호, exists@… 는 이미 가입, unconfirmed@… 는 가입 확인 전
 const user = { id: USER, aud: 'authenticated', role: 'authenticated', email: 'preview@example.invalid', app_metadata: {}, user_metadata: {}, created_at: iso(0) };
+/** 재설정 링크·간편 로그인으로 돌아올 때 주소에 담는 가짜 토큰 (앱 라이브러리가 만료 시각을 읽는다) */
+const part = (x: object) => btoa(JSON.stringify(x)).replace(/=+$/, '');
+export const TOKENS = `access_token=${part({ alg: 'none' })}.${part({ sub: USER, exp: 4102444800 })}.preview&refresh_token=preview`;
 const session = () => ({ access_token: 'preview', refresh_token: 'preview', token_type: 'bearer', expires_in: 31_536_000, expires_at: Math.floor(Date.now() / 1000) + 31_536_000, user });
-localStorage.setItem('sb-preview-auth-token', JSON.stringify(session()));
-localStorage.setItem('futsalclub:onboarding_seen', 'true');
+if (!start) {
+  localStorage.setItem('sb-preview-auth-token', JSON.stringify(session()));
+  localStorage.setItem('futsalclub:onboarding_seen', 'true');
+}
+function auth(name: string, body: Row): Response {
+  const kind = String(body.email ?? '').split('@')[0];
+  const no = (error_code: string, msg: string) => json({ code: 400, error_code, msg }, 400);
+  if (name === 'settings') return json({ external: { google: true } });
+  if (name === 'token' && kind === 'wrong') return no('invalid_credentials', 'Invalid login credentials');
+  if (name === 'token' && kind === 'unconfirmed') return no('email_not_confirmed', 'Email not confirmed');
+  if (name === 'signup' && kind === 'exists') return no('user_already_exists', 'User already registered');
+  if (name === 'signup' && start && body.data?.full_name) { // 이름만 화면에 쓰려고 메모리에 둔다
+    const t = load();
+    t.profiles.find((x) => x.id === USER)!.display_name = body.data.full_name;
+    save(t);
+  }
+  if (name === 'token' || name === 'verify') return json(session());
+  if (name === 'logout') return new Response(null, { status: 204 });
+  return json(name === 'signup' || name === 'user' ? user : {});
+}
+
+// 간편 로그인은 실제 서비스로 가지 않는다: 창을 여는 대신 묻고, 로그인한 것처럼(또는 창을 닫은 것처럼) 앱에 돌려준다
+const realOpen = window.open.bind(window);
+window.open = ((url?: string | URL, ...rest: string[]) => {
+  const to = new URL(String(url ?? ''), location.href);
+  const who = { 'kauth.kakao.com': '카카오', 'nid.naver.com': '네이버', 'preview.invalid': 'Google' }[to.host];
+  if (!who) return realOpen(url, ...rest);
+  if (!window.confirm(`미리보기라서 실제 ${who}(으)로 연결하지 않아요.\n\n${who} 계정으로 로그인한 것으로 할까요?`)) return { closed: true, focus() {}, close() {} };
+  const popup = { closed: false, focus() {}, close() { this.closed = true; } };
+  const state = to.searchParams.get('state');
+  setTimeout(() => window.postMessage({ url: `${location.origin}/auth-callback${state ? `?code=preview&state=${state}` : `#${TOKENS}`}`, expoSender: localStorage.getItem('ExpoWebBrowserRedirectHandle') }, location.origin), 700);
+  return popup;
+}) as typeof window.open;
 
 const json = (data: any, status = 200) => new Response(JSON.stringify(data ?? null), { status, headers: { 'content-type': 'application/json' } });
 async function handle(req: Request): Promise<Response> {
@@ -405,7 +475,7 @@ async function handle(req: Request): Promise<Response> {
   await new Promise((r) => setTimeout(r, 60));
   if (!navigator.onLine || new URLSearchParams(location.search).get('offline') === '1') throw new TypeError('Failed to fetch');
   try {
-    if (area === 'auth') return name === 'token' ? json(session()) : name === 'logout' ? new Response(null, { status: 204 }) : name === 'signup' || name === 'user' ? json(user) : json({});
+    if (area === 'auth') return auth(name, body);
     if (area === 'functions') return json(fn(name, body, load()));
     const t = load();
     if (name === 'rpc') {

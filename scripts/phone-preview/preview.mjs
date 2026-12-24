@@ -69,7 +69,8 @@ module.exports = c;\n`);
   const dist = path.join(work, 'dist');
   execFileSync(process.execPath, ['node_modules/expo/bin/cli', 'export', '-p', 'web', '--output-dir', 'dist'], {
     cwd: work, stdio: 'inherit', windowsHide: true,
-    env: { ...env, CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_NO_DOTENV: '1', EXPO_OFFLINE: '1', EXPO_PUBLIC_SUPABASE_URL: 'https://preview.invalid', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'preview' },
+    env: { ...env, CI: '1', EXPO_NO_TELEMETRY: '1', EXPO_NO_DOTENV: '1', EXPO_OFFLINE: '1', EXPO_PUBLIC_SUPABASE_URL: 'https://preview.invalid', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'preview',
+      EXPO_PUBLIC_KAKAO_REST_API_KEY: 'preview', EXPO_PUBLIC_NAVER_CLIENT_ID: 'preview' },
   });
   fs.rmSync(path.join(dist, 'metadata.json'), { force: true });
   scan(dist);

@@ -23,6 +23,8 @@ function put(invite: Invite | null) {
 export const keepInvite = (code: string) => put({ code: cleanCode(code), at: Date.now(), owner: me() });
 export const clearInvite = () => put(null);
 
+export const hasPendingInvite = () => !!useInvite.getState().invite;
+
 /** 지금 로그인한 사람이 받은 초대 코드 */
 export function usePendingInvite(): string | null {
   const invite = useInvite((s) => s.invite);

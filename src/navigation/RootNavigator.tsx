@@ -9,6 +9,7 @@ import { SocialLoginScreen } from '../features/auth/screens/SocialLoginScreen';
 import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
 import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '../features/auth/screens/ResetPasswordScreen';
+import { LoginHandoff } from '../features/auth/LoginHandoff';
 import { onAccessLost, useTeamStore } from '../features/team/stores/teamStore';
 import { TeamStartScreen } from '../features/team/screens/TeamStartScreen';
 import { useOnboardingStore } from '../features/onboarding/stores/onboardingStore';
@@ -162,6 +163,7 @@ export function RootNavigator() {
   }
 
   return (
+    <>
     <NavigationContainer ref={navRef} theme={navTheme} onReady={() => setNavReady(true)}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
         {recovery === 'checking' ? (
@@ -222,5 +224,7 @@ export function RootNavigator() {
         )}
       </Stack.Navigator>
     </NavigationContainer>
+    <LoginHandoff />
+    </>
   );
 }

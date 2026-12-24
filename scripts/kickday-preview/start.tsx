@@ -1,11 +1,13 @@
 // 시작·로그인·팀 만들기(1~19) 미리보기 — 실제 RootNavigator 를 띄우고 로그인 서버만 화면 안의 가짜로 바꾼다. 가입·메일·간편 로그인은 실제로 일어나지 않는다.
 // 주소: ?start=fresh(처음 연 사람) | login | checking(불러오는 중) | perm | team(팀 없음) | recover | done(팀 있음)
-//       &auth=wrong|offline|exists|slow|unconfirmed &social=cancel|fail|none &link=<앱이 받은 주소> &code=wrong &deny(권한 거절) &teamfail
+//       &member(로그인하면 팀이 있음) &teams=ms &home=ms(팀 목록·일정이 오는 데 걸리는 시간, 기본 0·120) &auth=wrong|offline|exists|slow|unconfirmed &social=ok(Google)|cancel|fail|none &link=<앱이 받은 주소> &code=wrong &deny(권한 거절) &teamfail
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '../../src/components/Toast';
 import { handleIncomingUrl } from '../../src/features/auth/incomingUrl';
+import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
+import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { useAuthStore } from '../../src/features/auth/stores/authStore';
 import { useOnboardingStore } from '../../src/features/onboarding/stores/onboardingStore';
 import { useTeamStore, } from '../../src/features/team/stores/teamStore';
@@ -20,7 +22,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
   const calls: Record<string, number> = ((globalThis as any).calls = {}); // 두 번 눌러도 한 번인지 세어 본다
   const session = { user: { id: 'u1', email: 'kickday@example.com' } } as any;
   if (start !== 'fresh') localStorage.setItem('futsalclub:onboarding_seen', 'true');
-  let joined = start === 'done';
+  let joined = start === 'done' || params.has('member'); // &member: 로그인하면 팀이 있는 사람
   const enter = () => useAuthStore.setState({ session, initialized: true, unreachable: false, notice: null });
   const reply = async (name: string, ok: () => unknown) => {
     calls[name] = (calls[name] ?? 0) + 1;
@@ -38,6 +40,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
   Object.assign(supabase.auth, {
     getSession: async () => ({ data: { session: useAuthStore.getState().session }, error: null }),
     signInWithPassword: () => reply('signIn', enter),
+    signInWithOAuth: async () => ({ data: { url: 'about:blank' }, error: null }),
     signUp: () => reply('signUp', () => ({ session: null })),
     resetPasswordForEmail: () => reply('reset', () => null),
     updateUser: () => reply('update', () => null),
@@ -46,7 +49,12 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
   });
   const realFetch = globalThis.fetch;
   globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? (await (globalThis as any).arrived, new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } }))) : realFetch(url, init))) as never;
-  window.open = (() => (params.get('social') === 'cancel' ? { closed: true, close() {} } : null)) as never;
+  window.open = (() => {
+    if (params.get('social') !== 'ok') return params.get('social') === 'cancel' ? { closed: true, close() {} } : null;
+    // 동의하고 돌아온 것처럼 — 창은 열지 않는다
+    setTimeout(() => window.postMessage({ url: `${location.origin}/?access_token=a&refresh_token=b`, expoSender: localStorage.getItem('ExpoWebBrowserRedirectHandle') }, location.origin), 300);
+    return { closed: false, close() {}, focus() {} };
+  }) as never;
 
   const rpc = supabase.rpc.bind(supabase) as any;
   supabase.rpc = (async (name: string, args: any) => {
@@ -61,8 +69,12 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     if (args?.p_name) mine = { ...mine, role: 'admin', team: { ...mine.team, name: args.p_name } };
     return { data: id, error: null, status: 200 };
   }) as never;
+  // 팀을 비우면 일정도 비워진다 — 로그인한 뒤 홈이 부르면 잠시 뒤에 돌려준다
+  const wait = (key: string, ms: number) => new Promise((ok) => setTimeout(ok, Number(params.get(key) ?? ms)));
+  const [schedule, booked] = [useAttendanceStore.getState(), useBookingStore.getState()];
+  if (params.has('member')) useAttendanceStore.setState({ loadMatches: async () => { await wait('home', 120); useAttendanceStore.setState({ ...schedule }); useBookingStore.setState({ ...booked }); } });
   useTeamStore.setState({ activeTeam: null, memberships: [], members, loaded: start !== 'checking',
-    loadMemberships: async () => { if (start === 'checking') return; useTeamStore.setState((s) => ({ loaded: true, memberships: joined ? [mine] : [], activeTeam: joined ? (s.activeTeam ?? mine) : null })); if (joined) useTeamStore.setState({ members }); } });
+    loadMemberships: async () => { if (start === 'checking') return; if (params.has('teams')) await wait('teams', 0); useTeamStore.setState((s) => ({ loaded: true, memberships: joined ? [mine] : [], activeTeam: joined ? (s.activeTeam ?? mine) : null })); if (joined) useTeamStore.setState({ members }); } });
   useAuthStore.setState({ session: null, initialized: false });
   for (const kind of ['notifications', 'location'] as const) {
     let granted = start !== 'perm';

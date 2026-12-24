@@ -6,6 +6,7 @@ import { ForestSurface } from '../../../components/ForestSurface';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
+import { landing, useHandoff } from '../../../lib/handoff';
 import { colors, font } from '../../../theme';
 import { daysUntil, matchWhen } from '../../attendance/utils/matchWhen';
 
@@ -38,6 +39,7 @@ export function MatchHero({ iso, kind, place, rain, going, capacity, note, peopl
   // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
   const timeSize = Math.min(56, Math.max(45, (width * 52) / 360));
   const when = matchWhen(iso);
+  const awaited = useHandoff((s) => s.landing); // 로그인 화면의 공이 이 자리로 오는 중 — 닿을 때까지 공이 둘로 보이지 않게
   return (
     <ForestSurface kind="hero">
       {onVenue ? (
@@ -49,7 +51,7 @@ export function MatchHero({ iso, kind, place, rain, going, capacity, note, peopl
           </View>
         </Pressable>
       ) : (
-        <View pointerEvents="none" style={styles.ball}><Image source={art.ball} accessible={false} resizeMode="contain" style={styles.fill as ImageStyle} /></View>
+        <View ref={landing} collapsable={false} pointerEvents="none" style={[styles.ball, awaited && styles.awaited]}><Image source={art.ball} accessible={false} resizeMode="contain" style={styles.fill as ImageStyle} /></View>
       )}
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityHint="경기 상세 열기" scaleOnPress={false} style={styles.heroTap}>
         <View style={styles.topRow}>
@@ -80,6 +82,7 @@ export function MatchHero({ iso, kind, place, rain, going, capacity, note, peopl
 const styles = StyleSheet.create({
   // 경기 카드 — 공은 카드 모서리에 붙는다(.proball 47% · 최대 158)
   ball: { position: 'absolute', right: 0, top: 0, width: '47%', maxWidth: 158, aspectRatio: 156 / 136 },
+  awaited: { opacity: 0 },
   fill: { width: '100%', height: '100%' },
   venueBtn: { position: 'absolute', top: 20, right: 8, width: '42%', height: 112, zIndex: 1, alignItems: 'center', justifyContent: 'center' },
   venueArt: { width: '98%', height: 80, transform: [{ rotate: '-6deg' }] },

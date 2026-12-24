@@ -33,12 +33,14 @@ export function useAboveLogo(below = 0) {
   return Math.max(0, Math.min(height / 2, height - bottom - below - half) - half - top);
 }
 
-/** height 를 비우면 시안 크기(256), 짧은 화면에서는 높이의 30% — 글과 버튼이 한 화면에 남게 */
+/** 시안 크기는 256, 짧은 화면에서는 높이의 30% — 글과 버튼이 한 화면에 남게 */
+export const ballHeight = (screen: number) => Math.min(256, Math.round(screen * 0.3));
+
 export function BallArt({ height }: { height?: number }) {
   const screen = useWindowDimensions().height;
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
-    <View style={[styles.ball, { height: height ?? Math.min(256, Math.round(screen * 0.3)) }]} accessible={false}>
+    <View style={[styles.ball, { height: height ?? ballHeight(screen) }]} accessible={false}>
       {/* 그림에는 빛만 있다 — 공 뒤와 바닥에 어두운 층을 깔아 공이 바탕에서 떠 보이게 */}
       <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" viewBox="0 0 624 544" pointerEvents="none">
         <Defs>

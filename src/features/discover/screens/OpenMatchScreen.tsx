@@ -43,8 +43,8 @@ const JOINED: Record<JoinResult, string> = {
 export function OpenMatchScreen({ navigation, route }: NativeStackScreenProps<any>) {
   const id = (route.params as { id?: string } | undefined)?.id;
   const { list, failed, load, like } = useOpenMatchStore();
-  const match = list?.find((m) => m.id === id);
-  useEffect(() => { void load(); }, [id]);
+  const match = openMatches.ready ? list?.find((m) => m.id === id) : undefined; // 준비 전이면 남은 자료가 있어도 열지 않는다
+  useEffect(() => { if (openMatches.ready) void load(); else navigation.popTo('Main', { screen: 'Discover' }); }, [id]);
   if (match) return <Detail key={match.id} match={match} navigation={navigation} reload={load} onLike={async () => { if (!(await like(match.id, !match.liked))) showToast({ message: '관심 경기를 저장하지 못했어요. 다시 눌러 주세요' }); }} />;
   return (
     <SafeAreaView style={styles.root}>

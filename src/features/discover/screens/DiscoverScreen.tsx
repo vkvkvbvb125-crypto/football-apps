@@ -64,10 +64,13 @@ export function DiscoverScreen({ navigation, route }: any) {
     return navigation.addListener('focus', () => void open.load()); // 상세에서 신청하거나 등록하고 돌아왔을 때
   }, [teamId]);
 
-  const asked = route.params?.tab as TabKey | undefined;
+  const tabs: { key: TabKey; label: string }[] = ready
+    ? [{ key: 'all', label: '전체' }, { key: 'open', label: '모집중' }, { key: 'mine', label: '내 참여' }, { key: 'liked', label: '관심' }]
+    : [{ key: 'team', label: '팀 경기' }, { key: 'mine', label: '내 참여' }];
+  const asked: unknown = route.params?.tab;
   useEffect(() => {
-    if (!asked) return;
-    setTab(asked);
+    if (asked === undefined) return;
+    setTab(tabs.find((t) => t.key === asked)?.key ?? first); // 지금 보이는 칸만 받는다
     navigation.setParams({ tab: undefined });
   }, [asked]);
 
@@ -115,10 +118,6 @@ export function DiscoverScreen({ navigation, route }: any) {
   const failed = teamFailed || openFailed;
   const pastTitle = tab === 'liked' || (ready && past.some((t) => game(t.id)?.status === 'cancelled')) ? '지나거나 취소된 경기' : '지난 경기';
   const nothing = coming.length + past.length === 0;
-
-  const tabs: { key: TabKey; label: string }[] = ready
-    ? [{ key: 'all', label: '전체' }, { key: 'open', label: '모집중' }, { key: 'mine', label: '내 참여' }, { key: 'liked', label: '관심' }]
-    : [{ key: 'team', label: '팀 경기' }, { key: 'mine', label: '내 참여' }];
 
   const empty = () => {
     if (fromOpen && tab !== 'mine' && filtering) return <EmptyState large icon="search-x" title="조건에 맞는 경기가 없어요" subtitle="전체 목록에서 경기를 다시 찾아보세요." actionLabel="전체 경기 보기" onAction={() => { clear(); setTab('all'); }} />;

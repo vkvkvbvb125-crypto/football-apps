@@ -22,6 +22,7 @@ import { MatchFormScreen } from '../features/attendance/screens/MatchFormScreen'
 import { BookingScreen } from '../features/booking/BookingScreen';
 import { OpenMatchScreen } from '../features/discover/screens/OpenMatchScreen';
 import { PublishMatchScreen } from '../features/discover/screens/PublishMatchScreen';
+import { openMatches } from '../features/discover/openMatchService';
 import { ApplicationsScreen } from '../features/recruit/ApplicationsScreen';
 import { HiringScreen } from '../features/recruit/HiringScreen';
 import { SettlementFormScreen } from '../features/settlement/screens/SettlementFormScreen';
@@ -210,8 +211,13 @@ export function RootNavigator() {
             <Stack.Screen name="AppSettings" options={push} component={AppSettingsScreen} />
             <Stack.Screen name="Hiring" options={push} component={HiringScreen} />
             <Stack.Screen name="Applications" options={push} component={ApplicationsScreen} />
-            <Stack.Screen name="OpenMatch" options={push} component={OpenMatchScreen} />
-            <Stack.Screen name="PublishMatch" options={push} component={PublishMatchScreen} />
+            {/* 서버가 준비되기 전에는 이름부터 없다 — 이동, 알림, 링크, 복원된 상태 어느 길로도 열리지 않는다 */}
+            {openMatches.ready && (
+              <>
+                <Stack.Screen name="OpenMatch" options={push} component={OpenMatchScreen} />
+                <Stack.Screen name="PublishMatch" options={push} component={PublishMatchScreen} />
+              </>
+            )}
           </>
         )}
       </Stack.Navigator>

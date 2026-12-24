@@ -1,5 +1,5 @@
 // 공개 경기 등록 — Kickday 시안 81. 팀장만. 서버가 없으면(openMatches.ready) 들어오는 길이 없고, 열려도 등록된 것처럼 보이지 않는다.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -27,6 +27,7 @@ const MAX_FEE = 9_999_999;
 
 export function PublishMatchScreen({ navigation }: NativeStackScreenProps<any>) {
   const active = useTeamStore((s) => s.activeTeam);
+  useEffect(() => { if (!openMatches.ready) navigation.popTo('Main', { screen: 'Discover' }); }, []);
   if (active?.role !== 'admin' || !openMatches.ready) {
     return (
       <SafeAreaView style={styles.root}>

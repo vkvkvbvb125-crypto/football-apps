@@ -38,7 +38,7 @@ export function ForgotPasswordScreen({ navigation, route }: any) {
     return (
       <FormScreen key="sent" title="비밀번호 찾기" leave="back" onLeave={again} submitLabel="로그인으로 돌아가기" onSubmit={() => navigation.popTo('Login')}
         footer={<Pressable accessibilityRole="button" onPress={again} style={styles.again}><Text style={styles.againText}>다시 보내기</Text></Pressable>}>
-        <SentNotice title="메일함을 확인해 주세요" sub="킥데이에 가입한 이메일이라면 재설정 링크가 도착해요. 이 휴대폰에서 링크를 눌러 주세요." email={email.trim()} hint="메일이 보이지 않으면 스팸함도 확인해 주세요. 카카오나 네이버로 시작했다면 비밀번호가 없으니 간편 로그인을 이용해 주세요." />
+        <SentNotice title="메일함을 확인해 주세요" sub="킥데이에 가입한 이메일이라면 재설정 링크가 도착해요. 이 휴대폰에서 링크를 눌러 주세요." email={email.trim()} hint="메일이 보이지 않으면 스팸함도 확인해 주세요. 간편 로그인으로 가입했다면 비밀번호가 없으니 간편 로그인을 이용해 주세요." />
       </FormScreen>
     );
   }

@@ -28,8 +28,8 @@ async function phone(browser, group, query, body, setup) {
   p.setDefaultTimeout(6000);
   p.setDefaultNavigationTimeout(25000);
   const dialogs = [];
-  p.on('dialog', (d) => { dialogs.push(d.message()); /계정을 삭제할까요/.test(d.message()) ? d.dismiss() : d.accept(); }); // 탈퇴는 끝까지 누르지 않는다
-  p.on('request', (r) => { if (!r.url().startsWith(origin) && !/^(data|blob|about):/.test(r.url())) outside.push(`${group}: ${new URL(r.url()).host}`); });
+  p.on('dialog', (d) => { dialogs.push(d.message()); /계정을 삭제할까요/.test(d.message()) || h.no?.test(d.message()) ? d.dismiss() : d.accept(); }); // 탈퇴는 끝까지 누르지 않는다
+  p.on('request', (r) => { h.sent.push(r.url() + (r.postData() ?? '')); if (!r.url().startsWith(origin) && !/^(data|blob|about):/.test(r.url())) outside.push(`${group}: ${new URL(r.url()).host}`); });
   p.on('pageerror', (e) => results.push([group, `화면 오류: ${e.message.slice(0, 120)}`, false]));
   p.on('response', (r) => { if (r.status() >= 400) results.push([group, `응답 ${r.status()}: ${new URL(r.url()).pathname.replace(key, '<키>')}`, false]); });
   const vis = (l) => l.filter({ visible: true });
@@ -45,7 +45,17 @@ async function phone(browser, group, query, body, setup) {
     throw new Error(`맨 위에 안 보임: ${l}`);
   };
   const h = {
-    p, ctx, dialogs, t,
+    p, ctx, dialogs, t, sent: [], no: null, // sent: 브라우저가 실제로 보낸 요청, no: 취소로 답할 확인 창
+    /** 화면을 끝까지 내린 채 단계를 바꾸고, 새 단계가 맨 위에서 열리는지 잰다 */
+    fromBottom: async (go) => {
+      const y = (end) => p.evaluate((end) => { const s = [...document.querySelectorAll('div')].filter((e) => e.scrollHeight > e.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(e).overflowY) && e.contains(document.elementFromPoint(196, 330))); if (end) s.forEach((e) => { e.scrollTop = 1e6; }); return Math.round(Math.max(0, ...s.map((e) => e.scrollTop))); }, end);
+      await p.waitForTimeout(400); const before = await y(true); await p.waitForTimeout(300);
+      await go(); await p.waitForTimeout(700); const after = await y(false);
+      if (!before) throw new Error('내릴 만큼 긴 화면이 아니라 잴 수 없음');
+      if (after) throw new Error(`맨 위가 아님: ${before}px 내린 상태 → ${after}px`);
+      return `${before}px 내린 상태 → 0px`;
+    },
+    shot: (n) => p.screenshot({ path: path.join(shots, `${n}.png`) }),
     btn: (name, exact = true) => ({ tap: async () => (await top(p.getByRole('button', { name, exact }))).tap() }), // name 은 글자 또는 정규식
     tap: async (text, exact = true) => (await top(p.getByText(text, { exact }))).tap(),
     see: (text, exact = true) => top(p.getByText(text, { exact })),
@@ -57,9 +67,9 @@ async function phone(browser, group, query, body, setup) {
     newMatch: async () => { await h.cal(); await h.btn('경기 만들기').tap(); await h.see('경기 만들고 알림 보내기'); await p.waitForTimeout(600); },
     /** 시트가 다 내려갈 때까지 */
     shut: async (text) => { await t(text).first().waitFor({ state: 'hidden' }); await p.waitForTimeout(200); },
-    open: async (q = query) => { await p.goto(base + q); await t('경기 찾기').first().waitFor({ timeout: 25000 }); await p.waitForTimeout(400); /* 화면이 뜨는 순간의 누름은 가끔 빠진다 → 사람이 보고 누르는 만큼 기다린다 */ },
+    open: async (q = query) => { await p.goto(base + q); await t(q.includes('start=1') ? '시작하기' : '경기 찾기').first().waitFor({ timeout: 25000 }); await p.waitForTimeout(400); /* 화면이 뜨는 순간의 누름은 가끔 빠진다 → 사람이 보고 누르는 만큼 기다린다 */ },
     step: async (name, fn) => {
-      try { await fn(); results.push([group, name, true]); }
+      try { const note = await fn(); results.push([group, name, true, typeof note === 'string' ? note : undefined]); }
       catch (e) { results.push([group, name, false, `${e.message.split('\n')[0].slice(0, 160)} · 직전 입력 ${await p.evaluate(() => window.__ev.join(' | ')).catch(() => '')}`]); await p.screenshot({ path: path.join(shots, `fail-${group}-${results.length}.png`) }).catch(() => {}); }
     },
   };
@@ -273,14 +283,14 @@ const groups = {
     await step('팀 추가 → 세 팀 → 없애기', async () => { await p.waitForTimeout(400); await tap('팀 추가'); await see('C팀 없애기'); await see('아직 아무도 없어요'); await p.waitForTimeout(400); await tap('C팀 없애기'); await gone('C팀 없애기'); });
   }],
   // 타이머 시작·재개·호루라기는 누르지 않는다 (CEO 지시: 음소거로도 검사하지 않음). 버튼이 보이는지만 본다
-  '매치데이-당일': ['?role=admin&today=1', async ({ p, ctx, t, btn, tap, see, gone, tab, open, step, label, shut, dialogs }) => {
+  '매치데이-당일': ['?role=admin&today=1', async ({ p, ctx, t, btn, tap, see, gone, tab, open, step, label, shut, dialogs, fromBottom, shot }) => {
     const day = async () => { await tab('홈'); await btn('매치데이').tap(); await p.waitForTimeout(600); };
     const score = async (a, b) => { for (const end = Date.now() + 5000; ; await p.waitForTimeout(100)) { const v = (await p.getByText(/^\d+$/).filter({ visible: true }).evaluateAll((l) => l.filter((e) => parseFloat(getComputedStyle(e).fontSize) >= 48).map((e) => e.innerText))).join(':'); if (v === `${a}:${b}`) return; if (Date.now() > end) throw new Error(`점수 ${v}, 기대 ${a}:${b}`); } };
     const goal = async (side, assist = true) => { await label(`${side}팀 득점 추가`).tap(); await see('누가 넣었나요?'); await p.waitForTimeout(500); const pick = (re) => p.getByRole('button', { name: re }).filter({ visible: true }).filter({ hasNotText: /추가|취소/ }); const who = (await pick(/^[가-힣]{3} 득점$/).first().innerText()).trim(); await label(`${who} 득점`).tap(); await see(`${who} 득점 · 도움을 준 선수를 고르세요.`); await p.waitForTimeout(200); let mate = null; if (assist) { mate = (await pick(/^[가-힣]{3} 도움$/).first().innerText()).trim(); await label(`${mate} 도움`).tap(); } else await label(`${who} 도움 없이 기록`).tap(); await shut('득점자 다시'); await see(`${who} 득점`); return [who, mate]; };
     await day();
     await step('38 경기 당일 편성: 경기 시작 버튼이 보임(누르지 않음), 팀 나누기', async () => { await see(/^경기 시작 · 10분$/); await see('타이머 없이 기록하기'); await tap('팀 나누기'); await see('다시 섞기'); });
     await step('체크인을 팀장이 대신 누르기 → 취소 → 다시', async () => { const box = p.getByRole('checkbox', { name: '이서준 체크인' }); const is = async (v) => { for (let i = 0; i < 40; i++) { if ((await box.getAttribute('aria-checked')) === v) return; await p.waitForTimeout(100); } throw new Error(`체크 ${v} 아님`); }; for (const v of ['true', 'false', 'true']) { await label('이서준 체크인').tap(); await is(v); await p.waitForTimeout(300); } });
-    await step('타이머 없이 기록하기 → 39 기록 화면, 1쿼터 시작은 보이기만', async () => { await tap('타이머 없이 기록하기'); await see('1쿼터 남은 시간'); await see('10:00'); await see('시작 전'); await see('1쿼터 시작'); await see('아직 득점 기록이 없어요.'); await score(0, 0); });
+    await step('타이머 없이 기록하기 → 39 기록 화면, 1쿼터 시작은 보이기만', async () => { const y = await fromBottom(() => tap('타이머 없이 기록하기')); await shot('39'); await see('1쿼터 남은 시간'); await see('10:00'); await see('시작 전'); await see('1쿼터 시작'); await see('아직 득점 기록이 없어요.'); await score(0, 0); return y; });
     let first;
     await step('득점 기록: 득점자 → 도움', async () => { first = await goal('A'); await see(`1쿼터 · 도움 ${first[1]}`); await see('1 : 0'); await score(1, 0); });
     await step('득점 기록: 같은 선수 한 번 더 = 도움 없음, 점수만 기록', async () => { await p.waitForTimeout(400); await goal('B', false); await see('1 : 1'); await p.waitForTimeout(400); await label('B팀 득점 추가').tap(); await see('누가 넣었나요?'); await p.waitForTimeout(500); await tap('점수만 기록 (자책골 등)'); await shut('누가 넣었나요?'); await see('B팀 득점'); await score(1, 2); });
@@ -293,8 +303,8 @@ const groups = {
     await step('끊긴 채 득점 → 기기에 보관 안내 → 연결되면 올라가고 새로고침해도 남음', async () => { await p.waitForTimeout(400); await ctx.setOffline(true); await goal('A', false); await see('아직 서버에 못 올린 기록 1건은 이 기기에 보관했어요. 연결되면 자동으로 올라가요.'); await score(2, 1); await ctx.setOffline(false); await tap('다시 시도').catch(() => {}); await gone('아직 서버에 못 올린 기록 1건은 이 기기에 보관했어요. 연결되면 자동으로 올라가요.'); await open(); await day(); await score(2, 1); });
     await step('43 기록 복구: 시간 조정(+1분, 멈춘 채) → 앱을 다시 열면 이어갈지 물음 → 기록 이어가기', async () => { await tap('시간 조정'); await see('쿼터 길이(분)'); await p.waitForTimeout(500); await tap('1분 추가'); await see('11:00'); await p.touchscreen.tap(196, 40); await shut('쿼터 길이(분)'); await open(); await day(); await see('기록이 중단됐어요'); await see('A팀 2 : 1 B팀'); await see('2쿼터 · 남은 시간 11:00'); await p.waitForTimeout(500); await tap('기록 이어가기'); await shut('기록이 중단됐어요'); await see('11:00'); await see('일시 정지'); await see('경기 재개'); await score(2, 1); });
     await step('경기 종료 확인 창 → 닫으면 그대로', async () => { await tap('경기 종료'); await see('경기를 종료할까요?'); await see('A팀 2 : 1 B팀'); await p.waitForTimeout(500); await p.touchscreen.tap(196, 40); await shut('경기를 종료할까요?'); await see('2쿼터 종료'); });
-    await step('40 결과 확정 → 경기 결과', async () => { await p.waitForTimeout(400); await tap('경기 종료'); await see('경기를 종료할까요?'); await p.waitForTimeout(500); await tap('결과 확정'); await see('경기를 끝냈어요'); await see('FULL TIME'); await see('A팀 승리'); await see('2쿼터', true); await see('3골'); });
-    await step('점수 수정: 득점 추가 → 수정 마치기 → 무승부', async () => { await p.waitForTimeout(600); await tap('점수 수정'); await see('수정 마치기'); if (await t(/쿼터 시작$|^경기 재개$/).count()) throw new Error('타이머 버튼이 보임'); await p.waitForTimeout(400); await goal('B', false); await score(2, 2); await p.waitForTimeout(400); await tap('수정 마치기'); await see('무승부'); await see('4골'); });
+    await step('40 결과 확정 → 경기 결과가 맨 위부터', async () => { const y = await fromBottom(async () => { await tap('경기 종료'); await see('경기를 종료할까요?'); await p.waitForTimeout(500); await tap('결과 확정'); await see('경기를 끝냈어요'); await shut('경기를 종료할까요?'); }); await shot('40'); await see('FULL TIME'); await see('A팀 승리'); await see('2쿼터', true); await see('3골'); return y; });
+    await step('점수 수정: 득점 추가 → 수정 마치기 → 무승부', async () => { const y = await fromBottom(async () => { await tap('점수 수정'); await see('수정 마치기'); }); await shot('40-수정'); if (await t(/쿼터 시작$|^경기 재개$/).count()) throw new Error('타이머 버튼이 보임'); await p.waitForTimeout(400); await goal('B', false); await score(2, 2); const z = await fromBottom(async () => { await tap('수정 마치기'); await see('무승부'); }); await see('4골'); return `수정 ${y}, 마치기 ${z}`; });
     await step('MVP 고르기 → 바꾸기', async () => { await tap('선택하기'); await see('오늘의 MVP 선택'); await p.waitForTimeout(500); await label('이서준, 0표').tap(); await see('1표 · 나는 이서준 선수를 골랐어요'); await shut('오늘의 MVP 선택'); await tap('변경'); await see('오늘의 MVP 선택'); await p.waitForTimeout(500); await label('최예준, 0표').tap(); await see('1표 · 나는 최예준 선수를 골랐어요'); await shut('오늘의 MVP 선택'); });
     await step('새로고침해도 결과·MVP 가 남음 → 이 경기 정산하기', async () => { await open(); await day(); await see('FULL TIME'); await see('무승부'); await see('1표 · 나는 최예준 선수를 골랐어요'); await tap('이 경기 정산하기'); await see('정산 대상'); });
   }],
@@ -335,10 +345,88 @@ const groups = {
     await step('서버 기록이 바뀌면(팀장이 득점) 새로고침 뒤 점수가 바뀜', async () => { await p.evaluate(() => { const k = 'kickday-preview:member-today', d = JSON.parse(localStorage.getItem(k)); const g = 'member-today-g1-q2'; d.t.match_goals.push({ ...d.t.match_goals.find((x) => x.game_id === g), id: 'added', group_label: 'B', scorer_member_id: 'm6', created_at: new Date().toISOString() }); d.t.match_game_scores.find((x) => x.game_id === g && x.group_label === 'B').score++; localStorage.setItem(k, JSON.stringify(d)); }); await open(); await btn('매치데이').tap(); await label('A팀 2, B팀 2').waitFor(); await see('조현우 득점'); });
     await step('어제 끝난 경기 결과: 팀원은 MVP 만, 수정·확정 없음', async () => { await cal(); const d = new Date(`${kstDate(-1)}T12:00:00+09:00`); if (d.getMonth() !== new Date(`${kstDate(0)}T12:00:00+09:00`).getMonth()) await label('이전 달').tap(); await p.getByRole('button', { name: new RegExp(`^${d.getMonth() + 1}월 ${d.getDate()}일 .*경기 있음`) }).filter({ visible: true }).first().tap(); await p.waitForTimeout(400); await btn(/^\d+월 \d+일.* 20:00, .*잠실 풋살파크/).tap(); await see('경기 안내'); await p.waitForTimeout(500); await btn('매치데이 열기').tap(); await see('AUTO SAVE'); await label('A팀 2, B팀 1').waitFor(); await none(['점수 수정', '결과 확정하기', '이 경기 정산하기']); await tap('선택하기'); await see('오늘의 MVP 선택'); await p.waitForTimeout(500); await label('강하준, 0표').tap(); await see('1표 · 나는 강하준 선수를 골랐어요'); });
   }],
+  '처음-소개': ['?start=1', async ({ p, t, tap, see, open, step, shot }) => {
+    await step('1 소개 첫 화면', async () => { await see('시작하기'); await p.waitForTimeout(2500); await shot('01'); await tap('시작하기'); });
+    for (let i = 1; i <= 6; i++) await step(`${i + 1} 소개 ${i}/6`, async () => { await see(`0${i} / 06`); await p.waitForTimeout(900); await shot(`0${i + 1}`); await tap(i < 6 ? '다음' : '시작하기'); });
+    await step('소개 끝 → 10 로그인', async () => { await see('이메일로 로그인'); await p.waitForTimeout(500); await shot('10'); });
+    await step('새로고침하면 소개부터 다시', async () => { await open(); if (await t('이메일로 로그인').count()) throw new Error('로그인 화면이 보임'); });
+    await step('건너뛰기 → 로그인', async () => { await tap('시작하기'); await see('01 / 06'); await p.waitForTimeout(400); await tap('건너뛰기'); await see('이메일로 로그인'); });
+  }],
+  '처음-로그인': ['?start=1', async (h) => {
+    const { p, tap, see, btn, label, step, shot } = h;
+    await toLogin(h);
+    const field = (n) => p.getByLabel(n, { exact: true }).filter({ visible: true });
+    await step('11 이메일 로그인: 빈칸이면 안내', async () => { await tap('이메일로 로그인'); await see('다시 만나 반가워요'); await p.waitForTimeout(500); await shot('11'); await btn('로그인').tap(); await see('비밀번호를 적어 주세요'); });
+    await step('맞지 않는 비밀번호 안내 (wrong@…)', async () => { await field('이메일').fill('wrong@example.com'); await field('비밀번호').fill('x'); await p.waitForTimeout(300); await btn('로그인').tap(); await see(/이메일 또는 비밀번호가 맞지 않아요/); await shot('11-틀림'); });
+    await step('가입 확인이 안 끝난 이메일 안내 (unconfirmed@…)', async () => { await field('이메일').fill('unconfirmed@example.com'); await p.waitForTimeout(300); await btn('로그인').tap(); await see(/가입 확인이 끝나지 않았어요/); });
+    await step("'예시로 채우기' → 로그인 → 9 권한", async () => { await tap('예시로 채우기'); await p.waitForTimeout(300); if ((await field('이메일').inputValue()) !== 'kickday@example.com') throw new Error('안 채워짐'); await btn('로그인').tap(); await see('필요한 권한을 선택해 주세요'); await p.waitForTimeout(500); await shot('09'); });
+    await step('권한 켜고 킥데이 시작하기 → 17 팀 시작', async () => { for (const n of ['알림', '위치']) { const sw = p.getByRole('switch', { name: n }).filter({ visible: true }).first(); if ((await sw.getAttribute('aria-checked')) !== 'true') await sw.tap(); await p.waitForTimeout(300); } await tap('킥데이 시작하기'); await see('어떻게 시작할까요?'); });
+  }],
+  '처음-간편': ['?start=1', async (h) => {
+    const { p, dialogs, tap, see, label, open, step, shot } = h;
+    await toLogin(h);
+    await step('12 간편 로그인 화면 → 취소하면 그대로', async () => { await tap('간편 로그인'); await see('어떤 계정으로 시작할까요?'); await p.waitForTimeout(500); await shot('12'); h.no = /실제 카카오/; await label('카카오로 로그인').tap(); await see(/카카오 로그인을 취소했어요/); h.no = null; });
+    for (const [i, n] of ['카카오', '네이버', 'Google'].entries()) await step(`${n}: 실제 서비스로 가지 않는다고 묻고 로그인됨`, async () => { if (i) { await open(); await toLogin(h); await tap('간편 로그인'); await see('어떤 계정으로 시작할까요?'); } await p.waitForTimeout(500); await label(`${n}로 로그인`).tap(); await see('필요한 권한을 선택해 주세요'); if (!dialogs.at(-1).includes(`실제 ${n}`)) throw new Error(dialogs.at(-1)); if (h.ctx.pages().length > 1) throw new Error('새 창이 열림'); });
+  }],
+  '처음-가입': ['?start=1', async (h) => {
+    const { p, tap, see, btn, label, step, shot } = h;
+    await toLogin(h);
+    await step('13 가입: 빈칸 안내, 약관 보기', async () => { await tap('이메일 회원가입'); await see('킥데이에서 만나요'); await p.waitForTimeout(500); await shot('13'); await btn('가입하고 시작하기').tap(); await see('이름을 적어 주세요'); await shot('13-빈칸'); });
+    await step('14 약관 보기 → 닫기', async () => { await p.waitForTimeout(400); await tap('약관 보기'); await p.waitForTimeout(700); await shot('14'); await p.touchscreen.tap(196, 30); await p.waitForTimeout(700); });
+    await step('예시로 채우고 모두 동의 → 가입 → 메일 안내', async () => { await tap('예시로 채우기'); await p.waitForTimeout(400); await p.getByRole('switch', { name: '모두 동의' }).filter({ visible: true }).first().tap(); await p.waitForTimeout(400); const mail = p.getByLabel('이메일', { exact: true }).filter({ visible: true }); await mail.fill('exists@example.com'); await btn('가입하고 시작하기').tap(); await see(/^이미 가입된 이메일이에요/); await mail.fill('kickday@example.com'); await p.waitForTimeout(300); await btn('가입하고 시작하기').tap(); await see('메일함을 확인해 주세요'); await p.waitForTimeout(400); await shot('14-메일'); });
+    await step('로그인하러 가기 → 로그인', async () => { await tap('로그인하러 가기'); await see('이메일로 로그인'); });
+  }],
+  '처음-재설정': ['?start=1', async (h) => {
+    const { p, t, tap, see, btn, step, shot } = h;
+    await toLogin(h);
+    await step('15 비밀번호 찾기 → 재설정 링크 받기', async () => { await tap('비밀번호 찾기'); await see('재설정 링크를 보내드려요'); await p.waitForTimeout(500); await shot('15'); await tap('예시로 채우기'); await p.waitForTimeout(300); await btn('재설정 링크 받기').tap(); await see(/^킥데이에 가입한 이메일이라면/); await p.waitForTimeout(400); await shot('15-메일'); });
+    await step("16 '메일 링크 누르기' → 새 비밀번호 → 변경", async () => { await tap('메일 링크 누르기 (예시)'); await see('새 비밀번호를 정해 주세요'); await p.waitForTimeout(500); await tap('예시로 채우기'); await see('비밀번호가 일치해요'); await shot('16'); await btn('변경하고 로그인하기').tap(); await p.waitForTimeout(1500); if (await t('새 비밀번호를 정해 주세요').count()) throw new Error('안 넘어감'); await shot('16-뒤'); });
+  }],
+  '처음-팀만들기': ['?start=1', async (h) => {
+    const { p, tap, see, tab, btn, label, step, shot } = h;
+    await toTeam(h);
+    await step('17 시작 방법 → 18 팀 만들기, 지역 고르기', async () => { await p.waitForTimeout(400); await shot('17'); await p.getByRole('radio', { name: /^팀 만들기/ }).filter({ visible: true }).tap(); await p.waitForTimeout(300); if (!(await p.getByLabel('팀 이름', { exact: true }).filter({ visible: true }).count())) await btn('다음').tap(); await tap('예시로 채우기'); await p.waitForTimeout(400); await shot('18'); await btn(/^활동 지역, /).tap(); await p.waitForTimeout(700); await p.getByPlaceholder('시·군·구로 검색').fill('송파'); await tap(/송파구/); await p.waitForTimeout(700); });
+    await step('팀 만들기 → 빈 팀의 홈', async () => { await btn('팀 만들기').tap(); await see('첫 경기를 잡아 볼까요?'); await p.waitForTimeout(600); await shot('18-홈'); });
+    await step('새 팀은 멤버 1명, 정산·내 정보도 열림', async () => { await tab('팀'); await see('새벽 FC'); await p.waitForTimeout(500); await shot('18-팀'); if (await p.getByText('강하준').filter({ visible: true }).count()) throw new Error('다른 팀 멤버가 보임'); await tab('정산'); await p.waitForTimeout(500); await shot('18-정산'); await tab('내 정보'); await see('이하늘'); });
+    await step('새 팀장이 구장 없이 첫 경기 만들기 → 홈에 보임', async () => { await tab('홈'); await btn('경기 만들기').tap(); await see('경기 만들고 알림 보내기'); await p.waitForTimeout(600); await tap('장소 미정'); await p.waitForTimeout(300); await tap('경기 만들고 알림 보내기'); await see('한 달 보기'); await p.waitForTimeout(600); await tab('홈'); await see('경기 찾기'); await see('참석'); await p.waitForTimeout(400); await shot('18-홈2'); });
+  }],
+  '두번째팀': ['?role=admin', async ({ p, tap, see, tab, btn, step, shot }) => {
+    await step('팀장이 다른 팀 만들기 → 새 팀으로 바뀌고 예전 팀으로 돌아옴', async () => { const teams = async () => { await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('내 팀'); await see('다른 팀 만들기 · 참여하기'); await p.waitForTimeout(500); }; await teams(); await tap('다른 팀 만들기 · 참여하기'); await see('어떻게 시작할까요?'); await p.waitForTimeout(500); await p.getByRole('radio', { name: /^팀 만들기/ }).filter({ visible: true }).tap(); await p.getByLabel('팀 이름', { exact: true }).filter({ visible: true }).fill('두번째 FC'); await p.waitForTimeout(300); await btn('팀 만들기').tap(); await see(/^팀을 만들었어요/); await p.waitForTimeout(800); await shot('두번째'); await tab('팀'); await see('두번째 FC'); await teams(); await tap(/^킥데이 FC/); await p.waitForTimeout(800); await tab('팀'); await see('강하준'); });
+  }],
+  '처음-초대코드': ['?start=1', async (h) => {
+    const { p, tap, see, tab, btn, step, shot } = h;
+    await toTeam(h);
+    const code = p.getByLabel('초대 코드', { exact: true }).filter({ visible: true });
+    await step('19 틀린 코드 → 안내', async () => { await p.getByRole('radio', { name: /^팀 참여하기/ }).filter({ visible: true }).tap(); await p.waitForTimeout(300); if (!(await code.count())) await btn('다음').tap(); await code.fill('abcd1234'); await p.waitForTimeout(300); await btn('이 팀에 참여하기').tap(); await see(/이 코드의 팀을 찾지 못했어요/); await shot('19-틀림'); });
+    await step('예시 코드 → 킥데이 FC 팀원으로 홈', async () => { await tap('예시로 채우기'); await p.waitForTimeout(300); await shot('19'); await btn('이 팀에 참여하기').tap(); await see('경기 찾기'); await p.waitForTimeout(600); await shot('19-홈'); await tab('팀'); await see('킥데이 FC'); });
+  }],
+  '처음-초대링크': ['?start=1&invite=1', async (h) => {
+    const { p, step } = h;
+    await toTeam(h);
+    await step('초대 링크로 열면 코드가 채워져 있음', async () => { const v = await p.getByLabel('초대 코드', { exact: true }).filter({ visible: true }).inputValue(); if (v !== 'sample01') throw new Error(v); });
+  }],
+  '처음-비밀값': ['?start=1', async (h) => {
+    const { p, ctx, sent, tap, see, btn, step } = h;
+    const mark = 'zqcanary'; // 이 글자가 밖으로 나가거나 폰에 남으면 실패
+    const field = (n) => p.getByLabel(n, { exact: true }).filter({ visible: true });
+    await toLogin(h);
+    await tap('이메일 회원가입'); await see('킥데이에서 만나요'); await p.waitForTimeout(500);
+    await field('이름').fill(mark); await field('이메일').fill(`${mark}@example.com`); await field('비밀번호').fill(`${mark}12!`);
+    await p.getByRole('switch', { name: '모두 동의' }).filter({ visible: true }).first().tap(); await p.waitForTimeout(300); await btn('가입하고 시작하기').tap(); await see('메일함을 확인해 주세요'); await p.waitForTimeout(400);
+    await tap('로그인하러 가기'); await see('이메일로 로그인'); await p.waitForTimeout(600); await tap('이메일로 로그인'); await see('다시 만나 반가워요'); await p.waitForTimeout(500);
+    await field('이메일').fill(`${mark}@example.com`); await field('비밀번호').fill(`${mark}12!`); await p.waitForTimeout(300); await btn('로그인').tap(); await see('필요한 권한을 선택해 주세요'); await p.waitForTimeout(1500);
+    await step('넣은 이름·이메일·비밀번호가 어떤 요청에도 없음', async () => { if (!sent.length) throw new Error('요청 기록이 없음'); if (sent.some((x) => decodeURIComponent(x).includes(mark))) throw new Error('요청에 있음'); });
+    await step('폰 저장소·쿠키·주소·데이터베이스에도 남지 않음', async () => {
+      const left = JSON.stringify(await ctx.storageState({ indexedDB: true })) + p.url() + await p.evaluate(async () => JSON.stringify([{ ...sessionStorage }, document.cookie, history.state, await caches.keys().catch(() => []), await indexedDB.databases()]));
+      if (left.includes(mark)) throw new Error('남아 있음');
+      if ((await ctx.storageState()).origins.some((o) => o.localStorage.length)) throw new Error('저장소에 무언가 씀: ' + (await ctx.storageState()).origins.flatMap((o) => o.localStorage.map((x) => x.name)));
+    });
+    await step('같은 폰에서 팀장·팀원 주소는 바로 홈', async () => { for (const [r, n] of [['admin', '팀장'], ['member', '팀원']]) { await p.goto(`${base}?role=${r}`); await p.getByText('경기 찾기', { exact: true }).filter({ visible: true }).first().waitFor({ timeout: 25000 }); if (await p.getByText('예시로 채우기').filter({ visible: true }).count()) throw new Error('도움 버튼이 보임'); } });
+  }],
   '로그인전': ['?role=member', async ({ p, tap, see, tab, step }) => {
-    await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('로그아웃');
-    await step('회원가입 화면 열기', async () => { await tap('이메일로 회원가입'); await p.waitForTimeout(700); if ((await p.getByRole('textbox').count()) < 2) throw new Error('입력칸 없음'); });
-    await p.reload(); await see('경기 찾기'); await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('로그아웃');
+    await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('로그아웃'); await see('간편 로그인'); await p.waitForTimeout(600);
+    await step('회원가입 화면 열기', async () => { await tap('이메일 회원가입'); await p.waitForTimeout(700); if ((await p.getByRole('textbox').count()) < 2) throw new Error('입력칸 없음'); });
+    await p.reload(); await see('경기 찾기'); await tab('내 정보'); await tap('프로필과 팀 설정'); await see('나의 활동'); await p.waitForTimeout(600); await tap('로그아웃'); await see('간편 로그인'); await p.waitForTimeout(600); // 간편 로그인 버튼이 늦게 뜨면서 아래 버튼이 밀린다
     await step('비밀번호 찾기 화면 열기', async () => { await tap('비밀번호 찾기'); await p.waitForTimeout(700); if (!(await p.getByRole('textbox').count())) throw new Error('입력칸 없음'); });
   }],
   '알림': ['?role=admin', async ({ p, tap, see, open, step, label }) => {
@@ -368,7 +456,7 @@ const groups = {
     await step('내 정보: 이름·참여 6회·득점 1골·도움 1개·이번 달 참석', async () => { await see('김범준'); await see('킥데이 FC · 팀장'); await label('참여 경기 6회, 기록 보기').waitFor(); await label('득점 1골, 기록 보기').waitFor(); await label('도움 1개, 기록 보기').waitFor(); await see(/^이번 달 참석 \d \/ \d경기$/); });
     await step('숫자 → 기록 · 통계 → 최근 경기 상세', async () => { await label('득점 1골, 기록 보기').tap(); await see('누적 경기'); await see('득점 1골 · 도움 1개'); await see('최근 6개월'); await p.waitForTimeout(500); await see('2 : 2'); await tap('2 : 2'); await see('경기 안내'); await back(); await see('누적 경기'); await back(); });
     await step('기록 · 통계 줄, 참여 경기 줄', async () => { await tap('기록 · 통계'); await see('누적 경기'); await back(); await btn('참여 경기').tap(); await see(/^예정 경기/); });
-    await step('마이페이지: 내 팀 · 참석 일정 · 정산 내역 · 팀 설정 · 앱 설정', async () => { await my(); await see('preview@example.invalid'); await tap('내 팀'); await see('초대 코드'); await my(); await tap('참석 일정'); await see(/^예정 경기/); await my(); await tap('정산 내역'); await see('완료된 정산 3건'); await back(); await tap('팀 설정'); await see('변경 사항 저장'); await back(); await tap('앱 설정'); await see('접근 권한'); await back(); await see('나의 활동'); await back(); });
+    await step('마이페이지: 내 팀 · 참석 일정 · 정산 내역 · 팀 설정 · 앱 설정', async () => { await my(); await see('preview@example.invalid'); await tap('내 팀'); await see('다른 팀 만들기 · 참여하기'); await p.waitForTimeout(500); await p.touchscreen.tap(196, 40); await shut('다른 팀 만들기 · 참여하기'); await tap('참석 일정'); await see(/^예정 경기/); await my(); await tap('정산 내역'); await see('완료된 정산 3건'); await back(); await tap('팀 설정'); await see('변경 사항 저장'); await back(); await tap('앱 설정'); await see('접근 권한'); await back(); await see('나의 활동'); await back(); });
     await step('팀 탭의 내 정보 버튼 → 마이페이지, 내 정보의 톱니 → 설정', async () => { await tab('팀'); await btn('내 정보').tap(); await see('나의 활동'); await back(); await tab('내 정보'); await label('설정').tap(); await see('접근 권한'); await p.waitForTimeout(500); });
     await step('설정: 알림은 앱에서만, 위치 상태, 약관 두 개, 버전', async () => { await see('휴대폰 앱에서만'); await see(/^(허용됨|꺼짐|확인 못 함)$/); await see(/^\d+\.\d+\.\d+$/); for (const n of ['이용약관', '개인정보처리방침']) { await tap(n); await see('닫기'); await p.waitForTimeout(500); await tap('닫기'); await shut('닫기'); } });
     const quit = async () => { await tap('회원 탈퇴'); await see('정말 탈퇴하시겠어요?'); await p.waitForTimeout(500); };
@@ -377,8 +465,7 @@ const groups = {
     await step('탈퇴 시트 → 진행 중인 정산 확인', async () => { await tap('진행 중인 정산 확인'); await see('납부 현황'); });
     await step('탈퇴 시트 → 팀장 권한 넘기기 → 지정하면 팀 유지로 바뀜', async () => { await my(); await tap('앱 설정'); await see('접근 권한'); await p.waitForTimeout(500); await quit(); await tap('팀장 권한 넘기기'); await see('멤버 관리'); await p.waitForTimeout(600); await label('한승우, 멤버').tap(); await see('팀장으로 지정'); await p.waitForTimeout(400); await tap('팀장으로 지정'); await see('한승우님을 팀장으로 지정했어요'); await back(); await see('접근 권한'); await quit(); await see('팀 유지'); await see(/팀장 한승우님에게 넘어가요/); await tap('계속 이용하기'); await shut('정말 탈퇴하시겠어요?'); await back(); });
     await step('로그아웃 → 로그인 화면', async () => { await p.waitForTimeout(400); await tap('로그아웃'); await see('비밀번호 찾기'); });
-    await step('간편 로그인은 안내만', async () => { await tap('간편 로그인'); await p.waitForTimeout(500); await tap('카카오'); await p.waitForTimeout(700); await see(/실패|준비|환경변수/); await p.waitForTimeout(500); });
-    await step('이메일 로그인 → 홈', async () => { await tap('이메일로 로그인'); await p.waitForTimeout(500); await p.getByPlaceholder('이메일').fill('a@example.com'); await p.getByPlaceholder('비밀번호').fill('preview123'); await p.getByPlaceholder('비밀번호').press('Enter'); await p.waitForTimeout(600); if (!(await t('경기 찾기').count())) await tap('로그인'); await see('경기 찾기'); });
+    await step('로그아웃 뒤 이메일 로그인 → 홈', async () => { await tap('이메일로 로그인'); await see('다시 만나 반가워요'); await p.waitForTimeout(500); await p.getByLabel('이메일', { exact: true }).filter({ visible: true }).fill('a@example.com'); await p.getByLabel('비밀번호', { exact: true }).filter({ visible: true }).fill('preview123!'); await p.waitForTimeout(300); await btn('로그인').tap(); await see('경기 찾기'); });
   }],
   // WebKit 데스크톱판은 env(safe-area-inset-*) 가 0 이라, 노치·홈 막대 값을 넣은 것처럼 스크립트를 바꿔 본다
   '화면맞춤': ['?role=admin', async ({ p, t, btn, tab, tap, see, step }) => {
@@ -425,6 +512,15 @@ const closing = async (p) => {
   await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   return run;
 };
+/** ?start=1 첫 화면 → 로그인 화면 */
+async function toLogin({ p, tap, see }) { await tap('시작하기'); await see('01 / 06'); await p.waitForTimeout(400); await tap('건너뛰기'); await see('이메일로 로그인'); await p.waitForTimeout(600); }
+/** ?start=1 첫 화면 → 로그인 → 권한 건너뛰기 → 팀 시작 화면 */
+async function toTeam(h) {
+  const { p, tap, see, btn } = h;
+  await toLogin(h);
+  await tap('이메일로 로그인'); await see('다시 만나 반가워요'); await p.waitForTimeout(500); await tap('예시로 채우기'); await p.waitForTimeout(300); await btn('로그인').tap();
+  await see('필요한 권한을 선택해 주세요'); await p.waitForTimeout(500); await tap('건너뛰기'); await see('내 팀 시작하기'); await p.waitForTimeout(500);
+}
 const vis1 = (p, role, name) => p.getByRole(role, { name }).filter({ visible: true }).first();
 
 async function security() {

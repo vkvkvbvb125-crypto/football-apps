@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &open=many|none|error|loading|long(공개 경기 서버가 생긴 뒤의 모습) &chat=none|error &people=error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
@@ -16,6 +16,9 @@ import { BookingScreen } from '../../src/features/booking/BookingScreen';
 import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { ApplicationsScreen } from '../../src/features/recruit/ApplicationsScreen';
 import { HiringScreen } from '../../src/features/recruit/HiringScreen';
+import { openMatches } from '../../src/features/discover/openMatchService';
+import { OpenMatchScreen } from '../../src/features/discover/screens/OpenMatchScreen';
+import { PublishMatchScreen } from '../../src/features/discover/screens/PublishMatchScreen';
 import { recruiting } from '../../src/features/recruit/recruitService';
 import { SettlementFormScreen } from '../../src/features/settlement/screens/SettlementFormScreen';
 import { SettlementAccountScreen } from '../../src/features/settlement/screens/SettlementAccountScreen';
@@ -344,6 +347,34 @@ if (recruit) {
     decide: async (id: string) => { await late(); waiting = waiting.filter((r) => r.id !== id); return 'done' as const; } });
 }
 
+// &open=… — 공개 경기 서버가 생긴 뒤의 모습. 없으면 지금 앱 그대로(우리 팀 경기와 내 참여만). 신청·하트·채팅은 화면 안의 배열만 바꾼다
+const openIs = params.get('open');
+if (openIs) {
+  const wait = async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); };
+  const game = (id: string, day: string, title: string, place: string, region: string, count: number, size: number, fee: number, more: object = {}) => ({ id, start: iso(`2026-12-${day}:00+09:00`), title, place, region, count, capacity: size * 2, size, fee, meetBefore: 10, note: '풋살화 · 물 · 흰색 상의', approval: false, status: 'open', hostName: '왕십리 유나이티드', hostSeats: 5, mine: 'none', waitPosition: 0, liked: false, ...more }) as never as import('../../src/features/discover/openMatchService').OpenMatch;
+  let games = openIs === 'none' ? [] : openIs === 'long' ? [game('o1', '26T20:00', '연말이라 더 신나는 토요일 저녁 다 같이 뛰는 친선 풋살 모임', '서울 송파구 올림픽로 잠실종합운동장 보조경기장 옆 풋살파크 A구장', '서울', 19, 11, 9999999, { mine: 'waiting', waitPosition: 12, approval: true, hostName: '왕십리 유나이티드 풋살 클럽 토요일 야간반 A팀', hostSeats: 11, liked: true, note: '풋살화, 물, 흰색 상의와 검은색 상의를 모두 챙겨 주세요. 주차장이 좁아서 대중교통을 권해요.' })] : [
+    game('o1', '26T20:00', '토요일 저녁 풋살', '잠실 풋살파크 A구장', '서울', 9, 5, 10000), game('o2', '27T19:00', '일요일 저녁 풋살', '천호 풋살존 B구장', '서울', 7, 5, 12000, { mine: 'joined', liked: true }),
+    game('o3', '28T21:00', '월요 야간 매치', '하남 스타풋살', '경기', 7, 6, 11000, { liked: true, approval: true }), game('o4', '31T20:00', '연말 친선전', '길동 풋살센터', '서울', 10, 5, 0),
+    game('o5', '30T20:00', '수요 풋살', '성수 하이파이브', '서울', 8, 5, 10000, { mine: 'requested', approval: true }), game('o6', '29T20:00', '화요 풋살', '뚝섬 풋살장', '서울', 6, 5, 10000, { status: 'closed' }),
+    game('o7', '27T10:00', '일요 아침 풋살', '판교 풋살장', '경기', 6, 5, 10000, { status: 'cancelled', liked: true }), game('o8', '20T20:00', '지난 일요 풋살', '천호 풋살존 B구장', '서울', 10, 5, 12000, { mine: 'joined' }),
+    game('o9', '27T21:00', '킥데이 공개 경기', '잠실 풋살파크 B구장', '서울', 8, 5, 10000, { mine: 'host', approval: true, hostName: '킥데이 FC', hostSeats: 6 })];
+  const at = (id: string) => games.find((g) => g.id === id)!;
+  const put = (id: string, change: object) => { games = games.map((g) => (g.id === id ? { ...g, ...change } : g)); };
+  const guest = (id: string, i: number, state = 'joined') => ({ id: `${id}p${i}`, name: !['joined', 'host'].includes(at(id).mine) ? `${NAMES[i][0]}○○` : NAMES[i], position: (['FW', 'MF', 'DF', 'GK', null] as const)[i % 5], state, me: false });
+  let asks = [1, 2];
+  let talk = params.get('chat') === 'none' ? [] : [['김민준', '경기 10분 전까지 모여 주세요!'], ['최예준', '흰색 상의 챙겨 갈게요.']].map(([name, body], i) => ({ id: `t${i}`, from: `o2p${i}`, name, body, at: iso(`2026-12-24T09:4${i}:00+09:00`), mine: false }));
+  Object.assign(openMatches, { ready: true, watch: () => () => {},
+    list: async () => { if (openIs === 'loading') await new Promise(() => {}); await arrived; if (openIs === 'error') throw new Error('network'); return games; },
+    people: async (id: string) => { if (params.get('people') === 'error') throw new Error('network'); const g = at(id); const me = g.mine === 'joined' ? 1 : 0; return [...Array.from({ length: Math.max(0, g.count - g.hostSeats - me) }, (_, i) => guest(id, i + 1)), ...(me ? [{ id: 'me', name: '김범준', position: 'FW', state: 'joined', me: true }] : []), ...(g.mine === 'host' ? asks.map((i) => guest(id, i + 5, 'requested')) : [])]; },
+    join: async (id: string) => { await wait(); const g = at(id); const mine = g.count >= g.capacity ? 'waiting' : g.approval ? 'requested' : 'joined'; put(id, { mine, waitPosition: mine === 'waiting' ? 1 : 0, count: g.count + (mine === 'joined' ? 1 : 0) }); return mine; },
+    leave: async (id: string) => { await wait(); const g = at(id); put(id, { mine: 'none', waitPosition: 0, count: g.count - (g.mine === 'joined' ? 1 : 0) }); },
+    like: async (id: string, liked: boolean) => { await wait(); put(id, { liked }); }, setStatus: async (id: string, status: string) => { await wait(); put(id, { status }); },
+    decide: async (id: string, person: string, ok: boolean) => { await wait(); asks = asks.filter((i) => `${id}p${i + 5}` !== person); if (ok) put(id, { count: at(id).count + 1 }); return 'done'; },
+    publish: async (_: string, d: object) => { await wait(); games = [...games, { ...at('o1'), ...d, id: 'new', count: (d as { hostSeats: number }).hostSeats, mine: 'host', hostName: '킥데이 FC', liked: false } as never]; return 'new'; },
+    messages: async () => { if (params.get('chat') === 'error') throw new Error('network'); return talk; },
+    send: async (_: string, body: string) => { await wait(); talk = [...talk, { id: `t${talk.length}`, from: 'me', name: '김범준', body, at: new Date().toISOString(), mine: true }]; }, report: wait, block: wait });
+}
+
 if (late) {
   const hold = (store: any, empty: object) => { const full = Object.fromEntries(Object.keys(empty).map((k) => [k, store.getState()[k]])); store.setState(empty); return () => store.setState(full); };
   const back = params.get('late') === 'booking' ? [hold(useBookingStore, { byMatch: {}, loaded: false })] : [
@@ -360,7 +391,7 @@ function Preview() {
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer ref={(n) => { (globalThis as any).go = n?.navigate; }} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
+        <NavigationContainer ref={(n) => { (globalThis as any).go = n?.navigate; (globalThis as any).nav = n; }} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
           <Stack.Navigator initialRouteName={params.has('blocked') ? 'ConnectionError' : 'Main'} screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Main" component={MainTabNavigator} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
             <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
@@ -384,6 +415,8 @@ function Preview() {
             <Stack.Screen name="JoinTeam" component={TeamStartScreen} />
             <Stack.Screen name="Hiring" component={HiringScreen} />
             <Stack.Screen name="Applications" component={ApplicationsScreen} />
+            <Stack.Screen name="OpenMatch" component={OpenMatchScreen} />
+            <Stack.Screen name="PublishMatch" component={PublishMatchScreen} />
           </Stack.Navigator>
         </NavigationContainer>
         <ToastHost />

@@ -35,6 +35,7 @@ import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capac
 import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/matchWhen';
 import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
+import { openMatches } from '../../discover/openMatchService';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -356,7 +357,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             <Appear index={0} style={styles.quick}>
               {(
                 [
-                  ['search', '경기 찾기', () => navigation.navigate('Discover')],
+                  // 공개 경기 서버가 생기기 전에는 찾을 경기가 없어 내 참여 경기로 보낸다
+                  openMatches.ready ? ['search', '경기 찾기', () => navigation.navigate('Discover')] : ['calendar-check', '내 경기', () => navigation.navigate('Discover', { tab: 'mine' })],
                   ['users', '팀 관리', () => navigation.navigate(isAdmin ? 'Club' : 'Team')],
                   ['circle-dollar-sign', '정산', () => navigation.navigate(isAdmin ? 'Costs' : 'Settlement')],
                   ['calendar-days', '일정', () => navigation.navigate('Attendance')],

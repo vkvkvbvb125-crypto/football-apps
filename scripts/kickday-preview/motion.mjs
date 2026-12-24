@@ -49,7 +49,7 @@ const tests = {
     assert.equal(await page.getByText('한 게임 어때요').count(), 0, '시안 24 로딩에는 인사말이 없다');
     const before = await card();
     const hero = track(page, '20:00', 700);
-    const quick = track(page, '경기 찾기', 700);
+    const quick = track(page, '내 경기', 700);
     await page.evaluate(() => globalThis.finishLoading());
     const [a, b] = [await hero, await quick];
     const after = await card();
@@ -85,7 +85,7 @@ const tests = {
   // 시트를 닫은 순간부터 뒤 화면의 버튼이 손가락을 받기까지. 공통 Modal 이라 모든 시트에 해당한다
   async '시트를 닫으면 뒤 화면이 바로 눌림'() {
     const out = [];
-    for (const [query, opener, closer, behind] of [['state=voted', '구장 정보 보기', '확인', '경기 찾기'], ['role=admin&tab=Attendance', null, null, '경기 만들기']]) {
+    for (const [query, opener, closer, behind] of [['state=voted', '구장 정보 보기', '확인', '내 경기'], ['role=admin&tab=Attendance', null, null, '경기 만들기']]) {
       const page = await open(query);
       if (opener) await page.getByRole('button', { name: opener }).click();
       else { // 경기 상세의 관리 메뉴
@@ -200,7 +200,7 @@ const tests = {
   },
   async '동작 줄이기'() {
     const page = await open('state=loading', 'reduce');
-    const move = track(page, '경기 찾기', 500);
+    const move = track(page, '내 경기', 500);
     await page.evaluate(() => globalThis.finishLoading());
     const f = await move;
     assert.ok(f.length && f.every((x) => x[1] === 1 && x[0] === f[0][0]), '줄이기인데 움직임');
@@ -623,6 +623,7 @@ const tests = {
       ['공지 팀원', 'role=member', ['>Announcements']], ['공지 팀장', 'role=admin', ['>Announcements']],
       ['팀 홈 팀원', 'role=member&tab=Team', []], ['팀 정보 팀장', 'role=admin&tab=Team', []], ['팀 관리', 'role=admin&tab=Club', [], 'matches'],
       ['정산 만들기', 'role=admin&booked&settle=pending', ['>SettlementForm:g0'], 'booking'], ['내 정보', 'role=member&tab=Profile', []],
+      ['경기 탭 팀장', 'role=admin&tab=Discover', []], ['경기 탭 팀원', 'role=member&tab=Discover', []], ['내 참여', 'role=member&state=voted&tab=Discover', ['내 참여']],
       ['탈퇴', 'role=admin&tab=Profile', ['설정', '회원 탈퇴']], ['매치데이 편성', 'role=admin&day=pre&now=2026-12-26T19:30:00%2B09:00&tab=Matchday', []],
     ];
     const bad = [];
@@ -632,7 +633,7 @@ const tests = {
       await page.waitForTimeout(400); // 창 높이로 크기가 정해지는 그림이 자리를 잡은 뒤에 잰다
       for (const t of taps) {
         if (t[0] === '>') await page.evaluate((to) => globalThis.go(to[0], { matchId: to[1] }), t.slice(1).split(':'));
-        else await page.getByRole('button', { name: t, exact: true }).locator('visible=true').last().click();
+        else await page.getByRole('button', { name: t, exact: true }).or(page.getByRole('tab', { name: t, exact: true })).locator('visible=true').last().click();
         await page.waitForTimeout(700);
       }
       const moved = await page.evaluate(async () => {

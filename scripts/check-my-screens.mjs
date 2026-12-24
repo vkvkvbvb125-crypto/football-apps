@@ -28,7 +28,7 @@ useRecordsStore.setState({ data, failed: false, load: noop });
 let r;
 const show = async (C) => { if (r) await act(async () => r.unmount()); return render(C); };
 r = await show(ProfileScreen);
-for (const [label, to] of [['설정', ['AppSettings']], ['기록 · 통계', ['Records']], ['참여 경기', ['Attendance']], ['프로필과 팀 설정', ['MyPage']], ['뒤로 가기', ['Home']]]) assert.deepEqual(await press(r, label), to, label);
+for (const [label, to] of [['설정', ['AppSettings']], ['기록 · 통계', ['Records']], ['참여 경기', ['Discover', { tab: 'mine' }]], ['프로필과 팀 설정', ['MyPage']], ['뒤로 가기', ['Home']]]) assert.deepEqual(await press(r, label), to, label);
 assert.ok(shows(r, '3회') && shows(r, '2골') && shows(r, '1개'));
 assert.doesNotMatch(texts(r).join(' '), /Lv|XP|매칭 팀|관심/, '자료가 없는 항목이 보임');
 await act(async () => useRecordsStore.setState({ data: { ...data, goals: null, assists: null, month: { played: 0, total: 0 } } }));

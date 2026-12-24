@@ -1,14 +1,13 @@
 // src/features/home/screens/HomeScreen.tsx — Kickday 시안 20(팀장)·21(팀원)·22(첫 경기)·23(오류)·24(로딩)·26(참석 후)·90(구장 정보)
 // 값: docs/kickday-kit/web/theme.css. 데이터·투표 규칙은 attendanceStore·resolveCapacity·voteWithToast 그대로 쓴다.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions, type ImageStyle } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { Appear } from '../../../components/Appear';
-import { AvatarStack } from '../../../components/Avatar';
 import { EmptyState } from '../../../components/EmptyState';
-import { ForestSurface } from '../../../components/ForestSurface';
+import { Backdrop } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
 import { Pressable } from '../../../components/Pressable';
 import { Pulse, Skeleton, SkeletonCards } from '../../../components/Skeleton';
@@ -35,12 +34,13 @@ import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
-import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/matchWhen';
+import { daysUntil, isVoteClosed } from '../../attendance/utils/matchWhen';
 import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
 import { openMatches } from '../../discover/openMatchService';
 import { homeScroll, targets } from '../../tour/tourStore';
 import { useHomeTour } from '../../tour/useHomeTour';
+import { MatchHero } from '../components/MatchHero';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -50,11 +50,6 @@ const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
 // 세 글자 한글 이름이고 첫 글자가 흔한 성이면 이름만 부른다(김범준 → 범준). 별명·외자·복성은 그대로 둔다.
 const SURNAMES = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추';
 const givenName = (name: string) => (/^[가-힣]{3}$/.test(name) && SURNAMES.includes(name[0]) ? name.slice(1) : name);
-
-export function ddayLabel(iso: string) {
-  const d = daysUntil(iso);
-  return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
-}
 
 /** 다음 경기의 '비 올 확률 60%'. 값이 없거나 못 읽었으면 null — 문구 판단은 경기 상세와 같은 rainChance */
 function useRainChance(match: MatchWithVotes | null) {
@@ -124,11 +119,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const polls = usePollsStore((s) => s.polls);
   const hidden = useHidden((s) => s.ids);
   const loadPolls = usePollsStore((s) => s.loadPolls);
-  const { width } = useWindowDimensions();
-
-  // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
-  const timeSize = Math.min(56, Math.max(45, (width * 52) / 360));
-
   const live = useLiveMatch();
   const [venueOpen, setVenueOpen] = useState(false);
   const loadAll = () =>
@@ -303,39 +293,18 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </ListGroup>
               </Appear>
             )}
-            <Appear index={0}><ForestSurface kind="hero">
-              {showVenue ? (
-                <Pressable onPress={() => setVenueOpen(true)} accessibilityRole="button" accessibilityLabel="구장 정보 보기" style={styles.venueBtn}>
-                  <Image source={art.venue} accessible={false} resizeMode="contain" style={styles.venueArt as ImageStyle} />
-                  <View style={styles.venueLabel}>
-                    <Text style={styles.venueText}>구장 정보</Text>
-                    <Icon name="chevron-right" size={14} color={colors.text} />
-                  </View>
-                </Pressable>
-              ) : (
-                <View pointerEvents="none" style={styles.ball}><Image source={art.ball} accessible={false} resizeMode="contain" style={styles.fill as ImageStyle} /></View>
-              )}
-              <Pressable onPress={() => navigation.navigate('MatchDetail', { matchId: next.id })} accessibilityRole="button" accessibilityHint="경기 상세 열기" scaleOnPress={false} style={styles.heroTap}>
-                <View style={styles.topRow}>
-                  <View style={styles.dday}><Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text></View>
-                  <Text style={styles.date}>{matchWhen(next.match_date).date}</Text>
-                  <Text style={styles.kind}>{matchTypeChip(next).label}</Text>
-                </View>
-                <Text style={[styles.time, { fontSize: timeSize, lineHeight: Math.round(timeSize * 1.08), letterSpacing: timeSize * -0.09 }]} maxFontSizeMultiplier={1.2}>{matchWhen(next.match_date).time}</Text>
-                <View style={styles.whereRow}>
-                  <View style={styles.pin}><Icon name="map-pin" size={16} color={colors.text} /></View>
-                  <Text style={styles.where}>{next.location || '장소 미정'}</Text>
-                </View>
-                {rain && <Text style={styles.rain} maxFontSizeMultiplier={1.3}>{rain}</Text>}
-              </Pressable>
-              <View style={styles.divider} />
-              <View style={styles.attRow}>
-                <View style={styles.attCounts} accessible accessibilityLiveRegion="polite" accessibilityLabel={`참석 ${cap.attendCount}명, 정원 ${capacity}명${voteNote ? `, 투표 ${voteNote.replace('투표 ', '')}` : ''}`}>
-                  <Text style={styles.attLabel}>참석</Text>
-                  <Text style={styles.attCount}>{cap.attendCount}<Text style={styles.attTotal}> / {capacity}명{voteNote ? ` · ${voteNote}` : ''}</Text></Text>
-                </View>
-                <AvatarStack people={people} max={voteNote && width < 350 ? 2 : 4} />
-              </View>
+            <Appear index={0}><MatchHero
+              iso={next.match_date}
+              kind={matchTypeChip(next).label}
+              place={next.location || '장소 미정'}
+              rain={rain}
+              going={cap.attendCount}
+              capacity={capacity}
+              note={voteNote}
+              people={people}
+              onPress={() => navigation.navigate('MatchDetail', { matchId: next.id })}
+              onVenue={showVenue ? () => setVenueOpen(true) : undefined}
+            >
               <VoteButtons
                 myVote={myVote}
                 attendLabel={attendButtonLabel(cap, myVote)}
@@ -344,7 +313,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 attendRef={targets.attend}
                 onVote={(status) => voteWithToast(next.id, status, status === 'attend')}
               />
-            </ForestSurface></Appear>
+            </MatchHero></Appear>
             {myVote === 'attend' && (
               <View style={styles.note}>
                 <StatusNote
@@ -375,7 +344,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             {belowBanner && banner && (
               <Appear index={1}>
                 <Pressable style={styles.cta} onPress={banner.go} accessibilityRole="button">
-                  <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+                  <Backdrop>
                     <Defs>
                       <LinearGradient id="ctaLin" x1="0" y1="0" x2="1" y2="1">
                         <Stop offset="0" stopColor="#22312e" />
@@ -383,7 +352,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                       </LinearGradient>
                     </Defs>
                     <Rect width="100%" height="100%" fill="url(#ctaLin)" />
-                  </Svg>
+                  </Backdrop>
                   {/* 배경 SVG 위로 올라오게 View 로 감싼다 (웹은 위치가 정해진 요소가 위) */}
                   <View><Icon name={banner.icon} size={29} color={colors.iconTint} /></View>
                   <View style={styles.ctaBody}>
@@ -447,33 +416,6 @@ const styles = StyleSheet.create({
   live: { marginBottom: 16 },
   hello: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.3, marginTop: 4, marginBottom: 16 },
 
-  // 경기 카드 — 공은 카드 모서리에 붙는다(.proball 47% · 최대 158)
-  ball: { position: 'absolute', right: 0, top: 0, width: '47%', maxWidth: 158, aspectRatio: 156 / 136 },
-  fill: { width: '100%', height: '100%' },
-  venueBtn: { position: 'absolute', top: 20, right: 8, width: '42%', height: 112, zIndex: 1, alignItems: 'center', justifyContent: 'center' },
-  venueArt: { width: '98%', height: 80, transform: [{ rotate: '-6deg' }] },
-  venueLabel: { flexDirection: 'row', alignItems: 'center' },
-  venueText: { color: colors.text, fontSize: 12, lineHeight: 24, fontWeight: '600', letterSpacing: -0.4 },
-  heroTap: { alignSelf: 'stretch', paddingBottom: 12 },
-  // 긴 상대 팀 이름은 공·코트와 겹치지 않게 다음 줄로
-  topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, minHeight: 24, maxWidth: '64%' },
-  dday: { backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 6 },
-  // 날짜(14)와 크기가 달라 밑선을 1 내려 맞춘다
-  ddayText: { top: 1, color: colors.onGreen, fontSize: 12, lineHeight: 24, fontWeight: '800', ...font.num },
-  date: { color: colors.text, fontSize: 14, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6, ...font.num },
-  kind: { top: 1, color: colors.textBody, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
-  time: { color: colors.text, fontWeight: '800', marginTop: 10, paddingRight: 8, /* 좁힌 자간만큼 끝 글자가 잘리지 않게 */ transform: [{ translateX: -2 }, { skewX: '-5deg' }], alignSelf: 'flex-start', ...font.num },
-  pin: { height: 24, justifyContent: 'center' },
-  whereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24, maxWidth: '58%', marginTop: 3 },
-  where: { color: colors.textBody, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.6, flexShrink: 1 },
-  // 공·코트 아래 빈 곳. 늦게 와도 아래 투표 버튼을 밀지 않게 자리를 차지하지 않는다
-  rain: { position: 'absolute', right: 0, bottom: 2, maxWidth: '42%', textAlign: 'right', color: colors.textBody, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4, ...font.num },
-  divider: { height: 1, backgroundColor: '#ffffff1b' },
-  attRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 51 },
-  attCounts: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  attLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
-  attCount: { color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
-  attTotal: { color: colors.textBody, fontSize: 13, fontWeight: '500', ...font.num },
   note: { marginTop: 12 },
 
   skeleton: { ...raised, backgroundColor: colors.card, borderRadius: 23, paddingHorizontal: 12, paddingTop: 12, paddingBottom: 12 },

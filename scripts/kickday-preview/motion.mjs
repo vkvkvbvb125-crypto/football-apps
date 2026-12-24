@@ -24,6 +24,8 @@ async function open(query, reducedMotion = 'no-preference') {
   const page = await browser.newPage({ viewport: { width: 360, height: 756 }, reducedMotion, hasTouch: true, isMobile: true, timezoneId: 'Asia/Seoul' });
   await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   await page.addInitScript(() => { const T = Date; const off = new T(new URLSearchParams(location.search).get('now') ?? '2026-12-24T10:00:00+09:00') - T.now(); globalThis.Date = class extends T { constructor(...a) { a.length ? super(...a) : super(T.now() + off); } static now() { return T.now() + off; } }; });
+  // 로그인 → 홈 전환이 덮고 있던 시간(ms)을 센다
+  await page.addInitScript(() => { const f = (globalThis.flights = []); let from = 0; new MutationObserver(() => { const on = !!document.querySelector('[data-testid=login-handoff]'); if (on && !from) { from = performance.now(); globalThis.onCover?.(); } if (!on && from) { f.push(Math.round(performance.now() - from)); from = 0; } }).observe(document, { childList: true, subtree: true }); });
   page.setDefaultTimeout(8000);
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort());
   await page.goto(`${origin}/?${query}`);
@@ -43,7 +45,88 @@ const track = (page, text, ms) => page.evaluate(([text, ms]) => new Promise((don
 }), [text, ms]);
 const range = (a) => `${Math.min(...a)}~${Math.max(...a)}`;
 
+// onCover: 덮개가 붙는 바로 그 순간 화면 안에서 할 일 — 밖에서 기다렸다 하면 PC 가 바쁠 때 이미 끝나 있다
+const signIn = async (query, reduced, onCover) => {
+  const page = await open(`start=login&member${query}`, reduced);
+  if (onCover) await page.evaluate(`globalThis.onCover = ${onCover}`);
+  await page.getByRole('button', { name: '이메일로 로그인' }).last().click();
+  await page.getByRole('textbox', { name: '이메일' }).fill('kickday@example.com');
+  await page.getByRole('textbox', { name: '비밀번호' }).fill('password1');
+  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: '로그인', exact: true }).last().dblclick();
+  return page;
+};
+const covering = (page) => page.locator('[data-testid=login-handoff]');
+const flights = (page) => page.evaluate(() => globalThis.flights);
 const tests = {
+  async '로그인 → 홈: 공이 카드에 내려앉고 1초 안에 걷힌다'() {
+    const page = await signIn('', undefined, () => {
+      const out = (globalThis.path = []); const step = () => {
+        const img = document.querySelector('[data-testid=login-handoff] img');
+        if (!img) return;
+        const r = img.parentElement.getBoundingClientRect(); out.push([r.x, r.y, r.width, r.height]); requestAnimationFrame(step);
+      }; step();
+    });
+    await page.waitForFunction(() => globalThis.flights.length);
+    const path = await page.evaluate(() => globalThis.path);
+    const home = await page.evaluate(() => { const r = [...document.querySelectorAll('img')].filter((i) => /ball/.test(i.src)).map((i) => i.parentElement.getBoundingClientRect()).find((r) => r.width > 100 && r.width < 200); return [r.x, r.y, r.width, r.height]; });
+    const off = Math.max(...path.at(-1).map((v, i) => Math.abs(v - home[i])));
+    assert.ok(off < 6, `카드의 공과 어긋남 ${path.at(-1)} ↔ ${home}`);
+    const [ms, ...more] = await flights(page);
+    assert.ok(ms < 1000 && !more.length, `${ms}ms`);
+    assert.equal(await page.evaluate(() => globalThis.calls.signIn), 1, '두 번 눌러 두 번 로그인');
+    await page.getByRole('button', { name: /참석/ }).first().click({ trial: true });
+    return `${ms}ms, 마지막 어긋남 ${off.toFixed(1)}px, 두 번 눌러도 로그인 한 번`;
+  },
+  async '로그인 → 홈: 어떤 경우에도 덮개가 남지 않는다'() {
+    const out = [];
+    const gone = async (page, name, text) => { await page.waitForFunction(() => globalThis.flights.length); const [ms] = await flights(page); assert.ok(ms < 1000, `${name} ${ms}ms`); if (text) await page.getByText(text).first().waitFor(); out.push(`${name} ${ms}`); };
+    await Promise.all([
+      signIn('&home=2500').then((p) => gone(p, '홈 늦음', '다음 경기를 불러오고 있어요')),
+      signIn('&teams=2500').then((p) => gone(p, '팀 늦음', '팀 일정을 불러오고 있어요')),
+      signIn('', undefined, () => setTimeout(() => { Object.defineProperty(visualViewport, 'width', { value: 756 }); visualViewport.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('resize')); }, 60)).then((p) => cut(p, '화면 돌림')),
+      signIn('', undefined, () => setTimeout(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden' }); Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); }, 60)).then((p) => cut(p, '앱을 나감')),
+      (async () => { const p = await open('start=login&member&social=ok'); await p.getByRole('button', { name: '간편 로그인' }).last().click(); await p.waitForTimeout(500); await p.getByRole('button', { name: 'Google로 로그인' }).click(); await gone(p, 'Google', '20:00'); })(),
+    ]);
+    async function cut(p, name) { await p.waitForFunction(() => globalThis.flights.length); const [ms] = await flights(p); assert.ok(ms < 250, `${name} ${ms}ms`); out.push(`${name} ${ms}`); }
+    return out.join(', ');
+  },
+  async '로그인 → 홈: 실패·취소·자동 로그인·동작 줄이기에는 없다'() {
+    const none = async (page, name, text) => { await page.getByText(text).first().waitFor(); await page.waitForTimeout(300); assert.deepEqual([await flights(page), await covering(page).count()], [[], 0], name); };
+    await Promise.all([
+      signIn('&auth=wrong').then((p) => none(p, '틀림', /비밀번호.*(맞지|다시|확인)/)),
+      signIn('&auth=offline').then((p) => none(p, '끊김', /인터넷|연결/)),
+      signIn('', 'reduce').then((p) => none(p, '동작 줄이기', '20:00')),
+      open('start=done').then((p) => none(p, '자동 로그인', /불러오고|20:00/)),
+      (async () => { const p = await open('start=login&member&social=cancel'); await p.getByRole('button', { name: '간편 로그인' }).last().click(); await p.waitForTimeout(500); await p.getByRole('button', { name: 'Google로 로그인' }).click(); await none(p, '취소', 'Google 로그인을 취소했어요'); })(),
+    ]);
+    return '다섯 경우 모두 덮개 없음';
+  },
+  async '로그인 → 홈: 전환이 끝난 뒤에 홈 안내가 뜬다'() {
+    // 덮개가 붙은 순간부터 프레임마다: 전환 덮개와 안내 말풍선이 함께 있는가
+    const watch = () => { globalThis.both = 0; const step = () => { if (document.querySelector('[data-testid=login-handoff]') && document.querySelector('[role=dialog][aria-label="홈 안내"]')) globalThis.both++; requestAnimationFrame(step); }; step(); };
+    const apart = async (page, count) => {
+      await page.getByRole('dialog', { name: '홈 안내' }).getByText(count, { exact: true }).waitFor();
+      assert.deepEqual([(await flights(page)).length, await covering(page).count(), await page.evaluate(() => globalThis.both)], [1, 0, 0], '전환과 안내가 겹침');
+    };
+    await Promise.all([
+      signIn('&tour=attend', undefined, watch).then((p) => apart(p, '2/4')), // 보다 만 계정 — 홈이 바로 열린다
+      (async () => { // 처음 가입한 사람: 로그인 → 팀 만들기 → 홈
+        const p = await open('start=login&tour');
+        await p.evaluate(`globalThis.onCover = ${watch}`);
+        await p.getByRole('button', { name: '이메일로 로그인' }).last().click();
+        await p.getByRole('textbox', { name: '이메일' }).fill('kickday@example.com');
+        await p.getByRole('textbox', { name: '비밀번호' }).fill('password1');
+        await p.waitForTimeout(500);
+        await p.getByRole('button', { name: '로그인', exact: true }).last().click();
+        await p.getByRole('radio', { name: /팀 만들기/ }).click();
+        await p.getByPlaceholder('예: 킥데이 FC').fill('새 팀');
+        await p.getByRole('button', { name: '팀 만들기', exact: true }).click();
+        await apart(p, '1/4');
+      })(),
+    ]);
+    return '첫 가입(팀 만들기)·보다 만 계정 모두 겹치지 않음';
+  },
   async '로딩 → 본 화면'() {
     const page = await open('state=loading');
     const card = () => page.evaluate(() => { const el = [...document.querySelectorAll('div')].filter((d) => getComputedStyle(d).borderTopLeftRadius === '23px' && d.getBoundingClientRect().height > 100).at(-1).getBoundingClientRect(); return [el.top, el.height].map((v) => +v.toFixed(1)); });

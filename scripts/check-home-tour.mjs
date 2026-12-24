@@ -16,6 +16,7 @@ const { useSettlementStore } = await import('../src/features/settlement/stores/s
 const { keepInvite, clearInvite } = await import('../src/features/team/stores/pendingInviteStore.ts');
 const { useOpenSheets } = await import('../src/components/Modal.tsx');
 const { hideToast, showToast } = await import('../src/components/Toast.tsx');
+const { useHandoff } = await import('../src/lib/handoff.ts');
 
 // 기다리는 시간을 모두 같은 비율로 줄인다 — 순서는 그대로
 const realTimeout = globalThis.setTimeout;
@@ -168,7 +169,7 @@ await wait(600);
 assert.equal(step(), 'split', '사라진 버튼을 계속 짚음');
 await close();
 
-// ── 6. 겹치면 기다린다: 토스트·시트·초대·뒤로 간 앱(권한 창). 다른 화면으로 가면 덮개를 치우고 돌아오면 남은 것부터 ──
+// ── 6. 겹치면 기다린다: 토스트·시트·초대·로그인 전환·뒤로 간 앱(권한 창). 다른 화면으로 가면 덮개를 치우고 돌아오면 남은 것부터 ──
 signIn('busy');
 await enter('admin', true);
 await open();
@@ -176,6 +177,7 @@ const blocks = [
   [() => showToast({ message: '팀을 만들었어요', duration: 99999 }), hideToast],
   [() => useOpenSheets.setState({ count: 1 }), () => useOpenSheets.setState({ count: 0 })],
   [() => keepInvite('abcd12345678'), clearInvite],
+  [() => useHandoff.setState({ flying: true }), () => useHandoff.setState({ flying: false })], // 로그인 → 홈 전환
   [() => appState('inactive'), () => appState('active')],
 ];
 for (const [i, [on]] of blocks.entries()) { // 하나씩만 켠다 — 다음 것을 켠 뒤에 앞의 것을 끈다

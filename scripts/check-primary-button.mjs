@@ -15,9 +15,9 @@ const NOT_BUTTON = {
   'features/attendance/components/CalendarGrid.tsx': ['chosen', 'dot'], 'features/attendance/components/TimeWheelPicker.tsx': ['pillActive'],
   'features/team/components/RegularMatchSheet.tsx': ['dayOn'], 'features/assignment/components/TeamBoard.tsx': ['surnameOn'],
   // 작은 표시: 알림 점·D-day·도장·쪽 번호
-  'components/TabHeader.tsx': ['dot'], 'features/notifications/NotificationsScreen.tsx': ['dot'], 'features/onboarding/screens/OnboardingScreen.tsx': ['dotOn', 'stamp'],
+  'components/TabHeader.tsx': ['dot'], 'features/notifications/NotificationsScreen.tsx': ['dot'], 'features/onboarding/screens/OnboardingScreen.tsx': ['dotOn', 'fill'],
   'features/announcements/screens/AnnouncementsScreen.tsx': ['stamp'], 'features/attendance/screens/MatchDetailScreen.tsx': ['stamp'], 'features/matchday/components/Arena.tsx': ['stamp'],
-  'features/discover/components/MatchTile.tsx': ['ticket'], 'features/settlement/screens/CostsScreen.tsx': ['ticket'], 'features/home/screens/HomeScreen.tsx': ['dday'], 'features/offline/SavedScheduleScreen.tsx': ['dday'],
+  'features/discover/components/MatchTile.tsx': ['ticket'], 'features/settlement/screens/CostsScreen.tsx': ['ticket'], 'features/home/components/MatchHero.tsx': ['dday'], 'features/offline/SavedScheduleScreen.tsx': ['dday'],
   // 막대
   'features/attendance/screens/RosterScreen.tsx': ['fill'], 'features/profile/ProfileScreen.tsx': ['fill'], 'features/settlement/screens/SettlementScreen.tsx': ['fill'], 'features/profile/RecordsScreen.tsx': ['bar'],
   // 아이콘 버튼: 채팅 보내기(둥근 화살표)

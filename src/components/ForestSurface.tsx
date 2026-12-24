@@ -7,6 +7,15 @@ import { colors, radius } from '../theme';
 /** 빗금이 왼쪽으로 기우는 만큼 그리는 칸을 넓힌다 — 칸 끝에서 빗금이 세로로 잘려 보이지 않게 (높이 280 까지) */
 const LEAN = 160;
 
+/** 안쪽 여백이 있는 카드의 배경 그림. 네이티브는 '100%' 를 여백을 뺀 폭으로 계산해 Svg 를 바로 깔면 오른쪽과 아래가 32 만큼 비고 빛이 네모나게 끊긴다 — 카드 끝까지 펼친 View 를 채우게 한다 */
+export function Backdrop({ children }: { children: ReactNode }) {
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width="100%" height="100%" preserveAspectRatio="none">{children}</Svg>
+    </View>
+  );
+}
+
 export function ForestSurface({ kind = 'banner', style, children }: { /** arena = 점수판(왼쪽 초록·오른쪽 파랑 빛), bar = 매치데이 경기 정보 줄 */ kind?: 'hero' | 'banner' | 'bill' | 'arena' | 'bar'; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ''); // 웹은 여러 화면이 한 문서에 있어 id 가 겹치면 안 된다
   const hero = kind === 'hero';
@@ -14,7 +23,7 @@ export function ForestSurface({ kind = 'banner', style, children }: { /** arena 
   if (kind === 'arena' || kind === 'bar') {
     return (
       <View style={[styles.base, kind === 'arena' ? styles.arena : styles.bar, style]}>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Backdrop>
           <Defs>
             <LinearGradient id={`b${id}`} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#124432" /><Stop offset="1" stopColor="#142E26" /></LinearGradient>
             {([['m', 0, 0.12, 0.85, 0.75, '#174E37'], ['s', 0.9, 0.25, 0.76, 0.64, '#263D55']] as const).map(([k, cx, cy, rx, ry, c]) => (
@@ -22,14 +31,14 @@ export function ForestSurface({ kind = 'banner', style, children }: { /** arena 
             ))}
           </Defs>
           {(kind === 'arena' ? [`s${id}`, `m${id}`] : [`b${id}`]).map((g) => <Rect key={g} width="100%" height="100%" fill={`url(#${g})`} />)}
-        </Svg>
+        </Backdrop>
         {children}
       </View>
     );
   }
   return (
     <View style={[styles.base, hero ? styles.hero : styles.banner, style]}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+      <Backdrop>
         <Defs>
           <LinearGradient id={`l${id}`} x1="0" y1="0" x2="1" y2="1">
             <Stop offset="0" stopColor={bill ? '#153E2E' : colors.heroTop} />
@@ -43,7 +52,7 @@ export function ForestSurface({ kind = 'banner', style, children }: { /** arena 
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#l${id})`} />
         {(hero || bill) && <Rect width="100%" height="100%" fill={`url(#g${id})`} />}
-      </Svg>
+      </Backdrop>
       {/* .banner:before — 오른쪽 절반의 옅은 빗금. 위에서 아래로 옅어져 카드 높이 80% 에서 사라진다(시안 mask-image) */}
       {kind === 'banner' && (
         <View style={styles.stripes} pointerEvents="none">

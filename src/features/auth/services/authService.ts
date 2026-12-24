@@ -4,6 +4,7 @@ import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '../../../lib/supabase';
+import { askingLogin } from '../../../lib/handoff';
 import { authError, isOffline, LINK_EXPIRED, OFFLINE } from '../authErrors';
 import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT, signUpMetadata } from '../authRedirects';
 
@@ -212,7 +213,7 @@ export const SOCIAL_NAME: Record<Social, string> = { kakao: '카카오', naver: 
 /** 로그인했으면 true, 사용자가 창을 닫거나 동의하지 않았으면 false. 실패하면 할 일을 적어 던진다 */
 export async function signInWithSocial(provider: Social): Promise<boolean> {
   try {
-    return !!(await START[provider]());
+    return !!(await askingLogin('ball', START[provider]));
   } catch (err) {
     if (isOffline(err)) throw new Error(OFFLINE);
     console.warn('[auth]', provider, err instanceof Error ? err.message : String(err));
@@ -237,7 +238,7 @@ export async function readySocials(): Promise<Social[]> {
 
 /** 이메일 + 비밀번호 로그인 */
 export async function signInWithPassword(email: string, password: string) {
-  const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  const { error } = await askingLogin('form', () => supabase.auth.signInWithPassword({ email: email.trim(), password }));
   if (error) throw authError(error, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
 }
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BallArt, Glow } from '../../../components/Glow';
+import { BallArt, Glow, useAboveLogo } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
@@ -25,6 +25,7 @@ export function SocialLoginScreen({ navigation }: any) {
   const [asking, setAsking] = useState<Social | null>(null);
   const [note, setNote] = useState({ text: '', failed: false });
   const lock = useLock();
+  const above = useAboveLogo(324);
   useEffect(() => { void readySocials().then((list) => lock.alive() && setSocials(list)); }, []);
 
   const apart = socials.filter((s) => s !== 'google').map((s) => SOCIAL_NAME[s]).join('·'); // 이메일 계정과 이어지지 않는 것 — 보이는 버튼만 말한다
@@ -49,7 +50,8 @@ export function SocialLoginScreen({ navigation }: any) {
         <StackHeader title="간편 로그인" onBack={navigation.goBack} />
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           <View style={styles.scene}>
-            <BallArt />
+            {/* 공은 로그인 첫 화면과 같은 자리(머리 줄 72, 공 아래 24) */}
+            <View style={[styles.ball, { minHeight: above - 96 }]}><BallArt /></View>
             <Text accessibilityRole="header" style={styles.title}>어떤 계정으로 시작할까요?</Text>
             {!!apart && <Text style={styles.hint}>{apart}는 이메일 계정과 따로 만들어져요. 이미 이메일로 가입했다면 이메일로 로그인해 주세요.</Text>}
             <View style={styles.tiles}>
@@ -73,7 +75,8 @@ export function SocialLoginScreen({ navigation }: any) {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
-  scene: { flexGrow: 1, justifyContent: 'center', paddingBottom: 24 },
+  scene: { flexGrow: 1, paddingBottom: 24 },
+  ball: { justifyContent: 'flex-end' },
   title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
   hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
   tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 104, marginTop: 16 },

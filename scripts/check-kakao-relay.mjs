@@ -83,7 +83,7 @@ function loadSvc(browserResult) {
         auth: { async verifyOtp(o) { calls.verify.push(o); return { data: { session: 'SESSION' }, error: null }; } },
       },
     },
-    '../../../lib/handoff': { askingLogin: (_, job) => job() },
+    '../../../lib/handoff': { askingLogin: (job) => job() },
     '../authErrors': { OFFLINE: '', LINK_EXPIRED: '', isOffline: () => false, authError: (e) => e },
     '../authRedirects': { EMAIL_CONFIRM_REDIRECT: '', PASSWORD_RESET_REDIRECT: '', signUpMetadata: () => ({}) },
   };

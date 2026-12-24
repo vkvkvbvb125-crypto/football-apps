@@ -9,6 +9,7 @@ import { SocialLoginScreen } from '../features/auth/screens/SocialLoginScreen';
 import { SignUpScreen } from '../features/auth/screens/SignUpScreen';
 import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
 import { ResetPasswordScreen } from '../features/auth/screens/ResetPasswordScreen';
+import { useHandoff } from '../lib/handoff';
 import { LoginHandoff } from '../features/auth/LoginHandoff';
 import { onAccessLost, useTeamStore } from '../features/team/stores/teamStore';
 import { TeamStartScreen } from '../features/team/screens/TeamStartScreen';
@@ -140,8 +141,9 @@ export function RootNavigator() {
 
   const [navReady, setNavReady] = useState(false);
   // 앞으로 들어가는 화면(회원가입·비밀번호 찾기·팀 설정)은 옆에서 밀려 들어오고, 상태 전환(로그인↔메인)은 페이드.
-  // '동작 줄이기'면 전부 페이드
+  // 로그인 성공 때는 LoginHandoff 하나만 움직인다.
   const still = useReduceMotion();
+  const changing = useHandoff(s => s.active);
   const push = { animation: still ? 'fade' : 'ios_from_right' } as const;
   // Main 화면이 실제로 떠 있을 때만 (팀 로딩 중엔 TeamLoading 화면이라 이동할 곳이 없다)
   const inApp = !!session && !recovery && onboardingSeen && !askPermissions && !stuck && teamLoaded && !!activeTeam;
@@ -162,10 +164,22 @@ export function RootNavigator() {
     return <LoadingScreen />;
   }
 
+  const showLogin = !recovery && onboardingSeen && !stuck && !session;
+  const login = (
+    <NavigationContainer theme={navTheme}>
+      <Stack.Navigator screenOptions={{ headerShown: false, gestureEnabled: !changing }}>
+        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="EmailLogin" options={push} component={EmailLoginScreen} />
+        <Stack.Screen name="SocialLogin" options={push} component={SocialLoginScreen} />
+        <Stack.Screen name="SignUp" options={push} component={SignUpScreen} />
+        <Stack.Screen name="ForgotPassword" options={push} component={ForgotPasswordScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
   return (
-    <>
+    <LoginHandoff showLogin={showLogin} login={login}>
     <NavigationContainer ref={navRef} theme={navTheme} onReady={() => setNavReady(true)}>
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: 'fade' }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: still || changing ? 'none' : 'fade' }}>
         {recovery === 'checking' ? (
           <Stack.Screen name="LinkChecking" component={LinkChecking} />
         ) : recovery ? (
@@ -176,14 +190,6 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
             <Stack.Screen name="SavedSchedule" options={push} component={SavedSchedule} />
-          </>
-        ) : !session ? (
-          <>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="EmailLogin" options={push} component={EmailLoginScreen} />
-            <Stack.Screen name="SocialLogin" options={push} component={SocialLoginScreen} />
-            <Stack.Screen name="SignUp" options={push} component={SignUpScreen} />
-            <Stack.Screen name="ForgotPassword" options={push} component={ForgotPasswordScreen} />
           </>
         ) : askPermissions ? (
           <Stack.Screen name="Permissions" component={PermissionsScreen} />
@@ -224,7 +230,6 @@ export function RootNavigator() {
         )}
       </Stack.Navigator>
     </NavigationContainer>
-    <LoginHandoff />
-    </>
+    </LoginHandoff>
   );
 }

@@ -7,6 +7,8 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ToastHost } from '../../src/components/Toast';
 import { handleIncomingUrl } from '../../src/features/auth/incomingUrl';
+import { useAnnouncementsStore } from '../../src/features/announcements/stores/announcementsStore';
+import { usePollsStore } from '../../src/features/polls/stores/pollsStore';
 import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
 import { useBookingStore } from '../../src/features/booking/bookingStore';
 import { useAuthStore } from '../../src/features/auth/stores/authStore';
@@ -78,7 +80,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
   const [schedule, booked] = [useAttendanceStore.getState(), useBookingStore.getState()];
   if (params.has('member')) useAttendanceStore.setState({ loadMatches: async () => { await wait('home', 120); useAttendanceStore.setState({ ...schedule }); useBookingStore.setState({ ...booked }); } });
   useTeamStore.setState({ activeTeam: null, memberships: [], members, loaded: start !== 'checking',
-    loadMemberships: async () => { if (start === 'checking') return; if (params.has('teams')) await wait('teams', 0); useTeamStore.setState((s) => ({ loaded: true, memberships: joined ? [mine] : [], activeTeam: joined ? (s.activeTeam ?? mine) : null })); if (joined) useTeamStore.setState({ members }); if (joined && params.has('tour')) { if (!params.has('member')) useAttendanceStore.setState({ matches: [], loaded: true }); useSettlementStore.setState({ loaded: true }); } } });
+    loadMemberships: async () => { if (start === 'checking') return; if (params.has('teams')) await wait('teams', 0); useTeamStore.setState((s) => ({ loaded: true, memberships: joined ? [mine] : [], activeTeam: joined ? (s.activeTeam ?? mine) : null })); if (joined) useTeamStore.setState({ members }); if (joined && params.has('tour')) { if (!params.has('member')) useAttendanceStore.setState({ matches: [], loaded: true }); useSettlementStore.setState({ load: async () => {}, loaded: true }); useAnnouncementsStore.setState({ loaded: true }); usePollsStore.setState({ loaded: true }); } } });
   useAuthStore.setState({ session: null, initialized: false });
   for (const kind of ['notifications', 'location'] as const) {
     let granted = start !== 'perm';

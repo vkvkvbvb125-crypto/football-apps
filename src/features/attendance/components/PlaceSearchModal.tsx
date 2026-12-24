@@ -282,6 +282,7 @@ export function VenuePicker({ visible, onClose, onSelect, onBooked, favorites = 
         {onUndecided && !(map && selected) && (
           <View style={styles.footer}>
             <PrimaryButton
+              quiet // 주 버튼은 구장을 고르는 쪽이다
               label="장소 미정으로 진행"
               onPress={() => {
                 onUndecided();

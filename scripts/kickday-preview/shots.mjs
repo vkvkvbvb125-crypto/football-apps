@@ -43,6 +43,8 @@ function audit() {
   for (const e of texts) if (off(box(e).height) && !e.closest("[aria-label^=참석자]") && e.innerText.trim().length > 1) out.add(`높이 ${box(e).height.toFixed(1)} · ${tag(e)}`);
   const buttons = [...document.querySelectorAll('[role=button],[role=tab],[tabindex="0"]')].filter((e) => shown(e) && top(e));
   for (const e of buttons) { const r = box(e); if (r.width < 44 || r.height < 44) out.add(`터치 ${r.width}x${r.height} · ${tag(e)}`); }
+  const mint = buttons.filter((e) => e.querySelector('[id^=mint]'));
+  if (mint.length > 1) out.add(`주 버튼 ${mint.length}개 · ${mint.map(tag).join(' / ')}`);
   // 글자 겹침·잘림
   // 낱말마다 재서 합친다 — 줄 끝 빈칸은 보이지 않으므로 빼고
   const ink = (e) => {

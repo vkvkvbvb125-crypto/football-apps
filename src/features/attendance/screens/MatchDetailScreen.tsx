@@ -226,7 +226,8 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
           </>
         )}
         {known && canOpenMatchday(match, Date.now()) && (
-          <PrimaryButton icon="timer" label={live ? '진행 중인 경기로 돌아가기' : '매치데이 열기'} onPress={() => isActiveTeamMatch(match.id) && navigation.popTo('Main', { screen: 'Matchday', params: { matchId: match.id } })} style={styles.matchday} />
+          // 투표를 받는 동안의 주 버튼은 위의 참석이다
+          <PrimaryButton quiet={!locked} icon="timer" label={live ? '진행 중인 경기로 돌아가기' : '매치데이 열기'} onPress={() => isActiveTeamMatch(match.id) && navigation.popTo('Main', { screen: 'Matchday', params: { matchId: match.id } })} style={styles.matchday} />
         )}
         {/* 날씨는 늦게 온다. 누르면 바로 팀 전체에 알리는 버튼이라, 다른 버튼 자리에 끼어들지 않게 맨 아래에 둔다 */}
         {rainy && (

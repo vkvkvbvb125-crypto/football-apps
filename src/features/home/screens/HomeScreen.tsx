@@ -1,7 +1,7 @@
 // src/features/home/screens/HomeScreen.tsx — Kickday 시안 20(팀장)·21(팀원)·22(첫 경기)·23(오류)·24(로딩)·26(참석 후)·90(구장 정보)
 // 값: docs/kickday-kit/web/theme.css. 데이터·투표 규칙은 attendanceStore·resolveCapacity·voteWithToast 그대로 쓴다.
 import { useEffect, useMemo, useState } from 'react';
-import { Image, RefreshControl, ScrollView, StyleSheet, View, type ImageStyle } from 'react-native';
+import { Image, RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions, type ImageStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -27,10 +27,10 @@ import { useAnnouncementsStore } from '../../announcements/stores/announcementsS
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
-import { matchTypeChip } from '../../attendance/components/ScheduleRow';
+import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
-import { matchWhen } from '../../attendance/utils/matchWhen';
+import { daysUntil, isVoteClosed, matchWhen } from '../../attendance/utils/matchWhen';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
 const art = { ball: require('../../../kickday/assets/ball.png'), venue: require('../../../kickday/assets/venue.png') };
@@ -41,16 +41,8 @@ const NEXT_MATCH_GRACE_MS = 3 * 60 * 60 * 1000;
 const SURNAMES = '김이박최정강조윤장임한오서신권황안송류전홍고문양손배백허유남심노하곽성차주우구민진지엄채원천방공현함변염여추';
 const givenName = (name: string) => (/^[가-힣]{3}$/.test(name) && SURNAMES.includes(name[0]) ? name.slice(1) : name);
 
-function dayDiff(iso: string) {
-  const a = new Date(iso);
-  a.setHours(0, 0, 0, 0);
-  const b = new Date();
-  b.setHours(0, 0, 0, 0);
-  return Math.round((a.getTime() - b.getTime()) / 86400000);
-}
-
 export function ddayLabel(iso: string) {
-  const d = dayDiff(iso);
+  const d = daysUntil(iso);
   return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
 
@@ -128,7 +120,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadSettlements = useSettlementStore((s) => s.load);
   const announcements = useAnnouncementsStore((s) => s.announcements);
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
+  const polls = usePollsStore((s) => s.polls);
   const loadPolls = usePollsStore((s) => s.loadPolls);
+  const { width } = useWindowDimensions();
 
   const [venueOpen, setVenueOpen] = useState(false);
   const newsPanel = useState(false);
@@ -142,13 +136,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     loadAll();
   }, [activeTeam?.team.id]);
 
-  const next = useMemo(() => {
+  const [next = null, ...upcoming] = useMemo(() => {
     const now = Date.now();
-    return (
-      matches
-        .filter((m) => new Date(m.match_date).getTime() >= now - NEXT_MATCH_GRACE_MS)
-        .sort((a, b) => new Date(a.match_date).getTime() - new Date(b.match_date).getTime())[0] ?? null
-    );
+    return matches
+      .filter((m) => new Date(m.match_date).getTime() >= now - NEXT_MATCH_GRACE_MS)
+      .sort((a, b) => new Date(a.match_date).getTime() - new Date(b.match_date).getTime());
   }, [matches]);
 
   // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
@@ -160,7 +152,10 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const cap = next ? resolveCapacity(next.votes, capacity, members.length, activeTeam.membershipId) : null;
   const myVote = next?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status ?? null;
   const me = members.find((m) => m.id === activeTeam.membershipId);
-  const locked = !!next && (next.status !== 'open' || (!!next.vote_deadline && new Date(next.vote_deadline).getTime() < Date.now()));
+  const locked = !!next && isVoteClosed(next);
+  // 아직 안 눌렀고 오늘·내일 닫히면 참석 수 옆에 짧게 알린다 (정확한 시각은 경기 상세)
+  const closing = next?.vote_deadline && !locked && !myVote ? ['오늘 마감', '내일 마감'][daysUntil(next.vote_deadline)] : undefined;
+  const voteNote = locked ? '투표 마감' : closing;
   const people = (cap?.confirmed ?? []).map((id) => ({ id, name: members.find((m) => m.id === id)?.displayName ?? '' }));
   // 참석했고 구장이 정해졌을 때만 공 대신 코트 (README: 장소가 비었거나 미정이면 공 유지)
   const showVenue = myVote === 'attend' && !!next?.location && !next.location_pending;
@@ -188,25 +183,35 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
     </Text>
   );
 
+  // 배너에 이미 나온 소식은 아래 '팀 소식'에 또 쓰지 않는다
+  const shareInBanner = !isAdmin && !topNotice && !!myShare;
+  const news = (inBanner?: { notice: boolean; share: boolean }) => {
+    const notice = announcements[inBanner?.notice ? 1 : 0];
+    // 시안 23·24 에는 정산·공지 두 줄뿐이라 투표는 본 화면에서만
+    const poll = inBanner && polls.find((p) => !p.deadline || Date.parse(p.deadline) > Date.now());
+    return [
+      current && (isAdmin || (myShare && !inBanner?.share)) && (
+        <ListRow
+          key="dues"
+          icon="wallet"
+          title={isAdmin
+            ? <>{current.memo || '회비'} {toConfirm > 0 ? <>입금 확인 <Text style={styles.mint}>{toConfirm}건</Text></> : '정산 현황'}</>
+            : `${current.memo || '회비'} · ${myShare!.amount.toLocaleString()}원`}
+          onPress={() => navigation.navigate('Settlement')}
+        />
+      ),
+      notice && <ListRow key="notice" icon="megaphone" title={notice.title} onPress={() => openTeam(notice.id)} />,
+      poll && <ListRow key="poll" icon="circle-check" title={poll.question} sub={`투표 진행 중 · ${poll.responses.length}명 참여`} onPress={() => navigation.navigate('Team')} />,
+    ].filter(Boolean);
+  };
+
   // 시안 23·24 아래쪽 — 경기를 못 불러와도 다른 소식과 화면으로는 갈 수 있다
   const newsAndLinks = (
     <>
       <SectionTitle title="팀 소식" action="전체 보기" onAction={() => newsPanel[1](true)} />
       <ListGroup>
-        {current && (isAdmin || myShare) && (
-          <ListRow
-            icon="wallet"
-            title={isAdmin
-              ? <>{current.memo || '회비'} {toConfirm > 0 ? <>입금 확인 <Text style={styles.mint}>{toConfirm}건</Text></> : '정산 현황'}</>
-              : `${current.memo || '회비'} · ${myShare!.amount.toLocaleString()}원`}
-            onPress={() => navigation.navigate('Settlement')}
-          />
-        )}
-        {topNotice ? (
-          <ListRow icon="megaphone" title={topNotice.title} onPress={() => openTeam(topNotice.id)} />
-        ) : (
-          <ListRow icon="megaphone" title="아직 올라온 공지가 없어요" />
-        )}
+        {news()}
+        {!topNotice && <ListRow icon="megaphone" title="아직 올라온 공지가 없어요" />}
       </ListGroup>
       <SectionTitle title="바로가기" />
       <ListGroup>
@@ -251,7 +256,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 subtitle={isAdmin ? '시간만 정해도 참석 투표를 시작할 수 있어요.\n구장은 나중에 골라도 돼요.' : '팀장이 경기를 만들면\n여기서 바로 참석 투표를 할 수 있어요.'}
                 actionLabel={isAdmin ? '경기 만들기' : undefined}
                 actionIcon="plus"
-                onAction={() => navigation.navigate('Attendance', { openCreate: true })}
+                onAction={() => navigation.navigate('MatchForm')}
               />
             </Appear>
             <Appear index={1}>
@@ -259,7 +264,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <ListGroup>
                 <ListRow icon="user-plus" title="팀원 초대" sub="초대 코드를 전달해 보세요." onPress={() => navigation.navigate('Team')} />
                 {isAdmin && <ListRow icon="shield" title="팀 설정" sub="팀 이름과 지역을 확인해 보세요." onPress={() => navigation.navigate('TeamSettings')} />}
-                {isAdmin && <ListRow icon="calendar-days" title="정기 경기" sub="매주 같은 시간에 반복해요." onPress={() => navigation.navigate('Attendance', { openCreate: true })} />}
+                {isAdmin && <ListRow icon="calendar-days" title="정기 경기" sub="매주 같은 시간에 반복해요." onPress={() => navigation.navigate('MatchForm', { repeat: true })} />}
               </ListGroup>
             </Appear>
           </>
@@ -280,7 +285,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               ) : (
                 <View pointerEvents="none" style={styles.ball}><Image source={art.ball} accessible={false} resizeMode="contain" style={styles.fill as ImageStyle} /></View>
               )}
-              <Pressable onPress={() => navigation.navigate('Attendance', { date: next.match_date })} accessibilityRole="button" accessibilityHint="경기 상세 열기" scaleOnPress={false} style={styles.heroTap}>
+              <Pressable onPress={() => navigation.navigate('MatchDetail', { matchId: next.id })} accessibilityRole="button" accessibilityHint="경기 상세 열기" scaleOnPress={false} style={styles.heroTap}>
                 <View style={styles.topRow}>
                   <View style={styles.dday}><Text style={styles.ddayText}>{ddayLabel(next.match_date)}</Text></View>
                   <Text style={styles.date}>{matchWhen(next.match_date).date}</Text>
@@ -294,11 +299,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               </Pressable>
               <View style={styles.divider} />
               <View style={styles.attRow}>
-                <View style={styles.attCounts} accessible accessibilityLiveRegion="polite" accessibilityLabel={`참석 ${cap.attendCount}명, 정원 ${capacity}명${locked ? ', 투표 마감' : ''}`}>
+                <View style={styles.attCounts} accessible accessibilityLiveRegion="polite" accessibilityLabel={`참석 ${cap.attendCount}명, 정원 ${capacity}명${voteNote ? `, 투표 ${voteNote.replace('투표 ', '')}` : ''}`}>
                   <Text style={styles.attLabel}>참석</Text>
-                  <Text style={styles.attCount}>{cap.attendCount}<Text style={styles.attTotal}> / {capacity}명{locked ? ' · 투표 마감' : ''}</Text></Text>
+                  <Text style={styles.attCount}>{cap.attendCount}<Text style={styles.attTotal}> / {capacity}명{voteNote ? ` · ${voteNote}` : ''}</Text></Text>
                 </View>
-                <AvatarStack people={people} max={locked ? 2 : 4} />
+                <AvatarStack people={people} max={locked || (closing && width < 380) ? 2 : 4} />
               </View>
               <VoteButtons
                 myVote={myVote}
@@ -371,6 +376,24 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 </Pressable>
               ))}
             </Appear>
+
+            {/* 시안에는 없는 아래쪽 — 실제 자료가 있을 때만 (CEO 결정: 빈 곳은 운영에 필요한 내용으로) */}
+            {upcoming.length > 0 && (
+              <>
+                <SectionTitle title="이후 일정" action="전체 보기" onAction={() => navigation.navigate('Attendance')} />
+                {upcoming.slice(0, 2).map((m, i) => (
+                  <View key={m.id} style={i > 0 && styles.rowLine}>
+                    <ScheduleRow match={m} memberCount={members.length} myId={activeTeam.membershipId} showMonth={new Date(m.match_date).getMonth() !== new Date().getMonth()} onPress={() => navigation.navigate('MatchDetail', { matchId: m.id })} />
+                  </View>
+                ))}
+              </>
+            )}
+            {news({ notice: !isAdmin && !!topNotice, share: shareInBanner }).length > 0 && (
+              <>
+                <SectionTitle title="팀 소식" action="전체 보기" onAction={() => newsPanel[1](true)} />
+                <ListGroup>{news({ notice: !isAdmin && !!topNotice, share: shareInBanner })}</ListGroup>
+              </>
+            )}
           </>
         )}
       </ScrollView>
@@ -433,6 +456,7 @@ const styles = StyleSheet.create({
   ctaTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   ctaSub: { color: '#c2cfca', fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4 },
 
+  rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
   links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 8 },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 8 },
   linkText: { color: LINK, fontSize: 12, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },

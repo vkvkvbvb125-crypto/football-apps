@@ -9,7 +9,6 @@ export const colors = {
   card: k.card,
   cardAlt: k.tab,
   cardEdge: '#262D31',
-  inputBg: k.bg,
   fieldBg: k.card,
   fieldBgFocus: k.card,
   fieldLine: k.border, // 입력칸 테두리 = 패키지 --line. 칸은 면 밝기·이름표·안내 글로 알아보고, 포커스·오류 테두리만 3:1 이상 (check-chip-contrast)
@@ -17,17 +16,11 @@ export const colors = {
 
   // 테두리
   border: k.border,
-  borderSoft: '#262E30', // .foot 위 선
-  divider: k.border,
 
   // 강조 민트
   green: k.accent,
-  greenNav: k.accent,
   greenFill: k.accent,
   onGreen: k.onAccent,
-  greenDeep: '#2C6B52', // 선택 면(selected) 둘레 선
-  greenTint: 'rgba(69,245,165,0.10)',
-  greenTrack: k.raised, // 진행 막대 바탕
 
   // 텍스트
   text: k.text,
@@ -35,7 +28,6 @@ export const colors = {
   textBody: '#D5E5DF', // --dim
   textMuted: k.secondary,
   textDim: k.secondary,
-  textFaint: k.secondary,
   placeholder: k.secondary,
 
   // 상태
@@ -53,19 +45,11 @@ export const colors = {
   overlay: 'rgba(4,6,10,0.6)', // .sheetbg
 
   // 반투명 면/틴트
-  fillSubtle: 'rgba(255,255,255,0.05)',
   fillMuted: 'rgba(255,255,255,0.09)', // .hero .action
-  greenSoft: 'rgba(69,245,165,0.14)',
   goldSoft: 'rgba(255,195,115,0.16)',
-  blueSoft: 'rgba(159,205,244,0.14)',
-
-  // 탭바
-  tabBar: k.tab,
-  tabIdle: k.secondary,
 
   // 선택 면·포레스트 카드
   greenSurface: k.selected,
-  greenLine: '#2C6B52',
   heroTop: k.forest,
   heroMid: '#0C3427',
   heroBorder: '#69FFAB29', // .page .hero 안쪽 선
@@ -73,13 +57,8 @@ export const colors = {
   iconTile: '#AFF5D2', // .group .square 글자(--soft)
 
   // 보조 글자/선
-  textSage: k.secondary,
-  textOff: k.secondary,
   neutralLine: '#4B5559',
-  goldLine: '#6B5426',
   goldText: k.pending,
-  blueLine: '#2F4560',
-  blueText: k.teamB,
   purple: '#CFC3FF',
   amber: k.pending,
   red: k.danger,
@@ -91,7 +70,6 @@ export const colors = {
   // 예외
   kakao: '#FEE500',
   kakaoText: '#3C1E1E',
-  kakaoPressed: '#E6CF00',
 } as const;
 
 /** '#RRGGBB' 토큰에 투명도를 입힌다 — 틴트는 rgba 리터럴 대신 alpha(colors.green, 0.1) 로 쓴다 */
@@ -115,20 +93,8 @@ export const tones = {
 } as const;
 export type Tone = keyof typeof tones;
 
-/** 참석·입금 상태는 어느 화면에서나 같은 색 */
-export const statusTone = {
-  attend: 'green',
-  absent: 'neutral',
-  undecided: 'amber',
-  waiting: 'amber',
-  pending: 'neutral',
-  paid: 'green',
-  marked: 'amber',
-  unpaid: 'red',
-} as const satisfies Record<string, Tone>;
-
 /** 팀원 아바타 색 — 패키지 5벌(web/prototype.js colors) [면, 글자]. 같은 사람은 어느 화면에서나 같은 색 */
-export const avatarPalette = [['#3C385D', '#CFC3FF'], ['#3B4125', '#DEF884'], ['#483036', '#FFB6A3'], ['#45324F', '#E3BEF7'], ['#273D48', '#AADAEF']] as const;
+const avatarPalette = [['#3C385D', '#CFC3FF'], ['#3B4125', '#DEF884'], ['#483036', '#FFB6A3'], ['#45324F', '#E3BEF7'], ['#273D48', '#AADAEF']] as const;
 export function avatarColor(key: string) {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
@@ -219,10 +185,4 @@ export const raised = {
   ...shadow.card,
   borderWidth: 1,
   borderColor: colors.cardEdge,
-} as const;
-
-export const glass = {
-  ...raised,
-  backgroundColor: colors.card,
-  borderRadius: radius.card,
 } as const;

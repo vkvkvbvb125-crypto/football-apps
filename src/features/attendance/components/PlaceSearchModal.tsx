@@ -12,7 +12,6 @@ import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
-import { Icon } from '../../../kickday/Icon';
 import { colors, font, size } from '../../../theme';
 import type { FavoriteVenue } from '../../booking/bookingStore';
 import { searchPlaces, type PlaceResult } from '../services/placeService';

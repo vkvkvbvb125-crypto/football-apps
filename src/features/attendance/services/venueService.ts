@@ -65,39 +65,6 @@ export async function fetchPartnerVenues(date: Date): Promise<Venue[]> {
   }));
 }
 
-/** 우천 대응 — 실내 구장만 (거리순 정렬은 호출부에서) */
-export async function fetchIndoorVenues(): Promise<Venue[]> {
-  const { data, error } = await supabase
-    .from('venues')
-    .select('id, name, address, latitude, longitude, is_indoor, is_partner, hourly_price, max_players, amenities, used_by_teams')
-    .eq('is_indoor', true)
-    .order('used_by_teams', { ascending: false });
-
-  if (error) throw error;
-
-  return (data ?? []).map((v) => ({
-    id: v.id,
-    name: v.name,
-    address: v.address,
-    latitude: v.latitude,
-    longitude: v.longitude,
-    isIndoor: v.is_indoor,
-    isPartner: v.is_partner,
-    hourlyPrice: v.hourly_price,
-    maxPlayers: v.max_players,
-    amenities: v.amenities ?? [],
-    usedByTeams: v.used_by_teams ?? 0,
-    slots: [],
-  }));
-}
-
-/** 슬롯 예약 요청 — 경기 생성과 함께 호출 */
-export async function requestSlot(slotId: string, matchId: string) {
-  const { error } = await supabase.from('venue_slots').update({ is_available: false }).eq('id', slotId).eq('is_available', true);
-  if (error) throw error;
-  return matchId;
-}
-
 /** UI 표기용 요약: "도보 8분 · 12명 · 시간당 60,000원" */
 export function venueMeta(v: Venue, walkMinutes?: number) {
   return [

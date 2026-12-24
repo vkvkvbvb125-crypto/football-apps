@@ -12,9 +12,3 @@
 | `android-icon-monochrome.png` | 1024×1024, 흰색+투명 | Android 13 테마 아이콘 |
 | `notification-icon.png` | 96×96, 흰색+투명 | `expo-notifications` 플러그인 `icon` |
 | `favicon.png` | 48×48 | `web.favicon` |
-
-## 이미지 파일
-
-| 파일 | 크기 | 쓰는 곳 |
-|---|---|---|
-| `soccer-ball.png` | 512×512 | 홈 히어로(표시 300pt) |

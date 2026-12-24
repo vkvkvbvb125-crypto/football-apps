@@ -24,10 +24,12 @@ interface Props {
   compact?: boolean;
   /** 보조 버튼(.action) — 한 단계 밝은 회색 면 */
   quiet?: boolean;
+  /** 다음 화면으로 가는 버튼 — 글자 뒤에 › */
+  arrow?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-export function PrimaryButton({ label, icon, onPress, disabled = false, loading = false, loadingLabel, done = false, accessibilityLabel, compact, quiet, style }: Props) {
+export function PrimaryButton({ label, icon, onPress, disabled = false, loading = false, loadingLabel, done = false, accessibilityLabel, compact, quiet, arrow, style }: Props) {
   const { blocked, dimmed, text, busy, done: showDone } = buttonState({ label, disabled, loading, loadingLabel, done });
   const ink = quiet ? colors.text : colors.onGreen;
   return (
@@ -44,6 +46,7 @@ export function PrimaryButton({ label, icon, onPress, disabled = false, loading 
         {!busy && !showDone && icon && <Icon name={icon} size={18} color={ink} />}
         {showDone && <Ionicons name="checkmark-circle" size={20} color={ink} />}
         <Text style={[styles.label, compact && styles.compactLabel, { color: ink }]}>{text}</Text>
+        {arrow && <View style={styles.arrow}><Icon name="chevron-right" size={14} color={ink} /></View>}
       </View>
     </Pressable>
   );
@@ -64,6 +67,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.88 },
   // 큰 글꼴: 문구가 줄바꿈되며 버튼이 늘어난다(잘리지 않게 flexShrink, 높이는 minHeight만)
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 8, maxWidth: '100%' },
+  arrow: { marginLeft: -4 },
   compactLabel: { fontSize: 13 },
   label: { ...font.button, lineHeight: 24, textAlign: 'center', flexShrink: 1 },
 });

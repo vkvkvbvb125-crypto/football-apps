@@ -29,6 +29,7 @@ export function Field({ icon, right, containerStyle, style, onFocus, onBlur, err
     <Animated.View
       style={[
         styles.field,
+        input.multiline && styles.area,
         focused && styles.focused,
         error && styles.error,
         !icon && !right && styles.noIcon,
@@ -38,7 +39,7 @@ export function Field({ icon, right, containerStyle, style, onFocus, onBlur, err
     >
       {icon && <Ionicons name={icon} size={18} color={error ? colors.danger : focused ? colors.green : colors.textMuted} />}
       <TextInput
-        style={[styles.input, styles.noOutline, style]}
+        style={[styles.input, input.multiline && styles.areaInput, styles.noOutline, style]}
         placeholderTextColor={colors.placeholder}
         aria-invalid={error || undefined}
         onFocus={(e) => {
@@ -85,6 +86,9 @@ const styles = StyleSheet.create({
     borderColor: colors.fieldLine,
     backgroundColor: colors.fieldBg,
   },
+  // 여러 줄 칸(textarea) — 시안처럼 테두리 없이 화면 바탕색 면
+  area: { minHeight: 120, borderRadius: 14, borderColor: colors.bgRoot, backgroundColor: colors.bgRoot },
+  areaInput: { minHeight: 118, paddingVertical: 12, lineHeight: 24, textAlignVertical: 'top' },
   noIcon: { paddingRight: 16 },
   focused: { borderColor: colors.green, backgroundColor: colors.fieldBgFocus },
   error: { borderColor: colors.danger },

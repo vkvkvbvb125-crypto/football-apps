@@ -1,3 +1,4 @@
+import { changedRows } from '../../../lib/changedRows';
 import { supabase } from '../../../lib/supabase';
 import type { Database } from '../../../types/database';
 
@@ -7,6 +8,8 @@ export type PollResponseRow = Database['public']['Tables']['poll_responses']['Ro
 export interface PollWithResponses extends PollRow {
   responses: PollResponseRow[];
 }
+
+export const isPollOpen = (p: { deadline: string | null }, now = Date.now()) => !p.deadline || Date.parse(p.deadline) > now;
 
 export async function fetchPolls(teamId: string): Promise<PollWithResponses[]> {
   const { data: polls, error } = await supabase
@@ -50,8 +53,7 @@ export async function createPoll(input: CreatePollInput) {
 }
 
 export async function deletePoll(id: string) {
-  const { error } = await supabase.from('polls').delete().eq('id', id);
-  if (error) throw error;
+  await changedRows(supabase.from('polls').delete().eq('id', id).select('id'));
 }
 
 export async function castPollVote(pollId: string, teamMemberId: string, optionIndex: number) {

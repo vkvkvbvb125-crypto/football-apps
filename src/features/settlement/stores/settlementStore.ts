@@ -14,7 +14,7 @@ export interface ShareRow {
   exempt: boolean;
   /** 멤버가 "입금했어요"를 눌렀는지 */
   markedPaid: boolean;
-  /** 총무가 확인했는지 — 진행률·필터의 기준 */
+  /** 팀장이 확인했는지 — 진행률·필터의 기준 */
   paid: boolean;
   isMe?: boolean;
 }
@@ -77,7 +77,7 @@ interface State {
   skip: (matchId: string) => Promise<void>;
   /** 멤버: 입금했어요 */
   markPaid: (shareId: string, on: boolean) => Promise<void>;
-  /** 총무: 입금 확인 (여러 명 한 번에) */
+  /** 팀장: 입금 확인 (여러 명 한 번에) */
   confirmPaid: (shareIds: string[]) => Promise<void>;
   complete: (settlementId: string) => Promise<void>;
   /** 다른 진행 중 정산을 펼친다 */

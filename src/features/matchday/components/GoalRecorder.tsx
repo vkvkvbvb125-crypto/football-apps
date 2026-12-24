@@ -1,6 +1,6 @@
 // src/features/matchday/components/GoalRecorder.tsx
 // 득점 입력(GoalPad, 누르는 곳이라 카드)과 득점 기록(GoalLog, 읽는 곳이라 카드 없이 구분선 목록).
-// 총무는 두 번 탭으로 기록한다: 득점자 탭 → 도움 선수 탭 (같은 선수 한 번 더 = 도움 없음). 점수는 득점 기록에서 계산해 TimerPanel 전광판에 보인다.
+// 팀장은 두 번 탭으로 기록한다: 득점자 탭 → 도움 선수 탭 (같은 선수 한 번 더 = 도움 없음). 점수는 득점 기록에서 계산해 TimerPanel 전광판에 보인다.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';

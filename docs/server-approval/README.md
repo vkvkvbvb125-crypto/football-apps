@@ -19,6 +19,12 @@
 | 반복 경기 묶음 | 반복 경기를 한 번에 고치거나 취소할 수 없고 하나씩 해야 한다 | `matches.series_id uuid null` |
 | 유니폼·주차 안내 | 경기 상세에 유니폼 줄이 없고 주차는 '구장에 문의'로만 보인다 | `matches.uniform_note text null`, `matches.parking_note text null` |
 | 예약 상태·예약자 | 예약이 '전'과 '완료'로만 보이고 누가 예약했는지 남지 않는다 | `match_bookings.status`, `booker_name`, `save_match_booking` 인자 추가 |
+| 초대 코드 재발급 | 코드가 밖으로 퍼지면 새 코드로 바꿀 수 없고, 들어온 사람을 내보내도 같은 코드로 다시 들어올 수 있다 | 팀장만 부르는 함수 `rotate_invite_code(team_id)` |
+| 가입 승인 | 코드를 아는 사람은 팀장 확인 없이 바로 들어온다 | 가입 신청 표, 승인 함수. 지금 있는 설정 칸은 효과가 없다 |
+| 실력 표시 읽기 범위 | 화면에는 팀장만 보이지만 팀원이 서버에 직접 물으면 남의 실력 표시를 읽을 수 있다 | 실력을 팀장만 읽는 표로 분리 |
+| 공지에 경기 연결 | 공지에서 해당 경기로 바로 갈 수 없다 | `announcements.match_id uuid null` |
+| 공지 확인 | 누가 공지를 읽었는지 알 수 없다 | `announcement_reads(announcement_id, team_member_id, read_at)` |
+| 투표 복수 선택 | 한 사람이 답을 하나만 고를 수 있다 | `polls.multiple`, 응답 고유 조건 변경 |
 
 ## 서버 변경이 필요 없는 것
 

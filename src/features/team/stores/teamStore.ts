@@ -9,6 +9,7 @@ import {
   updateMemberRole as updateMemberRoleRequest,
   updateMemberSkillTag as updateMemberSkillTagRequest,
   updateTeamHomeLocation as updateTeamHomeLocationRequest,
+  updateTeamName as updateTeamNameRequest,
   type TeamHomeLocation,
   type TeamMembership,
   type TeamMemberWithProfile,
@@ -20,6 +21,8 @@ interface TeamState {
   memberships: TeamMembership[];
   activeTeam: TeamMembership | null;
   members: TeamMemberWithProfile[];
+  /** 멤버 목록을 불러오지 못했다 */
+  membersFailed: boolean;
   loaded: boolean;
   loading: boolean;
   error: string | null;
@@ -28,8 +31,9 @@ interface TeamState {
   createTeam: (name: string, sport: Sport) => Promise<void>;
   joinTeam: (inviteCode: string) => Promise<void>;
   updateHomeLocation: (location: TeamHomeLocation) => Promise<void>;
+  renameTeam: (teamId: string, name: string) => Promise<void>;
   updateMemberSkillTag: (teamMemberId: string, skillTag: SkillTag | null) => Promise<void>;
-  promoteToAdmin: (teamMemberId: string) => Promise<void>;
+  setMemberRole: (teamMemberId: string, role: 'admin' | 'member') => Promise<void>;
   removeMember: (teamMemberId: string) => Promise<void>;
   reset: () => void;
 }
@@ -41,12 +45,28 @@ export const onTeamSwitch = (clear: () => void) => useTeamStore.subscribe((s, pr
 // 마지막에 부른 내 팀 목록 조회만 쓴다 — 로그아웃(reset) 뒤 늦게 온 이전 사용자의 팀이 되살아나지 않게
 let membershipSeq = 0;
 
-const lastAdminMessage = '마지막 총무는 내보낼 수 없어요. 먼저 다른 총무를 임명해주세요.';
+// 마지막 팀장 보호 — 앱에서 먼저 막고, 다른 팀장이 동시에 빠진 경우는 서버 트리거가 LAST_ADMIN:<팀이름> 으로 막는다
+const lastAdminMessage = '마지막 팀장은 내보내거나 팀원으로 바꿀 수 없어요. 먼저 다른 팀장을 지정해 주세요.';
+const guardLastAdmin = (teamMemberId: string) => {
+  const admins = useTeamStore.getState().members.filter((m) => m.role === 'admin');
+  if (admins.length <= 1 && admins[0]?.id === teamMemberId) throw new Error(lastAdminMessage);
+};
+const lastAdminError = (err: unknown): never => {
+  throw String((err as { message?: string })?.message).startsWith('LAST_ADMIN:') ? new Error(lastAdminMessage) : err;
+};
+/** 저장한 값을 화면에 바로 반영한다. 그 사이 팀이 바뀌었어도 해당 팀 줄만 바뀐다 */
+const patchTeam = (teamId: string, patch: Partial<TeamMembership['team']>) =>
+  useTeamStore.setState((s) => {
+    const next = (m: TeamMembership) => (m.team.id === teamId ? { ...m, team: { ...m.team, ...patch } } : m);
+    return { memberships: s.memberships.map(next), activeTeam: s.activeTeam && next(s.activeTeam) };
+  });
+const patchMember = (id: string, patch: Partial<TeamMemberWithProfile>) => useTeamStore.setState((s) => ({ members: s.members.map((m) => (m.id === id ? { ...m, ...patch } : m)) }));
 
 export const useTeamStore = create<TeamState>((set, get) => ({
   memberships: [],
   activeTeam: null,
   members: [],
+  membersFailed: false,
   loaded: false,
   loading: false,
   error: null,
@@ -70,9 +90,9 @@ export const useTeamStore = create<TeamState>((set, get) => ({
     if (!activeTeam) return;
     try {
       const members = await fetchTeamMembers(activeTeam.team.id);
-      if (isActiveTeam(activeTeam.team.id)) set({ members });
+      if (isActiveTeam(activeTeam.team.id)) set({ members, membersFailed: false });
     } catch {
-      // 멤버 목록은 부가 정보라 실패해도 조용히 무시
+      if (isActiveTeam(activeTeam.team.id)) set({ membersFailed: true }); // 이미 보던 목록은 그대로 둔다
     }
   },
   createTeam: async (name, sport) => {
@@ -96,62 +116,41 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       });
     }
   },
+  // 아래 쓰기들은 실패하면 던진다 — 화면이 useLock·errorText 로 알린다. 성공하면 다시 읽기를 기다리지 않고 바로 화면에 반영한다
   updateHomeLocation: async (location) => {
-    const activeTeam = get().activeTeam;
-    if (!activeTeam) return;
-    set({ loading: true, error: null });
-    try {
-      await updateTeamHomeLocationRequest(activeTeam.team.id, location);
-      await get().loadMemberships();
-    } catch (err) {
-      set({ error: err instanceof Error ? err.message : '대표 지역 설정에 실패했습니다.', loading: false });
-    }
+    const teamId = get().activeTeam?.team.id;
+    if (!teamId) return;
+    await updateTeamHomeLocationRequest(teamId, location);
+    patchTeam(teamId, { home_place_name: location.placeName, home_address: location.address, home_latitude: location.latitude, home_longitude: location.longitude });
+  },
+  renameTeam: async (teamId, name) => {
+    await updateTeamNameRequest(teamId, name);
+    patchTeam(teamId, { name });
   },
   updateMemberSkillTag: async (teamMemberId, skillTag) => {
-    const teamId = get().activeTeam?.team.id;
-    try {
-      await updateMemberSkillTagRequest(teamMemberId, skillTag);
-      if (isActiveTeam(teamId)) await get().loadMembers();
-    } catch (err) {
-      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '실력태그 변경에 실패했습니다.' });
-    }
+    await updateMemberSkillTagRequest(teamMemberId, skillTag);
+    patchMember(teamMemberId, { skillTag });
   },
-  promoteToAdmin: async (teamMemberId) => {
-    const teamId = get().activeTeam?.team.id;
-    try {
-      await updateMemberRoleRequest(teamMemberId, 'admin');
-      if (isActiveTeam(teamId)) await get().loadMembers();
-    } catch (err) {
-      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '총무 임명에 실패했습니다.' });
-    }
+  setMemberRole: async (teamMemberId, role) => {
+    if (role === 'member') guardLastAdmin(teamMemberId);
+    await updateMemberRoleRequest(teamMemberId, role).catch(lastAdminError);
+    patchMember(teamMemberId, { role });
   },
   removeMember: async (teamMemberId) => {
     const teamId = get().activeTeam?.team.id;
-    const target = get().members.find((m) => m.id === teamMemberId);
-    const adminCount = get().members.filter((m) => m.role === 'admin').length;
-    if (target?.role === 'admin' && adminCount <= 1) {
-      set({ error: lastAdminMessage });
-      return;
-    }
-    try {
-      await removeMemberRequest(teamMemberId);
-      // 내보낸 멤버의 참석 투표가 cascade 로 지워지며 생긴 대기자 승격 알림을 서버에 부탁한다 (실패는 다음 호출이 수거)
-      if (teamId) notifyPromotion({ teamId }).catch(() => {});
-      if (isActiveTeam(teamId)) await get().loadMembers();
-    } catch (err) {
-      if (!isActiveTeam(teamId)) return;
-      // 다른 총무가 동시에 빠진 경우 서버 트리거가 LAST_ADMIN:<팀이름> 으로 막는다
-      const message = err instanceof Error ? err.message : '';
-      set({ error: message.startsWith('LAST_ADMIN:') ? lastAdminMessage : message || '멤버 내보내기에 실패했습니다.' });
-    }
+    guardLastAdmin(teamMemberId);
+    await removeMemberRequest(teamMemberId).catch(lastAdminError);
+    // 내보낸 멤버의 참석 투표가 cascade 로 지워지며 생긴 대기자 승격 알림을 서버에 부탁한다 (실패는 다음 호출이 수거)
+    if (teamId) notifyPromotion({ teamId }).catch(() => {});
+    set((s) => ({ members: s.members.filter((m) => m.id !== teamMemberId) }));
   },
   reset: () => {
     membershipSeq++;
-    set({ memberships: [], activeTeam: null, members: [], loaded: false, loading: false, error: null });
+    set({ memberships: [], activeTeam: null, members: [], membersFailed: false, loaded: false, loading: false, error: null });
   },
 }));
 
 // 새 팀 멤버를 함께 넣은 경우가 아니면 이전 팀 멤버를 바로 비운다
 useTeamStore.subscribe((s, prev) => {
-  if (s.activeTeam?.team.id !== prev.activeTeam?.team.id && s.members === prev.members && s.members.length > 0) useTeamStore.setState({ members: [] });
+  if (s.activeTeam?.team.id !== prev.activeTeam?.team.id && s.members === prev.members && (s.members.length > 0 || s.membersFailed)) useTeamStore.setState({ members: [], membersFailed: false });
 });

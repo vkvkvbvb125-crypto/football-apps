@@ -1,4 +1,4 @@
-// 구장 찾기 — Kickday 시안 36(검색·목록)·37(구장 정보). 경기 만들기/수정과 팀 대표 지역이 같이 쓴다.
+// 구장 찾기 — Kickday 시안 36(검색·목록)·37(구장 정보). 경기 만들기/수정과 구장 예약 기록이 같이 쓴다.
 // 목록: 검색어가 없으면 팀이 저장한 구장 → 최근 이용 → 내 주변(위치 허용 시 가까운 순), 있으면 이름 일치 + 카카오 장소 검색.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, View } from 'react-native';
@@ -249,20 +249,6 @@ function Notice({ text, action, onPress }: { text: string; action: string; onPre
   );
 }
 
-/** 칸을 누르면 구장 찾기가 열리는 입력 — 팀 대표 지역에서 쓴다 */
-export function PlaceSearchModal({ value, onSelect }: { value: { name: string } | null; onSelect: (v: VenuePick) => void }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`장소, ${value?.name ?? '검색하기'}`} scaleOnPress={false} style={styles.field}>
-        <Text style={[styles.fieldText, !value && { color: colors.placeholder }]}>{value?.name ?? '장소 검색'}</Text>
-        <Icon name="search" size={20} color={colors.iconTile} />
-      </Pressable>
-      <VenuePicker visible={open} onClose={() => setOpen(false)} onSelect={onSelect} />
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   content: { paddingHorizontal: size.inset, paddingBottom: 24 },
@@ -278,6 +264,4 @@ const styles = StyleSheet.create({
   noticeButton: { alignItems: 'flex-end', justifyContent: 'center' },
   noticeAction: { color: colors.green, ...font.sub, lineHeight: 24, fontWeight: '700' },
   footer: { paddingHorizontal: size.inset, paddingTop: 8, paddingBottom: 16 },
-  field: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: size.control, paddingHorizontal: 16, borderRadius: 13, borderWidth: 1, borderColor: colors.fieldLine, backgroundColor: colors.fieldBg },
-  fieldText: { flex: 1, color: colors.text, ...font.input, lineHeight: 24 },
 });

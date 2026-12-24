@@ -1,6 +1,6 @@
-// 계정 삭제 확인 시트 — 내가 총무인 팀마다 누구에게 넘어가는지 / 팀이 삭제되는지 보여 주고 삭제한다.
+// 계정 삭제 확인 시트 — 내가 팀장인 팀마다 누구에게 넘어가는지 / 팀이 삭제되는지 보여 주고 삭제한다.
 // 판단은 서버(account_deletion_plan)가 한다. 화면이 보여 준 계획을 삭제 요청에 그대로 돌려보내,
-// 그 사이 총무·멤버가 바뀌었으면 서버가 PLAN_CHANGED 로 거부하고 여기서 새 계획을 다시 보여 준다.
+// 그 사이 팀장·멤버가 바뀌었으면 서버가 PLAN_CHANGED 로 거부하고 여기서 새 계획을 다시 보여 준다.
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { ErrorRetry } from '../../components/ErrorRetry';
@@ -13,11 +13,11 @@ import type { AccountDeletionTeam } from '../../types/database';
 
 function teamNote(t: AccountDeletionTeam): string {
   if (t.action === 'handover') {
-    const rest = t.other_admins > 1 ? ` 다른 총무 ${t.other_admins - 1}명도 그대로예요.` : '';
-    return `총무 ${t.heir_name}님에게 넘어가요.${rest} 팀과 기록은 남아요.`;
+    const rest = t.other_admins > 1 ? ` 다른 팀장 ${t.other_admins - 1}명도 그대로예요.` : '';
+    return `팀장 ${t.heir_name}님에게 넘어가요.${rest} 팀과 기록은 남아요.`;
   }
   return t.other_members > 0
-    ? `이어받을 다른 총무가 없어 팀과 모든 기록이 삭제돼요. 다른 멤버 ${t.other_members}명도 더 이상 볼 수 없어요.`
+    ? `이어받을 다른 팀장이 없어 팀과 모든 기록이 삭제돼요. 다른 멤버 ${t.other_members}명도 더 이상 볼 수 없어요.`
     : '나 혼자인 팀이라 팀과 모든 기록이 삭제돼요.';
 }
 
@@ -49,7 +49,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
       return;
     }
     if (error.message.includes('PLAN_CHANGED')) {
-      setNotice('그 사이 팀의 총무나 멤버가 바뀌었어요. 아직 아무것도 삭제하지 않았으니 바뀐 내용을 다시 확인해주세요.');
+      setNotice('그 사이 팀의 팀장이나 멤버가 바뀌었어요. 아직 아무것도 삭제하지 않았으니 바뀐 내용을 다시 확인해주세요.');
       await load();
     } else {
       setNotice('계정을 삭제하지 못했어요. 잠시 후 다시 시도해주세요.');
@@ -92,7 +92,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
                 </View>
               ))
             )}
-            {losesSharedTeam && <Text style={styles.hint}>팀을 남기고 싶다면 삭제하기 전에 멤버 목록에서 다른 멤버를 총무로 임명해주세요.</Text>}
+            {losesSharedTeam && <Text style={styles.hint}>팀을 남기고 싶다면 삭제하기 전에 멤버 목록에서 다른 멤버를 팀장으로 임명해주세요.</Text>}
           </ScrollView>
 
           <View style={styles.footer}>

@@ -98,18 +98,18 @@
 | 50 | newpay | 정산 만들기 | `SettlementForm` | create_settlement RPC | A | ✅ 묶음 3 |
 | 51 | bankform | 계좌 등록 | `SettlementAccount` (팀 설정의 계좌) | settlements.account | A | ✅ 묶음 3 |
 | 52 | bankpick | 은행 선택 | `BankSheet` | 은행 목록 | A | ✅ 묶음 3 |
-| 53 | team | 팀장용 팀 홈 | `Team` (role=admin) | team, members | A | 있음 |
-| 54 | memberteam | 팀원용 팀 홈 | `Team` (role=member) | 같음 | M | 있음 |
-| 55 | roster | 멤버 관리 | MemberListModal (역할 변경 메뉴) | team_members.role | A | 있음 |
-| 56 | memberfind | 멤버 검색 | MemberListModal 검색 | members | 모두 | 부분(검색 입력 추가) |
-| 57 | membernone | 검색 결과 없음 | MemberListModal 빈 결과 | — | 모두 | 부분 |
-| 58 | posts | 공지 목록 | AnnouncementListModal (+ 투표 중 글) | announcements, polls | 모두 | 있음 |
-| 59 | post | 공지 상세 | AnnouncementDetailModal → 경기로 이동 | announcement | 모두 | 부분(경기 연결 필드 없음 §4) |
-| 60 | compose | 공지 작성 | AnnouncementFormModal (고정) | announcements | A | 있음 |
-| 61 | pollform | 투표 만들기 | PollFormModal (복수 선택) | polls | A | 부분(복수 선택 컬럼 확인) |
-| 62 | regionsearch | 활동 지역 검색 | PlaceSearchModal 재사용(지역 모드) | search-places | A | 부분 |
-| 63 | manage | 팀 설정 | `TeamSettings` | teamSettingsService | A | 있음 |
-| 64 | settingerror | 팀 설정 오류 | `TeamSettings` 오류 상태 | — | A | 부분 |
+| 53 | team | 팀장용 팀 홈 | `Team` (role=admin) | team, members | A | ✅ 묶음 4 |
+| 54 | memberteam | 팀원용 팀 홈 | `Team` (role=member) | 같음 | M | ✅ 묶음 4 |
+| 55 | roster | 멤버 관리 | `Members`, 관리는 `MemberSheet` | team_members.role | A | ✅ 묶음 4 |
+| 56 | memberfind | 멤버 검색 | `Members` 검색 | members | 모두 | ✅ 묶음 4 |
+| 57 | membernone | 검색 결과 없음 | `Members` 결과 없음 | — | 모두 | ✅ 묶음 4 |
+| 58 | posts | 공지 목록 | `Announcements`, 투표는 `PollSheet` | announcements, polls | 모두 | ✅ 묶음 4 |
+| 59 | post | 공지 상세 | `Announcement` | announcement | 모두 | ✅ 묶음 4 |
+| 60 | compose | 공지 작성 | `AnnouncementFormSheet` | announcements | A | ✅ 묶음 4 |
+| 61 | pollform | 투표 만들기 | `PollFormSheet` | polls | A | ✅ 묶음 4 |
+| 62 | regionsearch | 활동 지역 검색 | `Region` | search-places | A | ✅ 묶음 4 |
+| 63 | manage | 팀 설정 | `TeamSettings` | teamSettingsService | A | ✅ 묶음 4 |
+| 64 | settingerror | 팀 설정 오류 | `TeamSettings` 오류 상태 | — | A | ✅ 묶음 4 |
 | 65 | profile | 마이페이지 | 신규 `Profile` 탭(내 정보) — AccountLinks 이동 | profiles, team_members | 모두 | 부분 |
 | 66 | settingspage | 앱 설정 | 신규(알림·위치 권한 토글 → 기기 설정 열기) | 기기 권한 | 모두 | 부분 |
 | 67 | deletion | 계정 삭제 확인 | DeleteAccountSheet | account_deletion RPC | 모두 | 있음 |
@@ -164,6 +164,11 @@
 15. **반복 경기 묶음(30)**: 반복으로 만든 경기들을 잇는 값이 없어 '이후 경기 모두 수정·취소'를 할 수 없다. 필요하면 `matches.series_id uuid null`.
 16. **계좌·납부 상태 열람 범위(46·49)**: 지금 RLS 는 그 팀의 모든 팀원에게 정산·팀 설정의 계좌와 남의 납부 행을 읽게 한다. 앱은 필요한 것만 묻도록 고쳤지만 서버는 막지 않는다. 승인용 완성안: `docs/server-approval/01-settlement-privacy.md`.
 17. **입금 확인 되돌리기(45)**: 서버는 이미 허용한다. 앱에 기능이 없어 '납부 처리'와 '모두 입금 확인'은 한 번 더 묻는다.
+18. **공지 확인(59)**: 누가 읽었는지 저장할 곳이 없어 '공지 확인했어요' 버튼을 뺐다. 필요하면 `announcement_reads(announcement_id, team_member_id, read_at)`.
+19. **투표 복수 선택(61)**: `poll_responses`가 사람마다 한 줄이라 스위치를 뺐다. 필요하면 `polls.multiple boolean`과 응답 고유 조건 변경.
+20. **가입 승인(63)**: 저장 칸은 있지만 가입 함수가 읽지 않는다. 켜도 바로 가입되므로 스위치 대신 '승인 없이 바로 가입돼요'라고 적었다. 필요하면 가입 신청 표와 승인 함수(§4-2와 함께).
+21. **초대 코드 재발급(63)**: 앱에도 서버에도 없다. 필요하면 팀장만 부를 수 있는 함수 `rotate_invite_code(team_id)`.
+22. **실력 표시 읽기 범위(55)**: 화면은 팀장에게만 보여 주지만 서버는 같은 팀 팀원이 `team_members`를 읽을 수 있다. 막으려면 실력을 따로 둔 표가 필요하다.
 
 승인받을 서버 작업은 `docs/server-approval/README.md`에 모은다.
 
@@ -261,6 +266,30 @@
 - 새 객체를 돌려주는 선택자는 `useShallow`로 감싼다. 안 그러면 화면이 끝없이 다시 그려진다.
 - 저장 버튼은 `useLock`(두 번 누름)과 `isActiveTeam`(저장 중 팀 전환)을 같이 쓴다. 점검: `scripts/check-settlement-screen.mjs`. 화면 점검 틀은 `scripts/screen-harness.mjs`.
 - 캡처·움직임 점검용 브라우저는 음소거로 뜬다. 경기 타이머의 호루라기는 점검에서 울리지 않는다.
+
+### 묶음 4
+
+| 패키지 | 앱 | 이유 |
+| --- | --- | --- |
+| '총무'와 '팀장' 두 역할 | 팀장 하나 | 저장되는 역할은 관리자·팀원 둘뿐이다. 저장 값은 그대로 |
+| KD 팀 문장 | 팀 이름 앞 두 글자 | 팀마다 올린 문장이 없다 |
+| 53·54 멤버 줄 | 5명·4명까지, 검색하면 전체에서 찾음 | 시안과 같은 줄 수. 나머지는 '관리'·'전체 보기' |
+| 53·54 공지 자리 | 맨 위 공지 하나와 진행 중인 투표 하나 | 팀 탭에 있던 투표가 묻히지 않게 |
+| 55 ··· | 누르면 역할·다음 경기 응답·실력·팀장 지정·내보내기 시트 | 기존 기능. 팀원이 열면 역할과 응답만 보인다 |
+| 58 지난 공지 그림이 글마다 다름 | 모두 확성기 | 공지 종류를 저장하지 않는다 |
+| 58 투표 줄 | 누르면 투표·결과 시트. 팀장은 밀어서 삭제하고 되돌릴 수 있음 | 기존 기능 |
+| 59 경기 카드·'공지 확인했어요' | 뺌. 빈자리에 '다른 공지' | 저장할 곳이 없다(§4-7, 18) |
+| 59 | 팀장에게 연필(수정·삭제) | 기존 기능 |
+| 61 복수 선택 | 뺌. 마감 고르기와 선택지 빼기를 둠 | 저장할 곳이 없다(§4-19). 마감은 기존 기능 |
+| 62 고정된 지역 목록 | 검색 전에는 우리 팀이 경기한 지역, 검색하면 장소 검색 결과의 시·군·구 | 가짜 목록을 넣지 않는다 |
+| 62 | 누르면 바로 저장하고 63으로 돌아감 | 63에서 쓰던 이름은 그대로 남는다 |
+| 63 가입 승인 스위치 | '초대 코드를 입력하면 승인 없이 바로 가입돼요' | 켜도 효과가 없다(§4-20) |
+| 63 | '입금 계좌' 줄, 정기 경기에서 '이 시간으로 경기 만들기' | 묶음 3 계좌 화면으로 가는 길, 기존 기능 |
+| 63 회비·용병·실력 입력 | 뺌. 저장된 값은 건드리지 않음 | 읽어 쓰는 곳이 없었다 |
+
+- 되돌리기 어려운 동작(팀장 지정, 내보내기, 공지·투표 삭제, 저장하지 않고 나가기)은 한 번 묻는다.
+- 0행이 바뀐 저장은 실패로 다룬다(`changedRows`).
+- 점검: `scripts/check-team-screens.mjs`, `scripts/check-region.ts`. 점검 틀의 `Modal`은 닫혀 있으면 아무것도 그리지 않는다. 시트 안 버튼을 누르려면 먼저 시트를 열어야 한다.
 
 ### 검수에서 찾아 고친 공통 규칙 (뒤 묶음에도 적용)
 

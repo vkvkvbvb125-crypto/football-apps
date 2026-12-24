@@ -57,7 +57,9 @@ const cases = [
     name: '정산 만들기', Screen: SettlementFormScreen, role: 'admin', state: { pendingMatches: [{ matchId: 'g1', label: '', attendCount: 5, daysSince: 5 }] },
     async prepare(r) {
       await type(r, '총 금액 (원)', '100,001원');
+      await act(async () => button(r, '경기 참석자 전원')());
       await act(async () => button(r, '팀원4')()); // 면제 한 명
+      await act(async () => button(r, '3명으로 나누기')());
       const { perPerson, surplus } = splitAmount(100001, 3);
       assert.ok(shows(r, `${perPerson.toLocaleString()}원`) && shows(r, `${surplus.toLocaleString()}원이 더 모여요`), '화면의 1인당·차액이 계산과 다름');
       assert.equal(perPerson * 3, 100001 + surplus);
@@ -195,6 +197,7 @@ for (const [reply, say] of [
 // 계좌는 팀장과 이번에 낼 팀원에게만. 정산 대상이 아닌 팀원에게는 번호가 없다
 for (const [role, shares, seen] of [['member', [share(1), share(2)], true], ['member', [share(2)], false], ['admin', [share(2)], true]]) {
   const r = await open(SettlementScreen, role, { current: settlement(shares) });
+  if (role === 'admin') await act(async () => button(r, '정산 계좌')()); // 팀장은 계좌 시트에서 본다
   assert.equal(shows(r, NO), seen, `${role} ${shares.length}몫: 계좌 표시`);
   await close(r);
 }

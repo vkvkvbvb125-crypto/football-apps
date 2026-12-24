@@ -88,7 +88,7 @@ export function TeamStartScreen() {
             </View>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={styles.cardTitle}>새 팀 만들기</Text>
-              <Text style={styles.cardSub}>내가 총무가 되어 팀을 운영해요</Text>
+              <Text style={styles.cardSub}>내가 팀장이 되어 팀을 운영해요</Text>
             </View>
           </View>
 

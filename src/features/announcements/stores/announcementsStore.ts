@@ -40,39 +40,22 @@ export const useAnnouncementsStore = create<AnnouncementsState>((set, get) => ({
       if (isActiveTeam(activeTeam.team.id)) set({ loading: false });
     }
   },
+  // 쓰기는 실패하면 던진다 — 화면이 useLock·errorText 로 알린다
   createAnnouncement: async (input) => {
     const activeTeam = useTeamStore.getState().activeTeam;
     if (!activeTeam) return;
-    set({ loading: true, error: null });
-    try {
-      await createAnnouncementRequest({ ...input, teamId: activeTeam.team.id, authorId: activeTeam.membershipId });
-      if (isActiveTeam(activeTeam.team.id)) await get().loadAnnouncements();
-
-      const myUserId = useAuthStore.getState().session?.user.id;
-      notifyTeamOrTell(activeTeam.team.id, `${activeTeam.team.name} 공지사항`, input.title, myUserId, undefined, 'Team');
-    } catch (err) {
-      if (isActiveTeam(activeTeam.team.id)) set({ error: err instanceof Error ? err.message : '공지사항 작성에 실패했습니다.', loading: false });
-    }
+    await createAnnouncementRequest({ ...input, teamId: activeTeam.team.id, authorId: activeTeam.membershipId });
+    notifyTeamOrTell(activeTeam.team.id, `${activeTeam.team.name} 공지사항`, input.title, useAuthStore.getState().session?.user.id, undefined, 'Team');
+    if (isActiveTeam(activeTeam.team.id)) await get().loadAnnouncements();
   },
   updateAnnouncement: async (id, input) => {
     const teamId = useTeamStore.getState().activeTeam?.team.id;
-    set({ loading: true, error: null });
-    try {
-      await updateAnnouncementRequest(id, input);
-      if (isActiveTeam(teamId)) await get().loadAnnouncements();
-    } catch (err) {
-      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '공지사항 수정에 실패했습니다.', loading: false });
-    }
+    await updateAnnouncementRequest(id, input);
+    if (isActiveTeam(teamId)) await get().loadAnnouncements();
   },
   deleteAnnouncement: async (id) => {
-    const teamId = useTeamStore.getState().activeTeam?.team.id;
-    set({ loading: true, error: null });
-    try {
-      await deleteAnnouncementRequest(id);
-      if (isActiveTeam(teamId)) await get().loadAnnouncements();
-    } catch (err) {
-      if (isActiveTeam(teamId)) set({ error: err instanceof Error ? err.message : '공지사항 삭제에 실패했습니다.', loading: false });
-    }
+    await deleteAnnouncementRequest(id);
+    set((s) => ({ announcements: s.announcements.filter((a) => a.id !== id) }));
   },
 }));
 

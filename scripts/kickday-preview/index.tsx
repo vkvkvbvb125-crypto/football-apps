@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &settle=none|pending|past|allpaid|two|long|surplus &noaccount &fail &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다.
 import { registerRootComponent } from 'expo';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -17,6 +17,10 @@ import { SettlementFormScreen } from '../../src/features/settlement/screens/Sett
 import { SettlementAccountScreen } from '../../src/features/settlement/screens/SettlementAccountScreen';
 import { PastSettlementsScreen } from '../../src/features/settlement/screens/PastSettlementsScreen';
 import { TeamSettingsScreen } from '../../src/features/team/screens/TeamSettingsScreen';
+import { MembersScreen } from '../../src/features/team/screens/MembersScreen';
+import { RegionScreen } from '../../src/features/team/screens/RegionScreen';
+import { AnnouncementsScreen } from '../../src/features/announcements/screens/AnnouncementsScreen';
+import { AnnouncementScreen } from '../../src/features/announcements/screens/AnnouncementScreen';
 import { colors } from '../../src/theme';
 import { useTeamStore } from '../../src/features/team/stores/teamStore';
 import { useAttendanceStore } from '../../src/features/attendance/stores/attendanceStore';
@@ -39,7 +43,7 @@ const iso = (s: string) => new Date(s).toISOString();
 const many = params.has('many');
 const NAMES = ['김범준', '김민준', '이서준', '최예준', '강하준', '조현우', '박도윤', '정지우', '윤서진', '한승우', ...(many ? ['임준우', '한도현', '오건우', '서우진', '남궁민수', '알렉산더 킴'] : [])];
 const members = NAMES.map((n, i) => ({
-  id: `m${i + 1}`, userId: `u${i + 1}`, role: i === 0 ? role : ('member' as const),
+  id: `m${i + 1}`, userId: `u${i + 1}`, role: i === 0 ? role : i === 1 && role === 'member' ? ('admin' as const) : ('member' as const),
   skillTag: null, position: null, displayName: n, avatarUrl: null,
 }));
 const team = { id: 't1', name: '킥데이 FC', invite_code: 'SAMPLE-01', home_place_name: '서울 송파구', home_address: null, home_latitude: null, home_longitude: null, sport: 'futsal' as const, created_by: 'u1', created_at: iso('2026-11-01T00:00:00+09:00') };
@@ -100,11 +104,12 @@ useSettlementStore.setState({ load: noop, loaded: true, current: null, past: [] 
 useNotificationsStore.setState({ load: noop, loaded: true, notifications: [
   { id: 'n1', user_id: 'u1', team_id: 't1', title: '새 공지가 올라왔어요', body: '토요일은 흰색 상의 챙겨 주세요', is_read: false, created_at: iso('2026-12-24T09:00:00+09:00') } as never,
 ] });
-useAnnouncementsStore.setState({ loaded: true, loadAnnouncements: noop, announcements: [
-  { id: 'a1', team_id: 't1', author_id: 'm1', title: '토요일은 흰색 상의 챙겨 주세요', body: '12월 26일 자체전은 흰색 상의를 입고 진행해요.', is_pinned: true, created_at: iso('2026-12-24T08:00:00+09:00'), updated_at: iso('2026-12-24T08:00:00+09:00') },
+useAnnouncementsStore.setState({ loaded: true, announcements: [
+  { id: 'a1', team_id: 't1', author_id: role === 'member' ? 'm2' : 'm1', title: '토요일은 흰색 상의 챙겨 주세요', body: '이번 주 토요일 자체전은 흰색 상의를 입고 진행해요. 조끼는 제가 챙겨 갈게요.\n\n팀을 나누고 바로 시작할 수 있게 오후 7시 50분까지 A구장 입구에 모여 주세요!', is_pinned: true, created_at: iso('2026-12-24T08:00:00+09:00'), updated_at: iso('2026-12-24T08:00:00+09:00') },
+  ...([['a2', '12월 구장비 안내', '구장비는 정산 화면에서 확인해 주세요.', 20], ['a3', '연말 경기 일정', '31일 경기까지 하고 1월 첫 주는 쉬어요.', 18], ['a4', '신규 팀원 소개', '한승우 님이 합류했어요. 반갑게 맞아 주세요.', 13]] as const).map(([id, title, body, day]) => ({ id, team_id: 't1', author_id: role === 'member' ? 'm2' : 'm1', title, body, is_pinned: false, created_at: iso(`2026-12-${day}T08:00:00+09:00`), updated_at: iso(`2026-12-${day}T08:00:00+09:00`) })),
 ] });
-usePollsStore.setState({ loaded: true, loadPolls: noop, polls: [
-  { id: 'p1', team_id: 't1', author_id: 'm1', question: '연말 회식 언제가 좋을까요?', options: ['12월 27일 (일) 저녁', '12월 30일 (수) 경기 후'], deadline: iso('2026-12-27T00:00:00+09:00'), created_at: iso('2026-12-23T00:00:00+09:00'),
+usePollsStore.setState({ loaded: true, polls: [
+  { id: 'p1', team_id: 't1', author_id: role === 'member' ? 'm2' : 'm1', question: '연말 회식 언제가 좋을까요?', options: ['12월 27일 (일) 저녁', '12월 30일 (수) 경기 후'], deadline: iso('2026-12-27T00:00:00+09:00'), created_at: iso('2026-12-23T00:00:00+09:00'),
     responses: ['m2', 'm3', 'm4', 'm5', 'm6'].map((id, i) => ({ id: `pr${i}`, poll_id: 'p1', team_member_id: id, option_index: i % 2, updated_at: iso('2026-12-23T12:00:00+09:00') })) } as never,
 ] });
 
@@ -138,6 +143,54 @@ useSettlementStore.setState({
   })(),
 } as never);
 
+// 팀·공지·투표: 실제 store 를 그대로 쓰고 서버 표만 화면 안의 배열로 흉내낸다. &fail 이면 모든 저장이 실패
+const postsAre = params.get('posts');
+const settingsAre = params.get('set');
+if (params.has('solo')) useTeamStore.setState({ members: members.slice(0, 1) });
+if (params.has('longteam')) useTeamStore.setState((s) => ({ activeTeam: { ...s.activeTeam!, team: { ...team, name: '왕십리 유나이티드 풋살 클럽 토요일 야간반 A팀', home_address: '경기 성남시 분당구 판교로 1' } }, members: s.members.map((m, i) => (i === 1 ? { ...m, displayName: '알렉산더 킴 앤더슨 주니어', position: '골키퍼' } : m)) }));
+if (postsAre) {
+  useAnnouncementsStore.setState({ announcements: [], loaded: postsAre !== 'loading', error: postsAre === 'error' ? '끊김' : null });
+  usePollsStore.setState({ polls: [], loaded: postsAre !== 'loading', error: postsAre === 'error' ? '끊김' : null });
+}
+const tables: Record<string, any[]> = {
+  announcements: [...useAnnouncementsStore.getState().announcements],
+  polls: usePollsStore.getState().polls.map(({ responses, ...p }) => p),
+  poll_responses: usePollsStore.getState().polls.flatMap((p) => p.responses),
+  team_settings: settingsAre === 'none' ? [] : [{ team_id: 't1', default_weekdays: [5], default_time: '20:00:00', default_capacity: 12 }],
+  teams: [team], team_members: members.map((m) => ({ id: m.id })),
+};
+const realFrom = supabase.from.bind(supabase);
+(supabase as never as { from: unknown }).from = (table: string) => {
+  if (!tables[table]) return realFrom(table as never);
+  const q = { op: 'select', row: {} as any, on: 'id', hits: [] as ((r: any) => boolean)[], single: false };
+  const run = async () => {
+    const stuck = table === 'team_settings' ? settingsAre : /announcements|polls/.test(table) ? postsAre : null;
+    if (stuck === 'loading') await new Promise(() => {});
+    await new Promise((r) => setTimeout(r, q.op === 'select' ? 20 : 300));
+    if (q.op === 'select' ? stuck === 'error' : params.has('fail')) return { data: null, error: { message: 'network' } };
+    const mine = (r: any) => q.hits.every((h) => h(r));
+    const found = tables[table].filter(mine);
+    if (q.op === 'insert') tables[table].unshift({ id: `n${Date.now()}`, created_at: new Date().toISOString(), ...q.row });
+    if (q.op === 'update') found.forEach((r) => Object.assign(r, q.row));
+    if (q.op === 'delete') tables[table] = tables[table].filter((r) => !mine(r));
+    if (q.op === 'upsert') {
+      const keys = q.on.split(',');
+      const old = tables[table].find((r) => keys.every((k) => r[k] === q.row[k]));
+      old ? Object.assign(old, q.row) : tables[table].push({ id: `n${Date.now()}`, ...q.row });
+    }
+    const rows = [...found].sort((a, b) => Number(!!b.is_pinned) - Number(!!a.is_pinned) || String(b.created_at).localeCompare(String(a.created_at)));
+    return { data: q.single ? (rows[0] ?? null) : rows.map((r) => ({ ...r })), error: null };
+  };
+  const b: any = {
+    select: () => b, order: () => b, maybeSingle: () => ((q.single = true), b),
+    eq: (k: string, v: unknown) => (q.hits.push((r) => r[k] === v), b), in: (k: string, v: unknown[]) => (q.hits.push((r) => v.includes(r[k])), b),
+    insert: (row: any) => ((q.op = 'insert'), (q.row = row), b), update: (row: any) => ((q.op = 'update'), (q.row = row), b), delete: () => ((q.op = 'delete'), b),
+    upsert: (row: any, o?: { onConflict: string }) => ((q.op = 'upsert'), (q.row = row), (q.on = o?.onConflict ?? 'team_id'), b),
+    then: (ok: never, no: never) => run().then(ok, no),
+  };
+  return b;
+};
+
 const state = params.get('state');
 const withMyVote = (status: 'attend' | 'absent', base = roomy) => ({ ...base, votes: [...base.votes, { id: 'mine', match_id: 'g1', team_member_id: 'm1', status, updated_at: iso('2026-12-24T11:00:00+09:00') }] });
 const show = (first: unknown) => useAttendanceStore.setState({ matches: [first, later, filled] as never });
@@ -165,6 +218,10 @@ function Preview() {
           <Stack.Navigator screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Main" component={MainTabNavigator} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
             <Stack.Screen name="TeamSettings" component={TeamSettingsScreen} />
+            <Stack.Screen name="Members" component={MembersScreen} />
+            <Stack.Screen name="Region" component={RegionScreen} />
+            <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
+            <Stack.Screen name="Announcement" component={AnnouncementScreen} />
             <Stack.Screen name="Roster" component={RosterScreen as never} />
             <Stack.Screen name="MatchDetail" component={MatchDetailScreen as never} />
             <Stack.Screen name="MatchForm" component={MatchFormScreen as never} />

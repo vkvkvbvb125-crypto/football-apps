@@ -1,12 +1,12 @@
 // 움직임 점검 — 정지 캡처로 볼 수 없는 것을 프레임마다 재서 확인한다. 인자는 shots.mjs 와 같고 폭·사례는 없다.
-// node motion.mjs <dist> <chromium 실행 파일> <playwright-core 경로>
+// node motion.mjs <dist> <chromium 실행 파일> <playwright-core 경로> [이름 일부]
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
 
-const [dist, exe, pw] = process.argv.slice(2);
+const [dist, exe, pw, only = ''] = process.argv.slice(2);
 const { chromium } = await import(pathToFileURL(path.join(pw, 'index.mjs')).href);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.otf': 'font/otf', '.ttf': 'font/ttf' };
 const server = http.createServer((req, res) => {
@@ -23,6 +23,7 @@ async function open(query, reducedMotion = 'no-preference') {
   const page = await browser.newPage({ viewport: { width: 360, height: 756 }, reducedMotion, hasTouch: true, isMobile: true, timezoneId: 'Asia/Seoul' });
   await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   await page.addInitScript(() => { const T = Date; const off = new T('2026-12-24T10:00:00+09:00') - T.now(); globalThis.Date = class extends T { constructor(...a) { a.length ? super(...a) : super(T.now() + off); } static now() { return T.now() + off; } }; });
+  page.setDefaultTimeout(8000);
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort());
   await page.goto(`${origin}/?${query}`);
   await page.locator('[role=tablist]').first().waitFor({ timeout: 15000 });
@@ -222,6 +223,7 @@ const tests = {
       ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '경기 수정'], ['구장명 또는 주소', '쿼터 시간 (분)'], '수정하고 알림 보내기'],
       ['role=admin&tab=Attendance', [/12월 26일 .토. 20:00/, '경기 관리', '구장 예약 기록'], ['구장비 (원)', '메모', '예약번호', '예약 링크'], '기록 저장'],
       ['role=admin&tab=Settlement&settle=pending', ['정산 만들기'], ['정산 이름', '총 금액 (원)'], '정산 요청하기'],
+      ['role=admin&tab=Team', ['팀 설정'], ['팀 이름'], '변경 사항 저장'],
       ['role=admin&tab=Settlement&settle=pending', ['정산 만들기', /^입금 계좌/], ['계좌번호', '예금주'], '계좌 저장하고 돌아가기'],
     ]) for (const field of fields) {
       const page = await open(query);
@@ -302,6 +304,96 @@ const tests = {
     assert.equal(await page.getByRole('textbox', { name: '총 금액 (원)' }).last().inputValue(), '150000', '돌아왔더니 금액이 지워짐');
     return '직접 적은 은행 저장, 돌아와도 입력한 금액 유지';
   },
+  async '팀 설정: 지역 바꿔도 화면 유지, 저장, 실패'() {
+    const setup = async (q) => {
+      const page = await open(`role=admin&tab=Team&weather${q}`);
+      await page.getByRole('button', { name: '팀 설정' }).click();
+      await page.getByRole('textbox', { name: '팀 이름' }).fill('새 이름 FC');
+      return page;
+    };
+    const page = await setup('');
+    await page.getByRole('button', { name: '지역 찾기' }).click();
+    await page.getByRole('textbox', { name: '활동 지역' }).fill('광진');
+    await page.getByRole('button', { name: '서울 광진구' }).click();
+    await page.getByText('활동 지역을 서울 광진구로 바꿨어요').waitFor({ timeout: 3000 });
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByRole('textbox', { name: '팀 이름' }).inputValue(), '새 이름 FC', '지역을 바꿨더니 쓰던 이름이 사라짐');
+    await page.getByRole('button', { name: /주 활동 지역.*서울 광진구/ }).waitFor({ timeout: 3000 });
+    await page.getByRole('button', { name: '변경 사항 저장' }).click();
+    await page.getByText('팀 설정을 저장했어요').waitFor({ timeout: 3000 });
+    await page.getByText('새 이름 FC', { exact: true }).last().waitFor({ timeout: 3000 });
+    const broken = await setup('&fail');
+    await broken.getByRole('button', { name: '변경 사항 저장' }).click();
+    await broken.getByText('저장하지 못했어요. 입력한 내용은 그대로 있어요').waitFor({ timeout: 3000 });
+    assert.equal(await broken.getByRole('textbox', { name: '팀 이름' }).inputValue(), '새 이름 FC');
+    const asked = [];
+    broken.on('dialog', (d) => (asked.push(d.message()), asked.length === 1 ? d.dismiss() : d.accept()));
+    await broken.getByRole('button', { name: '뒤로 가기' }).last().click();
+    assert.ok(await broken.getByRole('textbox', { name: '팀 이름' }).isVisible(), '아니오인데 나감');
+    await broken.getByRole('button', { name: '뒤로 가기' }).last().click();
+    await broken.getByRole('textbox', { name: '팀 이름' }).waitFor({ state: 'detached', timeout: 3000 });
+    assert.equal(asked.length, 2);
+    return '지역 저장 뒤 쓰던 이름 유지 → 저장, 실패하면 입력 유지, 나갈 때 한 번 확인';
+  },
+  async '공지·투표: 등록, 투표, 밀어서 삭제 되돌리기'() {
+    const page = await open('role=admin&tab=Team');
+    const tap = (name) => page.getByRole('button', { name }).last().click();
+    await page.getByRole('button', { name: '전체 보기' }).last().click();
+    await tap('작성');
+    await page.waitForTimeout(700);
+    await page.getByRole('textbox', { name: '제목' }).fill('새 공지 하나');
+    await page.getByRole('textbox', { name: '내용' }).fill('내용');
+    await tap('공지 등록');
+    await page.getByText('새 공지 하나', { exact: true }).last().waitFor({ timeout: 3000 });
+    await page.waitForTimeout(700);
+    await tap(/연말 회식/);
+    await page.waitForTimeout(700);
+    await page.getByRole('radio').first().click();
+    await tap('투표 완료');
+    await page.getByText('6명 참여 · 투표 중').last().waitFor({ timeout: 3000 });
+    await page.waitForTimeout(700);
+    const finger = await page.context().newCDPSession(page);
+    for (const undo of [true, false]) {
+      const box = await page.getByText('연말 회식 언제가 좋을까요?', { exact: true }).last().boundingBox();
+      const y = box.y + box.height / 2;
+      // 진짜 손가락처럼 — 마우스로 밀면 브라우저가 끝에 클릭을 덧붙인다
+      const touch = (type, x) => finger.send('Input.dispatchTouchEvent', { type, touchPoints: x ? [{ x, y }] : [] });
+      await touch('touchStart', 300);
+      for (let x = 290; x >= 40; x -= 25) { await touch('touchMove', x); await page.waitForTimeout(16); }
+      await touch('touchEnd');
+      await page.waitForTimeout(500);
+      if (undo) {
+        await page.getByRole('button', { name: /되돌리기|실행 취소/ }).last().click();
+        await page.getByText('연말 회식 언제가 좋을까요?', { exact: true }).last().waitFor({ timeout: 3000 });
+        await page.waitForTimeout(600);
+      }
+    }
+    await page.waitForTimeout(6000);
+    assert.equal(await page.getByText('연말 회식 언제가 좋을까요?', { exact: true }).count(), 0, '밀어서 지운 투표가 돌아옴');
+    return '등록 → 목록, 투표 5→6명, 되돌리면 남고 두 번째는 삭제';
+  },
+  async '멤버: 팀장 지정·내보내기 확인, 팀원에게는 없음'() {
+    const page = await open('role=admin&tab=Team');
+    const asked = [];
+    page.on('dialog', (d) => (asked.push(d.message()), d.accept()));
+    await page.getByRole('button', { name: /관리$/ }).last().click();
+    const row = (n) => page.getByRole('button', { name: new RegExp(n) }).last();
+    await row('강하준').click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: '팀장으로 지정' }).click();
+    await page.waitForTimeout(1200);
+    await row('박도윤').click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: '팀에서 내보내기' }).click();
+    await page.waitForTimeout(1200);
+    assert.equal(await page.getByText('박도윤', { exact: true }).count(), 0, '내보낸 멤버가 남음');
+    assert.equal(asked.length, 2, `확인 ${asked}`);
+    const member = await open('role=member&tab=Team');
+    await member.getByRole('button', { name: /강하준/ }).last().click();
+    await member.waitForTimeout(700);
+    for (const name of [/팀장으로 지정/, /내보내기/, '미지정', '팀 설정', /초대/]) assert.equal(await member.getByRole('button', { name }).count(), 0, `팀원에게 ${name}`);
+    return '확인 두 번, 목록 반영, 팀원에게 관리 버튼 0';
+  },
   async '시각 휠'() {
     const page = await open('role=admin&tab=Attendance');
     await page.getByRole('button', { name: '경기 만들기' }).click();
@@ -314,8 +406,9 @@ const tests = {
     return '분 휠 한 칸 → 20:01, 칸에 반영';
   },
 };
-const results = await Promise.allSettled(Object.values(tests).map((t) => t()));
-results.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'PASS' : 'FAIL', Object.keys(tests)[i], '·', r.value ?? r.reason.message.split('\n')[0]));
+const names = Object.keys(tests).filter((n) => n.includes(only));
+const results = await Promise.allSettled(names.map((n) => tests[n]()));
+results.forEach((r, i) => console.log(r.status === 'fulfilled' ? 'PASS' : 'FAIL', names[i], '·', r.value ?? r.reason.message.split('\n')[0]));
 await browser.close();
 server.close();
 process.exitCode = results.some((r) => r.status === 'rejected') ? 1 : 0;

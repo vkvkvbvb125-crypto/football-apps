@@ -170,12 +170,11 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const myShare = current?.shares.find((s) => s.isMe && !s.paid && !s.markedPaid) ?? null;
   const toConfirm = current?.shares.filter((s) => s.markedPaid && !s.paid).length ?? 0;
   const topNotice = announcements[0] ?? null;
-  const openTeam = (open: string) => navigation.navigate('Team', { open });
 
   const banner: { icon: IconName; title: string; sub: string; go: () => void } | null = isAdmin
     ? { icon: 'users-round', title: '지금, 함께할 팀원을 모집해보세요!', sub: '우리 팀에 딱 맞는 플레이어를 찾을 수 있어요.', go: () => navigation.navigate('Hiring') }
     : topNotice
-      ? { icon: 'megaphone', title: topNotice.title, sub: '팀 공지 확인하기', go: () => openTeam(topNotice.id) }
+      ? { icon: 'megaphone', title: topNotice.title, sub: '팀 공지 확인하기', go: () => navigation.navigate('Announcement', { id: topNotice.id }) }
       : myShare
         ? { icon: 'wallet', title: `${current?.memo || '회비'} · ${myShare.amount.toLocaleString()}원`, sub: '내 납부 상태 보기', go: () => navigation.navigate('Settlement') }
         : null;
@@ -203,8 +202,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           onPress={() => navigation.navigate('Settlement')}
         />
       ),
-      notice && <ListRow key="notice" icon="megaphone" title={notice.title} onPress={() => openTeam(notice.id)} />,
-      poll && <ListRow key="poll" icon="circle-check" title={poll.question} sub={`투표 진행 중 · ${poll.responses.length}명 참여`} onPress={() => navigation.navigate('Team')} />,
+      notice && <ListRow key="notice" icon="megaphone" title={notice.title} onPress={() => navigation.navigate('Announcement', { id: notice.id })} />,
+      poll && <ListRow key="poll" icon="circle-check" title={poll.question} sub={`투표 진행 중 · ${poll.responses.length}명 참여`} onPress={() => navigation.navigate('Announcements', { poll: poll.id })} />,
     ].filter(Boolean);
   };
 
@@ -219,7 +218,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       <SectionTitle title="바로가기" />
       <ListGroup>
         <ListRow icon="calendar-days" title="월간 일정" onPress={() => navigation.navigate('Attendance')} />
-        <ListRow icon="users" title="팀 멤버" onPress={() => openTeam('members')} />
+        <ListRow icon="users" title="팀 멤버" onPress={() => navigation.navigate('Members')} />
       </ListGroup>
     </>
   );
@@ -370,7 +369,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 [
                   ['timer', '매치데이', () => navigation.navigate('Matchday')],
                   ['users', '참석 명단', () => navigation.navigate('Roster', { matchId: next.id })],
-                  ['megaphone', '공지', () => openTeam('posts')],
+                  ['megaphone', '공지', () => navigation.navigate('Announcements')],
                 ] as [IconName, string, () => void][]
               ).map(([icon, label, go]) => (
                 <Pressable key={label} style={styles.link} onPress={go} accessibilityRole="button">

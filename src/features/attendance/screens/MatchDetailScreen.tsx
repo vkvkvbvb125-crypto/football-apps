@@ -228,7 +228,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
           <>
             <SectionTitle title="팀 공지" />
             <ListGroup>
-              <ListRow icon="megaphone" title={notice.title} onPress={() => navigation.popTo('Main', { screen: 'Team', params: { open: notice.id } })} />
+              <ListRow icon="megaphone" title={notice.title} onPress={() => navigation.navigate('Announcement', { id: notice.id })} />
             </ListGroup>
           </>
         )}

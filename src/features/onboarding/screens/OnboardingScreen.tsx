@@ -49,7 +49,7 @@ const SLIDES: { scene: SceneKind; label: string; t1: string; t2: string; sub: st
     label: 'STEP 04',
     t1: '회비 정산도',
     t2: '자동으로 계산해요',
-    sub: '총무는 입금 확인 체크만 하면 끝',
+    sub: '팀장은 입금 확인 체크만 하면 끝',
   },
   {
     scene: 'intro',

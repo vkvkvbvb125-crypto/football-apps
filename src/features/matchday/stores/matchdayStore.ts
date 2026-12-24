@@ -32,6 +32,17 @@ import {
 } from '../services/matchdayService';
 import type { NewGoal } from '../utils/matchday';
 
+export interface UnsentGoal {
+  id: string;
+  /** 지우려던 골을 이 기기가 모르면 없다 */
+  goal?: GoalRow;
+  /** 골 추가가 아니라 지우기 */
+  remove: boolean;
+  /** 서버가 거절했다 — 저절로 다시 보내지 않는다. 아니면 연결되면 올라간다 */
+  stuck: boolean;
+  reason?: string;
+}
+
 interface State {
   teamId: string | null;
   matchId: string | null;
@@ -55,10 +66,13 @@ interface State {
   stuck: number;
   /** 화면에 없는 다른 경기의 거절된 기록 수 */
   stuckElsewhere: number;
+  /** 서버 점수에 아직 반영되지 않은 골과 골 지우기 — 하나라도 있으면 화면 점수가 서버와 달라 결과를 확정하지 않는다 */
+  unsent: UnsentGoal[];
   /** 못 올린 기록(다른 경기 포함)이 실제로 기기에 저장됐는가 — saved 일 때만 앱을 닫아도 남는다 */
   device: 'saved' | 'saving' | 'failed';
   error: string | null;
-  load: (matchId: string) => Promise<void>;
+  /** 못 올린 것을 올리고 서버 기록을 읽는다. 서버의 지금 기록을 읽었으면 true */
+  load: (matchId: string) => Promise<boolean>;
   addGoal: (goal: NewGoal & { quarter: number }) => Promise<void>;
   removeGoal: (goalId: string) => Promise<void>;
   endQuarter: (quarter: number) => Promise<void>;
@@ -66,8 +80,8 @@ interface State {
   voteMvp: (candidateId: string) => Promise<void>;
   /** 기기에 보관한 기록을 서버에 다시 올리기 — 거절됐던 것도 한 번 더 보낸다 */
   retry: () => Promise<void>;
-  /** 서버가 받지 않은 이 경기 기록을 기기에서 지운다 */
-  discard: () => Promise<void>;
+  /** 서버가 받지 않은 이 경기 기록을 기기에서 지운다. goalId 를 주면 그 골(또는 그 골 지우기)만 */
+  discard: (goalId?: string) => Promise<void>;
 }
 
 /** 기록 변경 묶음 */
@@ -89,7 +103,7 @@ interface Box {
 }
 
 const NONE: Local = { goals: [], quarters: [], mvpVotes: [], checkins: [], removedGoals: [], removedCheckins: [] };
-const EMPTY = { ...NONE, matchId: null, unlisted: {}, memberRecords: [], available: null, noTables: false, pending: 0, stuck: 0, error: null };
+const EMPTY = { ...NONE, matchId: null, unlisted: {}, memberRecords: [], available: null, noTables: false, pending: 0, stuck: 0, unsent: [], error: null };
 
 const team = () => useTeamStore.getState().activeTeam;
 const currentUser = () => useAuthStore.getState().session?.user.id ?? null;
@@ -140,7 +154,7 @@ const minus = (l: Local, i: Item): Local => ({ ...l, [i.kind]: (l[i.kind] as unk
 const sizeOf = (l: Local) => KINDS.reduce((n, k) => n + l[k].length, 0);
 
 /** 화면에 보일 기록. 거절된 것은 서버에 같은 대상이 없을 때만 보이고, 거절된 '취소'·쿼터 종료는 서버 상태 그대로 둔다(진행 중인 쿼터가 넘어가지 않게) */
-const view = (b: Box): Local & Pick<State, 'unlisted' | 'pending' | 'stuck'> => {
+const view = (b: Box): Local & Pick<State, 'unlisted' | 'pending' | 'stuck' | 'unsent'> => {
   const base = put({ ...b.rejected, quarters: [], removedGoals: [], removedCheckins: [] }, b.seen ?? NONE);
   const l = put(base, b.pending);
   return {
@@ -149,6 +163,13 @@ const view = (b: Box): Local & Pick<State, 'unlisted' | 'pending' | 'stuck'> => 
     unlisted: b.seen?.unlisted ?? {},
     pending: sizeOf(b.pending),
     stuck: sizeOf(b.rejected),
+    unsent: [b.rejected, b.pending].flatMap((x) => {
+      const more = x === b.rejected ? { stuck: true, reason: b.reason } : { stuck: false };
+      return [
+        ...x.goals.map((goal) => ({ id: goal.id, goal, remove: false, ...more })),
+        ...x.removedGoals.map((id) => ({ id, goal: b.seen?.goals.find((g) => g.id === id), remove: true, ...more })),
+      ];
+    }),
   };
 };
 const stuckMessage = (b: Box | undefined) =>
@@ -281,6 +302,7 @@ const send = async (userId: string, key: string, i: Item): Promise<Partial<Local
   switch (i.kind) {
     case 'goals': {
       const saved = await recordGoal(userId, i.value);
+      if (!saved) return { removedGoals: [i.value.id] }; // 그사이 다른 기기에서 지웠다 — 이 기기 점수에도 되살리지 않는다
       return { goals: [{ ...i.value, id: saved.id, created_at: saved.created_at }] };
     }
     case 'removedGoals':
@@ -424,7 +446,7 @@ export const useMatchdayStore = create<State>((set, get) => {
     load: async (matchId) => {
       const teamId = team()?.team.id;
       const userId = currentUser();
-      if (!teamId || !userId) return;
+      if (!teamId || !userId) return false;
       const key = localKey(userId, teamId, matchId);
       if (get().matchId !== matchId) {
         const b = boxOf(key);
@@ -432,7 +454,7 @@ export const useMatchdayStore = create<State>((set, get) => {
         set({ ...EMPTY, teamId, matchId });
       }
       await open(key);
-      if (!still(userId, teamId, matchId)) return;
+      if (!still(userId, teamId, matchId)) return false;
       const unsent = () => sizeOf(boxOf(key).pending) > 0;
       // 못 올린 기록이 있으면 먼저 보여 준다 → 올리는 동안의 변경은 보관함에 쌓여 아래에서 함께 올라간다
       if (get().available === null) refresh(key, unsent() ? { available: false } : {});
@@ -441,30 +463,32 @@ export const useMatchdayStore = create<State>((set, get) => {
         for (;;) {
           turn = 0;
           const failed = await drain(userId, key);
-          if (!still(userId, teamId, matchId)) return;
+          if (!still(userId, teamId, matchId)) return false;
           const at = editsOf(key);
           turn = ++sent;
           const [records, memberRecords] = await Promise.all([fetchMatchRecords(matchId), fetchMemberRecords(teamId)]);
-          if (!still(userId, teamId, matchId)) return;
+          if (!still(userId, teamId, matchId)) return false;
           // 그 사이 바뀐 기록이 있으면 옛 조회 결과로 덮지 않는다. 기기 안 기록 모드에서 쌓인 변경은 다시 올린다
           if (editsOf(key) !== at || (!failed && get().available === false && unsent())) continue;
-          if (turn < applied) return;
+          if (turn < applied) return true; // 더 새 조회가 이미 들어갔다
           applied = turn;
           void change(key, (b) => ({ ...b, seen: records, rejected: unresolved(b.rejected, records) }));
-          return refresh(key, {
+          refresh(key, {
             memberRecords,
             available: !failed,
             noTables: false,
             ...(failed ? { error: `기록을 서버에 올리지 못했어요: ${failed.message}` } : {}),
           });
+          return true;
         }
       } catch (err) {
-        if (!still(userId, teamId, matchId) || (turn > 0 && turn < applied)) return;
+        if (!still(userId, teamId, matchId) || (turn > 0 && turn < applied)) return false;
         const missing = err instanceof RecordsUnavailableError;
         // 테이블 없음, 또는 못 올린 기록이 있음 → 지우지 않고 기기 안 기록 모드로 (다시 시도 가능)
         if (missing || get().available === false || unsent())
           refresh(key, { available: false, noTables: missing, error: missing ? null : `기록을 서버에 올리지 못했어요: ${messageOf(err, '알 수 없는 오류')}` });
         else set({ error: messageOf(err, '기록을 불러오지 못했어요.') });
+        return false;
       }
     },
 
@@ -481,9 +505,9 @@ export const useMatchdayStore = create<State>((set, get) => {
       await get().load(matchId);
     },
 
-    discard: async () => {
+    discard: async (goalId) => {
       const key = shownKey();
-      if (key) await change(key, (b) => ({ ...b, rejected: NONE, reason: '' }));
+      if (key) await change(key, (b) => (goalId ? { ...b, rejected: without(b.rejected, { removedGoals: [goalId] }) } : { ...b, rejected: NONE, reason: '' }));
     },
 
     addGoal: async (g) => {

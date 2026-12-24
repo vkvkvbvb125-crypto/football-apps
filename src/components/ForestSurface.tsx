@@ -4,6 +4,9 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors, radius } from '../theme';
 
+/** 빗금이 왼쪽으로 기우는 만큼 그리는 칸을 넓힌다 — 칸 끝에서 빗금이 세로로 잘려 보이지 않게 (높이 280 까지) */
+const LEAN = 160;
+
 export function ForestSurface({ kind = 'banner', style, children }: { /** arena = 점수판(왼쪽 초록·오른쪽 파랑 빛), bar = 매치데이 경기 정보 줄 */ kind?: 'hero' | 'banner' | 'bill' | 'arena' | 'bar'; style?: StyleProp<ViewStyle>; children: ReactNode }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, ''); // 웹은 여러 화면이 한 문서에 있어 id 가 겹치면 안 된다
   const hero = kind === 'hero';
@@ -41,11 +44,16 @@ export function ForestSurface({ kind = 'banner', style, children }: { /** arena 
         <Rect width="100%" height="100%" fill={`url(#l${id})`} />
         {(hero || bill) && <Rect width="100%" height="100%" fill={`url(#g${id})`} />}
       </Svg>
-      {/* .banner:before — 오른쪽 절반의 옅은 빗금 */}
+      {/* .banner:before — 오른쪽 절반의 옅은 빗금. 위에서 아래로 옅어져 카드 높이 80% 에서 사라진다(시안 mask-image) */}
       {kind === 'banner' && (
-        <Svg style={styles.stripes} width="100%" height="100%" viewBox="0 0 160 125" preserveAspectRatio="xMaxYMid slice">
-          {[0, 1, 2, 3, 4, 5].map((i) => <Path key={i} d={`M${i * 44 - 40} 125 L${i * 44 + 48} 0 h20 L${i * 44 - 20} 125 Z`} fill="#fff" fillOpacity={0.035} />)}
-        </Svg>
+        <View style={styles.stripes} pointerEvents="none">
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={`f${id}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="80%"><Stop offset="0" stopColor="#fff" stopOpacity="0.04" /><Stop offset="1" stopColor="#fff" stopOpacity="0" /></LinearGradient>
+            </Defs>
+            {Array.from({ length: 16 }, (_, i) => LEAN + 22 + i * 43).map((x) => <Path key={x} d={`M${x} 0 h21 L${x - 399} 600 h-21 Z`} fill={`url(#f${id})`} />)}
+          </Svg>
+        </View>
       )}
       {children}
     </View>
@@ -58,5 +66,5 @@ const styles = StyleSheet.create({
   banner: { borderRadius: 20 },
   arena: { borderRadius: 19, backgroundColor: '#171E22' },
   bar: { borderRadius: 18 },
-  stripes: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '51%' },
+  stripes: { position: 'absolute', top: 0, bottom: 0, right: 0, left: '49%', marginLeft: -LEAN },
 });

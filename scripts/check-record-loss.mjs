@@ -57,7 +57,7 @@ async function boot(user = 'u1', { disk = new Map(), net = 'on', role = 'admin' 
       then: (yes, no) => (async () => {
         await null;
         if (d.off) return new Promise(() => {}); // 꺼진 앱에는 답이 오지 않는다
-        if (d.net === 'off') return offline;
+        if (d.net === 'off' || (d.net === 'no-read' && !write)) return offline; // no-read: 올리기는 되고 이어진 조회가 끊김
         if (write && !server.admins.has(user)) return denied;
         const r = work(b);
         return d.net === 'reply-lost' && write ? offline : r; // 서버는 저장했는데 답이 오지 않음
@@ -142,6 +142,43 @@ await scenario('다른 기기에서 지운 골 — 늦게 다시 올려도 되�
   a.net = 'on';
   await a.md().load(G);
   assert.equal(saved(), ''); assert.equal(who(a), '');
+});
+await scenario('다른 기기에서 지운 골 — 다시 올린 직후 조회가 끊겨도 이 기기 점수에 되살아나지 않는다', async () => {
+  const [a, b] = [await boot('u1'), await boot('u2')];
+  a.net = 'reply-lost';
+  await a.goal('kim');
+  await b.md().load(G); await b.md().removeGoal(b.md().goals[0].id);
+  a.net = 'no-read';
+  const read = await a.md().load(G);
+  assert.equal(saved(), ''); assert.equal(who(a), '', '지운 골이 이 기기 점수에 다시 보임'); assert.equal(a.md().pending, 0); assert.equal(read, false, '조회를 못 했는데 확인했다고 함');
+});
+await scenario('다른 기기에서 지운 골 — 지우기가 먼저 도착해도, 거절됐다가 다시 시도해도 되살아나지 않는다', async () => {
+  const [a, b] = [await boot('u1'), await boot('u2')];
+  a.net = 'reply-lost';
+  await a.goal('kim');
+  await b.md().load(G); await b.md().removeGoal(b.md().goals[0].id);
+  server.admins.delete('u1'); a.net = 'on';
+  await a.md().load(G);
+  assert.equal(a.md().stuck, 1);
+  server.admins.add('u1'); a.net = 'no-read';
+  await a.md().retry();
+  assert.equal(saved(), ''); assert.equal(who(a), ''); assert.equal(a.md().stuck, 0);
+});
+await scenario('확정 전에 정리할 골 — 못 올린 골과 거절된 골을 하나씩 알려 주고, 하나만 지울 수 있다', async () => {
+  const d = await boot();
+  await d.goal('kim');
+  d.net = 'off'; await d.goal('lee'); await d.goal('park');
+  assert.deepEqual(d.md().unsent.map((u) => [u.goal.scorer_id, u.remove, u.stuck]), [['lee', false, false], ['park', false, false]]);
+  assert.equal(await d.md().load(G), false);
+  server.admins.delete('u1'); d.net = 'on';
+  assert.equal(await d.md().load(G), true);
+  assert.equal(who(d), 'kim,lee,park'); assert.equal(saved(), 'kim'); // 화면과 서버가 다르다 → 확정하면 안 된다
+  assert.deepEqual(d.md().unsent.map((u) => u.stuck), [true, true]); assert.match(d.md().unsent[0].reason, /팀장만/);
+  await d.md().discard(d.md().unsent[0].id);
+  assert.equal(who(d), 'kim,park'); assert.equal(d.md().unsent.length, 1);
+  server.admins.add('u1');
+  await d.md().retry();
+  assert.deepEqual(d.md().unsent, []); assert.equal(who(d), saved());
 });
 await scenario('두 기기에서 같은 골을 함께 지움 — 다른 골은 줄지 않는다', async () => {
   const [a, b] = [await boot('u1'), await boot('u2')];

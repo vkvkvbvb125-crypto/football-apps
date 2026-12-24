@@ -45,7 +45,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     signOut: () => reply('signOut', () => useAuthStore.setState({ session: null, recovery: null })),
   });
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } })) : realFetch(url, init))) as never;
+  globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? (await (globalThis as any).arrived, new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } }))) : realFetch(url, init))) as never;
   window.open = (() => (params.get('social') === 'cancel' ? { closed: true, close() {} } : null)) as never;
 
   const rpc = supabase.rpc.bind(supabase) as any;
@@ -54,6 +54,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     calls[name] = (calls[name] ?? 0) + 1;
     await new Promise((r) => setTimeout(r, 400));
     if (params.has('teamfail')) return { data: null, error: { message: 'Failed to fetch' }, status: 0 };
+    if (params.has('made') && calls[name] === 1) return { data: null, error: { message: 'Failed to fetch' }, status: 0 }; // 서버는 만들었는데 답이 끊김
     if (params.get('code') === 'wrong') return { data: { id: null, team_id: null }, error: null, status: 200 };
     joined = true;
     const id = name === 'create_team' ? { id: 't1' } : { id: 'm1', team_id: 't1' };

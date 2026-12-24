@@ -38,6 +38,7 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const pending = useSettlementStore((s) => s.pendingMatches);
   const loaded = useSettlementStore((s) => s.loaded);
+  const feesLoaded = useBookingStore((s) => s.loaded); // 구장비 안내 줄이 나중에 끼어들지 않게 읽은 뒤에 연다
   const loadAccount = useSettlementStore((s) => s.loadAccount);
   const matches = useAttendanceStore((s) => s.matches);
   const [picked, setPicked] = useState(asked);
@@ -56,13 +57,13 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
   const matchId = match?.id;
   const open = !!match && (finishing === matchId || pending.some((p) => p.matchId === matchId));
 
-  if (!teamId || !isAdmin || !open) {
+  if (!teamId || !isAdmin || !open || !feesLoaded) {
     return (
       <SafeAreaView style={styles.root}>
         <StackHeader title="정산 만들기" onBack={navigation.goBack} />
         {!isAdmin ? (
           <EmptyState icon="shield" title="정산은 팀장이 만들어요" />
-        ) : !loaded ? (
+        ) : !loaded || open ? (
           <LoadingState />
         ) : (
           <EmptyState large icon="receipt-text" title="정산할 경기가 없어요" subtitle="끝난 경기가 생기면 참석자와 구장비를 불러와 여기서 나눌 수 있어요." actionLabel="일정 보기" onAction={() => navigation.navigate('Main', { screen: 'Attendance' }, { pop: true })} />

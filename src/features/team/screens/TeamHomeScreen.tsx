@@ -20,7 +20,7 @@ import { usePollsStore } from '../../polls/stores/pollsStore';
 import { InviteSheet } from '../components/InviteSheet';
 import { MemberRow, findMembers } from '../components/MemberRow';
 import { MemberSheet } from '../components/MemberSheet';
-import { TeamNews } from '../components/TeamNews';
+import { TeamNews, useNewsKnown } from '../components/TeamNews';
 import { useTeamStore } from '../stores/teamStore';
 import { teamRegion } from '../utils/region';
 
@@ -31,6 +31,7 @@ export function TeamHomeScreen({ navigation }: any) {
   const loadMembers = useTeamStore((s) => s.loadMembers);
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
   const loadPolls = usePollsStore((s) => s.loadPolls);
+  const newsKnown = useNewsKnown();
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -53,7 +54,7 @@ export function TeamHomeScreen({ navigation }: any) {
   const about = [teamRegion(team), members.length > 0 && `${isAdmin ? '멤버 ' : ''}${members.length}명`].filter(Boolean).join(' · ');
   const who = (
     <View style={styles.row}>
-      <TeamCrest name={team.name} />
+      <TeamCrest name={team.name} onForest={!isAdmin} />
       <View style={styles.grow}>
         <Text style={styles.teamName}>{team.name}</Text>
         {!!about && <Text style={[styles.about, !isAdmin && { color: colors.textBody }]}>{about}</Text>}
@@ -64,7 +65,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
   return (
     <ScreenGradient>
-      <TabHeader title={isAdmin ? '팀' : '우리 팀'} hideTeam hideBell right={<PrimaryButton compact quiet icon={isAdmin ? 'circle-user-round' : undefined} label="내 정보" onPress={() => navigation.navigate('MyPage')} />} />
+      <TabHeader title={isAdmin ? '팀 정보' : '우리 팀'} onBack={isAdmin ? () => navigation.navigate('Club') : undefined} hideTeam hideBell right={<PrimaryButton compact quiet icon={isAdmin ? 'circle-user-round' : undefined} label="내 정보" onPress={() => navigation.navigate('MyPage')} />} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
         <Appear index={0}>
           {isAdmin ? (
@@ -93,6 +94,7 @@ export function TeamHomeScreen({ navigation }: any) {
 
         {!isAdmin && <TeamNews navigation={navigation} />}
 
+        {(isAdmin || newsKnown) && <>
         <SectionTitle title={isAdmin ? '팀 멤버' : '함께 뛰는 멤버'} count={isAdmin && members.length > 0 ? members.length : undefined} action={isAdmin ? '관리' : '전체 보기'} onAction={() => navigation.navigate('Members')} />
         <SearchField value={query} onChangeText={setQuery} label={isAdmin ? '멤버 이름 검색' : '이름 검색'} placeholder={isAdmin ? '멤버 이름 검색' : '이름 검색'} />
         {members.length === 0 ? (
@@ -106,7 +108,10 @@ export function TeamHomeScreen({ navigation }: any) {
         )}
         {members.length === 1 && !query && <Text style={styles.none}>{isAdmin ? '아직 팀원이 없어요. 초대 코드를 보내 함께할 팀원을 모아 보세요.' : '아직 다른 팀원이 없어요.'}</Text>}
 
-        {isAdmin && <TeamNews navigation={navigation} />}
+        </>}
+
+        {/* 멤버 줄이 다 놓인 뒤에 */}
+        {isAdmin && (members.length > 0 || membersFailed) && <TeamNews navigation={navigation} />}
       </ScrollView>
       <MemberSheet id={picked} onClose={() => setPicked(null)} />
       {isAdmin && <InviteSheet visible={inviting} onClose={() => setInviting(false)} />}

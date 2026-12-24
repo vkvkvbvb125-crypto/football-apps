@@ -10,7 +10,7 @@ const rpcCalls = [];
 const query = (table) => {
   const q = { table, filters: {} };
   const b = {
-    select: () => b, order: () => b, single: () => b,
+    select: () => b, order: () => b, limit: () => b, single: () => b,
     eq: (k, v) => ((q.filters[k] = v), b),
     upsert: (row) => ((q.upsert = row), b),
     then: (ok, fail) => new Promise((resolve) => pending.push({ ...q, resolve })).then(ok, fail),

@@ -20,7 +20,8 @@ import { RosterScreen } from '../features/attendance/screens/RosterScreen';
 import { MatchDetailScreen } from '../features/attendance/screens/MatchDetailScreen';
 import { MatchFormScreen } from '../features/attendance/screens/MatchFormScreen';
 import { BookingScreen } from '../features/booking/BookingScreen';
-import { HiringScreen } from '../features/open/OpenScreens';
+import { ApplicationsScreen } from '../features/recruit/ApplicationsScreen';
+import { HiringScreen } from '../features/recruit/HiringScreen';
 import { SettlementFormScreen } from '../features/settlement/screens/SettlementFormScreen';
 import { SettlementAccountScreen } from '../features/settlement/screens/SettlementAccountScreen';
 import { PastSettlementsScreen } from '../features/settlement/screens/PastSettlementsScreen';
@@ -206,6 +207,7 @@ export function RootNavigator() {
             <Stack.Screen name="Records" options={push} component={RecordsScreen} />
             <Stack.Screen name="AppSettings" options={push} component={AppSettingsScreen} />
             <Stack.Screen name="Hiring" options={push} component={HiringScreen} />
+            <Stack.Screen name="Applications" options={push} component={ApplicationsScreen} />
           </>
         )}
       </Stack.Navigator>

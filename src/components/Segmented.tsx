@@ -14,12 +14,14 @@ interface Props<K extends string> {
   onChange: (key: K) => void;
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
+  /** 화면을 통째로 바꾸는 탭(.xtabs) — 고른 칸을 민트 면으로 채운다 */
+  solid?: boolean;
 }
 
 const PAD = 2;
 const GAP = 8;
 
-export function Segmented<K extends string>({ options, value, onChange, accessibilityLabel, style }: Props<K>) {
+export function Segmented<K extends string>({ options, value, onChange, accessibilityLabel, style, solid }: Props<K>) {
   const [width, setWidth] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.key === value));
   const itemW = width > 0 ? (width - PAD * 2 - GAP * (options.length - 1)) / options.length : 0;
@@ -44,7 +46,7 @@ export function Segmented<K extends string>({ options, value, onChange, accessib
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
     >
-      {itemW > 0 && <Animated.View pointerEvents="none" style={[styles.pill, { width: itemW, transform: [{ translateX: x }] }]} />}
+      {itemW > 0 && <Animated.View pointerEvents="none" style={[styles.pill, solid && styles.solid, { width: itemW, transform: [{ translateX: x }] }]} />}
       {options.map((o) => {
         const on = o.key === value;
         return (
@@ -55,7 +57,7 @@ export function Segmented<K extends string>({ options, value, onChange, accessib
             aria-selected={on}
             style={styles.item}
           >
-            <Text style={[styles.text, on && styles.textOn]}>{o.label}</Text>
+            <Text style={[styles.text, on && (solid ? styles.textSolid : styles.textOn)]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -82,4 +84,6 @@ const styles = StyleSheet.create({
   item: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 8, borderRadius: 10 },
   text: { color: colors.textBody, ...font.control, ...font.num, lineHeight: 24, textAlign: 'center' },
   textOn: { color: colors.green },
+  solid: { backgroundColor: colors.greenFill },
+  textSolid: { color: colors.onGreen, fontWeight: '800' },
 });

@@ -20,10 +20,13 @@ import { signOutWithCleanup } from '../../../lib/sessionCleanup';
 import { SPORTS, type Sport } from '../../../lib/sport';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font } from '../../../theme';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { matchWhen } from '../../attendance/utils/matchWhen';
 import { AccountLinks } from '../../account/AccountLinks';
 import { FieldError } from '../../auth/components/AuthFields';
 import { cleanCode, MIN_CODE, usePendingInvite } from '../stores/pendingInviteStore';
-import { useTeamStore } from '../stores/teamStore';
+import { MaybeMadeError, useTeamStore } from '../stores/teamStore';
+import type { Team } from '../services/teamService';
 import { useRegionSearch } from '../useRegionSearch';
 import type { Region } from '../utils/region';
 
@@ -45,6 +48,8 @@ export function TeamStartScreen({ navigation, route }: any) {
   const [code, setCode] = useState(invite ?? '');
   const [tried, setTried] = useState(false);
   const [error, setError] = useState('');
+  const [made, setMade] = useState<Team[]>([]); // 답을 못 받은 사이 생긴 내 팀 — 방금 만든 팀인지 사용자가 고른다
+  const [asking, setAsking] = useState(false);
   const lock = useLock();
   const busy = lock.busy('team');
 
@@ -56,7 +61,8 @@ export function TeamStartScreen({ navigation, route }: any) {
     setCode(invite);
   }, [invite]);
 
-  const submit = () => {
+  const submit = (picked?: string) => {
+    setAsking(false);
     setTried(true);
     if (way === 'create' ? !name.trim() : code.length < MIN_CODE) return;
     void lock.run('team', async () => {
@@ -65,13 +71,15 @@ export function TeamStartScreen({ navigation, route }: any) {
       try {
         let done = '팀에 들어왔어요';
         if (way === 'create') {
-          const saved = await store.createTeam(name.trim(), sport, region ? { placeName: region.name, address: region.name, latitude: region.latitude, longitude: region.longitude } : undefined);
-          done = saved ? '팀을 만들었어요' : '팀을 만들었어요. 활동 지역은 저장하지 못했으니 팀 설정에서 다시 골라 주세요';
+          const saved = await store.createTeam(name.trim(), sport, region ? { placeName: region.name, address: region.name, latitude: region.latitude, longitude: region.longitude } : undefined, picked);
+          if (picked && picked !== 'new') done = saved ? '팀을 열었어요' : '팀을 열었어요. 활동 지역은 저장하지 못했으니 팀 설정에서 골라 주세요';
+          else done = saved ? '팀을 만들었어요' : '팀을 만들었어요. 활동 지역은 저장하지 못했으니 팀 설정에서 다시 골라 주세요';
         } else if (await store.joinTeam(code)) done = '이미 들어가 있는 팀이에요';
         const team = useTeamStore.getState().activeTeam?.team.name;
         if (pushed) navigation.popTo('Main', { screen: 'Home' });
         if (team) showToast({ message: `${done} · ${team}` });
       } catch (e) {
+        if (e instanceof MaybeMadeError) { setMade(e.made); setAsking(true); return; }
         setError(errorText(e, way === 'create' ? '팀을 만들지 못했어요. 잠시 뒤 다시 시도해 주세요' : '팀에 들어가지 못했어요. 잠시 뒤 다시 시도해 주세요'));
       }
     });
@@ -88,7 +96,7 @@ export function TeamStartScreen({ navigation, route }: any) {
       title="내 팀 시작하기" leave="back" onLeave={leave} step={way ?? 'start'}
       submitLabel={way === 'create' ? '팀 만들기' : way === 'join' ? '이 팀에 참여하기' : undefined}
       submitting={busy} submittingLabel={way === 'create' ? '팀을 만드는 중' : '참여하는 중'}
-      onSubmit={submit} error={error}
+      onSubmit={() => submit()} error={error}
       footer={!way && (
         <>
           <Text style={styles.note}>팀을 만든 사람은 팀장이 돼요. 내 정보에서 다른 팀에도 참여할 수 있어요.</Text>
@@ -127,13 +135,23 @@ export function TeamStartScreen({ navigation, route }: any) {
       {way === 'join' && (
         <>
           <FieldLabel>초대 코드</FieldLabel>
-          <Field value={code} onChangeText={(t) => { setCode(cleanCode(/code=([a-z0-9]+)/i.exec(t)?.[1] ?? t)); setError(''); }} editable={!busy} placeholder="팀장에게 받은 코드" autoCapitalize="none" autoCorrect={false} autoComplete="off" accessibilityLabel="초대 코드" error={(tried && code.length < MIN_CODE) || !!error} returnKeyType="done" onSubmitEditing={submit} />
+          <Field value={code} onChangeText={(t) => { setCode(cleanCode(/code=([a-z0-9]+)/i.exec(t)?.[1] ?? t)); setError(''); }} editable={!busy} placeholder="팀장에게 받은 코드" autoCapitalize="none" autoCorrect={false} autoComplete="off" accessibilityLabel="초대 코드" error={(tried && code.length < MIN_CODE) || !!error} returnKeyType="done" onSubmitEditing={() => submit()} />
           {tried && code.length < MIN_CODE && <FieldError>{`초대 코드는 영문과 숫자 ${MIN_CODE}자리 이상이에요`}</FieldError>}
           <Text style={styles.hint}>코드는 팀장이 팀원 초대에서 보낼 수 있어요. 받은 초대 링크를 눌러도 채워져요.</Text>
         </>
       )}
       <Sheet visible={choosing} onClose={() => setChoosing(false)} title="활동 지역">
         <RegionPicker onPick={(r) => { setRegion(r); setChoosing(false); }} picked={!!region} />
+      </Sheet>
+      <Sheet visible={asking} onClose={() => setAsking(false)} title="방금 만든 팀인가요?">
+        <Text style={styles.ask}>연결이 끊겨 답을 받지 못했는데, 그사이 내가 만든 팀이 있어요. 맞는 팀을 고르면 그 팀으로 들어가요. 이름은 만든 그대로 열려요.</Text>
+        <ListGroup plain>
+          {made.map((t) => {
+            const at = matchWhen(t.created_at);
+            return <ListRow key={t.id} icon="shield" title={t.name} sub={[t.sport && SPORTS[t.sport]?.label, t.home_place_name, `${at.date} ${at.time}에 만듦`].filter(Boolean).join(' · ')} onPress={() => submit(t.id)} />;
+          })}
+        </ListGroup>
+        <PrimaryButton quiet label="아니요, 새 팀 만들기" onPress={() => submit('new')} style={styles.askNew} />
       </Sheet>
     </FormScreen>
   );
@@ -174,5 +192,7 @@ const styles = StyleSheet.create({
   hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
   note: { color: colors.textMuted, ...font.sub, lineHeight: 20 },
   regions: { minHeight: 320 },
+  ask: { marginBottom: 8, color: colors.textBody, ...font.body, lineHeight: 24 },
+  askNew: { marginTop: 16 },
   none: { paddingVertical: 24, color: colors.textMuted, ...font.body, lineHeight: 24, textAlign: 'center' },
 });

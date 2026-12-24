@@ -92,6 +92,7 @@ globalThis.__host = (name) => {
     StyleSheet: { create: (s) => s, flatten: (s) => s, hairlineWidth: 1, absoluteFill: {}, absoluteFillObject: {} },
     Platform: { OS: 'ios', select: (o) => o.ios ?? o.native ?? o.default },
     Alert: { alert: (title, message, buttons) => alerts.push({ title, message, buttons }) },
+    Share: { share: (o) => wait('share', '창', o) },
     Linking: { openURL: async () => {}, openSettings: async () => {} },
     createNativeStackNavigator: () => ({ Navigator: 'Stack.Navigator', Screen: 'Stack.Screen' }),
     createNavigationContainerRef: () => ({ current: null }),
@@ -130,7 +131,7 @@ registerHooks({
       return stub('const f = globalThis.__fake; export const { fetchTeamMembers, updateTeamHomeLocation, updateTeamName, updateMemberRole, updateMemberSkillTag, removeMember, fetchRemovalImpact, fetchMyMemberships, createTeam, joinTeamByInvite } = f;');
     if (/placeService$/.test(spec)) return stub('export const searchPlaces = (q) => globalThis.__fake.searchPlaces(q);');
     // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
-    if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(['HiringScreen', spec.split('/').pop()].map((n) => `export const ${n} = () => null;`).join('') );
+    if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(`export const ${spec.split('/').pop()} = () => null;`);
     if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const signOutWithCleanup = async () => {};');
     if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, askPermissions: false, checkSeen() {}, markSeen() {}, markAsked() {} }; export const useOnboardingStore = (sel) => sel(s);');
     if (/^expo-auth-session\/build\/QueryParams$/.test(spec)) return { url: pathToFileURL(join(root, 'node_modules', `${spec}.js`)).href, shortCircuit: true };

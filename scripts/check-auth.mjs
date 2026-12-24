@@ -146,27 +146,69 @@ pending.length = 0;
 const make = (name = '새 팀') => { const p = useTeamStore.getState().createTeam(name, 'futsal'); p.catch(() => {}); return p; };
 const mine = async (...list) => (await take('fetchMyMemberships', '나')).resolve(list);
 useTeamStore.setState({ memberships: [], activeTeam: null, loaded: true });
-// 서버는 만들었는데 답이 끊김 → 바로 확인해 그 팀으로 들어간다
+useAuthStore.setState({ session: { user: { id: '나' } } });
+// 답을 못 받으면 스스로 정하지 않는다: 그사이 생긴 내 팀을 보여 주고 고르게 한다
+const cut = () => new TypeError('Failed to fetch');
+const own = (id, name, more = {}) => { const t = team(id, name); return { ...t, team: { ...t.team, created_by: '나', created_at: '2026-12-24T01:00:00Z', ...more } }; };
+const asks = async (p, ids) => { const e = await p.then(() => assert.fail('묻지 않고 들어감'), (e) => e); assert.deepEqual(e.made?.map((t) => t.id), ids, e.message); };
+const pick = (name, picked, region) => { const p = useTeamStore.getState().createTeam(name, 'futsal', region, picked); p.catch(() => {}); return p; };
+const asked = (kind) => pending.some((x) => x.kind === kind);
 let p = make();
-(await take('createTeam', '새 팀')).reject(new TypeError('Failed to fetch'));
-await mine(team('t1', '새 팀'));
-await mine(team('t1', '새 팀'));
+(await take('createTeam', '새 팀')).reject(cut());
+await mine(own('t1', '새 팀'));
+await asks(p, ['t1']);
+assert.equal(useTeamStore.getState().activeTeam, null, '고르기 전에 팀을 염');
+p = pick('새 팀', 't1');
+await mine(own('t1', '새 팀'));
 await p;
-assert.equal(useTeamStore.getState().activeTeam.team.id, 't1');
-// 확인까지 끊김 → 다시 누르면 만들기 전에 먼저 확인한다
+assert.equal(useTeamStore.getState().activeTeam.team.id, 't1'); assert.ok(!asked('createTeam'));
+// 확인까지 끊김 → 다시 누르면 만들기 전에 먼저 확인한다. 이름이 같은 팀이 둘이면 둘 다 보여 준다
 p = make('둘째');
-(await take('createTeam', '둘째')).reject(new TypeError('Failed to fetch'));
-(await take('fetchMyMemberships', '나')).reject(new TypeError('Failed to fetch'));
+(await take('createTeam', '둘째')).reject(cut());
+(await take('fetchMyMemberships', '나')).reject(cut());
 await assert.rejects(p, /두 번 만들어지지 않게/);
 keepInvite('abcd1234efgh');
 p = make('둘째');
-await mine(team('t1', '새 팀'), team('t2', '둘째'));
-await settle();
-assert.ok(!pending.some((x) => x.kind === 'createTeam'), '이미 만든 팀을 또 만듦');
-assert.equal(invite(), null, '팀에 들어서기 전에 초대를 지우지 않음 — 참여 화면이 또 열린다');
-await mine(team('t1', '새 팀'), team('t2', '둘째'));
+await mine(own('t1', '새 팀'), own('t2', '둘째'), own('t3', '둘째'));
+await asks(p, ['t2', 't3']);
+assert.ok(!asked('createTeam'), '묻기 전에 또 만듦');
+// 이름을 고쳐 적고 다시 눌러도 남의 팀·다른 기기에서 만든 팀 이름을 바꾸지 않는다
+p = make('셋째');
+await mine(own('t1', '새 팀'), own('t2', '둘째', { home_place_name: '부산' }), own('t3', '둘째'));
+await asks(p, ['t2', 't3']); assert.ok(!asked('updateTeamName'), '고르기 전에 이름을 바꿈');
+p = pick('셋째', 't2', { placeName: '서울 송파구', address: '서울 송파구', latitude: 1, longitude: 2 });
+await mine(own('t1', '새 팀'), own('t2', '둘째', { home_place_name: '부산' }), own('t3', '둘째'));
 await p;
-assert.equal(useTeamStore.getState().activeTeam.team.id, 't2');
+assert.equal(useTeamStore.getState().activeTeam.team.id, 't2'); assert.ok(!asked('updateTeamName') && !asked('updateTeamHomeLocation'), '이미 정해 둔 지역을 덮음');
+assert.equal(invite(), null, '팀에 들어서기 전에 초대를 지우지 않음 — 참여 화면이 또 열린다');
+// 그사이 초대로 들어가거나 남의 팀에서 팀장이 된 것은 내가 만든 팀이 아니다 → 묻지 않고 새로 만든다
+p = make('넷째');
+(await take('createTeam', '넷째')).reject(cut());
+await mine(own('t1', '새 팀'), own('t2', '둘째'), own('t3', '둘째'), own('t4', '초대받은 팀', { created_by: '남' }));
+await assert.rejects(p, /두 번 만들어지지 않게/);
+p = make('넷째');
+await mine(own('t1', '새 팀'), own('t2', '둘째'), own('t3', '둘째'), own('t4', '초대받은 팀', { created_by: '남' }));
+(await take('createTeam', '넷째')).resolve('t5');
+await mine(own('t5', '넷째'));
+await p;
+assert.equal(useTeamStore.getState().activeTeam.team.id, 't5');
+// '아니요, 새로 만들기' → 본 팀은 다시 묻지 않고 만든다
+p = make('다섯째');
+(await take('createTeam', '다섯째')).reject(cut());
+await mine(own('t5', '넷째'), own('t6', '다른 기기 팀'));
+await asks(p, ['t6']);
+p = pick('다섯째', 'new');
+(await take('createTeam', '다섯째')).reject(cut());
+await mine(own('t5', '넷째'), own('t6', '다른 기기 팀'), own('t7', '다섯째'));
+await asks(p, ['t7']);
+p = pick('다섯째', 't7'); await mine(own('t7', '다섯째')); await p;
+// 원래 있던 팀을 모른다(목록을 못 불러왔다) → 예전 팀을 방금 만든 팀으로 보지 않고 모두 보여 준다
+useTeamStore.setState({ memberships: [], activeTeam: null, loaded: true, membershipsFailed: true });
+p = make('여섯째');
+(await take('createTeam', '여섯째')).reject(cut());
+await mine(own('t1', '예전 팀'), own('t8', '여섯째'));
+await asks(p, ['t1', 't8']); assert.equal(useTeamStore.getState().activeTeam, null);
+p = pick('여섯째', 't8'); await mine(own('t1', '새 팀'), own('t8', '여섯째')); await p;
 // 서버가 거절한 것은 만들어지지 않은 것 — 확인하지 않고 그대로 알린다
 p = make('셋째');
 (await take('createTeam', '셋째')).reject({ code: '42501', message: '거절' });

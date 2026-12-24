@@ -74,7 +74,7 @@ export function ProfileScreen({ navigation }: any) {
             ))}
           </View>
         )}
-        {data && teams > 1 && <Text style={styles.note}>참여 중인 {teams}개 팀의 기록을 더했어요.</Text>}
+        {teams > 1 && <Text style={styles.note}>참여 중인 {teams}개 팀의 기록을 더해서 보여 드려요.</Text>}
 
         <SectionTitle title="내 활동" />
         <ListGroup>

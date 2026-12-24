@@ -21,7 +21,7 @@ const take = async (kind, key) => {
 const query = (table) => {
   const q = { filters: {} };
   const b = {
-    select: () => b, order: () => b, single: () => b, in: () => b,
+    select: () => b, order: () => b, limit: () => b, single: () => b, in: () => b,
     eq: (k, v) => ((q.filters[k] = v), b),
     then: (ok, fail) => wait(`from:${table}`, q.filters.team_id ?? '?', q).then(ok, fail),
   };

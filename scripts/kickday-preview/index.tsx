@@ -1,6 +1,6 @@
 // Kickday 시안 대조 캡처용 웹 미리보기 진입점 — 앱 번들에는 들어가지 않는다 (scripts/ 아래, 앱 진입점은 index.ts).
 // 실제 MainTabNavigator·HomeScreen 을 시안과 같은 예시 데이터로 띄운다. 스토어 불러오기 함수는 아무것도 안 하게 바꿔 네트워크·DB 를 쓰지 않는다.
-// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
+// 주소: ?role=admin|member &weather[=rain] &booked &nofav &geo &state=voted|pending-venue|waiting|absent|locked|long|empty|loading|error &many &pend(나 말고 셋이 미응답) &settle=none|pending|past|allpaid|two|long|surplus &noaccount &posts=none|error|loading &set=error|loading|none &solo &longteam &fail &notify=partial|none|fail &tab=화면 이름 &rec=none|loading|error|nogoals &notes=none|error|loading &plan=handover|mixed|alone|member|error &perm=off|unknown|web &offline[=empty] &blocked(전체 오류) &recruit=many|none|error &day=pre|live|post|auto &teams=3 &squad=none|big &external &saved(기록 중단) &records=error|local|stuck|none &voted. 시계는 shots.mjs 가 2026-12-24 10:00 KST 로 고정한다(&now= 로 바꿈).
 // 매치데이는 이미 진행된 것으로 만든 자료를 멈춘 타이머와 함께 보인다. 타이머 시작과 소리는 아래에서 막아 둔다 — 호루라기는 어떤 경우에도 울리지 않는다.
 import { registerRootComponent } from 'expo';
 import { prepareStart } from './start';
@@ -14,7 +14,9 @@ import { MatchDetailScreen } from '../../src/features/attendance/screens/MatchDe
 import { MatchFormScreen } from '../../src/features/attendance/screens/MatchFormScreen';
 import { BookingScreen } from '../../src/features/booking/BookingScreen';
 import { useBookingStore } from '../../src/features/booking/bookingStore';
-import { HiringScreen } from '../../src/features/open/OpenScreens';
+import { ApplicationsScreen } from '../../src/features/recruit/ApplicationsScreen';
+import { HiringScreen } from '../../src/features/recruit/HiringScreen';
+import { recruiting } from '../../src/features/recruit/recruitService';
 import { SettlementFormScreen } from '../../src/features/settlement/screens/SettlementFormScreen';
 import { SettlementAccountScreen } from '../../src/features/settlement/screens/SettlementAccountScreen';
 import { PastSettlementsScreen } from '../../src/features/settlement/screens/PastSettlementsScreen';
@@ -89,7 +91,7 @@ const addMatches = (inputs: unknown[]) => {
 };
 const fav = (id: string, name: string, default_fee: number | null) => ({ id, team_id: 't1', name, default_fee, booking_url: null, created_by: 'm1', created_at: iso('2026-12-01T00:00:00+09:00') });
 useBookingStore.setState({ teamId: 't1', loaded: true, error: null, load: noop, favorites: params.has('nofav') ? [] : [fav('f1', '잠실 풋살파크 A구장', 150000)], addFavorite: noop,
-  byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
+  byMatch: params.has('booked') ? { g1: { match_id: 'g1', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: params.has('late') ? 'https://example.com/book' : null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') }, g0: { match_id: 'g0', team_id: 't1', venue_name: '잠실 풋살파크 A구장', fee: 150000, booking_ref: null, booking_url: null, memo: '조끼 대여 포함', created_by: 'm1', created_at: iso('2026-12-21T00:00:00+09:00'), updated_at: iso('2026-12-21T00:00:00+09:00') } } : {} } as never);
 // 서버 함수: 예보·장소 검색은 예시 응답, 알림은 보내지 않고 결과만 흉내낸다 (&notify=partial|none|fail, 없으면 모두 성공)
 const sendNotice = ({ userIds, excludeUserId }: { userIds?: string[]; excludeUserId?: string }) => {
   const n = userIds?.filter((id) => id !== excludeUserId).length ?? members.length - 1;
@@ -99,8 +101,13 @@ const sendNotice = ({ userIds, excludeUserId }: { userIds?: string[]; excludeUse
   return { error: null, data: { sent: n, recipients: n, result: { data: Array.from({ length: n }, (_, i) => ({ status: how === 'partial' && i % 2 ? 'error' : 'ok' })) } } };
 };
 const place = (id: string, place_name: string, address: string, lat: number, lng: number) => ({ id, name: place_name, category: '스포츠,레저 > 풋살장', address, phone: '', latitude: lat, longitude: lng });
+// &late[=matches|booking] (일정까지 | 구장비만) — 화면이 뜬 뒤에 finishLate() 를 불러야 공지·정산·예약·편성·기록·날씨·간편 로그인 답이 온다 (늦게 온 자료가 버튼을 미는지 재는 용)
+const late = params.has('late');
+let arrive = () => {};
+const arrived = late ? new Promise<void>((ok) => (arrive = ok)) : Promise.resolve();
+(globalThis as any).arrived = arrived;
 const wx = params.get('weather');
-Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : ({ error: null, data: name === 'fetch-weather'
+Object.defineProperty(supabase, 'functions', { value: { invoke: async (name: string, options?: { body: never }) => name === 'notify-team' ? sendNotice(options!.body) : (name === 'fetch-weather' && await arrived, { error: null, data: name === 'fetch-weather'
   ? wx === 'rain' ? { available: true, range: 'short', temperature: '4', precipitationChance: '80', precipitationType: '1', sky: '4' } : { available: true, range: 'short', temperature: '3', precipitationChance: '10', precipitationType: '0', sky: '1' }
   : name === 'search-places' ? { results: [place('k1', '하이파이브 스타디움 1구장', '서울 성동구 성수동', 37.52, 127.08), place('k2', '뚝섬 풋살장', '서울 광진구 자양동', 37.53, 127.07)] } : {} }) } });
 // 회원 탈퇴는 예시 응답만 — &fail 이면 실패, 성공해도 아무것도 지우지 않는다
@@ -111,6 +118,7 @@ const plans: Record<string, unknown[]> = {
 };
 const planIs = params.get('plan') ?? (role === 'admin' ? 'handover' : 'member');
 supabase.rpc = (async (name: string) => {
+  if (name === 'account_deletion_plan') await arrived;
   if (name === 'account_deletion_plan') return planIs === 'error' ? { data: null, error: { message: 'network' }, status: 0 } : { data: plans[planIs] ?? [], error: null, status: 200 };
   if (name === 'delete_my_account') { await new Promise((r) => setTimeout(r, 300)); return params.has('fail') ? { data: null, error: { message: 'boom', code: 'XX000' }, status: 500 } : { data: null, error: null, status: 204 }; }
   return { data: { sync: 'no_settlement' }, error: null, status: 200 };
@@ -185,7 +193,7 @@ if (settle === 'surplus') Object.assign(dues, { totalAmount: 123456, perPerson: 
 const finished = settle === 'pending' || settle === 'two';
 useSettlementStore.setState({
   current: settle === 'none' || settle === 'pending' ? null : settle === 'allpaid' ? { ...dues, shares: dues.shares.map((x) => ({ ...x, paid: true })) } : dues,
-  others: settle === 'two' ? [{ ...dues, id: 's2', memo: '12월 12일 구장비' }] : [],
+  others: settle === 'two' ? [{ ...dues, id: 's2', matchId: 'h1', memo: '12월 12일 구장비' }] : [],
   past: settle === 'none' || settle === 'pending' ? [] : pastDues,
   pendingMatches: finished ? [{ matchId: 'g0', label: '12월 19일 (토) · 잠실 풋살파크 A구장', attendCount: 10, daysSince: 4 }] : [],
   account: params.has('noaccount') ? null : bank, loadAccount: noop,
@@ -220,12 +228,19 @@ const tables: Record<string, any[]> = {
   settlement_shares: params.has('owes') ? [{ team_member_id: 'm3', exempt: false, confirmed_at: null, settlements: { status: 'open' } }] : [],
   teams: [team], team_members: members.map((m) => ({ id: m.id })),
 };
+// &made=1|2 — 팀 만들기 답이 끊긴 사이 내가 만든 팀이 생겨 있다 (start.tsx 의 create_team 과 함께)
+if (params.has('made')) {
+  tables.teams = [{ ...team, id: 't1', home_place_name: null, created_at: iso('2026-12-24T09:59:00+09:00') }, { ...team, id: 't9', name: '왕십리 유나이티드 풋살 클럽 토요일 야간반', home_place_name: '서울 성동구', created_at: iso('2026-12-24T09:41:00+09:00') }].slice(0, Number(params.get('made')));
+  tables.team_members = tables.teams.map((t) => ({ id: `mm-${t.id}`, team_id: t.id, user_id: 'u1', role: 'admin', joined_at: t.created_at }));
+}
 const realFrom = supabase.from.bind(supabase);
 (supabase as never as { from: unknown }).from = (table: string) => {
   if (!tables[table]) return realFrom(table as never);
   const q = { op: 'select', row: {} as any, on: 'id', hits: [] as ((r: any) => boolean)[], single: false };
   const run = async () => {
     const stuck = table === 'team_settings' ? settingsAre : /announcements|polls/.test(table) ? postsAre : null;
+    if (/announcements|polls/.test(table)) await arrived;
+    if (params.has('late') && table === 'polls') await new Promise((r) => setTimeout(r, 400)); // 공지보다도 늦게
     if (stuck === 'loading') await new Promise(() => {});
     await new Promise((r) => setTimeout(r, q.op === 'select' ? 20 : 300));
     if (q.op === 'select' ? stuck === 'error' : params.has('fail')) return { data: null, error: { message: 'network' } };
@@ -295,8 +310,13 @@ if (day) {
   const none = day === 'pre' || reads === 'none';
   const goals = none || reads === 'error' ? [] : [goal(1, x, 'm1', 'm3', 1), goal(2, y, ext ? null : 'm2', null, 1), goal(3, x, 'm5', null, 1), goal(4, y, ext ? null : 'm4', ext ? null : 'm6', 2), goal(5, x, 'm1', 'm7', 2)];
   const change = (f: (s: any) => object) => async (...a: any[]) => useMatchdayStore.setState((s: any) => (f as any)(s, ...a));
-  useMatchdayStore.setState({ load: noop, retry: noop, discard: noop, teamId: 't1', matchId: 'g1', available: reads === 'error' ? null : reads !== 'local', error: reads === 'error' ? '연결이 끊겼어요' : reads === 'stuck' ? '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 팀장만 기록할 수 있어요' : null,
-    pending: reads === 'local' ? 2 : 0, stuck: reads === 'stuck' ? 1 : 0, goals, quarters: none || reads === 'error' ? [] : [{ match_id: 'g1', quarter: 1, ended_at: iso('2026-12-26T20:12:00+09:00') }],
+  // &records=stuck 거절된 골 하나 · local 못 올린 골 둘 · notables 기록 표가 없는 서버
+  const unsent = (reads === 'stuck' ? goals.slice(-1) : reads === 'local' || reads === 'notables' ? goals.slice(-2) : []).map((g) => ({ id: g.id, goal: g, remove: false, stuck: reads === 'stuck', reason: '팀장만 기록할 수 있어요' }));
+  // &autoend — 두 번째로 누른 뒤(득점자를 고른 뒤) 경기 시각을 4시간 반 전으로 바꿔 자동 종료된 것으로 만든다. 시계도 타이머도 돌리지 않는다
+  if (params.has('autoend')) { let n = 0; document.addEventListener('click', () => ++n === 2 && setTimeout(() => patchMatch({ match_date: new Date(Date.now() - 4.5 * 3600_000).toISOString() }), 50), true); }
+  useMatchdayStore.setState({ load: async () => reads !== 'local' && reads !== 'error', retry: async () => { await new Promise((ok) => setTimeout(ok, 300)); }, teamId: 't1', unsent, noTables: reads === 'notables',
+    discard: async (id?: string) => useMatchdayStore.setState((s) => ({ stuck: 0, error: null, unsent: s.unsent.filter((u) => id && u.id !== id), goals: s.goals.filter((g) => !s.unsent.some((u) => u.id === g.id && (!id || u.id === id))) })), matchId: 'g1', available: reads === 'error' ? null : reads !== 'local' && reads !== 'notables', error: reads === 'error' ? '연결이 끊겼어요' : reads === 'stuck' ? '기록 1건을 서버에 올리지 못했어요 · 이 기기에만 남아 있어요: 팀장만 기록할 수 있어요' : null,
+    pending: reads === 'local' || reads === 'notables' ? 2 : 0, stuck: reads === 'stuck' ? 1 : 0, goals, quarters: none || reads === 'error' ? [] : [{ match_id: 'g1', quarter: 1, ended_at: iso('2026-12-26T20:12:00+09:00') }],
     checkins: ids.slice(0, day === 'pre' ? 4 : 9).map((id) => ({ match_id: 'g1', team_id: 't1', team_member_id: id, checked_in_at: iso('2026-12-26T19:50:00+09:00') })) as never,
     mvpVotes: (none ? [] : ['m3', 'm4', 'm5', ...(params.has('voted') ? ['m1'] : [])]).map((v, i) => ({ match_id: 'g1', team_id: 't1', voter_id: v, candidate_id: i === 1 ? 'm6' : 'm2', updated_at: iso('2026-12-26T22:00:00+09:00') })) as never,
     memberRecords: ids.slice(0, 5).map((id, i) => ({ team_member_id: id, team_id: 't1', goals: 9 - i, assists: 2 + i, wins: 0, draws: 0, losses: 0, attend_count: 12, checkins: 9, mvps: i === 0 ? 2 : 0 })) as never,
@@ -314,13 +334,33 @@ if (day) {
   useTimerStore.setState({ load: noop, set, answer: (k: string) => set(k, paused), clocks: { [key]: none || day !== 'live' ? null : (paused as never) }, interrupted: params.has('saved') ? { [key]: paused as never } : {} });
 }
 
+// &recruit=many|none|error — 모집·가입 신청 서버가 생긴 뒤의 모습. 없으면 지금 앱 그대로(준비 중)
+const recruit = params.get('recruit');
+if (recruit) {
+  let waiting = recruit === 'none' ? [] : [['김서진', 'FW'], ['박지호', 'GK'], ['유하린', 'DF']].map(([name, position], i) => ({ id: `r${i}`, name, position, note: '주말 저녁' }));
+  const late = async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); };
+  Object.assign(recruiting, { ready: true, post: async () => null, publish: late,
+    requests: async () => { if (recruit === 'error') throw new Error('network'); return waiting; },
+    decide: async (id: string) => { await late(); waiting = waiting.filter((r) => r.id !== id); return 'done' as const; } });
+}
+
+if (late) {
+  const hold = (store: any, empty: object) => { const full = Object.fromEntries(Object.keys(empty).map((k) => [k, store.getState()[k]])); store.setState(empty); return () => store.setState(full); };
+  const back = params.get('late') === 'booking' ? [hold(useBookingStore, { byMatch: {}, loaded: false })] : [
+    hold(useAnnouncementsStore, { announcements: [], loaded: false }), hold(usePollsStore, { polls: [], loaded: false }), hold(useBookingStore, { byMatch: {}, loaded: false }),
+    hold(useSettlementStore, { current: null, others: [], past: [], loaded: false }), hold(useAssignmentStore, { assignments: [], loaded: false }), hold(useRecordsStore, { data: null }),
+    ...(params.get('late') === 'matches' ? [hold(useAttendanceStore, { matches: [], loaded: false })] : []),
+  ];
+  (globalThis as never as { finishLate: () => void }).finishLate = () => { arrive(); back.forEach((f) => f()); };
+}
+
 const Stack = createNativeStackNavigator();
 function Preview() {
   useAppFonts();
   return (
     <SafeAreaProvider>
       <View style={{ flex: 1, backgroundColor: colors.bgRoot }}>
-        <NavigationContainer theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
+        <NavigationContainer ref={(n) => { (globalThis as any).go = n?.navigate; }} theme={{ ...DarkTheme, colors: { ...DarkTheme.colors, background: colors.bgRoot, card: colors.bgRoot } }}>
           <Stack.Navigator initialRouteName={params.has('blocked') ? 'ConnectionError' : 'Main'} screenOptions={{ headerShown: false }}>
             <Stack.Screen name="Main" component={MainTabNavigator} initialParams={{ screen: params.get('tab') ?? 'Home' }} />
             <Stack.Screen name="ConnectionError" component={ConnectionErrorScreen} />
@@ -343,6 +383,7 @@ function Preview() {
             <Stack.Screen name="PastSettlements" component={PastSettlementsScreen} />
             <Stack.Screen name="JoinTeam" component={TeamStartScreen} />
             <Stack.Screen name="Hiring" component={HiringScreen} />
+            <Stack.Screen name="Applications" component={ApplicationsScreen} />
           </Stack.Navigator>
         </NavigationContainer>
         <ToastHost />

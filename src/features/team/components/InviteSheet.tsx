@@ -8,8 +8,7 @@ import { Sheet } from '../../../components/Sheet';
 import { Text } from '../../../components/nativeText';
 import { colors, font } from '../../../theme';
 import { useTeamStore } from '../stores/teamStore';
-
-const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL;
+import { inviteLink } from '../utils/invite';
 
 export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const team = useTeamStore((s) => s.activeTeam?.team);
@@ -18,7 +17,7 @@ export function InviteSheet({ visible, onClose }: { visible: boolean; onClose: (
   if (!team) return null;
   const code = team.invite_code;
   const copy = () => code && Clipboard.setStringAsync(code).then(() => setNote('초대 코드를 복사했어요'), () => setNote('복사하지 못했어요. 코드를 길게 눌러 복사해 주세요'));
-  const share = () => Share.share({ message: `${team.name}에 초대할게요! 아래 링크를 눌러 참여해주세요.\n${SUPABASE_URL}/functions/v1/invite-redirect?code=${code}` }).catch(() => setNote('공유 창을 열지 못했어요. 코드를 복사해 보내 주세요'));
+  const share = () => Share.share({ message: `${team.name}에 초대할게요! 아래 링크를 눌러 참여해주세요.\n${inviteLink(code!)}` }).catch(() => setNote('공유 창을 열지 못했어요. 코드를 복사해 보내 주세요'));
   return (
     <Sheet visible={visible} onClose={onClose} title="팀원 초대">
       <ForestSurface>

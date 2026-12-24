@@ -13,12 +13,14 @@ interface Props {
   side: string;
   label: string;
   players: { id: string; name: string }[];
+  /** 고르는 사이 경기가 끝났거나 쿼터가 넘어갔다 */
+  note?: string;
   onGoal: (g: NewGoal) => void;
   onClose: () => void;
 }
 
 /** 열 때마다 새로 띄운다(key) — 고르던 것이 다음 골로 넘어가지 않게 */
-export function GoalSheet({ visible, side, label, players, onGoal, onClose }: Props) {
+export function GoalSheet({ visible, side, label, players, note, onGoal, onClose }: Props) {
   const [draft, setDraft] = useState<GoalDraft | null>(null);
   const saved = useRef(false); // 화면이 닫히기 전에 두 번 눌려도 한 골만
   const save = (g: NewGoal) => {
@@ -35,6 +37,7 @@ export function GoalSheet({ visible, side, label, players, onGoal, onClose }: Pr
   const scorer = players.find((p) => p.id === draft?.scorerId);
   return (
     <Sheet visible={visible} onClose={onClose} title={`${label} 득점`}>
+      {!!note && <Text style={styles.note} accessibilityRole="alert">{note}</Text>}
       <Text style={styles.hint} accessibilityLiveRegion="polite">
         {side === OPP ? '상대 팀은 점수만 기록해요.' : scorer ? `${scorer.name} 득점 · 도움을 준 선수를 고르세요.` : players.length > 0 ? '누가 넣었나요?' : '참석한 사람이 없어 점수만 기록할 수 있어요.'}
       </Text>
@@ -56,8 +59,9 @@ export function GoalSheet({ visible, side, label, players, onGoal, onClose }: Pr
           <PrimaryButton label="도움 없음" onPress={() => save({ side, scorerId: draft.scorerId, assistId: null })} style={styles.half} />
         </View>
       ) : (
-        <PrimaryButton quiet={side !== OPP} label={side === OPP ? '상대 득점 기록' : '점수만 기록 (자책골 등)'} onPress={() => save({ side, scorerId: null, assistId: null })} style={styles.only} />
+        <PrimaryButton quiet={side !== OPP} label={side === OPP ? '상대 득점 기록' : '점수만 기록'} onPress={() => save({ side, scorerId: null, assistId: null })} style={styles.only} />
       )}
+      {!draft && side !== OPP && <Text style={styles.help}>득점자 없이 점수만 1점 올라가요. 자책골도 여기로 넣지만 자책골이라는 표시는 남지 않아요.</Text>}
     </Sheet>
   );
 }
@@ -72,4 +76,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, marginTop: 16 },
   half: { flex: 1 },
   only: { marginTop: 16 },
+  note: { color: colors.gold, ...font.sub, lineHeight: 24, marginBottom: 8 },
+  help: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
 });

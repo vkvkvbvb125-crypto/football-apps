@@ -18,7 +18,6 @@ import type { GoalRow } from '../services/matchdayService';
 import { useMatchdayStore } from '../stores/matchdayStore';
 import { ArenaTop, Score, useScoreSize, type Side } from './Arena';
 import { GoalLog, goalTitle } from './GoalLog';
-import { GoalSheet } from './GoalSheet';
 
 export interface RecordView {
   sides: Side[];
@@ -28,22 +27,20 @@ export interface RecordView {
   quarter: number;
   scoreKey: string;
   info: string;
-  /** 그 편에서 고를 수 있는 선수 */
-  playersOf: (side: string) => { id: string; name: string }[];
+  /** 득점 추가 시트를 연다 — 시트는 화면이 들고 있어, 고르는 사이 경기가 자동으로 끝나도 닫히지 않는다 */
+  onScore: (side: Side) => void;
   nameOf: (id: string) => string;
 }
 
 function RecordArena({ v, stamp, center, children }: { v: RecordView; stamp: string; center?: ReactNode; children?: ReactNode }) {
-  const addGoal = useMatchdayStore((s) => s.addGoal);
   const { kit } = useScoreSize();
-  const [adding, setAdding] = useState({ side: v.sides[0], open: false, n: 0 });
   const two = v.sides.length === 2;
   const column = (s: Side, i: number) => (
     <View key={s.key} style={two ? styles.column : styles.narrow}>
       <Kit index={i} text={s.letter} size={kit} />
       {!s.letter && <Text style={styles.name} numberOfLines={1}>{s.label}</Text>}
       <Score side={s} index={i} scoreKey={v.scoreKey} />
-      <Pressable onPress={() => setAdding((a) => ({ side: s, open: true, n: a.n + 1 }))} accessibilityRole="button" accessibilityLabel={`${s.label} 득점 추가`} style={styles.add}>
+      <Pressable onPress={() => v.onScore(s)} accessibilityRole="button" accessibilityLabel={`${s.label} 득점 추가`} style={styles.add}>
         <Icon name="plus" size={16} color={colors.text} />
         <Text style={styles.addText}>득점</Text>
       </Pressable>
@@ -59,15 +56,6 @@ function RecordArena({ v, stamp, center, children }: { v: RecordView; stamp: str
         {v.sides.slice(1).map((s, i) => column(s, i + 1))}
       </View>
       {children}
-      <GoalSheet
-        key={adding.n}
-        visible={adding.open}
-        side={adding.side.key}
-        label={adding.side.label}
-        players={v.playersOf(adding.side.key)}
-        onGoal={(g) => void addGoal({ ...g, quarter: v.quarter })}
-        onClose={() => setAdding((a) => ({ ...a, open: false }))}
-      />
     </ForestSurface>
   );
 }

@@ -28,7 +28,7 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
   const { announcements, loaded, error, loadAnnouncements } = useAnnouncementsStore();
-  const { polls, error: pollError, loadPolls, deletePoll } = usePollsStore();
+  const { polls, loaded: pollsLoaded, error: pollError, loadPolls, deletePoll } = usePollsStore();
   const [sheet, setSheet] = useState<'write' | 'poll' | null>(null);
   const [voting, setVoting] = useState<string | null>(null);
   const reload = () => Promise.all([loadAnnouncements(), loadPolls()]);
@@ -52,7 +52,7 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
   return (
     <SafeAreaView style={styles.root}>
       <StackHeader title="공지사항" onBack={navigation.goBack} right={isAdmin ? <PrimaryButton compact icon="plus" label="작성" accessibilityLabel="공지 작성" onPress={() => setSheet('write')} /> : undefined} />
-      {!loaded && announcements.length === 0 ? (
+      {!pollsLoaded || (!loaded && announcements.length === 0) ? (
         <LoadingState />
       ) : (
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>

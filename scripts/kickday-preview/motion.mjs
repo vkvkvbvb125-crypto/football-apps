@@ -167,7 +167,7 @@ const tests = {
   },
   async '탭 전환'() {
     const page = await open('role=admin');
-    const move = page.evaluate(() => new Promise((done) => { const xs = new Set(); const t0 = performance.now(); const step = () => { for (const e of document.querySelectorAll('[dir=auto]')) if (e.innerText === '초대 코드') xs.add(Math.round(e.getBoundingClientRect().left)); performance.now() - t0 < 900 ? requestAnimationFrame(step) : done([...xs]); }; step(); }));
+    const move = page.evaluate(() => new Promise((done) => { const xs = new Set(); const t0 = performance.now(); const step = () => { for (const e of document.querySelectorAll('[dir=auto]')) if (e.innerText === '팀 운영') xs.add(Math.round(e.getBoundingClientRect().left)); performance.now() - t0 < 900 ? requestAnimationFrame(step) : done([...xs]); }; step(); }));
     await page.getByRole('tab', { name: '팀' }).click();
     const xs = await move;
     assert.ok(xs.length > 3, `x 변화 ${xs}`);
@@ -180,7 +180,7 @@ const tests = {
     await page.mouse.down();
     await page.waitForTimeout(900);
     await page.mouse.up();
-    await page.getByRole('button', { name: '새 정산' }).waitFor({ timeout: 3000 });
+    await page.getByText('총 비용', { exact: true }).waitFor({ timeout: 3000 });
     return '0.9초 누르고 떼면 정산으로';
   },
   async '투표 → 안내 줄·코트, 명단 칸 이동'() {
@@ -564,6 +564,16 @@ const tests = {
     await page.getByRole('button', { name: '팀 만들기', exact: true }).evaluate((b) => { b.click(); b.click(); });
     await page.locator('[role=tablist]').locator('visible=true').first().waitFor();
     assert.equal(await page.evaluate(() => globalThis.calls.create_team), 1);
+    // 답이 끊긴 사이 생긴 팀 — 묻기 전에는 들어가지도 또 만들지도 않고, 새로 만들기를 골라야 한 번 더 만든다
+    const lost = await open('start=team&made=2');
+    await lost.getByRole('radio', { name: /팀 만들기/ }).click();
+    await lost.getByRole('textbox', { name: '팀 이름' }).fill('킥데이 FC');
+    await lost.getByRole('button', { name: '팀 만들기', exact: true }).click();
+    await lost.getByText('방금 만든 팀인가요?').waitFor();
+    assert.equal(await lost.evaluate(() => globalThis.calls.create_team), 1);
+    await lost.getByRole('button', { name: '아니요, 새 팀 만들기' }).evaluate((b) => { b.click(); b.click(); });
+    await lost.locator('[role=tablist]').locator('visible=true').first().waitFor();
+    assert.equal(await lost.evaluate(() => globalThis.calls.create_team), 2);
     const inv = await open('start=login&link=' + encodeURIComponent('kickday://join?code=abcd1234efgh'));
     await inv.getByRole('button', { name: '이메일로 로그인' }).click();
     await inv.getByRole('textbox', { name: '이메일', exact: true }).fill('kickday@example.com');
@@ -604,6 +614,79 @@ const tests = {
     await money.waitForTimeout(400);
     assert.ok(low > 100 && (await top(money)) === 0, `다른 정산이 내려간 채 열림 ${low}`);
     return `편성 ${before} → 기록 ${live}, 득점 창 앞뒤 ${at} 유지`;
+  },
+  async '늦게 온 자료가 누를 버튼을 밀지 않음'() {
+    const cases = [
+      ['로그인', 'start=login', []], ['로그인(구글 없음)', 'start=login&social=none', []], ['간편 로그인', 'start=login', ['간편 로그인']],
+      ['홈 팀원', 'role=member&settle=past', []], ['홈 팀장', 'role=admin', []], ['홈 빈 일정', 'role=member&state=empty', []],
+      ['경기 상세 팀장(비)', 'role=admin&weather=rain&booked', ['>MatchDetail:g1']], ['경기 상세 팀원', 'role=member&weather&booked', ['>MatchDetail:g1']],
+      ['공지 팀원', 'role=member', ['>Announcements']], ['공지 팀장', 'role=admin', ['>Announcements']],
+      ['팀 홈 팀원', 'role=member&tab=Team', []], ['팀 정보 팀장', 'role=admin&tab=Team', []], ['팀 관리', 'role=admin&tab=Club', [], 'matches'],
+      ['정산 만들기', 'role=admin&booked&settle=pending', ['>SettlementForm:g0'], 'booking'], ['내 정보', 'role=member&tab=Profile', []],
+      ['탈퇴', 'role=admin&tab=Profile', ['설정', '회원 탈퇴']], ['매치데이 편성', 'role=admin&day=pre&now=2026-12-26T19:30:00%2B09:00&tab=Matchday', []],
+    ];
+    const bad = [];
+    const one = async ([name, query, taps, what = '']) => {
+      const page = await open(`${query}&late=${what}`, 'reduce'); // 등장 움직임은 밀림이 아니다
+      await page.setViewportSize({ width: 360, height: 1500 });
+      await page.waitForTimeout(400); // 창 높이로 크기가 정해지는 그림이 자리를 잡은 뒤에 잰다
+      for (const t of taps) {
+        if (t[0] === '>') await page.evaluate((to) => globalThis.go(to[0], { matchId: to[1] }), t.slice(1).split(':'));
+        else await page.getByRole('button', { name: t, exact: true }).locator('visible=true').last().click();
+        await page.waitForTimeout(700);
+      }
+      const moved = await page.evaluate(async () => {
+        const at = (x, y) => document.elementFromPoint(x, y)?.closest('[role=button],[role=tab],[role=switch],[role=radio],input,textarea');
+        const say = (e) => (e.getAttribute('aria-label') || e.placeholder || e.innerText || '?').split('\n')[0].slice(0, 24);
+        const box = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top].map(Math.round); };
+        const seen = () => [...document.querySelectorAll('[role=button],[role=tab],[role=switch],[role=radio],input,textarea')]
+          .map((e) => { const b = e.getBoundingClientRect(); return { e, name: say(e), p: box(e), c: [b.left + b.width / 2, b.top + b.height / 2] }; }).filter((o) => at(...o.c) === o.e);
+        const moved = (was) => was.flatMap((o) => {
+          if (/닫기$/.test(o.name)) return []; // 아래에 붙은 시트는 위로 자란다 — 닫기만 올라가고 아래 버튼은 그대로
+          if (o.e.isConnected) { const p = box(o.e); return Math.hypot(p[0] - o.p[0], p[1] - o.p[1]) > 1 ? [`${o.name} ${o.p}→${p}`] : []; }
+          const now = at(...o.c);
+          return now && say(now) !== o.name ? [`${o.name} 자리에 ${say(now)}`] : [];
+        });
+        const first = seen();
+        globalThis.finishLate();
+        await new Promise((ok) => setTimeout(ok, 250));
+        const out = moved(first);
+        const second = seen(); // 먼저 온 것만 보일 때 다시 잰다
+        await new Promise((ok) => setTimeout(ok, 900));
+        return { n: first.length, out: [...new Set([...out, ...moved(second)])] };
+      });
+      assert.ok(moved.n > 0, `${name}: 잴 버튼이 없음`);
+      if (moved.out.length) bad.push(`${name}: ${moved.out.join(' | ')}`);
+      await page.close();
+    };
+    for (let i = 0; i < cases.length; i += 6) await Promise.all(cases.slice(i, i + 6).map((c) => one(c).catch((e) => bad.push(`${c[0]}: ${e.message.split('\n')[0]}`))));
+    assert.equal(bad.length, 0, `밀림 ${bad.length}/${cases.length} — ${bad.join(' // ')}`);
+    return `${cases.length}개 화면에서 움직인 버튼 0`;
+  },
+  async '팀장 탭: 팀 관리·비용이 첫 화면, 갔다가 돌아옴'() {
+    const page = await open('role=admin&settle=two');
+    const tab = (name) => page.getByRole('tab', { name }).click();
+    const tap = (name) => page.getByRole('button', { name }).locator('visible=true').last().click();
+    const on = (name) => page.getByRole('header', { name, exact: true }).or(page.getByText(name, { exact: true })).locator('visible=true').first().waitFor({ timeout: 3000 });
+    await tap('팀 관리');
+    await on('팀 운영');
+    assert.equal(await page.getByRole('tab', { name: '팀', exact: true }).getAttribute('aria-selected'), 'true');
+    assert.equal(await page.getByRole('button', { name: /가입 신청/ }).count(), 0, '받을 곳이 없는 가입 신청 입구가 보임');
+    await tap('팀 정보');
+    await on('팀 정보');
+    await tap(/뒤로/);
+    await on('팀 운영');
+    await tab(/^정산/);
+    await on('총 비용');
+    await tap(/12월 12일 구장비/);
+    await page.getByRole('button', { name: '새 정산' }).locator('visible=true').waitFor({ timeout: 3000 });
+    assert.match(await page.getByRole('tab', { name: /^정산/ }).getAttribute('aria-selected'), /true/);
+    await tab(/^정산/); // 켜진 탭을 다시 누르면 첫 화면으로
+    await on('총 비용');
+    const member = await open('role=member&settle=two&tab=Costs'); // 팀원은 이름으로 열어도 자기 정산만
+    await member.getByText('내 정산', { exact: true }).locator('visible=true').first().waitFor({ timeout: 3000 });
+    assert.equal(await member.getByText('총 비용', { exact: true }).locator('visible=true').count(), 0);
+    return '홈 → 82 → 53 → 82, 85 → 45 → 85, 팀원은 46';
   },
 };
 const names = Object.keys(tests).filter((n) => n.includes(only));

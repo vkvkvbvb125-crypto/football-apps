@@ -69,6 +69,10 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   const booking = useBookingStore((s) => (matchId ? s.byMatch[matchId] : undefined));
   const settlement = useSettlementStore((s) => (s.current?.matchId === matchId ? s.current : s.past.find((x) => x.matchId === matchId)));
   const notice = useAnnouncementsStore((s) => s.announcements[0]);
+  // 예약 기록과 공지를 읽은 뒤에 아래를 그린다 — 줄이 늘면서 '매치데이 열기'를 밀지 않게
+  const bookingLoaded = useBookingStore((s) => s.loaded);
+  const noticesLoaded = useAnnouncementsStore((s) => s.loaded);
+  const known = bookingLoaded && noticesLoaded;
   const myUserId = useAuthStore((s) => s.session?.user.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const [venueOpen, setVenueOpen] = useState(false);
@@ -206,6 +210,18 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
           {!!booking?.booking_url && <ListRow icon="link" title="예약 페이지 열기" sub="구장 예약 사이트로 나가요" onPress={() => openBookingUrl(booking.booking_url)} />}
         </ListGroup>
 
+        {known && notice && (
+          <>
+            <SectionTitle title="팀 공지" />
+            <ListGroup>
+              <ListRow icon="megaphone" title={notice.title} onPress={() => navigation.navigate('Announcement', { id: notice.id })} />
+            </ListGroup>
+          </>
+        )}
+        {known && canOpenMatchday(match, Date.now()) && (
+          <PrimaryButton icon="timer" label={live ? '진행 중인 경기로 돌아가기' : '매치데이 열기'} onPress={() => isActiveTeamMatch(match.id) && navigation.popTo('Main', { screen: 'Matchday', params: { matchId: match.id } })} style={styles.matchday} />
+        )}
+        {/* 날씨는 늦게 온다. 누르면 바로 팀 전체에 알리는 버튼이라, 다른 버튼 자리에 끼어들지 않게 맨 아래에 둔다 */}
         {rainy && (
           <View style={styles.rain}>
             <Text style={styles.rainTitle}>경기 시간에 비나 눈 예보가 있어요</Text>
@@ -224,18 +240,6 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
               </>
             )}
           </View>
-        )}
-
-        {notice && (
-          <>
-            <SectionTitle title="팀 공지" />
-            <ListGroup>
-              <ListRow icon="megaphone" title={notice.title} onPress={() => navigation.navigate('Announcement', { id: notice.id })} />
-            </ListGroup>
-          </>
-        )}
-        {canOpenMatchday(match, Date.now()) && (
-          <PrimaryButton icon="timer" label={live ? '진행 중인 경기로 돌아가기' : '매치데이 열기'} onPress={() => isActiveTeamMatch(match.id) && navigation.popTo('Main', { screen: 'Matchday', params: { matchId: match.id } })} style={styles.matchday} />
         )}
       </ScrollView>
 

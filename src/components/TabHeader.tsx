@@ -27,11 +27,13 @@ interface TabHeaderProps {
   onTeamPress?: () => void;
   /** 이 화면은 벨을 두지 않는다 (시안 27) */
   hideBell?: boolean;
+  /** 탭 첫 화면에서 한 단계 들어온 화면(45·53)의 뒤로 가기 */
+  onBack?: () => void;
   /** 벨 왼쪽에 놓는 화면 동작 버튼 */
   right?: ReactNode;
 }
 
-export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, hideBell, right }: TabHeaderProps) {
+export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress, hideBell, onBack, right }: TabHeaderProps) {
   const teamName = useTeamStore((s) => s.activeTeam?.team.name);
   const navigation = useNavigation<any>();
   const load = useNotificationsStore((s) => s.load);
@@ -52,6 +54,7 @@ export function TabHeader({ title, compact, inset, hideTeam, brand, onTeamPress,
 
   return (
     <View style={[styles.wrap, brand && styles.wrapBrand, inset != null && { paddingHorizontal: inset }]}>
+      {onBack && <IconButton icon="chevron-left" label="뒤로 가기" onPress={onBack} />}
       {brand ? (
         <View style={styles.titleRow}>
           <KickdayLogo />

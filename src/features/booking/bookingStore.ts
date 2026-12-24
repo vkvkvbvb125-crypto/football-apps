@@ -4,7 +4,9 @@
 // 입금이 시작됐거나 끝난 정산은 서버가 건드리지 않고 'locked' 를 돌려준다.
 // 서버 준비: supabase/migrations/20261219000200_match_booking_settlement.sql
 import { create } from 'zustand';
+import { readAll } from '../../lib/readAll';
 import { supabase } from '../../lib/supabase';
+import { errorText } from '../../lib/useLock';
 import type { BookingSync, Database } from '../../types/database';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useAttendanceStore } from '../attendance/stores/attendanceStore';
@@ -88,14 +90,18 @@ export const useBookingStore = create<BookingState>((set, get) => ({
       .then(({ data: favs }) => {
         if (isCurrentTeam(teamId)) set({ favorites: favs ?? [] });
       });
-    const { data, error } = await supabase.from('match_bookings').select('*').eq('team_id', teamId);
-    if (!isCurrentTeam(teamId)) return;
-    if (error) {
+    try {
+      // 번호(id) 칸이 없는 표라 경기 번호로 이어 읽는다
+      const rows = await readAll<Booking & { id: string }>(async (after, size) => {
+        const query = supabase.from('match_bookings').select('*', { count: 'exact' }).eq('team_id', teamId);
+        const { data, error, count } = await (after ? query.gt('match_id', after) : query).order('match_id').limit(size);
+        return { data: data && data.map((b) => ({ ...b, id: b.match_id })), error, count };
+      });
+      if (isCurrentTeam(teamId)) set({ byMatch: Object.fromEntries(rows.map(({ id, ...b }) => [id, b])), loaded: true, error: null });
+    } catch (e) {
       // 마이그레이션 전 서버면 테이블이 없다 — 예약 기록 기능만 숨기고 나머지는 그대로
-      set({ error: error.message, loaded: true });
-      return;
+      if (isCurrentTeam(teamId)) set({ error: errorText(e, '구장비 기록을 불러오지 못했어요'), loaded: true });
     }
-    set({ byMatch: Object.fromEntries((data ?? []).map((b) => [b.match_id, b])), loaded: true, error: null });
   },
 
   async save({ teamId, matchId, venueName, fee, bookingRef, bookingUrl, memo, venueTeamId }) {

@@ -30,10 +30,10 @@ export function Field({ icon, right, containerStyle, style, onFocus, onBlur, err
       style={[
         styles.field,
         input.multiline && styles.area,
-        focused && styles.focused,
-        error && styles.error,
         !icon && !right && styles.noIcon,
         containerStyle,
+        focused && styles.focused,
+        error && styles.error,
         { transform: [{ translateX: shake }] },
       ]}
     >

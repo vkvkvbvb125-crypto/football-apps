@@ -35,9 +35,9 @@ const query = (table) => {
   return b;
 };
 export const channels = []; // 실시간 구독 [{ name, on: [[이름, 조건, 함수]] }]
-const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) => (c.listens.push({ ...cond, fn }), c), subscribe: () => c }; channels.push(c); return c; };
-/** 서버가 보낸 실시간 변경을 흉내 낸다 */
-export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event)).forEach((l) => l.fn(payload)));
+const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) => (c.listens.push({ ...cond, fn }), c), subscribe: (fn) => ((c.status = fn ?? (() => {})), c) }; channels.push(c); return c; };
+/** 서버가 보낸 실시간 변경을 흉내 낸다. 진짜 서버처럼, 조건(filter)을 건 구독에는 삭제가 오지 않는다 */
+export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event) && !(event === 'DELETE' && l.filter)).forEach((l) => l.fn(payload)));
 const appListeners = new Set();
 export const appState = (state) => [...appListeners].forEach((fn) => fn(state));
 export const real = { teamService: false, auth: false }; // true 면 그 부분도 진짜 코드 — teamService 는 어떤 칸을 묻는지, auth 는 로그인 store·서비스를 볼 때

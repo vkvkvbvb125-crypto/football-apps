@@ -11,4 +11,5 @@ assert.equal(pushTarget(null, 't1'), null);
 assert.equal(pushTarget('Settlement', 't1'), null);
 assert.equal(pushTarget({ teamId: 't1', screen: 'Matchday' }, 't1'), 'Matchday');
 assert.equal(pushTarget({ teamId: 't1', screen: 'Assignment' }, 't1'), 'Matchday'); // 경기운영 탭 시절 알림
+assert.equal(pushTarget({ teamId: 't1', screen: 'Team' }, 't1'), 'Announcements');       // 새 공지
 console.log('check-push-target OK');

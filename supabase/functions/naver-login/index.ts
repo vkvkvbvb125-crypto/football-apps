@@ -6,11 +6,14 @@
 // 시크릿: supabase secrets set NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=...
 import { withSupabase } from 'npm:@supabase/server@^1';
 
-const NAVER_CLIENT_ID = Deno.env.get('NAVER_CLIENT_ID')!;
-const NAVER_CLIENT_SECRET = Deno.env.get('NAVER_CLIENT_SECRET')!;
+const NAVER_CLIENT_ID = Deno.env.get('NAVER_CLIENT_ID');
+const NAVER_CLIENT_SECRET = Deno.env.get('NAVER_CLIENT_SECRET');
 
 export default {
   fetch: withSupabase({ auth: ['publishable', 'secret'] }, async (req, ctx) => {
+    if (!NAVER_CLIENT_ID || !NAVER_CLIENT_SECRET) {
+      return Response.json({ error: '네이버 로그인 비밀 값(NAVER_CLIENT_ID, NAVER_CLIENT_SECRET)이 서버에 없습니다.' }, { status: 503 });
+    }
     const { code, state, redirect_uri } = await req.json();
     if (!code) {
       return Response.json({ error: 'code가 필요합니다.' }, { status: 400 });

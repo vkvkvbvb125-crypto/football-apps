@@ -24,6 +24,7 @@ React Native(Expo SDK 57) + Supabase 기반이고, 모든 데이터는 `team_id`
 | 정산 탭 | 정산 생성, 송금(은행 선택) | `src/features/settlement` |
 | 팀 탭 | 팀 홈, 멤버 목록, 공지, 설문, 초대 링크 | `src/features/team`, `src/features/announcements`, `src/features/polls` |
 | 팀 설정 | 팀 설정 화면 (`team_settings` 테이블) | `src/features/team/screens/TeamSettingsScreen.tsx` |
+| 네이버·구글 로그인 | 네이버는 카카오와 같은 구조(`naver-login`), 구글은 Supabase 내장 provider. 키가 없거나 서버에서 꺼져 있으면 버튼이 보이지 않음 | `src/features/auth`, `supabase/functions/naver-login` |
 | 푸시 알림 | Expo 푸시 토큰을 `profiles.push_token`에 저장, `notify-team` Edge Function으로 팀원에게 발송 | `src/features/notifications`, `supabase/functions/notify-team` |
 
 ## 시작하기
@@ -47,24 +48,28 @@ SQL Editor에서 아래 순서대로 실행합니다.
 
 #### 2-2. Edge Functions
 
-`supabase/functions/`에 있는 함수 5개를 배포해야 합니다.
+`supabase/functions/`에 있는 함수를 배포해야 합니다. 콘솔에서 할 일은 [docs/launch-connect/ceo-console-steps.md](docs/launch-connect/ceo-console-steps.md)에 순서대로 있습니다.
 
 | 함수 | 용도 | 필요한 시크릿 |
 |---|---|---|
 | `kakao-login` | 카카오 인가 코드 교환 → 사용자 생성/조회 → 매직링크 `token_hash` 반환 | `KAKAO_CLIENT_ID`, `KAKAO_CLIENT_SECRET` |
+| `naver-login` | 네이버 인가 코드 교환 → 사용자 생성/조회 → 매직링크 `token_hash` 반환 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` |
 | `search-places` | 카카오 로컬 API로 장소 검색 | `KAKAO_CLIENT_ID` (카카오 REST API 키) |
 | `fetch-weather` | 기상청 예보 조회 (서울 리전 릴레이 경유) | `KMA_SERVICE_KEY`, `WEATHER_RELAY_URL`, `WEATHER_RELAY_SECRET` |
 | `notify-team` | 팀원에게 Expo 푸시 발송 (`exp.host` push API) | 없음 (Supabase 기본 제공 값만 사용) |
+| `notify-promotion` | 대기자 승격 알림. DB 스케줄러가 부른다 | Vault의 `project_url`, `notify_promotion_secret` |
 | `invite-redirect` | 초대 링크용 HTML 페이지, 앱 딥링크로 이동 | 없음 |
 
 ```bash
 supabase functions deploy kakao-login
+supabase functions deploy naver-login
 supabase functions deploy search-places
 supabase functions deploy fetch-weather
 supabase functions deploy notify-team
+supabase functions deploy notify-promotion
 supabase functions deploy invite-redirect
 
-supabase secrets set KAKAO_CLIENT_ID=... KAKAO_CLIENT_SECRET=... KMA_SERVICE_KEY=... WEATHER_RELAY_URL=... WEATHER_RELAY_SECRET=...
+supabase secrets set KAKAO_CLIENT_ID=... KAKAO_CLIENT_SECRET=... NAVER_CLIENT_ID=... NAVER_CLIENT_SECRET=... KMA_SERVICE_KEY=... WEATHER_RELAY_URL=... WEATHER_RELAY_SECRET=...
 ```
 
 - 시크릿 값은 이 저장소에 적지 않습니다.
@@ -105,6 +110,8 @@ cp .env.example .env
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | Supabase 프로젝트 설정 > API | `src/lib/supabase.ts` |
 | `EXPO_PUBLIC_KAKAO_REST_API_KEY` | Kakao Developers > 앱 키 > REST API 키 | 카카오 로그인 (`authService.ts`) |
 | `EXPO_PUBLIC_KAKAO_MAPS_JS_KEY` | Kakao Developers > 앱 키 > JavaScript 키 | 장소 지도 (`PlaceDetailModal.tsx`) |
+| `EXPO_PUBLIC_NAVER_CLIENT_ID` | 네이버 개발자센터 > 내 애플리케이션 > Client ID | 네이버 로그인 (`authService.ts`). 없으면 버튼이 숨음 |
+| `GOOGLE_SERVICES_JSON` | Firebase > 프로젝트 설정 > `google-services.json` 파일 | Android 푸시. EAS에 파일로 넣는다(`app.config.js`). 내 컴퓨터에서는 저장소 폴더에 `google-services.json`을 둔다(커밋하지 않음) |
 
 ### 5. 앱 실행
 
@@ -113,7 +120,7 @@ pnpm start          # 같은 Wi-Fi가 아니면 pnpm start --tunnel
 ```
 
 - 대부분의 기능은 Expo Go로 확인할 수 있습니다.
-- **푸시 알림은 development build가 필요합니다.** `expo-notifications`의 원격 푸시는 Expo Go(Android, SDK 53+)에서 지원되지 않습니다. 현재 `package.json`에 `expo-dev-client`가 없어서 development build를 쓰려면 추가가 필요합니다.
+- **푸시 알림은 development build가 필요합니다.** `expo-notifications`의 원격 푸시는 Expo Go(Android, SDK 53+)에서 지원되지 않습니다. Android는 `google-services.json`도 있어야 토큰을 받습니다(위 4번 표).
 - Expo Go에서는 `redirect_uri`가 `exp://...` 주소가 되므로 카카오 Redirect URI 설정과 맞아야 합니다(위 3번 참고).
 
 ## 타입 검사
@@ -148,13 +155,13 @@ src/
 supabase/
   schema.sql         # 기본 테이블, RLS, 트리거, RPC
   migrations/        # schema.sql 이후 추가 변경
-  functions/         # Edge Functions 5개
+  functions/         # Edge Functions
 assets/              # 폰트, 이미지, 호루라기 소리
 docs/                # 설계 문서(specs), 작업 계획(plans)
 ```
 
 ## 배포 (EAS Build)
 
-`app.json`에 EAS `projectId`와 `owner`는 설정되어 있지만, `eas.json`은 아직 없습니다. `eas.json`은 별도 PR에서 추가할 예정입니다.
+`app.json`에 EAS `projectId`와 `owner`는 있고, 빌드 종류(development·preview·production)는 `eas.json`에 있습니다.
 
 `EXPO_PUBLIC_*` 값은 `.env`가 EAS 빌드 서버에 올라가지 않으므로 EAS 환경변수로 따로 등록해야 합니다.

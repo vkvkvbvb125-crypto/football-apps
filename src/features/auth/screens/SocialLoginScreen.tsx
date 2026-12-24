@@ -49,6 +49,7 @@ export function SocialLoginScreen({ navigation }: any) {
           <View style={styles.scene}>
             <BallArt />
             <Text accessibilityRole="header" style={styles.title}>어떤 계정으로 시작할까요?</Text>
+            {socials.some((s) => s !== 'google') && <Text style={styles.hint}>카카오·네이버는 이메일 계정과 따로 만들어져요. 이미 이메일로 가입했다면 이메일로 로그인해 주세요.</Text>}
             <View style={styles.tiles}>
               {socials.map((s) => (
                 <Pressable key={s} disabled={!!asking} onPress={() => void start(s)} accessibilityRole="button" accessibilityLabel={`${SOCIAL_NAME[s]}로 로그인`} accessibilityState={{ disabled: !!asking, busy: asking === s }} style={[styles.tile, !!asking && asking !== s && styles.off]}>
@@ -72,6 +73,7 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 24 },
   scene: { flexGrow: 1, justifyContent: 'center', paddingBottom: 24 },
   title: { marginTop: 24, color: colors.text, ...font.lead, fontSize: 28, lineHeight: 40, textAlign: 'center' },
+  hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
   tiles: { flexDirection: 'row', justifyContent: 'center', gap: 8, minHeight: 104, marginTop: 16 },
   tile: { flex: 1, maxWidth: 160, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.card },
   blank: { backgroundColor: 'transparent' },

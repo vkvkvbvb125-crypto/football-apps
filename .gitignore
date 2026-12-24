@@ -34,6 +34,9 @@ yarn-error.*
 .env
 .env*.local
 
+# Firebase 설정 파일 (빌드에는 EAS 환경 변수 GOOGLE_SERVICES_JSON 으로 들어간다)
+google-services.json
+
 # typescript
 *.tsbuildinfo
 

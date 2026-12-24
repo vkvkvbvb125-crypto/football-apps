@@ -8,7 +8,7 @@
 - [ ] 운영 DB 마이그레이션 적용 — [integration-report.md](integration-report.md#3-운영-db에-새로-적용해야-할-마이그레이션) 목록·주의사항대로. 백업 → 복사본 연습 → 적용
 - [ ] Edge Function 배포 (`notify-team`, `notify-promotion`, `kakao-login`, `naver-login`, `search-places`, `fetch-weather`, `invite-redirect`)
 - [ ] 푸시: Firebase `google-services.json` + FCM V1 키 EAS 등록 — [integration-report.md](integration-report.md#4-푸시-알림-준비-상태)
-- [ ] 카카오·네이버·구글 콘솔에 `com.kickday.app` 패키지·키 해시(SHA-1) 등록. **Play 앱 서명 키의 SHA-1**도 등록 (Play가 다시 서명하므로 업로드 키와 다름)
+- [ ] 카카오·네이버·구글 콘솔 설정은 [ceo-console-steps.md](../launch-connect/ceo-console-steps.md) 순서대로. 지금 앱은 브라우저로 로그인하므로 패키지명·키 해시·SHA-1 등록은 필요 없다
 
 ## 1. 앱 만들기
 
@@ -28,7 +28,7 @@
 ## 3. 앱 콘텐츠 (정책)
 
 - [ ] **개인정보처리방침 URL**: `https://kickday.app/privacy` (2026-12-23 응답 200 확인)
-- [ ] **계정 삭제**: 앱 안 삭제 있음(설정 → 계정 삭제) + 웹 삭제 요청 URL도 요구됨 — 준비 필요
+- [ ] **계정 삭제**: 앱 안 삭제 있음(설정 → 계정 삭제) + 웹 삭제 요청 URL은 `https://kickday.app/delete-account/` (열리는 것 확인)
 - [ ] **데이터 보안** 양식: 수집 항목(이름·이메일·사용자 ID·위치(검색 때만, 저장 안 함)·푸시 토큰·앱 활동), 전송 중 암호화 예, 삭제 요청 가능 예
 - [ ] **콘텐츠 등급** 설문 (IARC) — 폭력·도박 없음, 사용자 간 소통(공지·투표) 있음
 - [ ] 타겟층·콘텐츠: 만 14세 이상(약관 기준) 확인

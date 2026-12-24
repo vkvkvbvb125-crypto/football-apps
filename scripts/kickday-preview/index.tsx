@@ -154,7 +154,7 @@ useNotificationsStore.setState({ load: noop, loaded: notes !== 'loading', loadin
   markAllRead: async () => { await new Promise((r) => setTimeout(r, 300)); if (params.has('fail')) throw new Error('network'); useNotificationsStore.setState((s) => ({ notifications: s.notifications.map((n) => ({ ...n, is_read: true })) })); },
   notifications: notes ? [] : [
     note('n1', '정산 요청', '12월 19일 경기 회비 15,000원을 보내 주세요', '24T09:50:00', false), note('n2', '공지사항', '토요일은 흰색 상의 챙겨 주세요', '24T09:00:00', false), note('n3', '참석 투표 독촉', '12월 26일 경기 참석 투표를 아직 안 하셨어요', '24T07:00:00'),
-    note('n4', '새 경기 4건', '12월 26일 (토) 20:00부터 매주 경기가 등록됐어요', '23T20:00:00'), note('n5', '경기 일정 변경', '12월 26일 (토) 20:00 · 잠실 풋살파크 A구장', '22T12:00:00'), note('n6', '정산 요청', '12월 5일 경기 회비 12,000원을 보내 주세요', '21T12:00:00', true, 't2'),
+    note('n7', '경기 취소', '12월 27일 (일) 09:00 · 성수 하이파이브 경기가 취소됐어요', '24T06:00:00'), note('n4', '새 경기 4건', '12월 26일 (토) 20:00부터 매주 경기가 등록됐어요', '23T20:00:00'), note('n5', '경기 일정 변경', '12월 26일 (토) 20:00 · 잠실 풋살파크 A구장', '22T12:00:00'), note('n6', '정산 요청', '12월 5일 경기 회비 12,000원을 보내 주세요', '21T12:00:00', true, 't2'),
   ] as never });
 // 내 기록: 시안 87·89 와 같은 숫자
 const rec = params.get('rec');

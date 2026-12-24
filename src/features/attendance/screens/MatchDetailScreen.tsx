@@ -15,6 +15,7 @@ import { StackHeader } from '../../../components/StackHeader';
 import { showToast } from '../../../components/Toast';
 import { Text } from '../../../components/nativeText';
 import { Icon } from '../../../kickday/Icon';
+import { useLock } from '../../../lib/useLock';
 import { colors, font, radius, size } from '../../../theme';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { useAuthStore } from '../../auth/stores/authStore';
@@ -22,7 +23,7 @@ import { openBookingUrl } from '../../booking/BookingScreen';
 import { useBookingStore } from '../../booking/bookingStore';
 import { VenueInfoSheet } from '../../home/components/VenueInfoSheet';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
-import { canOpenMatchday } from '../../matchday/utils/matchday';
+import { canOpenMatchday, isMatchOver } from '../../matchday/utils/matchday';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
@@ -76,6 +77,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   const myUserId = useAuthStore((s) => s.session?.user.id);
   const [menuOpen, setMenuOpen] = useState(false);
   const [venueOpen, setVenueOpen] = useState(false);
+  const lock = useLock();
   const [deleting, setDeleting] = useState(false);
   const [, redraw] = useState(0);
 
@@ -118,11 +120,11 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   const cancelMatch = () => {
     setMenuOpen(false);
     if (!isActiveTeamMatch(match.id)) return;
-    const message = '이 경기를 취소하시겠어요? 투표/정산/분배 기록도 함께 삭제됩니다.';
+    const message = `이 경기를 취소하시겠어요? 투표/정산/분배 기록도 함께 삭제됩니다.\n${isMatchOver(match, Date.now()) ? '끝난 경기라 알림은 보내지 않아요.' : '팀원 모두에게 취소 알림을 보내요.'}`;
     // 확인 창이 떠 있는 사이 팀을 바꿀 수 있으니 확인 뒤에 다시 검사
-    const confirmed = async () => {
+    const confirmed = () => lock.run('cancel', async () => {
       if (!isActiveTeamMatch(match.id)) return;
-      setDeleting(true);
+      setDeleting(true); // 성공하면 화면이 닫힐 때까지 켜 둔다
       if (await deleteMatch(match.id)) {
         navigation.goBack();
         showToast({ message: '경기를 취소했어요' });
@@ -130,14 +132,14 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
         setDeleting(false);
         showToast({ message: '경기를 취소하지 못했어요. 다시 시도해 주세요' });
       }
-    };
+    });
     if (Platform.OS === 'web') {
-      if (window.confirm(message)) confirmed();
+      if (window.confirm(message)) void confirmed();
       return;
     }
     Alert.alert('경기 취소', message, [
       { text: '아니오', style: 'cancel' },
-      { text: '취소하기', style: 'destructive', onPress: confirmed },
+      { text: '취소하기', style: 'destructive', onPress: () => void confirmed() },
     ]);
   };
 

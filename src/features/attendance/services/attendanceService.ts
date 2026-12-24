@@ -98,9 +98,13 @@ export async function updateMatch(matchId: string, input: UpdateMatchInput) {
   if (error) throw error;
 }
 
-export async function deleteMatch(matchId: string) {
-  const { error } = await supabase.from('matches').delete().eq('id', matchId);
+export type CancelledMatch = Pick<MatchRow, 'match_date' | 'location' | 'location_pending' | 'status'>;
+
+/** 이 요청이 지운 경기의 마지막 모습. null = 지운 것이 없다(이미 취소됐거나 팀장이 아니게 됨) — 취소 알림이 두 번 가지 않게 구분한다 */
+export async function deleteMatch(matchId: string): Promise<CancelledMatch | null> {
+  const { data, error } = await supabase.from('matches').delete().eq('id', matchId).select('match_date, location, location_pending, status');
   if (error) throw error;
+  return data?.[0] ?? null;
 }
 
 export async function updateMatchTeamCount(matchId: string, teamCount: number) {

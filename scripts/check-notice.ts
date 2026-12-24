@@ -14,11 +14,11 @@ const notice = (title: string, team_id = 't1') => ({ title, team_id, created_at:
 const src = join(import.meta.dirname, '..');
 const files = [...(readdirSync(join(src, 'src'), { recursive: true }) as string[]).map((f) => join('src', f)), ...(readdirSync(join(src, 'supabase/functions'), { recursive: true }) as string[]).map((f) => join('supabase/functions', f))].filter((f) => /\.tsx?$/.test(f));
 const titles = new Set<string>();
-for (const f of files) for (const m of readFileSync(join(src, f), 'utf8').matchAll(/`\$\{[^}`]*(?:\.name|teamName|team_name|name)\} ([^`]*)`/g)) if (/공지사항|정산|독촉|확정|안내|변경|새 경기/.test(m[1])) titles.add(m[1].replace(/\$\{[^}]*\}/g, '3'));
-assert.ok(titles.size >= 7, `보내는 알림 제목을 찾지 못함: ${[...titles]}`);
+for (const f of files) for (const m of readFileSync(join(src, f), 'utf8').matchAll(/`\$\{[^}`]*(?:\.name|teamName|team_name|name)\} ([^`]*)`/g)) if (/공지사항|정산|독촉|확정|안내|변경|취소|새 경기/.test(m[1])) titles.add(m[1].replace(/\$\{[^}]*\}/g, '3'));
+assert.ok(titles.has('경기 취소') && titles.size >= 8, `보내는 알림 제목을 찾지 못함: ${[...titles]}`);
 for (const t of titles) {
   const d = describeNotice(notice(`${team.name} ${t}`), team);
-  assert.ok(d.screen && d.icon !== 'bell', `'${t}' 알림을 눌러도 갈 곳이 없음`);
+  assert.ok((d.screen || t === '경기 취소') && d.icon !== 'bell', `'${t}' 알림을 눌러도 갈 곳이 없음`);
   assert.equal(d.title, t, '보고 있는 팀 이름을 되풀이함');
 }
 const go = (t: string) => describeNotice(notice(`${team.name} ${t}`), team).screen;

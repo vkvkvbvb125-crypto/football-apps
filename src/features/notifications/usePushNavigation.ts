@@ -17,7 +17,7 @@ export function usePushNavigation(
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const take = (r: Notifications.NotificationResponse | null) => {
-      if (r && r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) setPending(r.notification.request.content.data ?? {});
+      if (r && r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) setPending({ ...r.notification.request.content.data, title: r.notification.request.content.title });
     };
     take(Notifications.getLastNotificationResponse());
     const sub = Notifications.addNotificationResponseReceivedListener(take);
@@ -39,7 +39,7 @@ export function usePushNavigation(
       useTeamStore.getState().openTeam(other.team.id);
       showToast({ message: `팀을 바꿨어요 · ${other.team.name}` });
     }
-    if (screen === 'Announcements') navRef.navigate(screen, undefined, { pop: true });
+    if (screen === 'Announcements' || screen === 'Notifications') navRef.navigate(screen, undefined, { pop: true });
     else navRef.navigate('Main', { screen }, { pop: true });
   }, [pending, navReady, activeTeamId]);
 }

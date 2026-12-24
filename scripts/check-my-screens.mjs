@@ -100,7 +100,7 @@ assert.deepEqual([await press(r, '공지사항'), await press(r, '정산 요청'
 assert.deepEqual(read, ['1', '2', '3', '4']);
 
 // ── 푸시: 팀을 다 불러온 뒤에 한 번만 이동. 꺼져 있다 열린 경우와 켜져 있을 때 모두 ──
-const tap = (d, how = 'tap') => ({ actionIdentifier: how, notification: { request: { content: { data: d } } } });
+const tap = (d, how = 'tap', title = '') => ({ actionIdentifier: how, notification: { request: { content: { data: d, title } } } });
 const went = [];
 const Host = ({ ready, teamId }) => { usePushNavigation({ navigate: (...a) => went.push(a) }, ready, teamId); return null; };
 push.last = tap({ teamId: 'A', screen: 'Settlement' });
@@ -118,6 +118,9 @@ for (const [d, to] of [[{ teamId: 'A', screen: 'Attendance' }, 'Attendance'], [{
 // 새 공지는 공지사항으로, 내 다른 팀 알림은 그 팀을 연 뒤에
 await act(async () => push.listener(tap({ teamId: 'A', screen: 'Team' })));
 assert.deepEqual(went.splice(0), [['Announcements', undefined, { pop: true }]]);
+// 경기 취소는 알림함으로 — 경기는 사라졌고 날짜·구장은 거기에만 남는다
+await act(async () => push.listener(tap({ teamId: 'A', screen: 'Attendance' }, 'tap', 'A팀 경기 취소')));
+assert.deepEqual(went.splice(0), [['Notifications', undefined, { pop: true }]]);
 {
   const before = useTeamStore.getState();
   const inTeam = (id) => ({ team: { id, name: `${id}팀` }, membershipId: `m-${id}`, role: 'member' });

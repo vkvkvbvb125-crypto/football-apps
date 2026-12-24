@@ -1,6 +1,9 @@
 import { errorText } from '../../../lib/useLock';
 import { create } from 'zustand';
 import type { AttendanceStatus } from '../../../types/database';
+import { isOffline } from '../../auth/authErrors';
+import { isMatchOver } from '../../matchday/utils/matchday';
+import { matchWhen } from '../utils/matchWhen';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { notifyPromotion, notifyTeamOrTell } from '../../notifications/services/pushService';
@@ -11,6 +14,7 @@ import {
   fetchMatches,
   updateMatch as updateMatchRequest,
   updateMatchStatus as updateMatchStatusRequest,
+  type CancelledMatch,
   type CreateMatchInput,
   type MatchWithVotes,
   type UpdateMatchInput,
@@ -34,7 +38,7 @@ interface AttendanceState {
   updateMatch: (matchId: string, input: UpdateMatchInput) => Promise<boolean>;
   /** 바뀌었으면 true (실패하면 오류는 error 에) */
   updateMatchStatus: (matchId: string, status: MatchStatus) => Promise<boolean>;
-  /** 취소됐으면 true */
+  /** 취소됐으면 true. 이 기기가 취소했으면 팀원에게 알린다 */
   deleteMatch: (matchId: string) => Promise<boolean>;
   vote: (matchId: string, status: AttendanceStatus) => Promise<void>;
 }
@@ -51,6 +55,23 @@ export function isActiveTeamMatch(matchId: string) {
   const teamId = useTeamStore.getState().activeTeam?.team.id;
   return !!teamId && useAttendanceStore.getState().matches.some((m) => m.id === matchId && m.team_id === teamId);
 }
+
+/**
+ * 경기 취소 알림 — 나를 뺀 팀원 전원에게. 참석·보류·대기·미응답은 구장에 올 수 있고, 불참도 투표 뒤 마음을 바꿨을 수 있다.
+ * 누가 어떻게 답했는지는 취소와 함께 지워져 나중에 확인할 수도 없다. 새 경기·일정 변경 알림을 받은 사람과 같은 사람들이다.
+ * 끝난 경기는 기록을 지우는 것이라 알리지 않는다.
+ */
+function tellCancelled(team: { id: string; name: string }, m: CancelledMatch) {
+  if (isMatchOver({ id: '', ...m }, Date.now())) return;
+  const when = matchWhen(m.match_date);
+  const place = m.location && !m.location_pending ? ` · ${m.location}` : '';
+  notifyTeamOrTell(team.id, `${team.name} 경기 취소`, `${when.date} ${when.time}${place} 경기가 취소됐어요`, useAuthStore.getState().session?.user.id, undefined, 'Attendance', '경기는 취소됐지만 알림을 보내지 못했어요');
+}
+/**
+ * 연결이 끊겨 취소됐는지 답을 못 들은 경기. 다시 불러왔을 때 사라졌으면 그때 알린다.
+ * ponytail: 앱을 켜 둔 동안만 기억한다. 그 전에 앱을 끄면 알림이 가지 않는다 — 확실히 하려면 서버가 삭제와 알림을 함께 처리해야 한다
+ */
+const unsure = new Map<string, { team: { id: string; name: string }; match: CancelledMatch }>();
 
 export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   teamId: null,
@@ -71,6 +92,11 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       if (!stillActive()) return;
       const mine = matches.filter((m) => m.team_id === teamId);
       set({ teamId, matches: mine, loaded: true });
+      for (const [id, c] of unsure) {
+        if (c.team.id !== teamId || mine.some((m) => m.id === id)) continue;
+        unsure.delete(id);
+        tellCancelled(c.team, c.match);
+      }
       const userId = useAuthStore.getState().session?.user.id;
       if (userId) void saveSchedule(toSaved({ userId, teamId, teamName: activeTeam.team.name, membershipId: activeTeam.membershipId }, mine)); // 오프라인에서 볼 일정
     } catch (err) {
@@ -164,13 +190,31 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
     }
   },
   deleteMatch: async (matchId) => {
-    const teamId = useTeamStore.getState().activeTeam?.team.id;
+    const team = useTeamStore.getState().activeTeam?.team;
+    if (!team) return false;
+    const teamId = team.id;
+    const last = get().matches.find((m) => m.id === matchId);
     set({ loading: true, error: null });
     try {
-      await deleteMatchRequest(matchId);
+      const gone = await deleteMatchRequest(matchId);
+      if (gone) {
+        unsure.delete(matchId);
+        tellCancelled(team, gone);
+        if (isActiveTeam(teamId)) {
+          set((s) => ({ matches: s.matches.filter((m) => m.id !== matchId) })); // 다시 불러오기가 실패해도 취소한 경기는 남지 않게
+          void get().loadMatches(); // 기다리지 않는다 — '취소했어요'가 뒤늦게 떠서 알림 실패 안내를 덮지 않게
+        }
+        return true;
+      }
       if (isActiveTeam(teamId)) await get().loadMatches();
+      if (get().matches.some((m) => m.id === matchId)) throw new Error('경기를 취소하지 못했어요. 새로 고친 뒤 확인해 주세요'); // 지운 것이 없고 경기도 그대로다
       return true;
     } catch (err) {
+      if (last && isOffline(err)) {
+        unsure.set(matchId, { team, match: last });
+        if (isActiveTeam(teamId)) await get().loadMatches();
+        if (!unsure.has(matchId)) return true; // 답만 못 들었고 취소는 됐다
+      }
       if (isActiveTeam(teamId)) set({ error: errorText(err, '경기 취소에 실패했습니다.'), loading: false });
       return false;
     }

@@ -75,10 +75,11 @@ export async function notifyTeam(
 }
 
 /** 저장에 딸려 가는 알림 — 기다리지 않고, 다 가지 못했을 때만 토스트로 알린다 (저장은 이미 성공) */
-export function notifyTeamOrTell(...args: Parameters<typeof notifyTeam>) {
-  notifyTeam(...args)
+export function notifyTeamOrTell(teamId: string, title: string, body: string, excludeUserId?: string, userIds?: string[], screen?: PushScreen, /** 못 보냈을 때 할 말. 있으면 다시 보내기도 붙는다 */ failed?: string) {
+  const send = () => void notifyTeam(teamId, title, body, excludeUserId, userIds, screen)
     .then((r) => allNotified(r) || showToast({ message: notifyMessage(r), duration: 4000 }))
-    .catch(() => showToast({ message: '저장했지만 팀원에게 알림은 보내지 못했어요', duration: 4000 }));
+    .catch(() => showToast(failed ? { message: failed, actionLabel: '다시 보내기', onAction: send, duration: 10000 } : { message: '저장했지만 팀원에게 알림은 보내지 못했어요', duration: 4000 }));
+  send();
 }
 
 /** 참석 취소·멤버 내보내기 뒤 호출. 그 팀의 미발송 승격을 서버 기록(waitlist_promotions)으로만 골라 한 번만 보낸다. */

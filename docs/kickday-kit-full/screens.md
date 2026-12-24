@@ -46,7 +46,7 @@
 | 33 | 일정 오류 | `features/attendance/screens/AttendanceScreen.tsx` | 동작 | [33-calerror](bundle-2/33-calerror.png) |
 | 34 | 경기 만들기 | `features/attendance/screens/MatchFormScreen.tsx` | 동작 | [34-create](bundle-2/34-create.png) |
 | 35 | 직접 마감 설정 | `features/attendance/components/DateTimeSheet.tsx` | 동작 | [35-deadline](bundle-2/35-deadline.png) |
-| 36 | 구장 검색 | `features/attendance/components/PlaceSearchModal.tsx` | 동작 | [36-venue](bundle-2/36-venue.png) |
+| 36 | 구장 검색 | `features/attendance/components/PlaceSearchModal.tsx`, 지도 `VenueMap.tsx` | 동작 · 진짜 카카오 지도는 키가 없어 미검증 | [36-venue](bundle-2/36-venue.png) |
 | 37 | 구장 상세 | `features/attendance/components/VenueDetailSheet.tsx` | 동작 | [37-venuedetail](bundle-2/37-venuedetail.png) |
 | 38 | 경기 전 팀 편성 | `features/matchday/components/AdminDay.tsx` | 동작 · 타이머·소리 미검증 | [38-lineup](bundle-6/38-lineup.png) |
 | 39 | 경기 기록 | `features/matchday/components/RecordPanel.tsx` | 동작 · 타이머·소리 미검증 | [39-record](bundle-6/39-record.png) |

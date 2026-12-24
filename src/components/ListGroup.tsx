@@ -45,23 +45,26 @@ interface RowProps {
   /** 오른쪽에 놓는 상태 칩 등 */
   right?: ReactNode;
   onPress?: () => void;
+  /** 여럿 중 하나를 고르는 줄 — 화살표 대신 고른 표시. 고르는 줄이 아니면 비운다 */
+  selected?: boolean;
 }
 
-export function ListRow({ title, sub, icon, tile = true, value, right, onPress }: RowProps) {
+export function ListRow({ title, sub, icon, tile = true, value, right, onPress, selected }: RowProps) {
   const body = (
     <>
-      {icon && <View style={[styles.square, tile && styles.tile]}><Icon name={icon} size={18} color={tile ? colors.iconTile : colors.text} /></View>}
+      {icon && <View style={[styles.square, tile && styles.tile, selected && styles.tileOn]}><Icon name={icon} size={18} color={selected ? colors.onGreen : tile ? colors.iconTile : colors.text} /></View>}
       <View style={value ? styles.label : styles.grow}>
-        <Text style={styles.rowTitle}>{title}</Text>
+        <Text style={[styles.rowTitle, selected && styles.titleOn]}>{title}</Text>
         {!!sub && <Text style={styles.sub}>{sub}</Text>}
       </View>
       {!!value && <Text style={styles.value}>{value}</Text>}
       {!!right && <View>{right}</View>}
-      {!!onPress && <Icon name="chevron-right" size={16} color={colors.textBody} />}
+      {!!onPress && selected == null && <Icon name="chevron-right" size={16} color={colors.textBody} />}
+      {selected && <Icon name="check" size={16} color={colors.green} />}
     </>
   );
   return onPress ? (
-    <Pressable onPress={onPress} accessibilityRole="button" scaleOnPress={false} style={styles.row}>{body}</Pressable>
+    <Pressable onPress={onPress} accessibilityRole={selected == null ? 'button' : 'radio'} aria-checked={selected} scaleOnPress={false} style={styles.row}>{body}</Pressable>
   ) : (
     <View style={styles.row}>{body}</View>
   );
@@ -80,6 +83,8 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, paddingVertical: 8 },
   square: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   tile: { backgroundColor: colors.heroTop },
+  tileOn: { backgroundColor: colors.greenFill },
+  titleOn: { color: colors.green },
   grow: { flex: 1, minWidth: 0 },
   label: { flexShrink: 0 },
   rowTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },

@@ -689,6 +689,49 @@ const tests = {
     assert.equal(await member.getByText('총 비용', { exact: true }).locator('visible=true').count(), 0);
     return '홈 → 82 → 53 → 82, 85 → 45 → 85, 팀원은 46';
   },
+  // 지도는 가짜 SDK 로 잇는다 — 진짜 카카오 지도 확인이 아니다. iframe·메시지·크기 변화가 실제 브라우저에서 맞물리는지만 본다
+  async '구장 찾기: 목록 ↔ 지도'() {
+    const page = await open('role=admin&tab=Attendance&geo&venues=many');
+    const referers = [];
+    await page.route('https://dapi.kakao.com/**', async (r) => { referers.push((await r.request().allHeaders()).referer); return r.fulfill({ contentType: 'text/javascript', path: path.join(import.meta.dirname, 'fake-kakao-sdk.js') }); });
+    await page.getByRole('button', { name: '경기 만들기' }).first().click();
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: '구장 찾기' }).click();
+    await page.getByText('석촌 풋살장').waitFor();
+    await page.getByRole('button', { name: '지도로 보기' }).click();
+    const map = page.frameLocator('iframe[title="카카오 지도"]');
+    const row = (name) => page.getByRole('radio', { name: new RegExp(name) });
+    const middle = () => map.locator('.pin.on').evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x + r.width / 2 - innerWidth / 2), Math.round(r.bottom - innerHeight / 2)]; });
+    const near = ([x, y], why) => assert.ok(Math.abs(x) <= 1 && Math.abs(y) <= 1, `${why}: 가운데에서 ${x},${y}`);
+    await map.getByRole('img', { name: '내 위치' }).waitFor();
+    await page.getByRole('button', { name: '지도 확대' }).waitFor();
+    // 누르는 칸 44 이상, 서로 닿지 않고 모두 지도 안
+    const boxes = await map.locator('.pin').evaluateAll((a) => a.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom, innerWidth, innerHeight]; }));
+    boxes.forEach((a, i) => {
+      assert.ok(a[2] - a[0] >= 44 && a[3] - a[1] >= 44 && a[0] >= 0 && a[1] >= 0 && a[2] <= a[4] && a[3] <= a[5], `핀이 지도 밖 ${a}`);
+      boxes.slice(i + 1).forEach((b) => assert.ok(a[0] >= b[2] - 0.5 || b[0] >= a[2] - 0.5 || a[1] >= b[3] - 0.5 || b[1] >= a[3] - 0.5, `핀 겹침 ${a} / ${b}`));
+    });
+    await row('석촌 풋살장').click();
+    await map.locator('.pin.on[aria-label="석촌 풋살장"]').waitFor();
+    near(await middle(), '고른 구장');
+    await map.locator('.pin[aria-label="올림픽 풋살장"]').evaluate((e) => e.click());
+    await map.locator('.pin.on[aria-label="올림픽 풋살장"]').waitFor();
+    assert.equal(await row('올림픽 풋살장').getAttribute('aria-checked'), 'true', '핀을 골랐는데 목록은 그대로');
+    assert.equal(await page.getByRole('radio', { checked: true }).count(), 1);
+    // 목록으로 갔다 와도 그 지도 그대로
+    await page.getByRole('button', { name: '뒤로 가기' }).last().click();
+    await page.waitForTimeout(200);
+    await page.getByRole('button', { name: '지도로 보기' }).click();
+    assert.equal(await page.getByText('지도를 불러오고 있어요').count(), 0, '돌아오며 다시 불러옴');
+    await page.waitForTimeout(300);
+    near(await middle(), '돌아온 뒤');
+    await page.getByRole('button', { name: '구장 정보' }).click();
+    await page.getByRole('button', { name: '이 구장으로 선택' }).click();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByLabel('구장명 또는 주소').inputValue(), '올림픽 풋살장');
+    assert.deepEqual(referers, [`${origin}/`], `${JSON.stringify(referers)} 지도는 한 번만, 등록할 도메인으로 부른다`);
+    return `핀 ${boxes.length}개 겹침 0, 지도 불러오기 1번`;
+  },
 };
 const names = Object.keys(tests).filter((n) => n.includes(only));
 const results = await Promise.allSettled(names.map((n) => tests[n]()));

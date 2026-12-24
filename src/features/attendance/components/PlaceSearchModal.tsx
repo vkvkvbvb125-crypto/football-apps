@@ -1,4 +1,5 @@
 // 구장 찾기 — Kickday 시안 36(검색·목록)·37(구장 정보). 경기 만들기/수정과 구장 예약 기록이 같이 쓴다.
+// '지도'를 누르면 같은 목록을 카카오 지도와 함께 본다 — 검색어·고른 구장은 두 보기가 같이 쓴다.
 // 목록: 검색어가 없으면 팀이 저장한 구장 → 최근 이용 → 내 주변(위치 허용 시 가까운 순), 있으면 이름 일치 + 카카오 장소 검색.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, KeyboardAvoidingView, Linking, ScrollView, StyleSheet, View } from 'react-native';
@@ -17,8 +18,10 @@ import type { FavoriteVenue } from '../../booking/bookingStore';
 import { searchPlaces, type PlaceResult } from '../services/placeService';
 import { venueMeta, type Venue } from '../services/venueService';
 import type { MatchWithVotes } from '../services/attendanceService';
-import { distanceLabel, isIndoorPlace, resolveLocation, sortByDistance, type Coords, type LocationOutcome } from '../utils/venueFinder';
+import { distanceKm, distanceLabel, isIndoorPlace, resolveLocation, sortByDistance, validCoords, type Coords, type LocationOutcome } from '../utils/venueFinder';
+import type { MapPin } from '../utils/kakaoMapPage';
 import { VenueDetailSheet } from './VenueDetailSheet';
+import { VenueMap } from './VenueMap';
 
 const NONE: never[] = []; // 매번 새 배열이면 목록을 다시 만든다
 const NEARBY_QUERY = '풋살장';
@@ -63,6 +66,7 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [loading, setLoading] = useState(false);
+  const [answered, setAnswered] = useState(''); // 지금 results 가 어느 검색의 답인지 — 검색어가 바뀐 바로 그 순간부터 기다리는 중으로 본다
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -71,6 +75,11 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
   const [issue, setIssue] = useState<Exclude<LocationOutcome, { kind: 'ok' }> | null>(null);
   const [detail, setDetail] = useState<VenueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [map, setMap] = useState(false);
+  const [mapOpened, setMapOpened] = useState(false); // 한 번 연 지도는 목록으로 돌아가도 닫을 때까지 둔다
+  const scroll = useRef<ScrollView>(null);
+  const listTop = useRef(0);
+  const rowTop = useRef<Record<string, number>>({});
   const coordsRef = useRef<Coords | null>(null);
   coordsRef.current = coords;
   const seq = useRef(0);
@@ -89,7 +98,10 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
   useEffect(() => {
     if (!visible) return;
     setQuery('');
+    setDetail(null);
     setDetailOpen(false);
+    setMap(false);
+    setMapOpened(false);
     locate(true);
     return () => {
       seq.current++;
@@ -114,6 +126,7 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
     setError(false);
     if (!visible || !search) {
       setResults([]);
+      setAnswered(search);
       setLoading(false);
       return;
     }
@@ -127,7 +140,11 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
           setError(true);
           setResults([]);
         })
-        .finally(() => !cancelled && setLoading(false));
+        .finally(() => {
+          if (cancelled) return;
+          setAnswered(search);
+          setLoading(false);
+        });
     }, trimmed ? 300 : 0);
     return () => {
       cancelled = true;
@@ -138,17 +155,20 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
   const items = useMemo(() => {
     const out = new Map<string, VenueItem>();
     const add = (v: VenueItem) => out.has(v.name) || out.set(v.name, v);
+    const far = (v: VenuePick) => distanceLabel(distanceKm(coords, v));
     const known = (v: VenuePick) => !trimmed || `${v.name} ${v.address ?? ''}`.includes(trimmed);
     for (const f of favorites) {
       const used = recent.find((r) => r.name === f.name);
       const v = { name: f.name, category: used?.category ?? null, address: used?.address ?? null, latitude: used?.latitude ?? null, longitude: used?.longitude ?? null, favorite: f };
-      if (known(v)) add({ ...v, key: f.id, sub: [v.address, f.default_fee != null ? `대관비 ${f.default_fee.toLocaleString()}원` : '팀이 저장한 구장'].filter(Boolean).join(' · ') });
+      if (known(v)) add({ ...v, key: f.id, sub: [v.address, f.default_fee != null ? `대관비 ${f.default_fee.toLocaleString()}원` : '팀이 저장한 구장', far(v)].filter(Boolean).join(' · ') });
     }
-    for (const r of recent) if (known(r)) add({ ...r, key: `recent-${r.name}`, sub: [r.address, '최근 이용'].filter(Boolean).join(' · ') });
-    for (const p of partners) if (!trimmed || `${p.name} ${p.address ?? ''}`.includes(trimmed)) add({ name: p.name, category: p.isIndoor ? '실내' : '실외', address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, '제휴 구장', venueMeta(p)].filter(Boolean).join(' · ') });
+    for (const r of recent) if (known(r)) add({ ...r, key: `recent-${r.name}`, sub: [r.address, '최근 이용', far(r)].filter(Boolean).join(' · ') });
+    for (const p of partners) if (!trimmed || `${p.name} ${p.address ?? ''}`.includes(trimmed)) add({ name: p.name, category: p.isIndoor ? '실내' : '실외', address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, '제휴 구장', venueMeta(p), distanceLabel(distanceKm(coords, p))].filter(Boolean).join(' · ') });
     if (!loading) {
+      const names = new Set(out.keys());
       for (const p of sortByDistance(results, coords)) {
-        add({ name: p.name, category: p.category || null, address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, isIndoorPlace(p) && '실내', distanceLabel(p.distanceKm)].filter(Boolean).join(' · ') });
+        // 이름만 같은 다른 구장이 있어 검색 결과끼리는 카카오 장소 번호로 가른다
+        if (!names.has(p.name)) out.set(p.id, { name: p.name, category: p.category || null, address: p.address, latitude: p.latitude, longitude: p.longitude, key: p.id, sub: [p.address, isIndoorPlace(p) && '실내', distanceLabel(p.distanceKm)].filter(Boolean).join(' · ') });
       }
     }
     return [...out.values()];
@@ -160,16 +180,51 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
     onSelect(v);
     onClose();
   };
-  const busy = loading || locating;
+  const busy = loading || locating || search !== answered;
+
+  const pins = useMemo(() => items.flatMap((v): MapPin[] => { const c = validCoords(v); return c ? [{ id: v.key, name: v.name, ...c }] : []; }), [items]);
+  const selected = items.find((v) => v.key === detail?.key) ?? null;
+  const back = () => (map ? setMap(false) : onClose());
+  const reveal = (key?: string) => {
+    const y = key && rowTop.current[key];
+    if (typeof y === 'number') scroll.current?.scrollTo({ y: listTop.current + y - 8, animated: false });
+  };
+  const choosePin = (id: string | null) => {
+    setDetail(items.find((v) => v.key === id) ?? null);
+    if (id) reveal(id);
+  };
+  const fixLocation = () => (issue?.kind === 'denied' && !issue.canAskAgain ? Linking.openSettings().catch(() => {}) : locate(true));
+
+  const searchField = <Field value={query} onChangeText={setQuery} placeholder="구장명 검색" accessibilityLabel="구장명 검색" returnKeyType="search" />;
+  const locationNotice = !locating && !trimmed && issue && (
+    <Notice
+      text={
+        issue.kind === 'denied'
+          ? '위치를 허용하면 내 주변 구장도 보여 드려요.'
+          : issue.servicesOff
+            ? '휴대폰 위치(GPS)가 꺼져 있어 주변 구장을 찾지 못했어요.'
+            : '현재 위치를 가져오지 못했어요.'
+      }
+      action={issue.kind === 'unavailable' ? '다시 시도' : issue.canAskAgain ? '위치 허용' : '설정 열기'}
+      onPress={fixLocation}
+    />
+  );
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={back}>
       <SafeAreaView style={styles.root}>
-        <StackHeader title="구장 찾기" onBack={onClose} />
+        <StackHeader
+          title="구장 찾기"
+          onBack={back}
+          right={!map && <PrimaryButton compact quiet icon="map" label="지도" accessibilityLabel="지도로 보기" onPress={() => { setMap(true); setMapOpened(true); }} />}
+        />
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
-          <Field value={query} onChangeText={setQuery} placeholder="구장명 검색" accessibilityLabel="구장명 검색" returnKeyType="search" />
-          {home && (
+        {map && <View style={styles.search}>{searchField}</View>}
+        {mapOpened && <VenueMap pins={pins} me={coords} selected={selected?.key ?? null} hidden={!map} busy={busy} onSelect={choosePin} onLocate={fixLocation} />}
+        <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false}>
+          {!map && searchField}
+          {map && locationNotice}
+          {!map && home && (
             <>
               <SectionTitle title="자주 가는 구장" />
               <ForestSurface>
@@ -182,20 +237,24 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
           )}
           <SectionTitle title={trimmed ? '검색 결과' : '구장 목록'} />
           {items.length > 0 && (
+            <View onLayout={(e) => { listTop.current = e.nativeEvent.layout.y; if (map) reveal(selected?.key); }}>
             <ListGroup>
               {items.map((v) => (
-                <ListRow
-                  key={v.key}
-                  icon="map-pin"
-                  title={v.name}
-                  sub={v.sub}
-                  onPress={() => {
-                    setDetail(v);
-                    setDetailOpen(true);
-                  }}
-                />
+                <View key={v.key} onLayout={(e) => { rowTop.current[v.key] = e.nativeEvent.layout.y; }}>
+                  <ListRow
+                    icon="map-pin"
+                    title={v.name}
+                    sub={map && !validCoords(v) ? [v.sub, '지도에 표시할 위치 없음'].filter(Boolean).join(' · ') : v.sub}
+                    selected={map ? v.key === selected?.key : undefined}
+                    onPress={() => {
+                      setDetail(v);
+                      if (!map) setDetailOpen(true);
+                    }}
+                  />
+                </View>
               ))}
             </ListGroup>
+            </View>
           )}
           {busy && (
             <View style={styles.state}>
@@ -204,24 +263,19 @@ export function VenuePicker({ visible, onClose, onSelect, favorites = NONE, rece
             </View>
           )}
           {!busy && error && <Notice text="검색에 실패했어요. 잠시 뒤 다시 시도해 주세요." action="다시 시도" onPress={() => setRetry((n) => n + 1)} />}
-          {!busy && !error && items.length === 0 && (trimmed || coords) && (
-            <Text style={styles.empty}>{trimmed ? '검색 결과가 없어요.' : '근처 20km 안에 풋살장이 없어요. 이름이나 지역으로 검색해 보세요.'}</Text>
+          {!busy && !error && items.length === 0 && (
+            <Text style={styles.empty}>{trimmed ? '검색 결과가 없어요.' : coords ? '근처 20km 안에 풋살장이 없어요. 이름이나 지역으로 검색해 보세요.' : '구장 이름이나 지역으로 검색해 보세요.'}</Text>
           )}
-          {!locating && !trimmed && issue && (
-            <Notice
-              text={
-                issue.kind === 'denied'
-                  ? '위치를 허용하면 내 주변 구장도 보여 드려요.'
-                  : issue.servicesOff
-                    ? '휴대폰 위치(GPS)가 꺼져 있어 주변 구장을 찾지 못했어요.'
-                    : '현재 위치를 가져오지 못했어요.'
-              }
-              action={issue.kind === 'unavailable' ? '다시 시도' : issue.canAskAgain ? '위치 허용' : '설정 열기'}
-              onPress={() => (issue.kind === 'denied' && !issue.canAskAgain ? Linking.openSettings().catch(() => {}) : locate(true))}
-            />
-          )}
+          {!map && locationNotice}
         </ScrollView>
-        {onUndecided && (
+        {map && selected && (
+          <View style={[styles.footer, styles.choice]}>
+            <PrimaryButton quiet label="구장 정보" onPress={() => setDetailOpen(true)} style={styles.half} />
+            <PrimaryButton label="이 구장 선택" accessibilityLabel={`${selected.name} 선택`} onPress={() => pick(selected)} style={styles.half} />
+          </View>
+        )}
+        {map && !selected && !onUndecided && <View style={styles.footer}><Text style={styles.hint}>핀이나 목록에서 구장을 골라 주세요</Text></View>}
+        {onUndecided && !(map && selected) && (
           <View style={styles.footer}>
             <PrimaryButton
               label="장소 미정으로 진행"
@@ -262,5 +316,9 @@ const styles = StyleSheet.create({
   noticeText: { flex: 1, color: colors.textMuted, ...font.sub, lineHeight: 24 },
   noticeButton: { alignItems: 'flex-end', justifyContent: 'center' },
   noticeAction: { color: colors.green, ...font.sub, lineHeight: 24, fontWeight: '700' },
+  search: { paddingHorizontal: size.inset, paddingBottom: 8 },
+  choice: { flexDirection: 'row', gap: 8 },
+  half: { flex: 1 },
+  hint: { color: colors.textMuted, ...font.sub, lineHeight: 48, textAlign: 'center' },
   footer: { paddingHorizontal: size.inset, paddingTop: 8, paddingBottom: 16 },
 });

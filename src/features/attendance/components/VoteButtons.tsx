@@ -72,10 +72,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pillLarge: { minHeight: 52 },
-  textLarge: { fontSize: 15.5 },
+  textLarge: { fontSize: 16 },
   solid: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
   absentOn: { backgroundColor: colors.neutralFill, borderColor: colors.neutralLine },
   disabled: { opacity: 0.6 },
   pressed: { opacity: 0.82 },
-  text: { textAlign: 'center', color: colors.textBody, fontSize: 13.5, fontWeight: '800' },
+  text: { textAlign: 'center', color: colors.textBody, fontSize: 14, fontWeight: '700' },
 });

@@ -91,8 +91,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },
-  docTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '800', letterSpacing: -0.3 },
-  docBadge: { fontSize: 11, fontWeight: '800' },
+  docTitle: { flex: 1, color: colors.text, fontSize: 15, fontWeight: '700', letterSpacing: -0.3 },
+  docBadge: { fontSize: 11, fontWeight: '700' },
   docRequired: { color: colors.green },
   docOptional: { color: colors.textDim },
 
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.greenFill,
   },
-  docAgreeText: { color: colors.onGreen, fontSize: 14, fontWeight: '800' },
+  docAgreeText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
 
   pressed: { opacity: 0.75 },
   });

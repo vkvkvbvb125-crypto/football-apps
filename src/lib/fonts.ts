@@ -10,8 +10,8 @@ export const PRETENDARD = {
   '500': 'Pretendard-Medium',
   '600': 'Pretendard-SemiBold',
   '700': 'Pretendard-Bold',
-  '800': 'Pretendard-ExtraBold',
 } as const;
+// ExtraBold(800)는 넣지 않는다 — DESIGN.md 굵기 상한 700. 앱 번들 −1.57MB. 라이선스: assets/fonts/LICENSE-Pretendard-OFL.txt (SIL OFL 1.1)
 
 export function useAppFonts() {
   const [loaded, error] = useFonts({
@@ -19,7 +19,6 @@ export function useAppFonts() {
     'Pretendard-Medium': require('../../assets/fonts/Pretendard-Medium.otf'),
     'Pretendard-SemiBold': require('../../assets/fonts/Pretendard-SemiBold.otf'),
     'Pretendard-Bold': require('../../assets/fonts/Pretendard-Bold.otf'),
-    'Pretendard-ExtraBold': require('../../assets/fonts/Pretendard-ExtraBold.otf'),
   });
   return loaded || !!error; // 폰트 실패해도 앱은 시스템 폰트로 계속 뜨게 한다
 }
@@ -46,7 +45,7 @@ export function fontFamilyForStyle(style: unknown): string | undefined {
   const weight = flattenWeight(style as AnyStyle);
   if (!weight) return undefined;
   const n = Number(weight);
-  // 파일이 없는 굵기는 가까운 쪽으로: 100~300 → Regular, 900 → ExtraBold
+  // 파일이 없는 굵기는 가까운 쪽으로: 100~300 → Regular, 800·900 → Bold
   // DESIGN.md: 굵기 상한은 700(Bold) — 800·900 을 적어도 Bold 로 낸다
   if (n >= 700) return PRETENDARD['700'];
   return PRETENDARD[weight as keyof typeof PRETENDARD] ?? PRETENDARD['400'];

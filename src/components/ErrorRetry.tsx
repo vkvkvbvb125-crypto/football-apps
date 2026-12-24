@@ -32,5 +32,5 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
     backgroundColor: colors.fillSubtle,
   },
-  buttonText: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
+  buttonText: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
 });

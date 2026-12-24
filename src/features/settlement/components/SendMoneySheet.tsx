@@ -258,9 +258,9 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   targetLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
-  targetAccount: { color: colors.textStrong, fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  targetAccount: { color: colors.textStrong, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   targetHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  amount: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  amount: { color: colors.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
 
   appRow: {
     flexDirection: 'row',
@@ -275,17 +275,17 @@ const styles = StyleSheet.create({
   appRowOn: { backgroundColor: 'rgba(74,222,128,0.07)', borderColor: colors.greenDeep },
   appRowOff: { opacity: 0.55 },
   appIcon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  appMark: { fontSize: 12, fontWeight: '800' },
+  appMark: { fontSize: 12, fontWeight: '700' },
   appNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  appName: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
+  appName: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   appTag: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5, backgroundColor: colors.greenSoft },
-  appTagText: { color: colors.green, fontSize: 11, fontWeight: '800' },
+  appTagText: { color: colors.green, fontSize: 11, fontWeight: '700' },
   appMeta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.greenFill },
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
-  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '800' },
+  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '700' },
 
   rememberRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   rememberBox: { width: 19, height: 19, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },

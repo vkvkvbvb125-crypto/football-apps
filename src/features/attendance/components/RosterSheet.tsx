@@ -240,16 +240,16 @@ const styles = StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   avatarAttend: { backgroundColor: colors.greenSoft },
   avatarDefault: { backgroundColor: colors.border },
-  avatarText: { fontSize: 11, fontWeight: '800' },
+  avatarText: { fontSize: 11, fontWeight: '700' },
 
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  name: { flexShrink: 1, color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
+  name: { flexShrink: 1, color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   adminBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5, backgroundColor: alpha(colors.gold, 0.14) },
-  adminBadgeText: { color: colors.gold, fontSize: 11, fontWeight: '800' },
+  adminBadgeText: { color: colors.gold, fontSize: 11, fontWeight: '700' },
   meta: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
 
   statusChip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  statusText: { fontSize: 11, fontWeight: '800' },
+  statusText: { fontSize: 11, fontWeight: '700' },
 
   poke: {
     justifyContent: 'center',
@@ -261,10 +261,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   pokeDone: { backgroundColor: colors.greenTint, borderColor: 'transparent' },
-  pokeText: { color: colors.textBody, fontSize: 11, fontWeight: '800' },
+  pokeText: { color: colors.textBody, fontSize: 11, fontWeight: '700' },
 
   empty: { alignItems: 'center', paddingVertical: 40 },
-  emptyText: { color: colors.textFaint, fontSize: 12.5, fontWeight: '600' },
+  emptyText: { color: colors.textFaint, fontSize: 12, fontWeight: '600' },
 
   footer: {
     flexDirection: 'row',
@@ -276,7 +276,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
-  footerTitle: { color: colors.text, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  footerTitle: { color: colors.text, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   footerSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   pokeAll: {
     height: 44,
@@ -287,5 +287,5 @@ const styles = StyleSheet.create({
     backgroundColor: colors.greenFill,
   },
   pokeAllDone: { backgroundColor: alpha(colors.green, 0.12), borderWidth: 1, borderColor: colors.greenDeep },
-  pokeAllText: { color: colors.onGreen, fontSize: 13, fontWeight: '800' },
+  pokeAllText: { color: colors.onGreen, fontSize: 13, fontWeight: '700' },
 });

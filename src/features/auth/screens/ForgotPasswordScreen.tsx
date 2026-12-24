@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '800' },
+  headTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '700' },
 
   body: { paddingHorizontal: 24, paddingTop: 16, gap: 14 },
   desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', lineHeight: 20 },
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     borderColor: colors.goldLine,
   },
   suggestText: { color: colors.gold, fontSize: 12, fontWeight: '600' },
-  suggestStrong: { fontWeight: '800' },
+  suggestStrong: { fontWeight: '700' },
 
   linkRow: { alignItems: 'center', paddingTop: 6 },
   linkText: { color: colors.textDim, fontSize: 12, fontWeight: '600' },

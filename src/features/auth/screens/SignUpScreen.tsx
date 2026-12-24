@@ -111,7 +111,7 @@ export function SignUpScreen({ navigation }: { navigation: any }) {
           {!!suggestion && (
             <Pressable accessibilityRole="button" onPress={() => setEmail(suggestion)} hitSlop={4}>
               <Text style={styles.fieldHint}>
-                혹시 <Text style={{ fontWeight: '800' }}>{suggestion}</Text> 아닌가요? 눌러서 바꾸기
+                혹시 <Text style={{ fontWeight: '700' }}>{suggestion}</Text> 아닌가요? 눌러서 바꾸기
               </Text>
             </Pressable>
           )}
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
 
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingBottom: 8 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '800' },
+  headTitle: { flex: 1, textAlign: 'center', color: colors.text, fontSize: 17, fontWeight: '700' },
 
   body: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 20, gap: 16 },
   field: { gap: 7 },
@@ -257,13 +257,13 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   termAllRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  termAllText: { color: colors.text, fontSize: 14, fontWeight: '800' },
+  termAllText: { color: colors.text, fontSize: 14, fontWeight: '700' },
   termDivider: { height: 1, backgroundColor: colors.divider, marginHorizontal: -16 },
   termRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   termTapArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   termText: { flex: 1, color: colors.textBody, fontSize: 13, fontWeight: '500' },
-  termRequired: { color: colors.green, fontWeight: '800' },
-  termOptional: { color: colors.textDim, fontWeight: '800' },
+  termRequired: { color: colors.green, fontWeight: '700' },
+  termOptional: { color: colors.textDim, fontWeight: '700' },
 
   check: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
   checkOn: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },

@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: 'rgba(248,113,113,0.14)',
   },
-  underText: { color: colors.danger, fontSize: 13, fontWeight: '800' },
+  underText: { color: colors.danger, fontSize: 13, fontWeight: '700' },
 });
 
 /**

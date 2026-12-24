@@ -28,7 +28,7 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { PlaceSearchModal } from '../../attendance/components/PlaceSearchModal';
 import type { PlaceResult } from '../../attendance/services/placeService';
-import { glass, colors, radius, alpha, size, raised, iconTones } from '../../../theme';
+import { glass, colors, radius, alpha, size, raised, iconTones, font } from '../../../theme';
 import { StatStrip } from '../../../components/StatStrip';
 import { Avatar } from '../../../components/Avatar';
 import { ToneChip } from '../../../components/ToneChip';
@@ -476,11 +476,11 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.82 },
 
   emptyBlock: { gap: 8, alignItems: 'flex-start' },
-  emptyHint: { color: colors.textMuted, fontSize: 13, lineHeight: 20 },
-  sortNote: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
+  emptyHint: { color: colors.textMuted, ...font.body },
+  sortNote: { color: colors.textDim, ...font.meta },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16 },
   memberRowRule: { borderTopWidth: 1, borderTopColor: colors.divider },
-  memberMe: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  memberMe: { color: colors.textMuted, ...font.meta },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5 },
   banner: { marginHorizontal: 24, marginTop: 8, gap: 16 },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
@@ -495,8 +495,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emblemInitials: { color: colors.text, fontSize: 17, fontWeight: '800', letterSpacing: -0.5 },
-  emblemHint: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
+  emblemInitials: { color: colors.text, fontSize: 17, fontWeight: '700', letterSpacing: -0.5 },
+  emblemHint: { color: colors.textMuted, ...font.label },
   emblemEdit: {
     position: 'absolute',
     right: -5,
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   bannerBody: { flex: 1, gap: 8 },
-  teamName: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.8 },
+  teamName: { color: colors.text, ...font.hero },
   bannerMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
   roleBadge: {
     paddingHorizontal: 8,
@@ -519,8 +519,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.chip,
     backgroundColor: colors.fillMuted,
   },
-  roleBadgeText: { color: colors.textStrong, fontSize: 11, fontWeight: '700' },
-  bannerMeta: { color: alpha(colors.text, 0.7), fontSize: 12, fontWeight: '600' },
+  roleBadgeText: { color: colors.textStrong, ...font.label },
+  bannerMeta: { color: alpha(colors.text, 0.7), ...font.meta },
 
   content: { padding: 24, gap: 16 },
   card: {
@@ -530,7 +530,7 @@ const styles = StyleSheet.create({
   },
 
   groupCard: { paddingVertical: 4 },
-  groupLabel: { color: colors.textFaint, fontSize: 12, fontWeight: '600', marginBottom: -8, marginTop: 4 },
+  groupLabel: { color: colors.textFaint, ...font.meta, marginBottom: -8, marginTop: 4 },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 64, paddingVertical: 16 },
   groupRule: { height: 1, backgroundColor: colors.divider, marginLeft: 56 },
   groupBlock: { gap: 8, paddingVertical: 16 },
@@ -542,8 +542,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
-  rowSub: { color: colors.textBody, fontSize: 12, fontWeight: '500' },
+  rowTitle: { color: colors.text, ...font.rowTitle },
+  rowSub: { color: colors.textBody, ...font.meta },
 
   inviteRow: { flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: 16 },
   label: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
@@ -563,7 +563,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallBtnText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
+  smallBtnText: { color: colors.onGreen, ...font.cardTitle },
   smallBtnGhost: {
     height: size.touch,
     paddingHorizontal: 16,
@@ -574,17 +574,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  smallBtnGhostText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
-  hint: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  smallBtnGhostText: { color: colors.textStrong, ...font.cardTitle },
+  hint: { color: colors.textMuted, ...font.meta },
 
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionHeadRight: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  sectionTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  sectionLink: { color: colors.yellow, fontSize: 12, fontWeight: '600' },
-  empty: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  sectionTitle: { color: colors.text, ...font.section },
+  sectionLink: { color: colors.yellow, ...font.link },
+  empty: { color: colors.textMuted, ...font.meta },
 
-  memberName: { color: colors.textStrong, fontSize: 15, fontWeight: '700', lineHeight: 20 },
-  memberMeta: { color: colors.textBody, fontSize: 12, fontWeight: '600' },
+  memberName: { color: colors.textStrong, ...font.rowTitle },
+  memberMeta: { color: colors.textBody, ...font.meta },
   noticeRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.fillMuted,
     marginTop: 1,
   },
-  pinBadgeText: { color: colors.textStrong, fontSize: 11, fontWeight: '800' },
-  noticeTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  noticeBody: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
+  pinBadgeText: { color: colors.textStrong, ...font.label },
+  noticeTitle: { color: colors.textStrong, ...font.cardTitle },
+  noticeBody: { color: colors.textMuted, ...font.meta },
 });

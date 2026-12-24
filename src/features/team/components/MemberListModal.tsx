@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     color: colors.text,
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   pressedOpacity: {
     opacity: 0.7,

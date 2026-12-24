@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
   badgeText: {
     color: colors.bgScreen,
     fontSize: 12,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   bankName: {
     color: colors.text,

@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   groupLabel: { color: colors.textDim, ...font.label, marginTop: 8, marginLeft: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: colors.divider },
-  rowTitle: { color: colors.textStrong, ...font.cardTitle },
+  rowTitle: { color: colors.textStrong, ...font.rowTitle, ...font.cardTitle },
   rowSub: { color: colors.textDim, ...font.meta },
   hint: { color: colors.textFaint, ...font.meta, lineHeight: 16, marginLeft: 8 },
 });

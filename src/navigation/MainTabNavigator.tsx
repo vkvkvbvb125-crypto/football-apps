@@ -258,7 +258,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.cardAlt,
   },
-  badgeText: { color: '#1A0505', fontSize: 10, lineHeight: 12, fontWeight: '800' },
+  badgeText: { color: '#1A0505', fontSize: 10, lineHeight: 12, fontWeight: '700' },
   ring: {
     width: RING,
     height: RING,

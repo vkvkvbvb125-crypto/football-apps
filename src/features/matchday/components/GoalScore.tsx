@@ -56,5 +56,5 @@ const styles = StyleSheet.create({
   scoreBox: { alignItems: 'center' },
   // 숫자 오른쪽 위 — 팀 이름과 겹치지 않게
   goal: { position: 'absolute', top: 2, left: '100%', marginLeft: 2 },
-  goalText: { fontSize: 14, fontWeight: '900' },
+  goalText: { fontSize: 14, fontWeight: '700' },
 });

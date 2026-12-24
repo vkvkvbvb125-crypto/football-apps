@@ -14,7 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { PlanetStill } from '../../../components/PlanetStill';
 import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
-import { glass, colors, radius, alpha, size, statusTone, tones, iconTones } from '../../../theme';
+import { glass, colors, radius, alpha, size, statusTone, tones, iconTones, font } from '../../../theme';
 import { AvatarStack } from '../../../components/Avatar';
 import { StatStrip } from '../../../components/StatStrip';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
@@ -429,7 +429,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
           <View style={styles.list}>
             <View style={[styles.between, styles.alignBase]}>
               <Text style={styles.h2}>이후 일정</Text>
-              <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={[styles.meta, { color: colors.yellow }]}>전체보기 ›</Text></Pressable>
+              <Pressable onPress={() => navigation.navigate('Attendance')} style={{ justifyContent: 'center' }}><Text style={{ color: colors.yellow, ...font.link }}>전체보기 ›</Text></Pressable>
             </View>
             {later.map((m, i) => {
               const at = new Date(m.match_date);
@@ -502,42 +502,42 @@ const styles = StyleSheet.create({
   planet: { position: 'absolute', right: 8, top: 22 },
   dday: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft, marginRight: 2 },
   ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
-  date: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
-  meta: { color: colors.textBody, fontSize: 13.5, fontWeight: '600', flexShrink: 1 },
-  small: { color: colors.textDim, fontSize: 12.5, fontWeight: '600' },
+  time: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '700', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
+  date: { color: colors.textStrong, ...font.title },
+  meta: { color: colors.textBody, ...font.body, flexShrink: 1 },
+  small: { color: colors.textDim, ...font.meta },
 
   card: { padding: 16, gap: 16, ...glass },
-  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700', letterSpacing: -0.3 },
+  cardTitle: { color: colors.text, ...font.itemTitle },
   actions: { flexDirection: 'row', gap: 8 },
   ghost: { minHeight: 48, borderRadius: radius.button, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderControl },
-  ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
+  ghostText: { color: colors.textStrong, ...font.cardTitle },
   icon: { width: 48, height: 48, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillMuted },
   solid: { minHeight: 52, marginTop: 16, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
-  solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
+  solidText: { color: colors.onGreen, ...font.button },
 
   section: { gap: 16 },
-  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
-  bigUnit: { color: colors.textBody, fontSize: 16, fontWeight: '700' },
+  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '700', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  bigUnit: { color: colors.textBody, ...font.itemTitle },
   track: { height: 6, borderRadius: 3, backgroundColor: alpha(colors.text, 0.1), overflow: 'hidden' },
   trackFill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
 
-  amount: { color: colors.text, fontSize: 34, lineHeight: 42, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  account: { color: colors.textMuted, fontSize: 13, lineHeight: 19, fontWeight: '600', textAlign: 'right' },
+  amount: { color: colors.text, fontSize: 34, lineHeight: 42, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  account: { color: colors.textMuted, ...font.body, textAlign: 'right' },
 
   list: { marginTop: 8 },
-  h2: { color: colors.text, fontSize: 20, lineHeight: 28, fontWeight: '700', letterSpacing: -0.4, marginBottom: 4 },
+  h2: { color: colors.text, ...font.sheetTitle, marginBottom: 4 },
   news: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 72, paddingVertical: 8 },
   // 음악 앱식 정사각 타일 — 목록 행 왼쪽 아이콘 자리 (면 2)
   tile: { width: 44, height: 44, borderRadius: radius.chip + 2, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   newsBody: { flex: 1, minWidth: 0, gap: 3 },
-  newsTitle: { color: colors.textStrong, fontSize: 16, fontWeight: '700', letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
+  newsTitle: { color: colors.textStrong, ...font.itemTitle, fontVariant: ['tabular-nums'] },
   // 목록 행 안 글자 버튼 — 초록은 주 버튼에만 쓰고 여기는 밝은 흰 글자
-  join: { color: colors.yellow, fontSize: 14, fontWeight: '800', textDecorationLine: 'underline' },
+  join: { color: colors.yellow, ...font.cardTitle, textDecorationLine: 'underline' },
   match: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
-  day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
-  count: { color: colors.text, fontSize: 16, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  rowMeta: { color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
+  day: { color: colors.text, fontSize: 32, lineHeight: 36, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  count: { color: colors.text, ...font.itemTitle, fontVariant: ['tabular-nums'] },
+  rowMeta: { color: colors.textBody, ...font.meta },
 });
 
 /** 아이콘 상자 면·테두리 — 종류별 색(iconTones) */

@@ -251,8 +251,8 @@ const styles = StyleSheet.create({
   },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 16 },
   title: { color: colors.text, ...font.sheetTitle },
-  sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
-  close: { color: colors.textMuted, fontSize: 13.5, fontWeight: '700' },
+  sub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  close: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
   label: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   input: {
     height: size.control,
@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  quickText: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
+  quickText: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
   note: { color: colors.textDim, fontSize: 12, lineHeight: 17 },
   perPerson: { color: colors.textMuted, fontSize: 12, fontWeight: '600', lineHeight: 17 },
   favRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -294,10 +294,10 @@ const styles = StyleSheet.create({
     borderColor: colors.borderControl,
   },
   favOn: { borderColor: colors.green },
-  favName: { color: colors.textStrong, fontSize: 13, fontWeight: '800' },
-  favFee: { color: colors.textMuted, fontSize: 11.5, fontWeight: '600' },
+  favName: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
+  favFee: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   favSave: { alignSelf: 'flex-start', minHeight: size.touch, justifyContent: 'center' },
-  favSaveText: { color: colors.green, fontSize: 13, fontWeight: '800' },
+  favSaveText: { color: colors.green, fontSize: 13, fontWeight: '700' },
   result: { fontSize: 13, fontWeight: '700', lineHeight: 18 },
   cta: {
     height: size.controlLg,
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  ctaText: { color: colors.onGreen, fontSize: 15, fontWeight: '800' },
+  ctaText: { color: colors.onGreen, fontSize: 15, fontWeight: '700' },
 });
 
 /** 일정 탭 경기 카드 아래 한 줄: 예약 기록과 정산 연결 상태. 총무는 눌러서 기록/수정 */
@@ -375,9 +375,9 @@ const summary = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  title: { color: colors.textStrong, fontSize: 13.5, fontWeight: '700' },
+  title: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   status: { fontSize: 12, fontWeight: '600' },
-  action: { color: colors.text, fontSize: 13, fontWeight: '800' },
+  action: { color: colors.text, fontSize: 13, fontWeight: '700' },
   linkBtn: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
-  link: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
+  link: { color: colors.blue, fontSize: 12, fontWeight: '700' },
 });

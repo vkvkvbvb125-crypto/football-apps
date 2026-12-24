@@ -44,9 +44,9 @@ export function AvatarStack({ people, max = 5, size = 30 }: { people: { id: stri
 
 const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 1 },
-  text: { fontWeight: '800', letterSpacing: -0.3 },
+  text: { fontWeight: '700', letterSpacing: -0.3 },
   stack: { flexDirection: 'row', alignItems: 'center' },
   ring: { borderWidth: 2, borderColor: colors.heroMid, backgroundColor: colors.heroMid },
   more: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.modalRaised },
-  moreText: { color: colors.textStrong, fontSize: 11, fontWeight: '800' },
+  moreText: { color: colors.textStrong, fontSize: 11, fontWeight: '700' },
 });

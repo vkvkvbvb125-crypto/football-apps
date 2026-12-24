@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
 
   body: { paddingHorizontal: 24, gap: 8 },
-  title: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6 },
+  title: { color: colors.text, fontSize: 24, fontWeight: '700', letterSpacing: -0.6 },
   desc: { color: colors.textMuted, fontSize: 13, fontWeight: '500', marginBottom: 12 },
 
   form: { gap: 10 },

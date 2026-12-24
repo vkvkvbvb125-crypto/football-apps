@@ -709,7 +709,7 @@ const styles = StyleSheet.create({
     ...glass,
     alignItems: 'center',
   },
-  noMatchHintText: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
+  noMatchHintText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   scheduleSection: { paddingHorizontal: 24, paddingTop: 24 },
   scheduleHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8, marginBottom: 8 },
@@ -758,7 +758,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  modalCancelText: { color: colors.textMuted, fontSize: 14, fontWeight: '800' },
+  modalCancelText: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
   modalSubmit: {
     flex: 1,
     height: 50,
@@ -767,7 +767,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.greenFill,
   },
-  modalSubmitText: { color: colors.onGreen, fontSize: 14, fontWeight: '800' },
+  modalSubmitText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
 
   popover: {
     position: 'absolute',

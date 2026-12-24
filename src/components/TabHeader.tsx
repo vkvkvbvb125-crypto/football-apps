@@ -9,7 +9,7 @@ import { SkeletonCards } from './Skeleton';
 import { ErrorRetry } from './ErrorRetry';
 import { Pressable } from './Pressable';
 import { Text } from './nativeText';
-import { colors, shadow } from '../theme';
+import { colors, shadow, font } from '../theme';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { useNotificationsStore } from '../features/notifications/stores/notificationsStore';
 
@@ -110,9 +110,9 @@ const styles = StyleSheet.create({
   },
   titleRow: { flex: 1, gap: 3, minWidth: 0 },
   titleRowCompact: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  title: { color: colors.text, fontSize: 26, lineHeight: 32, fontWeight: '700', letterSpacing: -0.8 },
+  title: { color: colors.text, ...font.hero },
   titleCompact: { fontSize: 17 },
-  team: { color: colors.textMuted, fontSize: 13, fontWeight: '600', flexShrink: 1 },
+  team: { color: colors.textMuted, ...font.body, flexShrink: 1 },
 
   bell: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.fillMuted, borderWidth: 1, borderColor: colors.borderSoft, alignItems: 'center', justifyContent: 'center' },
   badge: {
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: colors.bgRoot, fontSize: 11, fontWeight: '800' },
+  badgeText: { color: colors.bgRoot, ...font.label },
 
   overlay: { flex: 1 },
   panel: {
@@ -145,11 +145,11 @@ const styles = StyleSheet.create({
     padding: 16,
     ...shadow.floating,
   },
-  panelTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  panelTitle: { color: colors.text, ...font.sheetTitle, marginBottom: 8 },
   panelList: { gap: 16 },
-  emptyText: { color: colors.textMuted, fontSize: 13, paddingVertical: 16, textAlign: 'center' },
+  emptyText: { color: colors.textMuted, ...font.body, paddingVertical: 16, textAlign: 'center' },
   item: { borderBottomWidth: 1, borderBottomColor: colors.border, paddingBottom: 16 },
-  itemTitle: { color: colors.textStrong, fontSize: 13, fontWeight: '700' },
-  itemBody: { marginTop: 2, color: colors.textMuted, fontSize: 12 },
-  itemTime: { marginTop: 4, color: colors.textFaint, fontSize: 11 },
+  itemTitle: { color: colors.textStrong, ...font.cardTitle },
+  itemBody: { ...font.meta, marginTop: 2, color: colors.textMuted },
+  itemTime: { ...font.label, marginTop: 4, color: colors.textFaint },
 });

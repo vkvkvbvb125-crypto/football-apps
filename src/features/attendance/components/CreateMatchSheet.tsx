@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     borderColor: colors.greenDeep,
   },
   defaultBoxOff: { backgroundColor: colors.inputBg, borderColor: colors.divider },
-  defaultTitle: { color: colors.green, fontSize: 12, fontWeight: '800' },
+  defaultTitle: { color: colors.green, fontSize: 12, fontWeight: '700' },
   defaultSub: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
   defaultToggle: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
 
@@ -480,9 +480,9 @@ const styles = StyleSheet.create({
   venueCardOn: { backgroundColor: alpha(colors.green, 0.07), borderColor: colors.greenDeep },
   venueHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   venueNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  venueName: { color: colors.text, fontSize: 13.5, fontWeight: '800' },
+  venueName: { color: colors.text, fontSize: 14, fontWeight: '700' },
   venueTag: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5 },
-  venueTagText: { fontSize: 11, fontWeight: '800' },
+  venueTagText: { fontSize: 11, fontWeight: '700' },
   venueMeta: { color: colors.textMuted, fontSize: 11, fontWeight: '600' },
 
   slotWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 8 },
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   slotOpen: { backgroundColor: alpha(colors.green, 0.08), borderColor: colors.greenDeep },
   slotClosed: { backgroundColor: alpha(colors.text, 0.03), borderColor: colors.divider },
   slotPicked: { backgroundColor: colors.greenFill, borderColor: colors.greenFill },
-  slotText: { fontSize: 11, fontWeight: '800' },
+  slotText: { fontSize: 11, fontWeight: '700' },
   slotTextClosed: { color: colors.textOff, textDecorationLine: 'line-through' },
 
 
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
   check: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   checkOn: { backgroundColor: colors.greenFill },
   checkOff: { borderWidth: 1.5, borderColor: colors.borderControlStrong },
-  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '800' },
+  checkMark: { color: colors.onGreen, fontSize: 11, fontWeight: '700' },
 
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

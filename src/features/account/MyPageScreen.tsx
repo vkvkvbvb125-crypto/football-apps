@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   team: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 60, paddingVertical: 8 },
   rule: { borderTopWidth: 1, borderTopColor: colors.divider },
-  rowTitle: { color: colors.textStrong, ...font.cardTitle },
+  rowTitle: { color: colors.textStrong, ...font.rowTitle, ...font.cardTitle },
   rowSub: { color: colors.textDim, ...font.meta },
   signOut: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', minHeight: size.touch, marginTop: 16 },
   signOutText: { color: colors.textMuted, ...font.control },

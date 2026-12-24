@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   signOutText: { color: colors.textMuted, fontSize: 13, fontWeight: '600' },
   greetRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   greet: { flex: 1, color: colors.textDim, fontSize: 12, fontWeight: '700' },
-  title: { color: colors.text, fontSize: 26, fontWeight: '800', letterSpacing: -0.7, lineHeight: 34 },
+  title: { color: colors.text, fontSize: 26, fontWeight: '700', letterSpacing: -0.7, lineHeight: 34 },
 
   card: {
     padding: 16,
@@ -195,8 +195,8 @@ const styles = StyleSheet.create({
   cardOn: { backgroundColor: alpha(colors.green, 0.09), borderColor: colors.greenDeep },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { color: colors.text, fontSize: 15, fontWeight: '800' },
-  cardSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500' },
+  cardTitle: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  cardSub: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
 
   inlineForm: { paddingTop: 14, marginTop: 14, borderTopWidth: 1, borderTopColor: colors.border },
   sportLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '700', marginTop: 14, marginBottom: 8 },
@@ -213,9 +213,9 @@ const styles = StyleSheet.create({
   },
   sportCardOn: { borderColor: colors.green, backgroundColor: alpha(colors.green, 0.09) },
   sportHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-  sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '800' },
-  sportDesc: { color: colors.textMuted, fontSize: 11.5, fontWeight: '500', lineHeight: 16 },
-  sportNote: { color: colors.textFaint, fontSize: 11.5, marginTop: 8 },
+  sportName: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
+  sportDesc: { color: colors.textMuted, fontSize: 12, fontWeight: '500', lineHeight: 16 },
+  sportNote: { color: colors.textFaint, fontSize: 12, marginTop: 8 },
 
   codeRow: {
     flexDirection: 'row',
@@ -236,9 +236,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   codeCellActive: { borderColor: colors.green },
-  codeText: { color: colors.text, fontSize: 15, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  codeText: { color: colors.text, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hiddenInput: { position: 'absolute', minWidth: 0, minHeight: 0, width: 0, height: 0, opacity: 0 },
 
-  errorText: { color: colors.danger, fontSize: 12.5, textAlign: 'center' },
+  errorText: { color: colors.danger, fontSize: 12, textAlign: 'center' },
   note: { color: colors.textFaint, fontSize: 12, textAlign: 'center', lineHeight: 18 },
 });

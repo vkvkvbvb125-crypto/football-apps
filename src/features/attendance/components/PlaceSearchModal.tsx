@@ -400,13 +400,13 @@ const styles = StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.3,
   },
   distance: {
     color: colors.green,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   tagRow: {
     flexDirection: 'row',

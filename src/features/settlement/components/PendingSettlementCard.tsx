@@ -122,7 +122,7 @@ const emptyStyles = StyleSheet.create({
   stepLine: { borderTopWidth: 1, borderTopColor: colors.borderSoft },
   stepIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.greenTint, alignItems: 'center', justifyContent: 'center' },
   stepTitle: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
-  stepSub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500' },
+  stepSub: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
 });
 
 const styles = StyleSheet.create({
@@ -137,13 +137,13 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
   badgeNormal: { backgroundColor: colors.fillMuted },
   badgeOverdue: { backgroundColor: colors.goldSoft },
-  badgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '800' },
+  badgeText: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
   headSub: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
 
-  title: { color: colors.text, fontSize: 21, fontWeight: '800', letterSpacing: -0.5 },
-  countLine: { fontSize: 17, fontWeight: '800' },
-  bigNum: { fontSize: 46, fontWeight: '800', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 21, fontWeight: '700', letterSpacing: -0.5 },
+  countLine: { fontSize: 17, fontWeight: '700' },
+  bigNum: { fontSize: 46, fontWeight: '700', letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  sub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
 
   hintBox: {
     flexDirection: 'row',
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  ghostText: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
+  ghostText: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
   cta: {
     flex: 1.4,
     height: 48,
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: colors.greenFill,
   },
-  ctaText: { color: colors.onGreen, fontSize: 16, fontWeight: '800' },
+  ctaText: { color: colors.onGreen, fontSize: 16, fontWeight: '700' },
 
   waitBox: {
     padding: 13,

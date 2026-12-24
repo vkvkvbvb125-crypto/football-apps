@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
   },
   socialCircle: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   socialImage: { width: '100%', height: '100%' },
-  socialMark: { ...font.control, fontWeight: '800' },
+  socialMark: { ...font.control, fontWeight: '700' },
   // 글자를 키우면 잘리지 않고 줄바꿈
   socialLabel: { flexShrink: 1, color: chipTones.off.text, ...font.control, textAlign: 'center' },
 

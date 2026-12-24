@@ -192,22 +192,32 @@ export const size = {
   tabBarClearance: 144, // 탭바 윗변(아래 여백 최대 34 안전영역 + 바 62 = 96)보다 48 위에서(8dp 격자) 스크롤이 끝나게 — 마지막 항목·버튼이 바·아래 흐림에 안 가림
 } as const;
 
+/**
+ * 글자 단계 (Pretendard) — 같은 역할은 앱 어디서나 같은 크기·굵기. 굵기 체계: 제목·핵심 숫자 700 / 본문 500 / 보조 400.
+ * 자간: 큰 글자일수록 살짝 좁게(-0.1 ~ -0.8), 본문·보조는 0. 행간: 제목 1.2~1.3배, 본문 1.45배(읽기 편하게).
+ * 숫자는 Text 래퍼(nativeText)가 앱 전체에 고정폭(tabular-nums)을 깐다. 큰 숫자(시각·인원·금액·스코어)는 화면별 크기 + 700 + 크기의 -4% 자간.
+ * 줄 높이를 정하지 않은 단계(meta·label·control)는 칩·배지 높이를 바꾸지 않으려고 일부러 비워 둔다.
+ */
 export const font = {
   // 앱 이름 워드마크 (로그인)
-  brand: { fontSize: 40, fontWeight: '800' as const, letterSpacing: -1 },
-  hero: { fontSize: 26, fontWeight: '800' as const, letterSpacing: -0.8 },
-  screenTitle: { fontSize: 21, fontWeight: '800' as const, letterSpacing: -0.4 },
-  // 모달·바텀시트·스택 화면 헤더 제목 (16~20 혼재하던 것을 하나로)
-  sheetTitle: { fontSize: 20, fontWeight: '800' as const, letterSpacing: -0.3 },
-  section: { fontSize: 17, fontWeight: '800' as const, letterSpacing: -0.2 },
-  cardTitle: { fontSize: 14, fontWeight: '700' as const },
-  body: { fontSize: 13, fontWeight: '500' as const },
-  meta: { fontSize: 12, fontWeight: '600' as const },
-  label: { fontSize: 11, fontWeight: '700' as const },
+  brand: { fontSize: 40, fontWeight: '700' as const, letterSpacing: -1 },
+  hero: { fontSize: 26, lineHeight: 32, fontWeight: '700' as const, letterSpacing: -0.8 }, // 탭 화면 제목·팀 이름
+  title: { fontSize: 24, lineHeight: 32, fontWeight: '700' as const, letterSpacing: -0.6 }, // 경기 날짜·결과·큰 섹션
+  screenTitle: { fontSize: 21, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.5 }, // 지금 할 일 제목
+  // 모달·바텀시트·스택 화면 헤더 제목, 화면 안 섹션 제목(20)
+  sheetTitle: { fontSize: 20, lineHeight: 28, fontWeight: '700' as const, letterSpacing: -0.4 },
+  section: { fontSize: 17, lineHeight: 24, fontWeight: '700' as const, letterSpacing: -0.3 }, // 카드 안 섹션 제목
+  itemTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' as const, letterSpacing: -0.3 }, // 홈 목록·카드 제목
+  rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: '700' as const, letterSpacing: -0.2 }, // 설정·멤버·순위 행 제목
+  cardTitle: { fontSize: 14, lineHeight: 20, fontWeight: '700' as const, letterSpacing: -0.1 }, // 작은 제목·보조 버튼 글자
+  body: { fontSize: 14, lineHeight: 20, fontWeight: '500' as const }, // 본문
+  link: { fontSize: 13, fontWeight: '600' as const }, // 전체보기 같은 글자 링크
+  meta: { fontSize: 12, fontWeight: '400' as const }, // 보조 정보 — 가볍게
+  label: { fontSize: 11, fontWeight: '600' as const }, // 배지·작은 라벨
   // 입력칸 글자
-  input: { fontSize: 15, fontWeight: '600' as const },
+  input: { fontSize: 15, fontWeight: '500' as const },
   // 주 버튼(PrimaryButton) 글자
-  button: { fontSize: 16, fontWeight: '800' as const, letterSpacing: -0.2 },
+  button: { fontSize: 16, fontWeight: '700' as const, letterSpacing: -0.2 },
   // 칩·세그먼트·토글 글자 — 선택돼도 크기·굵기는 그대로, 색만 바뀐다
   control: { fontSize: 13, fontWeight: '700' as const, letterSpacing: -0.1 },
   num: { fontVariant: ['tabular-nums'] as const },

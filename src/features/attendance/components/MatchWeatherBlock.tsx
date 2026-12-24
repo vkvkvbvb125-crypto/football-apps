@@ -215,7 +215,7 @@ const styles = StyleSheet.create({
   temp: {
     color: colors.text,
     fontSize: 19,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.5,
     fontVariant: ['tabular-nums'],
   },
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   noteAlert: { backgroundColor: colors.blueSoft },
   noteMuted: { backgroundColor: colors.fillSubtle },
-  noteText: { color: colors.textDim, fontSize: 11, fontWeight: '800' },
+  noteText: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
 
   advice: {
     gap: 8,
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderControl,
   },
-  keepText: { color: colors.textBody, fontSize: 12.5, fontWeight: '800' },
+  keepText: { color: colors.textBody, fontSize: 12, fontWeight: '700' },
   indoor: {
     flex: 1,
     minHeight: 44,
@@ -258,6 +258,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.blueLine,
   },
-  indoorText: { color: colors.blue, fontSize: 12.5, fontWeight: '800' },
-  decided: { color: colors.blueText, fontSize: 11, fontWeight: '800' },
+  indoorText: { color: colors.blue, fontSize: 12, fontWeight: '700' },
+  decided: { color: colors.blueText, fontSize: 11, fontWeight: '700' },
 });

@@ -165,14 +165,14 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: 17,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.2,
     fontVariant: ['tabular-nums'],
   },
   dday: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.greenSoft },
-  ddayText: { color: colors.green, fontSize: 12, fontWeight: '800' },
+  ddayText: { color: colors.green, fontSize: 12, fontWeight: '700' },
   placeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
-  place: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600', flexShrink: 1 },
+  place: { color: colors.textMuted, fontSize: 12, fontWeight: '600', flexShrink: 1 },
 
   pending: {
     flexDirection: 'row',
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderSoft,
   },
   pendingText: { flex: 1, color: colors.textBody, fontSize: 12, fontWeight: '600', lineHeight: 17 },
-  pendingCta: { color: colors.text, fontSize: 11, fontWeight: '800' },
+  pendingCta: { color: colors.text, fontSize: 11, fontWeight: '700' },
 
   track: { flexDirection: 'row', height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: 'hidden' },
   fillAttend: { backgroundColor: colors.green },
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
 
   waitBox: { paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.divider, gap: 2 },
   waitHead: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  waitTitle: { color: colors.textStrong, fontSize: 12, fontWeight: '800' },
+  waitTitle: { color: colors.textStrong, fontSize: 12, fontWeight: '700' },
   waitSub: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
   waitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8 },
   waitPos: {
@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.fillMuted,
   },
-  waitPosText: { color: colors.textStrong, fontSize: 12, fontWeight: '800' },
-  waitName: { flex: 1, color: colors.textBody, fontSize: 12.5, fontWeight: '600' },
+  waitPosText: { color: colors.textStrong, fontSize: 12, fontWeight: '700' },
+  waitName: { flex: 1, color: colors.textBody, fontSize: 12, fontWeight: '600' },
   waitNote: { color: colors.textFaint, fontSize: 11, fontWeight: '600' },
 });

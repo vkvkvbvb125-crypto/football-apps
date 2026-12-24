@@ -13,7 +13,7 @@ import { ScreenGradient } from '../../../components/ScreenGradient';
 import { TabHeader } from '../../../components/TabHeader';
 import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { PlanetStill } from '../../../components/PlanetStill';
-import { glass, colors, radius, size, tones } from '../../../theme';
+import { glass, colors, radius, size, tones, font } from '../../../theme';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useAssignmentStore } from '../../assignment/stores/assignmentStore';
@@ -411,7 +411,7 @@ function PostMatch(p: PostProps) {
             <View key={s} style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
               {i > 0 && <Text style={[styles.colon, { marginTop: 24 }]}>:</Text>}
               <View style={{ alignItems: 'center', minWidth: 92 }}>
-                <Text style={{ color: p.tints[i], fontSize: 15, fontWeight: '800' }}>{p.labels[i]}</Text>
+                <Text style={{ color: p.tints[i], fontSize: 15, fontWeight: '700' }}>{p.labels[i]}</Text>
                 <Text style={styles.finalNum}>{p.score[s] ?? 0}</Text>
                 {scorerNames(p.goals, s, p.nameOf).map((t) => <Text key={t} style={styles.scorer} numberOfLines={1}>{t}</Text>)}
               </View>
@@ -503,54 +503,54 @@ const styles = StyleSheet.create({
   rule: { height: 1, backgroundColor: colors.divider },
   between: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }, // 제목·숫자 글자 아래선 맞춤 (정렬 규칙 3)
   baseline: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  errorText: { color: colors.danger, fontSize: 13, textAlign: 'center' },
-  sub: { color: colors.textBody, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  today: { color: colors.green, backgroundColor: colors.greenSoft, borderRadius: radius.chip, paddingHorizontal: 8, paddingVertical: 2, fontWeight: '800' },
+  errorText: { color: colors.danger, ...font.body, textAlign: 'center' },
+  sub: { color: colors.textBody, ...font.body },
+  today: { color: colors.green, backgroundColor: colors.greenSoft, borderRadius: radius.chip, paddingHorizontal: 8, paddingVertical: 2, fontWeight: '700' },
 
   steps: { flexDirection: 'row', gap: 8 },
   step: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, borderTopWidth: 3, paddingTop: 8 },
-  stepText: { color: colors.textFaint, fontSize: 13, fontWeight: '700' },
+  stepText: { color: colors.textFaint, ...font.control },
 
   planet: { position: 'absolute', right: 10, top: 10 },
   badge: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.chip, backgroundColor: colors.greenSoft },
   badgeText: { color: colors.green, fontSize: 12, fontWeight: '700' },
-  poster: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '800', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
-  posterDate: { color: colors.textStrong, fontSize: 24, lineHeight: 32, fontWeight: '700', letterSpacing: -0.6 },
+  poster: { color: colors.text, fontSize: 50, lineHeight: 60, fontWeight: '700', letterSpacing: -2, marginTop: 8, fontVariant: ['tabular-nums'] },
+  posterDate: { color: colors.textStrong, ...font.title },
 
-  nowLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '700' },
-  nowTitle: { color: colors.text, fontSize: 21, lineHeight: 28, fontWeight: '800', letterSpacing: -0.6 },
+  nowLabel: { color: colors.textMuted, ...font.control },
+  nowTitle: { color: colors.text, ...font.screenTitle },
   solid: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.greenFill },
-  solidText: { color: colors.onGreen, fontSize: 15.5, fontWeight: '800' },
+  solidText: { color: colors.onGreen, ...font.button },
   ghost: { height: 52, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
-  ghostText: { color: colors.textStrong, fontSize: 14.5, fontWeight: '800' },
+  ghostText: { color: colors.textStrong, ...font.cardTitle },
 
   notice: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8, borderTopWidth: 1, borderBottomWidth: 1, borderColor: tones.amber.line },
-  noticeText: { flex: 1, color: colors.textStrong, fontSize: 13, fontWeight: '600' },
-  noticeAction: { color: colors.yellow, fontSize: 13, fontWeight: '800', paddingVertical: 16 },
+  noticeText: { ...font.body, flex: 1, color: colors.textStrong },
+  noticeAction: { color: colors.yellow, ...font.control, paddingVertical: 16 },
 
   card: { padding: 16, gap: 16, ...glass },
-  cardTitle: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
-  h2: { color: colors.text, fontSize: 24, lineHeight: 32, fontWeight: '800', letterSpacing: -0.8 },
-  count: { color: colors.text, fontSize: 17, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '800', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
-  unit: { color: colors.textMuted, fontSize: 16, fontWeight: '700' },
+  cardTitle: { color: colors.text, ...font.sheetTitle },
+  h2: { color: colors.text, ...font.title },
+  count: { color: colors.text, ...font.section, fontVariant: ['tabular-nums'] },
+  big: { color: colors.text, fontSize: 60, lineHeight: 66, fontWeight: '700', letterSpacing: -2.5, fontVariant: ['tabular-nums'] },
+  unit: { color: colors.textMuted, ...font.itemTitle },
   track: { height: 6, borderRadius: 3, backgroundColor: colors.greenTrack, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.green },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 16, borderRadius: 13, backgroundColor: colors.fillSubtle, borderWidth: 1, borderColor: colors.borderControl },
   chipOn: { backgroundColor: colors.greenSurface, borderColor: colors.greenDeep },
-  chipText: { color: colors.textBody, fontSize: 14.5, fontWeight: '700' },
-  chipCount: { color: colors.textStrong, fontSize: 14, fontWeight: '800' },
+  chipText: { color: colors.textBody, ...font.cardTitle },
+  chipCount: { color: colors.textStrong, ...font.cardTitle },
 
   final: { flexDirection: 'row', justifyContent: 'center' },
-  scorer: { color: colors.textMuted, fontSize: 13, fontWeight: '600', lineHeight: 19, maxWidth: 120 },
-  finalNum: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '800', letterSpacing: -4, fontVariant: ['tabular-nums'] },
+  scorer: { color: colors.textMuted, ...font.body, maxWidth: 120 },
+  finalNum: { color: colors.text, fontSize: 92, lineHeight: 98, fontWeight: '700', letterSpacing: -4, fontVariant: ['tabular-nums'] },
   colon: { color: colors.text, fontSize: 48, lineHeight: 92, fontWeight: '700' },
-  result: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -0.6, textAlign: 'center' },
+  result: { color: colors.text, ...font.title, textAlign: 'center' },
   rank: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46 },
-  rankKey: { width: 40, color: colors.textFaint, fontSize: 13.5, fontWeight: '800' },
-  rankName: { flex: 1, color: colors.textStrong, fontSize: 15, fontWeight: '700' },
-  rankVal: { color: colors.textMuted, fontSize: 14, fontWeight: '700' },
-  lead: { color: colors.textStrong, fontSize: 15, fontWeight: '700' },
+  rankKey: { ...font.cardTitle, width: 40, color: colors.textFaint },
+  rankName: { ...font.rowTitle, flex: 1, color: colors.textStrong },
+  rankVal: { color: colors.textMuted, ...font.cardTitle },
+  lead: { color: colors.textStrong, ...font.rowTitle },
 });

@@ -160,7 +160,7 @@ export const reelStyles = StyleSheet.create({
   colon: {
     color: colors.textMuted,
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
     marginHorizontal: 8,
   },
   caption: {

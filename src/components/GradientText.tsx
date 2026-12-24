@@ -21,7 +21,7 @@ export function GradientText({ text, fontSize, lineHeight, id }: { text: string;
           y={lineHeight / 2 + fontSize * 0.36}
           textAnchor="middle"
           fontSize={fontSize}
-          fontFamily={PRETENDARD['800']}
+          fontFamily={PRETENDARD['700']}
           letterSpacing={-0.8}
           fill={`url(#${id})`}
         >

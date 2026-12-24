@@ -96,12 +96,12 @@ export function TeamSplitCard({ match, title = '팀 나누기' }: { match: Match
 const s = StyleSheet.create({
   pressed: { opacity: 0.8 },
   card: { padding: 16, gap: 16, ...glass },
-  title: { color: colors.text, fontSize: 19, fontWeight: '800', letterSpacing: -0.5 },
-  sub: { color: colors.textMuted, fontSize: 12.5, fontWeight: '600' },
+  title: { color: colors.text, fontSize: 19, fontWeight: '700', letterSpacing: -0.5 },
+  sub: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
   ghost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 44, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1, borderColor: colors.borderControl, backgroundColor: colors.fillSubtle },
-  ghostText: { color: colors.textStrong, fontSize: 13.5, fontWeight: '800' },
+  ghostText: { color: colors.textStrong, fontSize: 14, fontWeight: '700' },
   head: { flexDirection: 'row', alignItems: 'center', minHeight: 36, borderBottomWidth: 2 },
-  team: { fontSize: 15, fontWeight: '800' },
+  team: { fontSize: 15, fontWeight: '700' },
   addGroup: { backgroundColor: 'transparent', borderColor: 'transparent', paddingHorizontal: 8 }, // 글자 버튼
   player: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
   playerLine: { borderTopWidth: 1, borderTopColor: colors.divider },

@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
   },
   dayTextMatch: { fontWeight: '700' },
   // 선택일은 초록 원이 표시 — 글자 색은 그대로 둬 토·일·오늘 색이 선택돼도 남는다
-  dayTextSelected: { fontWeight: '800' },
+  dayTextSelected: { fontWeight: '700' },
   // 선택일: 초록 테두리 원 — 채운 초록은 화면의 주 버튼(참석)에만 남긴다
   dayCircleSelected: {
     borderWidth: 2,

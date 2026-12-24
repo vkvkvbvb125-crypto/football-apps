@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     color: colors.text,
     fontSize: 20,
-    fontWeight: '800',
+    fontWeight: '700',
   },
   inputUnit: { color: colors.textMuted, fontSize: 15, fontWeight: '700' },
   quickRow: { flexDirection: 'row', gap: 7 },
@@ -221,7 +221,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  quickText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
+  quickText: { color: colors.textMuted, fontSize: 12, fontWeight: '700' },
 
   calcCard: {
     padding: 14,
@@ -233,11 +233,11 @@ const styles = StyleSheet.create({
   },
   calcRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   calcLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
-  calcValue: { color: colors.textStrong, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  calcValue: { color: colors.textStrong, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   calcBig: {
     color: colors.green,
     fontSize: 24,
-    fontWeight: '800',
+    fontWeight: '700',
     letterSpacing: -0.8,
     fontVariant: ['tabular-nums'],
   },
@@ -268,9 +268,9 @@ const styles = StyleSheet.create({
     borderColor: colors.divider,
   },
   accountLabel: { color: colors.textDim, fontSize: 11, fontWeight: '700' },
-  accountNo: { color: colors.textStrong, fontSize: 12.5, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  accountNo: { color: colors.textStrong, fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
   accountHolder: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
-  accountEdit: { color: colors.green, fontSize: 12, fontWeight: '800' },
+  accountEdit: { color: colors.green, fontSize: 12, fontWeight: '700' },
 
   note: { color: colors.textFaint, fontSize: 11, fontWeight: '600', textAlign: 'center' },
 });

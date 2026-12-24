@@ -102,5 +102,5 @@ const styles = StyleSheet.create({
   },
   message: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
   action: { paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center' },
-  actionText: { color: colors.green, fontSize: 14, fontWeight: '800' },
+  actionText: { color: colors.green, fontSize: 14, fontWeight: '700' },
 });

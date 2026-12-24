@@ -84,6 +84,6 @@ const styles = StyleSheet.create({
     borderColor: colors.greenDeep,
   },
   item: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4, borderRadius: 11 },
-  text: { color: colors.tabIdle, fontSize: 12.5, fontWeight: '800', textAlign: 'center' },
+  text: { color: colors.tabIdle, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   textOn: { color: colors.green },
 });

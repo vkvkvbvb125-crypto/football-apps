@@ -36,7 +36,7 @@ const styles = StyleSheet.create({
   skeleton: { paddingHorizontal: 24, paddingTop: 4 },
   wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 32, paddingHorizontal: 24, gap: 8 },
   title: { color: colors.text, ...font.section, textAlign: 'center' },
-  subtitle: { color: colors.textMuted, fontSize: 12.5, fontWeight: '500', lineHeight: 19, textAlign: 'center' },
+  subtitle: { color: colors.textMuted, fontSize: 12, fontWeight: '500', lineHeight: 19, textAlign: 'center' },
   action: {
     marginTop: 8,
     height: 46,
@@ -46,5 +46,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  actionText: { color: colors.onGreen, fontSize: 13.5, fontWeight: '800' },
+  actionText: { color: colors.onGreen, fontSize: 14, fontWeight: '700' },
 });

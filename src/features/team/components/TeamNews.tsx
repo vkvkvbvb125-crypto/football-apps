@@ -5,11 +5,13 @@ import { SkeletonCards } from '../../../components/Skeleton';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { matchWhen } from '../../attendance/utils/matchWhen';
 import { isPollOpen } from '../../polls/services/pollsService';
+import { useHidden } from '../../../lib/deferredDelete';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 
 export function TeamNews({ navigation }: { navigation: any }) {
   const { announcements, loaded, error, loadAnnouncements } = useAnnouncementsStore();
-  const poll = usePollsStore((s) => s.polls.find((p) => isPollOpen(p)));
+  const hidden = useHidden((s) => s.ids);
+  const poll = usePollsStore((s) => s.polls.find((p) => isPollOpen(p) && !hidden.includes(p.id)));
   const top = announcements[0];
   return (
     <>

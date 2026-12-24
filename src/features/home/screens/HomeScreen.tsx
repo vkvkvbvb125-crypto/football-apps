@@ -25,6 +25,7 @@ import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
+import { useHidden } from '../../../lib/deferredDelete';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
@@ -124,6 +125,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadAnnouncements = useAnnouncementsStore((s) => s.loadAnnouncements);
   const polls = usePollsStore((s) => s.polls);
   const loadPolls = usePollsStore((s) => s.loadPolls);
+  const hidden = useHidden((s) => s.ids);
   const { width } = useWindowDimensions();
 
   // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
@@ -194,7 +196,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const news = (inBanner?: { notice: boolean; share: boolean }) => {
     const notice = announcements[inBanner?.notice ? 1 : 0];
     // 시안 23·24 에는 정산·공지 두 줄뿐이라 투표는 본 화면에서만
-    const poll = inBanner && polls.find((p) => !p.deadline || Date.parse(p.deadline) > Date.now());
+    const poll = inBanner && polls.find((p) => !hidden.includes(p.id) && (!p.deadline || Date.parse(p.deadline) > Date.now()));
     return [
       current && (isAdmin || (myShare && !inBanner?.share)) && (
         <ListRow

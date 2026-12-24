@@ -12,7 +12,10 @@ const { RegionScreen } = await import('../src/features/team/screens/RegionScreen
 const { AnnouncementsScreen } = await import('../src/features/announcements/screens/AnnouncementsScreen.tsx');
 const { AnnouncementScreen } = await import('../src/features/announcements/screens/AnnouncementScreen.tsx');
 const { nextDay, regularLabel } = await import('../src/features/team/components/RegularMatchSheet.tsx');
-const { ToastHost, hideToast } = await import('../src/components/Toast.tsx');
+const { ToastHost, hideToast, showToast } = await import('../src/components/Toast.tsx');
+const { PAST_SETTLEMENT_NOTE } = await import('../src/features/settlement/utils/leaving.ts');
+const { UNDO_MS, useHidden } = await import('../src/lib/deferredDelete.ts');
+const { clearSessionData } = await import('../src/lib/sessionCleanup.ts');
 const { errorText } = await import('../src/lib/useLock.ts');
 const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts');
 const { useAnnouncementsStore } = await import('../src/features/announcements/stores/announcementsStore.ts');
@@ -68,7 +71,7 @@ const cases = [
 for (const c of cases) {
   const service = !c.kind.includes(':'); // 서비스 가짜는 던지고, supabase 가짜는 { error } 를 돌려준다
   const start = async () => { const r = await open(c.Screen, c.role ?? 'admin', { params: c.params }); await c.prepare(r); return r; };
-  const go = async (r) => { await twice(r, c.label); if (c.impact) { assert.equal(count('fetchRemovalImpact'), 1); await answer('fetchRemovalImpact', c.key, 'resolve', { unsettled: 0, settled: 2 }); } if (c.ask) { assert.equal(count(c.kind), 0, `${c.name}: 확인 전에 저장`); await yes(); if (alerts.length) await yes(); } if (c.impact) await answer('fetchRemovalImpact', c.key, 'resolve', { unsettled: 0, settled: 2 }); };
+  const go = async (r) => { await twice(r, c.label); if (c.impact) { assert.equal(count('fetchRemovalImpact'), 1); await answer('fetchRemovalImpact', c.key, 'resolve', { open: 0, past: 2 }); } if (c.ask) { assert.equal(count(c.kind), 0, `${c.name}: 확인 전에 저장`); await yes(); if (alerts.length) await yes(); } if (c.impact) await answer('fetchRemovalImpact', c.key, 'resolve', { open: 0, past: 2 }); };
   const fail = (value) => answer(c.kind, c.key, service ? 'reject' : 'resolve', service ? new Error('connection reset') : value);
   let r = await start();
   await go(r);
@@ -163,17 +166,17 @@ for (const c of cases) {
   const r = await open(MembersScreen, 'admin');
   await press(r, '팀원3, 멤버');
   await press(r, '팀에서 내보내기');
-  await answer('fetchRemovalImpact', 'm3', 'resolve', { unsettled: 2, settled: 1 });
-  assert.ok(shows(r, '아직 끝나지 않은 정산이 2건') && alerts.length === 0 && count('removeMember') === 0, '미납이 있는데 내보내기로 넘어감');
+  await answer('fetchRemovalImpact', 'm3', 'resolve', { open: 2, past: 1 });
+  assert.ok(shows(r, '진행 중인 정산 2건') && shows(r, '먼저 완료') && alerts.length === 0 && count('removeMember') === 0, '미납이 있는데 내보내기로 넘어감');
   await press(r, '팀에서 내보내기');
   await answer('fetchRemovalImpact', 'm3', 'reject', { message: 'fetch failed' });
   assert.ok(shows(r, '확인하지 못해 내보내지 않았어요') && alerts.length === 0);
   await press(r, '팀에서 내보내기');
-  await answer('fetchRemovalImpact', 'm3', 'resolve', { unsettled: 0, settled: 1 });
-  assert.ok(/납부 기록 1건/.test(alerts[0].message) && /이름 없이/.test(alerts[0].message) && /걷은 금액도/.test(alerts[0].message));
+  await answer('fetchRemovalImpact', 'm3', 'resolve', { open: 0, past: 1 });
+  assert.ok(/납부 기록 1건/.test(alerts[0].message) && /이름 없이/.test(alerts[0].message) && alerts[0].message.includes(PAST_SETTLEMENT_NOTE));
   await yes(); // 확인 창을 띄운 사이 새 정산이 생겼다
-  await answer('fetchRemovalImpact', 'm3', 'resolve', { unsettled: 1, settled: 1 });
-  assert.ok(count('removeMember') === 0 && shows(r, '아직 끝나지 않은 정산이 1건') && useTeamStore.getState().members.length === 3);
+  await answer('fetchRemovalImpact', 'm3', 'resolve', { open: 1, past: 1 });
+  assert.ok(count('removeMember') === 0 && shows(r, '진행 중인 정산 1건') && useTeamStore.getState().members.length === 3);
   await close(r);
 }
 
@@ -212,35 +215,74 @@ for (const role of ['member', 'admin']) {
   r = await open(AnnouncementsScreen, 'admin');
   const row = () => r.root.findAll((n) => n.type === 'View' && n.props.accessibilityActions);
   await act(async () => row()[0].props.onAccessibilityAction({ nativeEvent: { actionName: 'delete' } }));
-  assert.ok(row().length === 0 && shows(r, '투표를 삭제했어요') && count('delete:polls') === 0);
-  await press(r, '되돌리기');
+  const toast = await open(ToastHost, 'admin');
+  assert.ok(row().length === 0 && shows(toast, '투표를 삭제했어요') && count('delete:polls') === 0);
+  await press(toast, '되돌리기');
   assert.equal(row().length, 1, '되돌리기가 안 됨');
   await close(r);
   assert.equal(count('delete:polls'), 0, '되돌린 투표를 지움');
-  // 되돌리기 시간 안에 떠나면: 화면 벗어남·팀 전환·앱이 뒤로 감 = 바로 한 번 지운다. 실패하면 알리고 목록에 남는다
-  const swipeOut = () => act(async () => row()[0].props.onAccessibilityAction({ nativeEvent: { actionName: 'delete' } }));
-  const toast = await open(ToastHost, 'admin');
-  const leave = {
-    '화면 벗어남': () => close(r),
+  // 안내한 시간 동안은 화면 이동·다시 그림·실시간 갱신·다른 토스트·팀 전환이 있어도 되돌릴 수 있다
+  const swipeOut = (n = 0) => act(async () => row()[n].props.onAccessibilityAction({ nativeEvent: { actionName: 'delete' } }));
+  const wait = (ms) => act(async () => new Promise((ok) => setTimeout(ok, ms)));
+  const stay = {
+    '화면 이동': () => close(r),
+    '다시 그림': () => act(async () => r.update(React.createElement(AnnouncementsScreen, { navigation: nav, route: { params: {} } }))),
+    '실시간 갱신': () => act(async () => { void usePollsStore.getState().loadPolls(); await flush(); await flush(); pending.filter((p) => p.kind === 'from:polls').forEach((p) => p.resolve({ data: [poll('p')], error: null })); await flush(); }),
+    '다른 토스트': () => act(async () => showToast({ message: '참석으로 바꿨어요' })),
     '팀 전환': () => act(async () => { useTeamStore.setState({ activeTeam: membership('B', 'admin') }); await flush(); }),
-    '앱이 뒤로 감': () => act(async () => { appState('background'); await flush(); }),
+    '알림 센터를 내림': () => act(async () => appState('inactive')),
   };
-  for (const [how, go] of Object.entries(leave)) for (const reply of [{ data: [{ id: 'p' }], error: null }, { data: null, error: { message: 'x' } }, { data: [], error: null }]) {
+  for (const [how, go] of Object.entries(stay)) {
     r = await open(AnnouncementsScreen, 'admin');
     await swipeOut();
-    await act(async () => appState('inactive')); // 알림 센터를 잠깐 내린 것은 떠난 것이 아니다
-    assert.equal(count('delete:polls'), 0);
     await go();
-    assert.ok(count('delete:polls') === 1 && !shows(toast, '되돌리기'), `${how}: 삭제가 나가지 않거나 누를 수 없는 되돌리기가 남음`);
+    assert.ok(count('delete:polls') === 0 && has(toast, '되돌리기'), `${how}: 되돌리기가 사라지거나 먼저 지움`);
+    if (how === '실시간 갱신') assert.equal(row().length, 0, '지운 투표가 새로고침으로 다시 보임');
+    await press(toast, '되돌리기');
+    assert.ok(count('delete:polls') === 0 && !shows(toast, '되돌리기') && useHidden.getState().ids.length === 0, `${how}: 되돌리지 못함`);
+    if (how !== '화면 이동') await close(r);
+    pending.length = 0;
+  }
+  // 이어서 지우면 앞의 것도 시간을 다시 세고, 한 번에 모두 되돌린다. 아무것도 안 하면 각각 한 번씩 지운다
+  for (const undo of [true, false]) {
+    r = await open(AnnouncementsScreen, 'admin', { polls: [poll('p'), poll('q')] });
+    await swipeOut();
+    await wait(UNDO_MS * 0.6);
+    await swipeOut();
+    await wait(UNDO_MS * 0.6); // 첫 번째 것만 보면 이미 시간이 지났다
+    assert.ok(count('delete:polls') === 0 && shows(toast, '투표 2개를 삭제했어요'), '이어서 지우는 사이 앞의 것이 먼저 지워짐');
+    if (undo) {
+      await press(toast, '모두 되돌리기');
+      assert.equal(row().length, 2);
+    } else {
+      await wait(UNDO_MS * 0.5);
+      assert.ok(count('delete:polls') === 2 && !shows(toast, '되돌리기'), '시간이 지났는데 지우지 않음');
+      await answer('delete:polls', 'p', 'resolve', { data: [{ id: 'p' }], error: null });
+      await answer('delete:polls', 'q', 'resolve', { data: null, error: { message: 'x' } });
+      assert.ok(row().length === 1 && shows(toast, '삭제하지 못했어요'), '하나만 실패했을 때 목록이 사실과 다름');
+      await act(async () => hideToast());
+    }
+    await close(r);
+  }
+  // 앱이 뒤로 가면 바로 한 번 지운다. 실패하면 알리고 목록에 남는다. 로그인이 사라졌으면 보내지 않고 버린다
+  for (const reply of [{ data: [{ id: 'p' }], error: null }, { data: null, error: { message: 'x' } }, { data: [], error: null }]) {
+    r = await open(AnnouncementsScreen, 'admin');
+    await swipeOut();
+    await act(async () => { appState('background'); await flush(); });
+    assert.ok(count('delete:polls') === 1 && !shows(toast, '되돌리기'), '뒤로 갔는데 지우지 않거나 누를 수 없는 되돌리기가 남음');
     await answer('delete:polls', 'p', 'resolve', reply);
     const ok = !!reply.data?.length;
-    assert.equal(texts(toast).some((t) => /못했어요|권한이 없/.test(t)), !ok, `${how}: 실패 안내가 다름 — ${texts(toast)}`);
-    if (how !== '팀 전환') assert.equal(usePollsStore.getState().polls.length, ok ? 0 : 1, `${how}: 목록이 사실과 다름`);
-    if (how === '앱이 뒤로 감') assert.equal(row().length, ok ? 0 : 1, '실패했는데 목록에 되돌아오지 않음');
+    assert.equal(texts(toast).some((t) => /못했어요|권한이 없/.test(t)), !ok);
+    assert.deepEqual([usePollsStore.getState().polls.length, row().length], ok ? [0, 0] : [1, 1], '목록이 사실과 다름');
     await act(async () => hideToast());
-    if (how !== '화면 벗어남') await close(r);
-    assert.equal(count('delete:polls'), 0, `${how}: 두 번 지움`);
+    await close(r);
+    assert.equal(count('delete:polls'), 0, '두 번 지움');
   }
+  r = await open(AnnouncementsScreen, 'admin');
+  await swipeOut();
+  await act(async () => { clearSessionData(); await flush(); });
+  assert.ok(count('delete:polls') === 0 && !shows(toast, '되돌리기') && useHidden.getState().ids.length === 0, '로그아웃된 뒤 다른 계정으로 지울 수 있음');
+  await close(r);
   // 시트의 삭제 버튼: 확인을 거치고, 응답 전에 시트를 닫아도 실패를 알린다
   r = await open(AnnouncementsScreen, 'admin');
   await press(r, '질문p');
@@ -249,7 +291,7 @@ for (const role of ['member', 'admin']) {
   await yes();
   await press(r, '질문p 닫기');
   await answer('delete:polls', 'p', 'resolve', { data: null, error: { message: 'x' } });
-  assert.ok(shows(r, '삭제하지 못했어요') && row().length === 1, '시트를 닫은 뒤 온 실패가 사라짐');
+  assert.ok(shows(toast, '삭제하지 못했어요') && row().length === 1, '시트를 닫은 뒤 온 실패가 사라짐');
   await close(r);
   await close(toast);
   r = await open(AnnouncementsScreen, 'member');

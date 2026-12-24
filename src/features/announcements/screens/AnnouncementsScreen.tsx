@@ -9,7 +9,7 @@ import { ForestSurface } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
-import { SwipeToDelete, useDeferredDelete } from '../../../components/SwipeToDelete';
+import { SwipeToDelete } from '../../../components/SwipeToDelete';
 import { Text } from '../../../components/nativeText';
 import { useRefresh } from '../../../lib/useRefresh';
 import { colors, font, size } from '../../../theme';
@@ -17,6 +17,7 @@ import { matchWhen } from '../../attendance/utils/matchWhen';
 import { PollFormSheet } from '../../polls/components/PollFormSheet';
 import { PollSheet } from '../../polls/components/PollSheet';
 import { isPollOpen } from '../../polls/services/pollsService';
+import { deferDelete, useHidden } from '../../../lib/deferredDelete';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { AnnouncementFormSheet } from '../components/AnnouncementFormSheet';
@@ -33,7 +34,7 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
   const reload = () => Promise.all([loadAnnouncements(), loadPolls()]);
   const { refreshing, onRefresh } = useRefresh(reload);
   const teamId = activeTeam?.team.id;
-  const swipe = useDeferredDelete(deletePoll, '투표', teamId);
+  const hidden = useHidden((s) => s.ids);
   useEffect(() => {
     setSheet(null);
     setVoting(null);
@@ -44,7 +45,7 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
   const isAdmin = activeTeam?.role === 'admin';
   const pinned = announcements.find((a) => a.is_pinned);
   const rest = announcements.filter((a) => a !== pinned);
-  const shownPolls = polls.filter((p) => !swipe.hidden.includes(p.id)).sort((a, b) => Number(isPollOpen(b)) - Number(isPollOpen(a)));
+  const shownPolls = polls.filter((p) => !hidden.includes(p.id)).sort((a, b) => Number(isPollOpen(b)) - Number(isPollOpen(a)));
   const nameOf = (id: string | null) => members.find((m) => m.id === id)?.displayName;
   const openPost = (id: string) => navigation.navigate('Announcement', { id });
 
@@ -76,7 +77,7 @@ export function AnnouncementsScreen({ navigation, route }: NativeStackScreenProp
           {shownPolls.length > 0 ? (
             <ListGroup>
               {shownPolls.map((p) => (
-                <SwipeToDelete key={p.id} enabled={isAdmin} onDelete={() => swipe.remove(p.id)}>
+                <SwipeToDelete key={p.id} enabled={isAdmin} onDelete={() => deferDelete(p.id, () => deletePoll(p.id), '투표')}>
                   <ListRow icon="chart-no-axes-column" title={p.question} sub={`${p.responses.length}명 참여 · ${isPollOpen(p) ? '투표 중' : '마감'}`} onPress={() => setVoting(p.id)} />
                 </SwipeToDelete>
               ))}

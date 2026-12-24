@@ -34,7 +34,7 @@ import { fetchMatchWeather, type MatchWeather } from '../services/weatherService
 import { isActiveTeamMatch, useAttendanceStore } from '../stores/attendanceStore';
 import { attendButtonLabel, resolveCapacity } from '../utils/capacity';
 import { daysUntil, isVoteClosed, matchWhen } from '../utils/matchWhen';
-import { shouldSuggestIndoor, weatherSummary } from '../utils/matchWeather';
+import { rainChance, shouldSuggestIndoor, weatherSummary } from '../utils/matchWeather';
 import { voteWithToast } from '../voteToast';
 
 /** 좌표가 있고 곧 열릴 경기의 예보. 'none' = 좌표가 없거나 지난 경기라 보여 줄 것이 없다 */
@@ -156,7 +156,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   };
 
   const weatherText = weather
-    ? weatherSummary(weather)!.text
+    ? [weatherSummary(weather)!.text, rainChance(weather, match.match_date)].filter(Boolean).join(' · ')
     : { none: '', early: '경기 10일 전부터 예보를 볼 수 있어요', loading: '예보를 불러오고 있어요', failed: '지금은 예보를 볼 수 없어요' }[forecast as string];
   const bookingText = !booking
     ? '대관비를 적어 두면 정산에 자동으로 들어가요'

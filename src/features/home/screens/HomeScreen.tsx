@@ -27,7 +27,8 @@ import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { useAnnouncementsStore } from '../../announcements/stores/announcementsStore';
 import { useHidden } from '../../../lib/deferredDelete';
 import { usePollsStore } from '../../polls/stores/pollsStore';
-import { fetchMatchWeather, weatherEmoji } from '../../attendance/services/weatherService';
+import { fetchMatchWeather } from '../../attendance/services/weatherService';
+import { rainChance } from '../../attendance/utils/matchWeather';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
@@ -51,34 +52,22 @@ export function ddayLabel(iso: string) {
   return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
 
-/** 경기 날씨 한 줄 (기존 weatherService 그대로 사용) — 일정 화면에서도 쓴다 */
-export function useMatchWeather(match?: MatchWithVotes | null) {
+/** 다음 경기의 '비 올 확률 60%'. 값이 없거나 못 읽었으면 null — 문구 판단은 경기 상세와 같은 rainChance */
+function useRainChance(match: MatchWithVotes | null) {
   const [text, setText] = useState<string | null>(null);
-
   useEffect(() => {
     setText(null);
-    if (!match || match.latitude == null || match.longitude == null) return;
-    const hours = (new Date(match.match_date).getTime() - Date.now()) / 3600000;
+    if (match?.latitude == null || match.longitude == null) return;
+    const hours = (Date.parse(match.match_date) - Date.now()) / 3_600_000;
     if (hours > 240 || hours < -3) return;
-
     let cancelled = false;
     fetchMatchWeather(match.latitude, match.longitude, match.match_date)
-      .then((weather) => {
-        if (cancelled || !weather.available) return;
-        if (weather.range === 'mid') {
-          const rain = weather.amWeather?.includes('비') || weather.pmWeather?.includes('비');
-          setText(`${rain ? '🌧️' : '⛅'} ${weather.minTemp}~${weather.maxTemp}°C`);
-        } else {
-          const emoji = weatherEmoji(weather.precipitationType ?? '0', weather.sky ?? '1');
-          setText(`${emoji} ${weather.temperature}°C`);
-        }
-      })
+      .then((weather) => !cancelled && setText(rainChance(weather, match.match_date)))
       .catch(() => {});
     return () => {
       cancelled = true;
     };
   }, [match?.id, match?.latitude, match?.longitude, match?.match_date]);
-
   return text;
 }
 
@@ -156,6 +145,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
       .filter((m) => new Date(m.match_date).getTime() >= now - NEXT_MATCH_GRACE_MS)
       .sort((a, b) => new Date(a.match_date).getTime() - new Date(b.match_date).getTime());
   }, [matches]);
+  const rain = useRainChance(next);
 
   // 모든 훅 호출 뒤에 둬야 한다 (팀 이탈 등으로 activeTeam이 null이 되어도 훅 순서가 바뀌지 않게)
   if (!activeTeam) return null;
@@ -327,6 +317,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                   <View style={styles.pin}><Icon name="map-pin" size={16} color={colors.text} /></View>
                   <Text style={styles.where}>{next.location || '장소 미정'}</Text>
                 </View>
+                {rain && <Text style={styles.rain} maxFontSizeMultiplier={1.3}>{rain}</Text>}
               </Pressable>
               <View style={styles.divider} />
               <View style={styles.attRow}>
@@ -452,7 +443,7 @@ const styles = StyleSheet.create({
   venueArt: { width: '98%', height: 80, transform: [{ rotate: '-6deg' }] },
   venueLabel: { flexDirection: 'row', alignItems: 'center' },
   venueText: { color: colors.text, fontSize: 12, lineHeight: 24, fontWeight: '600', letterSpacing: -0.4 },
-  heroTap: { alignSelf: 'stretch' },
+  heroTap: { alignSelf: 'stretch', paddingBottom: 12 },
   // 긴 상대 팀 이름은 공·코트와 겹치지 않게 다음 줄로
   topRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, minHeight: 24, maxWidth: '64%' },
   dday: { backgroundColor: colors.green, borderRadius: 8, paddingHorizontal: 6 },
@@ -464,7 +455,9 @@ const styles = StyleSheet.create({
   pin: { height: 24, justifyContent: 'center' },
   whereRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, minHeight: 24, maxWidth: '58%', marginTop: 3 },
   where: { color: colors.textBody, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.6, flexShrink: 1 },
-  divider: { height: 1, backgroundColor: '#ffffff1b', marginTop: 12 },
+  // 공·코트 아래 빈 곳. 늦게 와도 아래 투표 버튼을 밀지 않게 자리를 차지하지 않는다
+  rain: { position: 'absolute', right: 0, bottom: 2, maxWidth: '42%', textAlign: 'right', color: colors.textBody, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4, ...font.num },
+  divider: { height: 1, backgroundColor: '#ffffff1b' },
   attRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 51 },
   attCounts: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
   attLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },

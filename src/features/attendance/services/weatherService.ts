@@ -5,7 +5,9 @@ export interface MatchWeather {
   available: boolean;
   range?: 'short' | 'mid';
   temperature?: string;
-  precipitationChance?: string;
+  /** 예보 시각이 경기 시각의 칸과 맞는지 — 이 값을 주는 서버만 (docs/server-approval/09-rain-chance.md) */
+  slotMatched?: boolean;
+  precipitationChance?: string | null;
   precipitationType?: string;
   sky?: string;
   humidity?: string;
@@ -104,15 +106,6 @@ export function fetchRegionWeather(at: Coords, matchDateIso: string): Promise<Ma
   if (!isForecastRange(matchDateIso)) return Promise.resolve({ available: false });
   const r = weatherRegion(at);
   return fetchMatchWeather(r.latitude, r.longitude, matchDateIso);
-}
-
-export function weatherEmoji(pty: string, sky: string): string {
-  if (pty === '1' || pty === '4' || pty === '5') return '🌧️';
-  if (pty === '2' || pty === '6') return '🌨️';
-  if (pty === '3' || pty === '7') return '❄️';
-  if (sky === '1') return '☀️';
-  if (sky === '3') return '⛅';
-  return '☁️';
 }
 
 export function weatherLabel(pty: string, sky: string): string {

@@ -618,7 +618,7 @@ const tests = {
   async '늦게 온 자료가 누를 버튼을 밀지 않음'() {
     const cases = [
       ['로그인', 'start=login', []], ['로그인(구글 없음)', 'start=login&social=none', []], ['간편 로그인', 'start=login', ['간편 로그인']],
-      ['홈 팀원', 'role=member&settle=past', []], ['홈 팀장', 'role=admin', []], ['홈 빈 일정', 'role=member&state=empty', []],
+      ['홈 팀원', 'role=member&settle=past', []], ['홈 팀장', 'role=admin', []], ['홈 빈 일정', 'role=member&state=empty', []], ['홈 비 올 확률', 'role=admin&weather=rain', []],
       ['경기 상세 팀장(비)', 'role=admin&weather=rain&booked', ['>MatchDetail:g1']], ['경기 상세 팀원', 'role=member&weather&booked', ['>MatchDetail:g1']],
       ['공지 팀원', 'role=member', ['>Announcements']], ['공지 팀장', 'role=admin', ['>Announcements']],
       ['팀 홈 팀원', 'role=member&tab=Team', []], ['팀 정보 팀장', 'role=admin&tab=Team', []], ['팀 관리', 'role=admin&tab=Club', [], 'matches'],

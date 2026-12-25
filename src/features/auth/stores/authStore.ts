@@ -5,7 +5,7 @@ import { forgetLogin, storedUserId, supabase } from '../../../lib/supabase';
 import { errorText } from '../../../lib/useLock';
 import { tellTop } from '../../../components/Toast';
 import { askingLogin, loginAsked, useHandoff } from '../../../lib/handoff';
-import { LINK_EXPIRED, OFFLINE, RECOVERY_LOST, UNDELETED, UNDELETED_OPEN } from '../authErrors';
+import { LINK_EXPIRED, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
 import { completeRecovery, currentSession, signOut as signOutService, updatePassword as updatePasswordService } from '../services/authService';
 
 /** 비밀번호를 바꾸던 계정 — 끝내기 전에 앱이 꺼져도 다시 열면 재설정 화면부터 나온다 */
@@ -39,8 +39,8 @@ interface AuthState {
   /** 새 비밀번호를 저장하고 앱으로 들어간다. 실패하면 던진다 */
   finishRecovery: (newPassword: string) => Promise<void>;
   signOut: () => Promise<void>;
-  /** 로그아웃했지만 기기에 로그인 정보가 남아 있다. 로그인 화면이 다시 지우기를 보여 준다 */
-  undeleted: boolean;
+  /** 로그아웃했지만 기기에 로그인 정보가 남아 있다. 지우거나 다시 로그인할 때까지 로그인 화면이 까닭과 다시 지우기를 보여 준다 (notice 와 달리 화면을 옮겨도 남는다) */
+  undeleted: keyof typeof UNDELETED | null;
   retryErase: () => Promise<void>;
 }
 
@@ -69,18 +69,22 @@ export const useAuthStore = create<AuthState>((set, get) => {
   /** 사용자가 로그인·가입의 답을 기다리는 중 */
   const loggingIn = () => loginAsked() && useHandoff.getState().asking !== 'recovery';
   /**
-   * 앱에서 먼저 내보내고 기기의 로그인을 지운다. 지워진 것을 확인해야 표식(RECOVERY_KEY)을 뗀다 — 못 지웠으면 다음에 켤 때 다시 막고 지운다.
+   * 앱에서 먼저 내보내고 기기의 로그인을 지운다. 지워진 것을 확인해야 표식(RECOVERY_KEY)을 뗀다 — 못 지웠으면 NOBODY 로 적어 두고 다음에 켤 때 다시 막고 지운다.
    * 켜져 있는 동안은 target 이 계속 막는다(갱신하던 답이 늦게 와도). reason: 로그인 화면이 보여 줄 까닭
    */
   const shutOut = async (reason: string | null) => {
     const was = target;
     set({ ...DONE, session: null, lastUserId: null, initialized: true, unreachable: false, ...(reason === RECOVERY_LOST && { notice: reason }) });
-    const undeleted = await forgetLogin().then(() => false, () => true);
+    const erased = await forgetLogin().then(() => true, () => false);
     if (target !== was) return; // 그사이 직접 로그인했다
-    if (!undeleted) await dropMark();
-    const marked = undeleted && (await AsyncStorage.getItem(RECOVERY_KEY).catch(() => null));
-    const notice = undeleted ? [reason === RECOVERY_LOST && reason, marked ? UNDELETED : UNDELETED_OPEN].filter(Boolean).join('\n') : reason;
-    set({ undeleted, notice });
+    if (erased) {
+      await dropMark();
+      return set({ undeleted: null, notice: reason });
+    }
+    // 재설정하던 계정의 표시(계정 번호)는 그 계정을 막지 못한다. NOBODY 가 적힌 것을 읽어야만 막았다고 말한다
+    await aim(NOBODY);
+    const marked = (await AsyncStorage.getItem(RECOVERY_KEY).catch(() => null)) === NOBODY;
+    if (target === NOBODY) set({ undeleted: marked ? 'barred' : 'open', notice: reason === RECOVERY_LOST ? reason : null }); // 못 지웠으면 '로그아웃했어요'라고 하지 않는다
   };
   const stopRecovery = () => shutOut(RECOVERY_LOST); // 확인한 계정이 아니다. 재설정 화면이 닫히므로 로그인 화면이 보여 준다
   /** 재설정하던 계정의 로그인이면 재설정 화면부터 이어 간다 */
@@ -129,7 +133,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     }
     set({
       session, initialized: true, unreachable: false, lastUserId: session?.user.id ?? null,
-      ...(session ? { notice: null, undeleted: false, ...resume(session) } : DONE),
+      ...(session ? { notice: null, undeleted: null, ...resume(session) } : DONE),
     });
   });
 
@@ -162,7 +166,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           // 링크의 계정과 supabase 의 로그인이 같을 때만 새 비밀번호를 받는다. 끊겨서 모르면 저장할 때 다시 확인한다
           const session = await currentSession().catch(() => opened);
           if (session?.user.id !== id) throw new Error(RECOVERY_LOST);
-          set({ session, unreachable: false, lastUserId: id, recovery: 'ready', recoveryFor: id, undeleted: false });
+          set({ session, unreachable: false, lastUserId: id, recovery: 'ready', recoveryFor: id, undeleted: null });
           return true;
         } catch (err) {
           const notice = errorText(err, LINK_EXPIRED);
@@ -193,7 +197,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       });
     },
 
-    undeleted: false,
+    undeleted: null,
     signOut: async () => {
       await aim(NOBODY); // 먼저 적는다 — 지우지 못했거나 도중에 앱이 꺼져도 다시 켤 때 로그인되지 않게
       const { serverRevoked } = await signOutService();

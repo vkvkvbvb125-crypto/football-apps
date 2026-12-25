@@ -49,18 +49,26 @@ export function probe(): Promise<boolean> {
 /** 자료를 바꾸는 요청 — 로그인(auth)은 막지 않는다 */
 const isWrite = (url: string, method: string) => !/^(GET|HEAD)$/i.test(method) && /\/(rest|functions)\/v1\//.test(url);
 
+/** 로그인 요청 — 답이 끝내 없으면 끊는다. 멈춘 요청 하나가 다음 로그인을 계속 막거나(askingLogin) 한참 뒤에 로그인시키지 않게 */
+const isLogin = (url: string) => /\/auth\/v1\/(token\?grant_type=(password|pkce)|verify|user)\b|\/functions\/v1\/(kakao|naver)-login\b/.test(url);
+const LOGIN_TIMEOUT_MS = 20_000;
+
 /** supabase 클라이언트가 쓰는 fetch. 오프라인이면 저장을 보내지 않는다 — 언제 도착할지 모르는 저장을 남기지 않게 */
 export const onlineFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (!isOnline() && isWrite(url, init?.method ?? 'GET') && !(await probe())) throw new Error(OFFLINE_MESSAGE);
+  const ctl = isLogin(url) && !init?.signal ? new AbortController() : null;
+  const stop = ctl && setTimeout(() => ctl.abort(), LOGIN_TIMEOUT_MS);
   try {
-    const res = await fetch(input, init);
+    const res = await fetch(input, ctl ? { ...init, signal: ctl.signal } : init);
     answers++;
     setOnline(true);
     return res;
   } catch (err) {
     if (!init?.signal?.aborted) void probe();
     throw err;
+  } finally {
+    if (stop) clearTimeout(stop);
   }
 };
 

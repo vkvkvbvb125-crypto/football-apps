@@ -121,36 +121,39 @@ const passwordResetRedirectTo = PASSWORD_RESET_REDIRECT;
 async function verifyWithTokenHash(tokenHash: string) {
   const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'magiclink' });
   if (error) throw error;
+  if (!data.session) throw new Error('no session');
   return data.session;
 }
 
 /** 간편 로그인 창이 떠 있는 동안 — 돌아오는 주소를 앱의 링크 처리(incomingUrl)가 메일 링크로 오해하지 않게 */
-let waiting = false;
-export const socialPending = () => waiting;
+let waiting = 0; // 요청마다 하나씩 세고 각자 푼다 — 앞 요청의 늦은 정리가 다음 요청을 풀지 않게
+export const socialPending = () => waiting > 0;
 
-/** 간편 로그인 창을 열고 돌아온 값을 받는다. 닫았거나 동의하지 않았으면 null */
+/** 간편 로그인 창을 열고 돌아온 값을 받는다. 닫았거나 동의하지 않았을 때만 null, 나머지는 던진다 */
 async function askProvider(url: string): Promise<Record<string, string> | null> {
-  waiting = true;
+  waiting++;
   try {
     // 브라우저가 돌아오길 기다리는 주소는 앱 스킴이다 — 중계 페이지가 https로 받아 kickday://로 넘긴다
     const result = await WebBrowser.openAuthSessionAsync(url, redirectTo);
-    if (result.type !== 'success' || !result.url) return null;
+    if (result.type === 'cancel' || result.type === 'dismiss') return null;
+    if (result.type !== 'success') throw new Error(`browser ${result.type}`);
     const { params, errorCode } = QueryParams.getQueryParams(result.url);
     if ([params.error, errorCode].includes('access_denied')) return null;
     if (params.error || errorCode) throw new Error(params.error_description || params.error || errorCode!);
     return params;
   } finally {
     // 주소가 바뀌었다는 알림이 이 응답보다 조금 늦게 올 수 있다
-    setTimeout(() => { waiting = false; }, 1000);
+    setTimeout(() => { waiting--; }, 1000);
   }
 }
 
 /** 받은 code 를 우리 함수로 보내 로그인한다 — 카카오·네이버 공통 */
 async function exchange(fn: 'kakao-login' | 'naver-login', authUrl: string, state: string, redirect_uri: string) {
   const params = await askProvider(authUrl);
-  if (!params?.code) return null;
+  if (!params) return null;
   // 콜백에서 돌아온 state가 보낸 값과 같아야 받는다(CSRF·남이 보낸 code 주입 방지)
   if (params.state !== state) throw new Error('state mismatch');
+  if (!params.code) throw new Error('no code');
   // 토큰 교환의 redirect_uri는 인가 때 쓴 값과 글자 하나까지 같아야 한다
   const { data, error } = await supabase.functions.invoke(fn, { body: { code: params.code, state, redirect_uri } });
   if (error) throw isOffline(error) ? error : await functionError(error);
@@ -190,7 +193,10 @@ async function signInWithGoogle() {
   if (error) throw error;
   const params = await askProvider(data.url!);
   // 설정에 따라 토큰이 바로 오거나 코드로 온다 — 둘 다 받는다
-  return params && (await openSession(params));
+  if (!params) return null;
+  const session = await openSession(params);
+  if (!session) throw new Error('no session');
+  return session;
 }
 
 async function openSession({ access_token, refresh_token, code }: Record<string, string>) {
@@ -207,7 +213,7 @@ export const SOCIAL_NAME: Record<Social, string> = { kakao: '카카오', naver: 
 /** 로그인했으면 true, 사용자가 창을 닫거나 동의하지 않았으면 false. 실패하면 할 일을 적어 던진다 */
 export async function signInWithSocial(provider: Social): Promise<boolean> {
   try {
-    return !!(await askingLogin(START[provider]));
+    return !!(await askingLogin(provider, START[provider]));
   } catch (err) {
     if (isOffline(err)) throw new Error(OFFLINE);
     console.warn('[auth]', provider, err instanceof Error ? err.message : String(err));
@@ -224,15 +230,16 @@ export const knownSocials = () => ({
 /** 지금 쓸 수 있는 간편 로그인만. 카카오·네이버는 앱 키가 들어 있을 때, 구글은 서버에서 켜져 있을 때 (서버에 묻지 못했으면 빼고, 다음에 다시 묻는다) */
 export async function readySocials(): Promise<Social[]> {
   if (google === undefined) {
-    google = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
-      .then((r) => r.json()).then((s) => s?.external?.google === true).catch(() => undefined);
+    const on = await fetch(`${process.env.EXPO_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
+      .then(async (r) => (r.ok ? (await r.json())?.external?.google : undefined)).catch(() => undefined);
+    if (typeof on === 'boolean') google = on;
   }
   return knownSocials().list;
 }
 
 /** 이메일 + 비밀번호 로그인 */
 export async function signInWithPassword(email: string, password: string) {
-  const { error } = await askingLogin(() => supabase.auth.signInWithPassword({ email: email.trim(), password }));
+  const { error } = await askingLogin('email', () => supabase.auth.signInWithPassword({ email: email.trim(), password }));
   if (error) throw authError(error, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
 }
 

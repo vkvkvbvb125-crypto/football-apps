@@ -8,7 +8,7 @@ import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
-import { useHandoff } from '../../../lib/handoff';
+import { loginAsked, useHandoff } from '../../../lib/handoff';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font, size } from '../../../theme';
 import { knownSocials, readySocials, signInWithSocial, SOCIAL_NAME, type Social } from '../services/authService';
@@ -23,7 +23,7 @@ const MARK: Record<Social, { bg: string; mark: React.ReactNode }> = {
 export function SocialLoginScreen({ navigation }: any) {
   const [socials, setSocials] = useState(() => knownSocials().list);
   const [asked] = useState(() => !knownSocials().sure); // 구글은 늦게 알 수 있다 — 자리를 비워 두어 옆 버튼이 움직이지 않게
-  const [asking, setAsking] = useState<Social | null>(null);
+  const asking = useHandoff((s) => s.asking); // 이 화면을 나갔다 와도, 이메일 로그인 중이어도 이어진다
   const [note, setNote] = useState({ text: '', failed: false });
   const lock = useLock();
   const above = useAboveLogo(324);
@@ -33,14 +33,12 @@ export function SocialLoginScreen({ navigation }: any) {
 
   const start = (s: Social) =>
     lock.run('social', async () => {
-      setAsking(s);
+      if (loginAsked()) return;
       setNote({ text: '', failed: false });
       try {
         if (!(await signInWithSocial(s))) setNote({ text: `${SOCIAL_NAME[s]} 로그인을 취소했어요`, failed: false });
       } catch (e) {
         setNote({ text: errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요'), failed: true });
-      } finally {
-        if (!useHandoff.getState().active) setAsking(null);
       }
     });
 

@@ -1,17 +1,19 @@
 ﻿import { create } from 'zustand';
 
 // 홈 안내와 개별 카드가 전체 화면 전환과 동시에 움직이지 않게 한다.
-export const useHandoff = create(() => ({ active: false }));
+// asking: 답을 기다리는 로그인(제공사 이름 또는 'email'). 화면을 나갔다 와도 남아 있어 두 로그인이 겹치지 않는다.
+export const useHandoff = create(() => ({ active: false, asking: null as string | null }));
 
 // 저장된 세션과 이메일 링크는 사용자가 직접 요청한 로그인이 아니다.
-let pending = 0;
-export const loginAsked = () => pending > 0;
+export const loginAsked = () => !!useHandoff.getState().asking;
 
-export async function askingLogin<T>(job: () => Promise<T>): Promise<T> {
-  pending++;
+/** 로그인은 한 번에 하나. 성공하면 전환이 끝날 때까지 진행 표시를 남긴다(LoginHandoff 가 푼다) */
+export async function askingLogin<T>(who: string, job: () => Promise<T>): Promise<T> {
+  if (loginAsked()) throw new Error('다른 로그인을 확인하고 있어요. 잠시만 기다려 주세요');
+  useHandoff.setState({ asking: who });
   try {
     return await job();
   } finally {
-    pending--;
+    if (!useHandoff.getState().active) useHandoff.setState({ asking: null });
   }
 }

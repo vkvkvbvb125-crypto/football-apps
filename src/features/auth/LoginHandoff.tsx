@@ -6,7 +6,7 @@ import { colors } from '../../theme';
 import { useAuthStore } from './stores/authStore';
 
 const DURATION = 336;
-const finish = () => useHandoff.setState({ active: false });
+const finish = () => useHandoff.setState({ active: false, asking: null });
 
 /** 세션이 확인된 뒤에만 새 화면을 마운트한다. 기존 로그인 스택은 사라질 때까지 그대로 둔다. */
 export function LoginHandoff({ showLogin, login, children }: { showLogin: boolean; login: ReactNode; children: ReactNode }) {

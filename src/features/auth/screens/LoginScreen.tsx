@@ -1,6 +1,7 @@
 // 로그인 첫 화면 (시안 10). 이메일(11)·간편 로그인(12)·비밀번호 찾기(15)·회원가입(13)으로 갈라진다.
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BallArt, Glow, useAboveLogo } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
@@ -25,11 +26,12 @@ export function LoginScreen({ navigation }: any) {
   const [slot] = useState(() => social || !knownSocials().sure);
   const above = useAboveLogo(slot ? BELOW : BELOW - 60);
   const [reading, setReading] = useState(false);
-  useEffect(() => {
+  // 처음에 묻지 못했으면 이 화면으로 돌아올 때 다시 묻는다
+  useFocusEffect(useCallback(() => {
     let live = true;
     void readySocials().then((list) => live && list.length > 0 && setSocial(true));
     return () => { live = false; };
-  }, []);
+  }, []));
   const go = (screen: string) => {
     useAuthStore.setState({ notice: null });
     navigation.navigate(screen);

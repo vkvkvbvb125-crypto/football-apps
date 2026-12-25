@@ -83,7 +83,7 @@ function loadSvc(browserResult) {
         auth: { async verifyOtp(o) { calls.verify.push(o); return { data: { session: 'SESSION' }, error: null }; } },
       },
     },
-    '../../../lib/handoff': { askingLogin: (job) => job() },
+    '../../../lib/handoff': { askingLogin: (_, job) => job() },
     '../authErrors': { OFFLINE: '', LINK_EXPIRED: '', isOffline: () => false, authError: (e) => e },
     '../authRedirects': { EMAIL_CONFIRM_REDIRECT: '', PASSWORD_RESET_REDIRECT: '', signUpMetadata: () => ({}) },
   };
@@ -114,10 +114,17 @@ const back = (q) => ({ type: 'success', url: `${scheme}://auth-callback?${q}` })
 }
 
 // state 누락·불일치: 거부하고 토큰 교환을 부르지 않는다
-for (const q of ['code=c1', 'code=c1&state=', 'code=c1&state=wrong']) {
+for (const q of ['code=c1', 'code=c1&state=', 'code=c1&state=wrong', '']) {
   const { svc, calls } = loadSvc(() => back(q));
   await assert.rejects(svc.signInWithSocial('kakao'), /카카오로 로그인하지 못했어요/, q);
   assert.equal(calls.invoke.length, 0, `${q}: kakao-login을 부르면 안 된다`);
+}
+
+// state 는 맞는데 code 가 없음: 취소가 아니라 실패다
+{
+  const { svc, calls } = loadSvc((st) => back(`state=${st}`));
+  await assert.rejects(svc.signInWithSocial('kakao'), /카카오로 로그인하지 못했어요/);
+  assert.equal(calls.invoke.length, 0);
 }
 
 // 동의 화면에서 취소(access_denied): 취소로 끝나고(null) 토큰 교환을 부르지 않는다

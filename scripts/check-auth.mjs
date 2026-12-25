@@ -1,6 +1,6 @@
 // 시작·로그인·초대·팀 만들기 점검: node scripts/check-auth.mjs — 로그인 서버와 팀 서비스만 가짜, 나머지는 실제 코드. 가입·메일·간편 로그인은 일어나지 않는다.
 import assert from 'node:assert/strict';
-import { browser, flush, pending, real, storage, take } from './screen-harness.mjs';
+import { act, browser, button, flush, pending, real, render, shows, storage, take } from './screen-harness.mjs';
 
 real.auth = true;
 Object.assign(process.env, { EXPO_PUBLIC_KAKAO_REST_API_KEY: 'k', EXPO_PUBLIC_NAVER_CLIENT_ID: 'n' });
@@ -81,11 +81,103 @@ assert.deepEqual(auth.knownSocials().list, ['kakao', 'naver']);
   await assert.rejects(auth.signInWithSocial('naver'), /네이버로 로그인하지 못했어요/);
   assert.equal(sent.length, 1, 'state 가 다른데 로그인을 요청함');
 }
+// 구글 설정: 고장 난 답(503·엉뚱한 JSON)은 기억하지 않고 다음에 다시 묻는다. 늦게 온 실패가 이미 안 답을 지우지 않는다
 {
   const no = globalThis.fetch;
-  globalThis.fetch = async () => ({ json: async () => ({ external: { google: true } }) });
-  assert.deepEqual(await auth.readySocials(), ['kakao', 'naver', 'google']);
+  const reply = (ok, body) => async () => ({ ok, status: ok ? 200 : 503, json: async () => body });
+  for (const bad of [reply(false, { message: 'unavailable' }), reply(false, { external: { google: false } }), reply(true, {}), reply(true, null)]) {
+    globalThis.fetch = bad;
+    assert.deepEqual(await auth.readySocials(), ['kakao', 'naver']);
+    assert.equal(auth.knownSocials().sure, false, '고장 난 답을 정답으로 기억함');
+  }
+  let late;
+  globalThis.fetch = () => new Promise((_, fail) => { late = fail; });
+  const slow = auth.readySocials();
+  globalThis.fetch = reply(true, { external: { google: true } });
+  assert.deepEqual(await auth.readySocials(), ['kakao', 'naver', 'google'], '복구됐는데 구글이 계속 숨음');
+  late(new TypeError('Failed to fetch'));
+  assert.deepEqual(await slow, ['kakao', 'naver', 'google'], '늦은 실패가 아는 답을 지움');
   globalThis.fetch = no;
+}
+// 취소는 창을 닫았거나 동의하지 않은 것뿐. code 없이 성공했다고 돌아온 것은 실패다
+{
+  const back = (q) => async (url) => ({ type: 'success', url: `kickday://auth-callback?${q(new URL(url).searchParams.get('state'))}` });
+  for (const type of ['cancel', 'dismiss']) { browser.open = async () => ({ type }); assert.equal(await auth.signInWithSocial('kakao'), false, type); }
+  browser.open = back((s) => `error=access_denied&state=${s}`);
+  assert.equal(await auth.signInWithSocial('kakao'), false);
+  for (const [who, q] of [['kakao', (s) => `state=${s}`], ['naver', (s) => `state=${s}`], ['kakao', () => '']]) {
+    browser.open = back(q);
+    await assert.rejects(auth.signInWithSocial(who), /로그인하지 못했어요/, 'code 가 없는데 취소로 봄');
+  }
+  browser.open = async () => ({ type: 'locked' });
+  await assert.rejects(auth.signInWithSocial('kakao'), /로그인하지 못했어요/);
+  sb.auth.signInWithOAuth = async () => ({ data: { url: 'https://example.com/?state=g' }, error: null });
+  browser.open = back(() => 'state=g');
+  await assert.rejects(auth.signInWithSocial('google'), /Google로 로그인하지 못했어요/);
+}
+// 실패하고 바로 다시 누름 → 앞 요청의 1초 뒤 정리가 지금 떠 있는 창의 표시를 지우지 않는다
+{
+  await new Promise((r) => setTimeout(r, 1050));
+  browser.open = async () => { throw new Error('boom'); };
+  await assert.rejects(auth.signInWithSocial('naver'));
+  let close;
+  browser.open = () => new Promise((ok) => { close = ok; });
+  const again = auth.signInWithSocial('naver');
+  await new Promise((r) => setTimeout(r, 1100));
+  assert.equal(auth.socialPending(), true, '앞 요청의 정리가 새 요청을 풀어 버림');
+  await handleIncomingUrl('kickday://auth-callback?code=c&state=s');
+  assert.equal(state().notice, null, '정상으로 돌아왔는데 실패 안내가 뜸');
+  close({ type: 'cancel' });
+  assert.equal(await again, false);
+  await new Promise((r) => setTimeout(r, 1050));
+  assert.equal(auth.socialPending(), false, '창이 닫혔는데 계속 기다림');
+}
+// 답을 기다리다 화면을 나갔다 와도, 이메일로 옮겨도 로그인은 한 번에 하나. 실패하면 풀린다
+{
+  const { SocialLoginScreen } = await import('../src/features/auth/screens/SocialLoginScreen.tsx');
+  const { EmailLoginScreen } = await import('../src/features/auth/screens/EmailLoginScreen.tsx');
+  const opened = [], answers = [];
+  browser.open = async (url) => { const u = new URL(url); opened.push(u.host); return { type: 'success', url: `kickday://auth-callback?code=c&state=${u.searchParams.get('state')}` }; };
+  sb.functions = { invoke: () => new Promise((ok) => answers.push(ok)) };
+  const signIns = () => calls.filter(([n]) => n === 'signIn').length;
+  const press = (r, label) => act(async () => { button(r, label)(); await settle(); });
+  const leave = (r) => act(async () => r.unmount());
+  const tile = (r, who) => r.root.findAll((n) => n.type === 'Pressable' && n.props.accessibilityLabel === `${who}로 로그인`)[0].props;
+  const email = async () => { const r = await render(EmailLoginScreen, { email: 'a@b.co' }); await act(async () => r.root.findAll((n) => n.props.secureTextEntry !== undefined && n.props.onChangeText).at(-1).props.onChangeText('pw')); return r; };
+
+  let r = await render(SocialLoginScreen);
+  await press(r, '카카오로 로그인');
+  assert.deepEqual([opened.length, answers.length], [1, 1]);
+  await leave(r);
+  r = await render(SocialLoginScreen); // 뒤로 갔다가 다시
+  assert.deepEqual([tile(r, '카카오').accessibilityState, tile(r, '네이버').disabled], [{ disabled: true, busy: true }, true], '다시 들어오니 또 누를 수 있음');
+  await press(r, '네이버로 로그인');
+  assert.equal(opened.length, 1, '기다리는 중에 다른 로그인 창을 또 엶');
+  await leave(r);
+  const before = signIns();
+  r = await email(); // 이메일로 옮김
+  assert.ok(shows(r, '로그인하는 중'));
+  await press(r, '로그인하는 중');
+  assert.equal(signIns(), before, '간편 로그인이 끝나기 전에 이메일 로그인을 또 보냄');
+  await act(async () => { answers.pop()({ data: null, error: new Error('Failed to fetch') }); await settle(); });
+  assert.ok(!shows(r, '로그인하는 중'), '실패했는데 잠금이 안 풀림');
+  let done;
+  sb.auth.signInWithPassword = (...a) => (calls.push(['signIn', ...a]), new Promise((ok) => { done = ok; }));
+  await press(r, '로그인');
+  assert.equal(signIns(), before + 1);
+  await leave(r);
+  r = await render(SocialLoginScreen); // 이메일 로그인을 기다리다 간편 로그인으로
+  await press(r, '카카오로 로그인');
+  assert.equal(opened.length, 1, '이메일 로그인이 끝나기 전에 간편 로그인 창을 엶');
+  await act(async () => { done({ error: { message: 'Invalid login credentials' } }); await settle(); });
+  await press(r, '카카오로 로그인');
+  assert.equal(opened.length, 2, '실패한 뒤 다시 누를 수 없음');
+  await act(async () => { answers.pop()({ data: null, error: new Error('boom') }); await settle(); });
+  assert.ok(shows(r, '카카오로 로그인하지 못했어요'));
+  await leave(r);
+  sb.auth.signInWithPassword = call('signIn');
+  browser.open = async () => ({ type: 'success', url: 'kickday://auth-callback?error=server_error' });
+  await assert.rejects(auth.signInWithSocial('naver'));
 }
 // 간편 로그인에서 돌아온 주소를 메일 링크로 오해하지 않는다. 창이 닫히고 잠시 뒤부터 다시 받는다
 await handleIncomingUrl('kickday://auth-callback#error=server_error');

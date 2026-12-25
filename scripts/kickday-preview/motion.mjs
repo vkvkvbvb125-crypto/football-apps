@@ -125,6 +125,29 @@ const tests = {
     assert.equal(await p.evaluate(() => globalThis.calls.signIn), 2);
     return '확인 전 홈 노출 없음, 로그인 두 번에 전환 두 번';
   },
+  async '로그인: 답을 기다리다 뒤로 가거나 이메일로 옮겨도 한 번만, 503 뒤 Google 복구'() {
+    const p = await open('start=login&member&social=ok&auth=slow&settings503');
+    const social = async () => { await p.getByRole('button', { name: '간편 로그인' }).last().click(); await p.waitForTimeout(600); };
+    const google = () => p.getByRole('button', { name: 'Google로 로그인' }).last();
+    await social();
+    assert.deepEqual(await p.getByRole('button', { name: /^(카카오|네이버|Google)로 로그인/ }).evaluateAll((l) => l.map((b) => b.ariaLabel)), ['카카오로 로그인', '네이버로 로그인', 'Google로 로그인'], '503 뒤 다시 묻지 않음');
+    await google().click();
+    await p.waitForFunction(() => globalThis.calls.setSession);
+    await p.getByRole('button', { name: '뒤로 가기' }).last().click();
+    await p.waitForTimeout(600);
+    await social();
+    assert.equal(await google().getAttribute('aria-disabled'), 'true');
+    await google().evaluate((b) => b.click());
+    await p.getByRole('button', { name: '이메일로 로그인' }).last().click();
+    await p.getByRole('textbox', { name: '이메일' }).fill('kickday@example.com');
+    await p.getByRole('textbox', { name: '비밀번호' }).fill('password1');
+    await p.getByRole('textbox', { name: '비밀번호' }).press('Enter');
+    await p.getByRole('button', { name: '로그인하는 중' }).last().evaluate((b) => b.click());
+    await p.waitForTimeout(700);
+    assert.deepEqual(await p.evaluate(() => globalThis.calls), { setSession: 1 });
+    assert.deepEqual(await flights(p), []);
+    return '인증 요청 1번, 세 버튼 순서 유지';
+  },
   async '로그인 → 홈: 어떤 경우에도 덮개가 남지 않는다'() {
     const out = [];
     const gone = async (page, name, text) => { await page.waitForFunction(() => globalThis.flights.length); const [ms] = await flights(page); assert.ok(ms < 1000, `${name} ${ms}ms`); if (text) await page.getByText(text).first().waitFor(); out.push(`${name} ${ms}`); };

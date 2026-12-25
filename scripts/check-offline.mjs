@@ -46,6 +46,25 @@ await settle();
 assert.equal(online(), true);
 globalThis.fetch = ok;
 
+// 답이 없는 로그인 요청은 20초 뒤 끊는다 — 다른 요청은 그대로 기다린다
+{
+  const real = globalThis.setTimeout;
+  const limits = [];
+  globalThis.setTimeout = (fn, ms, ...a) => (ms === 20_000 ? (limits.push(fn), 0) : real(fn, ms, ...a));
+  globalThis.fetch = (url, init) => (/health/.test(url) ? ok(url, init) : new Promise((_, fail) => init?.signal?.addEventListener('abort', () => fail(new DOMException('Aborted', 'AbortError')))));
+  const hang = (path) => onlineFetch(`http://server${path}`, { method: 'POST' });
+  const logins = ['/auth/v1/token?grant_type=password', '/auth/v1/token?grant_type=pkce', '/auth/v1/verify', '/auth/v1/user', '/functions/v1/kakao-login', '/functions/v1/naver-login'].map(hang);
+  for (const path of ['/auth/v1/token?grant_type=refresh_token', '/functions/v1/notify-team', '/rest/v1/users']) void hang(path);
+  await settle();
+  assert.equal(limits.length, logins.length, '시간 제한이 로그인 요청에만 걸려야 함');
+  limits.forEach((fn) => fn());
+  for (const p of logins) await assert.rejects(p, { name: 'AbortError' });
+  globalThis.setTimeout = real;
+  globalThis.fetch = ok;
+  await settle();
+  assert.equal(online(), true);
+}
+
 // ── 2. 기기에 남는 것: 경기 시각·장소·상대와 내 응답만 ──
 const inDays = (d) => new Date(Date.now() + d * 86400_000).toISOString();
 const vote = (id, status = 'attend') => ({ id: `v${id}`, team_member_id: id, status, updated_at: inDays(-1) });

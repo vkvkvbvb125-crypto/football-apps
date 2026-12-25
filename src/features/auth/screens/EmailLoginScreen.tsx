@@ -5,7 +5,7 @@ import { FormScreen } from '../../../components/FormScreen';
 import { Lead } from '../../../components/Lead';
 import { Pressable } from '../../../components/Pressable';
 import { Text } from '../../../components/nativeText';
-import { useHandoff } from '../../../lib/handoff';
+import { loginAsked, useHandoff } from '../../../lib/handoff';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font, size } from '../../../theme';
 import { CREDENTIAL_MISMATCH } from '../authErrors';
@@ -21,13 +21,13 @@ export function EmailLoginScreen({ navigation, route }: any) {
   const [social, setSocial] = useState(() => knownSocials().list.length > 0);
   const passwordRef = useRef<TextInput>(null);
   const lock = useLock();
-  const changing = useHandoff(s => s.active);
+  const busy = useHandoff((s) => s.active || !!s.asking); // 간편 로그인의 답을 기다리는 중에도 막는다
   const wrong = error === CREDENTIAL_MISMATCH;
   useEffect(() => { void readySocials().then((list) => lock.alive() && setSocial(list.length > 0)); }, []);
 
   const submit = () => {
     setTried(true);
-    if (!isValidEmail(email) || !password) return;
+    if (!isValidEmail(email) || !password || loginAsked()) return;
     void lock.run('login', async () => {
       setError('');
       await signInWithPassword(email, password).catch((e) => setError(errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요')));
@@ -39,7 +39,7 @@ export function EmailLoginScreen({ navigation, route }: any) {
   );
 
   return (
-    <FormScreen title="이메일 로그인" leave="back" onLeave={navigation.goBack} submitLabel="로그인" submitting={changing || lock.busy('login')} submittingLabel="로그인하는 중" onSubmit={submit} error={error}
+    <FormScreen title="이메일 로그인" leave="back" onLeave={navigation.goBack} submitLabel="로그인" submitting={busy || lock.busy('login')} submittingLabel="로그인하는 중" onSubmit={submit} error={error}
       footer={
         <View style={styles.links}>
           {link('이메일로 회원가입', 'SignUp')}

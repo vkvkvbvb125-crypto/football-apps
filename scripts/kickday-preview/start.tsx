@@ -57,7 +57,8 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
     signOut: () => reply('signOut', () => useAuthStore.setState({ session: null, recovery: null })),
   });
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? (await (globalThis as any).arrived, new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } }))) : realFetch(url, init))) as never;
+  let broken = params.has('settings503'); // 첫 설정 확인만 503
+  globalThis.fetch = (async (url: any, init: any) => (String(url).includes('/auth/v1/settings') ? (await (globalThis as any).arrived, broken ? ((broken = false), new Response('{"message":"unavailable"}', { status: 503 })) : new Response(JSON.stringify({ external: { google: params.get('social') !== 'none' } }))) : realFetch(url, init))) as never;
   window.open = (() => {
     if (params.get('social') !== 'ok') return params.get('social') === 'cancel' ? { closed: true, close() {} } : null;
     // 동의하고 돌아온 것처럼 — 창은 열지 않는다

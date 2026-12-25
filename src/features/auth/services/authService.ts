@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as Crypto from 'expo-crypto';
-import { supabase } from '../../../lib/supabase';
+import { forgetLogin, supabase } from '../../../lib/supabase';
 import { askingLogin } from '../../../lib/handoff';
 import { passwordFor } from '../../../lib/online';
 import { authError, isOffline, LINK_EXPIRED, OFFLINE, RECOVERY_LOST } from '../authErrors';
@@ -267,10 +267,10 @@ export async function signUpWithPassword(email: string, password: string, displa
  * detectSessionInUrl을 꺼둔 클라이언트(lib/supabase.ts)라 자동으로 처리되지 않아 직접 읽는다.
  * provider 설정에 따라 토큰이 바로 오기도 하고(implicit) 코드로 오기도 한다(PKCE) — 둘 다 받는다.
  */
-export async function completeRecovery(url: string): Promise<string> {
+export async function completeRecovery(url: string) {
   try {
     const session = await openSession(QueryParams.getQueryParams(url).params);
-    if (session) return session.user.id;
+    if (session) return session;
   } catch (err) {
     if (isOffline(err)) throw new Error(OFFLINE);
   }
@@ -339,6 +339,7 @@ export async function signOut(): Promise<{ serverRevoked: boolean }> {
   */
   try {
     await supabase.auth.signOut({ scope: 'local' });
+    await forgetLogin(); // 만료된 채 끊겨 있으면 위에서는 지워지지 않는다
   } catch (err) {
     console.warn('[auth] 로컬 세션도 지우지 못했다 —', err instanceof Error ? err.message : String(err));
   }

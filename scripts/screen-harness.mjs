@@ -40,7 +40,7 @@ const channel = (name) => { const c = { name, listens: [], on: (ev, cond, fn) =>
 export const emit = (table, event, payload = {}) => channels.forEach((c) => c.listens.filter((l) => l.table === table && (l.event === '*' || l.event === event) && !(event === 'DELETE' && l.filter)).forEach((l) => l.fn(payload)));
 const appListeners = new Set();
 export const appState = (state) => [...appListeners].forEach((fn) => fn(state));
-export const real = { teamService: false, auth: false }; // true 면 그 부분도 진짜 코드 — teamService 는 어떤 칸을 묻는지, auth 는 로그인 store·서비스를 볼 때
+export const real = { teamService: false, auth: false, supabase: false }; // true 면 그 부분도 진짜 코드 — teamService 는 어떤 칸을 묻는지, auth 는 로그인 store·서비스를 볼 때(SDK 의 오류 판별도 진짜), supabase 는 lib/supabase 까지
 export const browser = { open: async () => ({ type: 'cancel' }) }; // 간편 로그인 창
 globalThis.__browser = browser;
 export const notices = []; // notifyTeam 으로 보낸 알림 인자
@@ -129,7 +129,9 @@ globalThis.__host = (name) => {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/(\/lib|^\.)\/supabase$/.test(spec)) return stub('export const supabase = globalThis.__fake.supabase, storedUserId = async () => null;');
+    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.();');
+    // 가짜로 두면 isAuthRetryableFetchError 가 늘 거짓이라 '끊겨서 모름'이 '로그아웃'으로 보인다
+    if (real.auth && spec === '@supabase/supabase-js') return next(spec, { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href });
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
     if (/^expo-notifications$/.test(spec)) return stub('const P = globalThis.__push, no = async () => {};  export const setNotificationHandler = () => {}, addNotificationReceivedListener = () => ({ remove() {} }); export const DEFAULT_ACTION_IDENTIFIER = "tap", IosAuthorizationStatus = { PROVISIONAL: 3 }, getLastNotificationResponse = () => P.last, clearLastNotificationResponse = () => { P.last = null; P.cleared++; }, addNotificationResponseReceivedListener = (fn) => ((P.listener = fn), { remove() { P.listener = null; } }), dismissAllNotificationsAsync = no, setBadgeCountAsync = no, getPermissionsAsync = no, requestPermissionsAsync = no;');
     if (/^expo-location$/.test(spec)) return stub('const L = globalThis.__location; export const getForegroundPermissionsAsync = async () => L.permission, requestForegroundPermissionsAsync = async () => L.permission, hasServicesEnabledAsync = async () => L.services, getCurrentPositionAsync = async () => ({ coords: L.coords });');

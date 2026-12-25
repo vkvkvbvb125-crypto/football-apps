@@ -27,6 +27,8 @@ const jwt = (sub) => ['{"alg":"HS256"}', JSON.stringify({ sub, exp: Math.floor(D
 const session = (id) => ({ access_token: jwt(id), refresh_token: `r-${id}`, expires_in: 3600, token_type: 'bearer', user: { id, email: `${id}@b.co` } });
 const sb = createClient('http://server', 'k', { auth: { storage: globalThis.__storage, storageKey: 't', autoRefreshToken: false, persistSession: true, detectSessionInUrl: false }, global: { fetch: onlineFetch } });
 globalThis.__fake.supabase = sb;
+globalThis.__fake.storedUserId = () => JSON.parse(storage.get('t') ?? 'null')?.user?.id ?? null;
+globalThis.__fake.forgetLogin = () => void storage.delete('t');
 
 const auth = await import('../src/features/auth/services/authService.ts');
 const { useAuthStore } = await import('../src/features/auth/stores/authStore.ts');
@@ -384,7 +386,7 @@ Object.assign(blocks, {
     await reset();
     let old;
     sb.auth.getSession = () => new Promise((ok) => { old = ok; });
-    const check = state().checkSession();
+    const check = state().checkSession(); await settle();
     sb.auth.getSession = real;
     await ready('A');
     old({ data: { session: session('B') }, error: null });
@@ -489,9 +491,6 @@ Object.assign(blocks, {
     asked.at(-1).answer(200, session('A').user); await soon(save);
     await reopen();
     assert.deepEqual([state().recovery, storage.has('kickday.recovery'), await who()], [null, false, ['A', 'A']], '끝난 재설정이 되살아남');
-    // 다른 계정 것으로 남은 표시는 지운다 — 나중에 그 계정으로 로그인했을 때 되살아나지 않게
-    storage.set('kickday.recovery', 'Z'); await reopen(); await settle();
-    assert.deepEqual([state().recovery, storage.has('kickday.recovery')], [null, false]);
     await act(async () => { hideToast(); host.unmount(); });
   },
 });

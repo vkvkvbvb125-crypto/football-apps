@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
-import { storedUserId, supabase } from '../../../lib/supabase';
+import { forgetLogin, storedUserId, supabase } from '../../../lib/supabase';
 import { errorText } from '../../../lib/useLock';
 import { tellTop } from '../../../components/Toast';
-import { askingLogin, loginAsked } from '../../../lib/handoff';
+import { askingLogin, loginAsked, useHandoff } from '../../../lib/handoff';
 import { LINK_EXPIRED, OFFLINE, RECOVERY_LOST } from '../authErrors';
 import { completeRecovery, currentSession, signOut as signOutService, updatePassword as updatePasswordService } from '../services/authService';
 
@@ -40,47 +40,80 @@ interface AuthState {
 }
 
 export const useAuthStore = create<AuthState>((set, get) => {
-  let changes = 0; // 세션이 바뀐 횟수 — 확인하는 사이 바뀌었으면 늦은 답 대신 알림으로 받은 세션을 쓴다
+  let changes = 0; // 세션이 바뀐 횟수 — 확인하는 사이 바뀌었으면 늦은 답 대신 알림으로 받은 세션(latest)을 쓴다
+  let latest: Session | null = null;
+  /**
+   * 재설정하던 계정(RECOVERY_KEY). 있는 동안은 다른 계정의 로그인을 앱에 들이지 않는다 — 기기에 남아 있던 만료 세션이
+   * 저장 중이나 다시 연결될 때, 앱을 다시 켤 때 갱신되어 그 계정의 홈이 열리지 않게. 다 바꿨거나, 로그아웃했거나,
+   * 사용자가 직접 로그인하면 푼다. undefined = 아직 안 읽음
+   */
+  let target: string | null | undefined;
+  let missed = false; // 링크를 확인하는 동안 대상이 아닌 로그인이 섰다. 링크의 계정일 수 있어 결과가 나온 뒤 정한다
+  const DONE = { recovery: null, recoveryFor: null };
+  const forget = () => {
+    target = null;
+    void AsyncStorage.removeItem(RECOVERY_KEY).catch(() => {});
+  };
+  const aim = async (id: string) => {
+    target = id;
+    await AsyncStorage.setItem(RECOVERY_KEY, id).catch(() => {});
+  };
+  const stranger = (id: string | null | undefined) => !!target && !!id && id !== target;
+  /** 사용자가 로그인·가입의 답을 기다리는 중 */
+  const loggingIn = () => loginAsked() && useHandoff.getState().asking !== 'recovery';
+  /** 확인한 계정이 아니어서 재설정을 멈춘다. 앱에서 먼저 내보내고 기기의 로그인도 지운다. 지우지 못했으면 RECOVERY_KEY 를 남겨 다음에 켤 때 다시 막는다 */
+  const stopRecovery = async () => {
+    const was = target;
+    set({ ...DONE, session: null, lastUserId: null, initialized: true, unreachable: false, notice: RECOVERY_LOST }); // 재설정 화면이 닫히므로 로그인 화면이 보여 준다
+    try {
+      await forgetLogin();
+      if (!(await storedUserId()) && target === was) await AsyncStorage.removeItem(RECOVERY_KEY); // 지워진 것을 확인했다. 켜져 있는 동안은 target 이 계속 막는다
+    } catch {}
+  };
+  /** 재설정하던 계정의 로그인이면 재설정 화면부터 이어 간다 */
+  const resume = (session: Session | null) =>
+    !get().recovery && target && session?.user.id === target ? { recovery: 'ready' as const, recoveryFor: target } : {};
+
   const checkSession = async () => {
     const seen = changes;
     try {
-      const [{ data, error }, changing] = await Promise.all([supabase.auth.getSession(), AsyncStorage.getItem(RECOVERY_KEY).catch(() => null)]);
-      const session = seen === changes ? data.session : get().session;
-      const unreachable = !session && isAuthRetryableFetchError(error);
-      const swapped = lost(session) && !unreachable;
-      // 다른 계정 것으로 남은 표시도 지운다 — 나중에 그 계정으로 로그인했을 때 되살아나지 않게
-      if (swapped || (changing && !get().recovery && !unreachable && changing !== session?.user.id)) forget();
-      set((s) => ({
-        session, initialized: true, unreachable,
-        ...(swapped && DONE),
-        ...(!s.recovery && changing && changing === session?.user.id && { recovery: 'ready' as const, recoveryFor: changing }),
-      }));
+      const kept = await AsyncStorage.getItem(RECOVERY_KEY).catch(() => null);
+      if (target === undefined) target = kept;
+      const checking = () => get().recovery === 'checking';
+      const stored = await storedUserId();
+      // 끊겨 있으면 SDK 는 만료된 로그인이 누구 것인지 말해 주지 않는다 — 갱신되기 전에 기기에 적힌 것으로 막는다
+      if (stranger(stored) && !checking() && !loggingIn()) await stopRecovery();
+      else if (get().lastUserId === undefined) set({ lastUserId: stranger(stored) ? null : stored });
+      const { data, error } = await supabase.auth.getSession();
+      const session = seen === changes ? data.session : latest;
+      if (stranger(session?.user.id)) {
+        if (checking()) missed = true;
+        else await stopRecovery();
+        return set({ initialized: true });
+      }
+      set({ session, initialized: true, unreachable: !session && isAuthRetryableFetchError(error), ...resume(session) });
     } catch {
       set({ initialized: true });
     }
   };
-  const DONE = { recovery: null, recoveryFor: null };
-  const forget = () => void AsyncStorage.removeItem(RECOVERY_KEY).catch(() => {});
-  /** 확인한 계정이 아니어서 재설정을 멈춘다. 앱과 supabase 의 로그인이 서로 다르면 둘 다 로그아웃한다 — 앞 계정의 홈을 다른 계정의 로그인으로 열지 않게 */
-  const stopRecovery = async () => {
-    const now = await currentSession().catch(() => undefined);
-    const agree = now !== undefined && now?.user.id === get().session?.user.id;
-    if (!agree) await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
-    forget();
-    set({ ...DONE, notice: RECOVERY_LOST, ...(!agree && { session: null, lastUserId: null }) }); // 재설정 화면이 닫히므로 다음 화면이 보여 준다
-  };
-  /** 새 비밀번호를 기다리는데 로그인이 그 계정의 것이 아니다 */
-  const lost = (session: Session | null) => get().recovery === 'ready' && session?.user.id !== get().recoveryFor;
   void checkSession();
-  void storedUserId().then((lastUserId) => set({ lastUserId }));
 
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === 'INITIAL_SESSION') return; // 첫 상태는 checkSession 이 연결 실패와 로그아웃을 나눠서 정한다
     changes++;
-    const swapped = lost(session);
-    const over = swapped || event === 'SIGNED_OUT';
-    if (over) forget();
-    set({ ...(over && DONE), session, initialized: true, unreachable: false, lastUserId: session?.user.id ?? null, ...(session && { notice: swapped ? RECOVERY_LOST : null }) });
+    latest = session;
+    if (event === 'SIGNED_OUT') forget(); // 기기에서 지워진 것이 확인됐다
+    else if (target === undefined) return; // 대상을 읽기 전 — 곧 checkSession 이 latest 로 정한다
+    if (event === 'SIGNED_IN' && loggingIn()) forget();
+    if (stranger(session?.user.id)) {
+      if (get().recovery === 'checking') missed = true;
+      else void stopRecovery();
+      return;
+    }
+    set({
+      session, initialized: true, unreachable: false, lastUserId: session?.user.id ?? null,
+      ...(session ? { notice: null, ...resume(session) } : DONE),
+    });
   });
 
   return {
@@ -103,25 +136,25 @@ export const useAuthStore = create<AuthState>((set, get) => {
         return false;
       }
       return askingLogin('recovery', async () => {
+        missed = false;
         set({ recovery: 'checking', recoveryFor: null });
         try {
-          const id = await completeRecovery(url);
-          await AsyncStorage.setItem(RECOVERY_KEY, id).catch(() => {});
-          // 링크의 계정, supabase 의 로그인, 앱이 아는 로그인이 모두 같을 때만 새 비밀번호를 받는다
-          if ((await currentSession())?.user.id !== id || get().session?.user.id !== id) throw new Error(RECOVERY_LOST);
-          set({ recovery: 'ready', recoveryFor: id });
+          const opened = await completeRecovery(url);
+          const id = opened.user.id;
+          await aim(id);
+          // 링크의 계정과 supabase 의 로그인이 같을 때만 새 비밀번호를 받는다. 끊겨서 모르면 저장할 때 다시 확인한다
+          const session = await currentSession().catch(() => opened);
+          if (session?.user.id !== id) throw new Error(RECOVERY_LOST);
+          set({ session, unreachable: false, lastUserId: id, recovery: 'ready', recoveryFor: id });
           return true;
         } catch (err) {
           const notice = errorText(err, LINK_EXPIRED);
-          if (notice === RECOVERY_LOST) await stopRecovery();
-          else {
-            // 앱을 켜면서 받은 링크가 실패했다 — 전에 확인해 둔 재설정이 있으면 이어 간다
-            const kept = await AsyncStorage.getItem(RECOVERY_KEY).catch(() => null);
-            if (kept && kept === get().session?.user.id) {
-              set({ recovery: 'ready', recoveryFor: kept });
-              tellTop(notice);
-            } else set({ recovery: null, notice });
-          }
+          if (notice === RECOVERY_LOST || missed) await stopRecovery();
+          else if (target && target === get().session?.user.id) {
+            // 앱을 켜면서 받은 링크가 실패했다 — 전에 확인해 둔 재설정을 이어 간다
+            set({ recovery: 'ready', recoveryFor: target });
+            tellTop(notice);
+          } else set({ recovery: null, notice });
           return notice !== OFFLINE;
         }
       });
@@ -131,7 +164,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       await askingLogin('recovery', async () => {
         const { recovery, recoveryFor, session } = get();
         try {
-          if (recovery !== 'ready' || !recoveryFor || session?.user.id !== recoveryFor) throw new Error(RECOVERY_LOST);
+          // 세션이 비어 있으면 끊겨서 모르는 것이다 — updatePassword 가 supabase 의 로그인으로 확인한다
+          if (recovery !== 'ready' || !recoveryFor || (session && session.user.id !== recoveryFor)) throw new Error(RECOVERY_LOST);
           await updatePasswordService(newPassword, recoveryFor);
         } catch (err) {
           if ((err as Error).message === RECOVERY_LOST) await stopRecovery();
@@ -144,7 +178,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     signOut: async () => {
       const { serverRevoked } = await signOutService();
-      // 로그아웃 자체는 이미 끝났다(SIGNED_OUT 이 세션을 비운다). 여기서는 못 한 것만 알린다
+      // 보통은 SIGNED_OUT 이 이미 비웠다. 만료된 채 끊겨 있으면 SDK 가 알리지 않는다
+      if (get().session || get().recovery || get().unreachable) {
+        forget();
+        set({ ...DONE, session: null, lastUserId: null, unreachable: false });
+      }
       if (!serverRevoked) set({ notice: '이 기기에서는 로그아웃했어요. 연결이 끊겨 다른 기기의 로그인은 그대로예요' });
     },
   };

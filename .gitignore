@@ -63,3 +63,37 @@ google-services.json
 # generated native folders
 /ios
 /android
+
+# Local backups and editor copies of credentials
+.env_*
+.env~*
+.envrc[._~-]*
+.dev.vars[_~-]*
+*.jks[._~-]*
+*.p8[._~-]*
+*.p12[._~-]*
+*.key[._~-]*
+*.mobileprovision[._~-]*
+*.pem[._~-]*
+*.pfx[._~-]*
+*.keystore[._~-]*
+*.ppk[._~-]*
+id_rsa[._~-]*
+!id_rsa.pub
+id_dsa[._~-]*
+!id_dsa.pub
+id_ecdsa[._~-]*
+!id_ecdsa.pub
+id_ed25519[._~-]*
+!id_ed25519.pub
+!id_ecdsa_sk.pub
+!id_ed25519_sk.pub
+google-services*.json
+google-services*.json[._~-]*
+GoogleService-Info*.plist
+GoogleService-Info*.plist[._~-]*
+service-account*.json[._~-]*
+serviceAccount*.json[._~-]*
+*-firebase-adminsdk-*.json[._~-]*
+credentials*.json
+credentials*.json[._~-]*

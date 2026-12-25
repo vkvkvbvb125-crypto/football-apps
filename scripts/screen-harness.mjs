@@ -52,6 +52,9 @@ globalThis.__location = location;
 export const keyboard = new Map(); // 키보드 알림을 듣는 함수 — keyboard.get('keyboardDidShow')()
 export const storage = new Map(); // 기기 저장소(AsyncStorage)
 globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k), getAllKeys: async () => [...storage.keys()] };
+export const secure = new Map(); // 기기 보안 저장소(Keychain/Keystore) — 'keychainService.이름'
+const slot = (k, o) => { if (!/^[\w.-]+$/.test(k)) throw new Error('Invalid key'); return `${o.keychainService}.${k}`; };
+globalThis.__secure = { AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1, getItemAsync: async (k, o) => secure.get(slot(k, o)) ?? null, setItemAsync: async (k, v, o) => void secure.set(slot(k, o), v), deleteItemAsync: async (k, o) => void secure.delete(slot(k, o)) };
 globalThis.__fake = {
   notifyTeam: (...a) => (notices.push(a), notifyReply.fn()),
   supabase: { auth: { getUser: () => wait('auth', 'getUser'), signOut: async (o) => (authCalls.push(o), { error: null }), getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) }, channel, removeChannel: (c) => channels.splice(channels.indexOf(c), 1), from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
@@ -129,7 +132,7 @@ globalThis.__host = (name) => {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.(), retryRefresh = () => {};');
+    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.(), retryRefresh = () => {}, loginLost = () => false;');
     // 가짜로 두면 isAuthRetryableFetchError 가 늘 거짓이라 '끊겨서 모름'이 '로그아웃'으로 보인다
     if (real.auth && spec === '@supabase/supabase-js') return next(spec, { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href });
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
@@ -148,7 +151,13 @@ registerHooks({
     if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, askPermissions: false, checkSeen() {}, markSeen() {}, markAsked() {} }; export const useOnboardingStore = (sel) => sel(s);');
     if (/^expo-auth-session\/build\/QueryParams$/.test(spec)) return { url: pathToFileURL(join(root, 'node_modules', `${spec}.js`)).href, shortCircuit: true };
     if (/^expo-linking$/.test(spec)) return stub('export const createURL = (p) => `kickday://${p}`;');
-    if (/^expo-crypto$/.test(spec)) return stub('export const getRandomBytes = (n) => new Uint8Array(n).fill(7);');
+    if (/^expo-secure-store$/.test(spec)) return stub('const S = globalThis.__secure; export const AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY = S.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY, getItemAsync = (...a) => S.getItemAsync(...a), setItemAsync = (...a) => S.setItemAsync(...a), deleteItemAsync = (...a) => S.deleteItemAsync(...a);');
+    // AES 는 진짜 expo-crypto 의 웹 구현(WebCrypto)이다 — 휴대폰 안의 구현(CryptoKit·javax.crypto)은 여기서 돌지 않는다
+    if (/^expo-crypto$/.test(spec)) return stub(`export const getRandomBytes = (n) => new Uint8Array(n).fill(7); export * from '${new URL('../node_modules/expo-crypto/build/aes/index.js', import.meta.url)}';`);
+    if (ctx.parentURL?.includes('/expo-crypto/build/')) {
+      if (/^expo(-modules-core)?$/.test(spec)) return stub('export const registerWebModule = (M) => new M(); export class NativeModule {} export class CodedError extends Error {}');
+      return next(spec === './ExpoCryptoAES' ? `${spec}.web.js` : `${spec}.js`, ctx);
+    }
     if (/^expo-web-browser$/.test(spec)) return stub('export const maybeCompleteAuthSession = () => {}, openAuthSessionAsync = (...a) => globalThis.__browser.open(...a), openBrowserAsync = async () => {};');
     if (/\/auth\/stores\/authStore$|^\.\/stores\/authStore$/.test(spec) && !real.auth)
       return stub('import { create } from "zustand"; export const useAuthStore = globalThis.__auth = create(() => ({ session: { user: { id: "u1", email: "me@example.com" } }, initialized: true, unreachable: false, recovery: null, notice: null, lastUserId: null, checkSession: async () => {}, signOut: async () => {} }));');

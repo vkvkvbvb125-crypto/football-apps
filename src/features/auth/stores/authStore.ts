@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
-import { forgetLogin, retryRefresh, storedUserId, supabase } from '../../../lib/supabase';
+import { forgetLogin, loginLost, retryRefresh, storedUserId, supabase } from '../../../lib/supabase';
 import { errorText } from '../../../lib/useLock';
 import { tellTop } from '../../../components/Toast';
 import { askingLogin, loginAsked, useHandoff } from '../../../lib/handoff';
 import { refresh } from '../../../lib/online';
-import { LINK_EXPIRED, LOGIN_EXPIRED, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
+import { LINK_EXPIRED, LOGIN_EXPIRED, LOGIN_LOST, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
 import { completeRecovery, currentSession, signOut as signOutService, updatePassword as updatePasswordService } from '../services/authService';
 
 /** 비밀번호를 바꾸던 계정 — 끝내기 전에 앱이 꺼져도 다시 열면 재설정 화면부터 나온다 */
@@ -102,9 +102,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
         if (target === undefined) target = kept || null;
       }
       const checking = () => get().recovery === 'checking';
+      if (target === NOBODY && !checking() && !loggingIn()) return await shutOut(null);
       const stored = await storedUserId();
       // 끊겨 있으면 SDK 는 만료된 로그인이 누구 것인지 말해 주지 않는다 — 갱신되기 전에 기기에 적힌 것으로 막는다
-      if ((stranger(stored) || target === NOBODY) && !checking() && !loggingIn()) return await shutOut(target === NOBODY ? null : RECOVERY_LOST);
+      if (stranger(stored) && !checking() && !loggingIn()) return await shutOut(target === NOBODY ? null : RECOVERY_LOST);
       if (get().lastUserId === undefined) set({ lastUserId: stranger(stored) ? null : stored });
       if (get().unreachable) retryRefresh();
       const { data, error } = await supabase.auth.getSession();
@@ -114,9 +115,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
         else await shutOut(target === NOBODY ? null : RECOVERY_LOST);
         return set({ initialized: true });
       }
-      set({ session, initialized: true, unreachable: !session && isAuthRetryableFetchError(error), ...resume(session) });
+      set({ session, initialized: true, unreachable: !session && isAuthRetryableFetchError(error), ...(!session && loginLost() && { notice: LOGIN_LOST }), ...resume(session) });
     } catch {
-      set({ initialized: true });
+      set({ initialized: true, unreachable: !get().session }); // 저장소가 답하지 않았다. 로그아웃한 것이 아니다
     }
   };
   void checkSession();

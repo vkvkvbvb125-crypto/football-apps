@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { newKey, seal, SERVICE, unseal } from './sealed.mjs';
 import '@supabase/supabase-js'; // 틀의 가짜가 걸리기 전에 진짜를 불러 둔다
 
 const AUTH = 'sb-server-auth-token', PW = 'Sample-pw-7391!';
@@ -16,17 +17,21 @@ if (step) await launch(); else await main();
 
 /** 앱을 한 번 켠다. 마지막 줄에 상태를 JSON 으로 적고 끝난다 */
 async function launch() {
-  const { flush, real, storage } = await import('./screen-harness.mjs');
+  const { flush, real, secure, storage } = await import('./screen-harness.mjs');
   real.auth = real.supabase = true;
   Object.assign(process.env, { EXPO_PUBLIC_SUPABASE_URL: 'http://server', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'k', EXPO_PUBLIC_KAKAO_REST_API_KEY: 'k', EXPO_PUBLIC_NAVER_CLIENT_ID: 'k' });
   const said = []; for (const k of ['log', 'warn', 'error']) console[k] = (...a) => said.push(a.join(' '));
   for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) storage.set(k, v);
-  const save = () => fs.writeFileSync(file, JSON.stringify(Object.fromEntries(storage)));
+  for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(`${file}.keys`, 'utf8')))) secure.set(k, v);
+  const save = () => { fs.writeFileSync(file, JSON.stringify(Object.fromEntries(storage))); fs.writeFileSync(`${file}.keys`, JSON.stringify(Object.fromEntries(secure))); };
   for (const k of ['setItem', 'removeItem']) { const was = globalThis.__storage[k]; globalThis.__storage[k] = async (...a) => { await was(...a); save(); }; }
+  for (const k of ['setItemAsync', 'deleteItemAsync']) { const was = globalThis.__secure[k]; globalThis.__secure[k] = async (...a) => { await was(...a); save(); }; }
   const later = globalThis.setTimeout; // SDK 의 재시도 간격과 제한 시간을 줄인다
   globalThis.setTimeout = (fn, ms, ...a) => later(fn, ms >= 15_000 ? 300 : Math.min(ms ?? 0, 1), ...a);
 
+  process.on('unhandledRejection', (e) => { if (e.message !== 'locked') throw e; }); // SDK 의 onAuthStateChange 는 저장소 오류를 잡지 않는다 — 휴대폰에서는 경고일 뿐 꺼지지 않는다
   let mode = arg, refreshes = 0;
+  const { getItemAsync } = globalThis.__secure; globalThis.__secure.getItemAsync = async (...a) => { if (mode === 'locked') throw new Error('locked'); return getItemAsync(...a); }; // 보안 저장소가 잠깐 답하지 않는다
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const session = () => { const exp = Math.floor(Date.now() / 1000) + 3600; return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', exp })}.c2ln`, refresh_token: `r${Date.now()}${Math.random()}`, expires_in: 3600, expires_at: exp, token_type: 'bearer', user: { id: 'u1' } }; };
   const refused = (status, body) => Response.json(body, { status });
@@ -74,11 +79,12 @@ async function launch() {
 async function main() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kd-relaunch-'));
   const phone = (name) => {
-    const disk = path.join(dir, `${name}.json`); fs.writeFileSync(disk, '{}');
+    const disk = path.join(dir, `${name}.json`); fs.writeFileSync(disk, '{}'); fs.writeFileSync(`${disk}.keys`, '{}');
     const read = () => JSON.parse(fs.readFileSync(disk, 'utf8')), write = (o) => fs.writeFileSync(disk, JSON.stringify(o));
+    const keys = () => JSON.parse(fs.readFileSync(`${disk}.keys`, 'utf8')), session = () => JSON.parse(unseal(AUTH, read()[AUTH], keys()[SERVICE + AUTH]) ?? 'null');
     return {
-      read, write, token: () => JSON.parse(read()[AUTH] ?? 'null')?.refresh_token ?? null,
-      expire: () => { const d = read(), s = JSON.parse(d[AUTH]); s.expires_at = 1; write({ ...d, [AUTH]: JSON.stringify(s) }); },
+      read, write, keys, session, token: () => session()?.refresh_token ?? null,
+      expire: () => write({ ...read(), [AUTH]: seal(AUTH, JSON.stringify({ ...session(), expires_at: 1 }), keys()[SERVICE + AUTH]) }),
       run: (step, arg = 'ok') => new Promise((ok, no) => execFile(process.execPath, [fileURLToPath(import.meta.url), step, disk, arg], { timeout: 60_000 }, (e, out, err) => (e ? no(new Error(`${step} ${arg}: ${err || e.message}`.slice(0, 400))) : ok(JSON.parse(out.trim().split('\n').at(-1)))))),
     };
   };
@@ -87,16 +93,30 @@ async function main() {
   for (const by of ['email', 'kakao', 'naver', 'google']) jobs[`${by}: 로그인 → 끔 → 홈, 만료돼도 갱신해 홈, 로그아웃 → 끔 → 로그인 화면`] = async () => {
     const p = phone(by); const a = await p.run('login', by);
     assert.equal(a.user, 'u1'); assert.ok(!a.leaked && !JSON.stringify(p.read()).includes(PW), '비밀번호가 남음');
+    const plain = () => { const all = JSON.stringify(p.read()); return [p.token(), p.session().access_token, 'refresh_token', p.keys()[SERVICE + AUTH]].filter((t) => all.includes(t)); };
+    assert.ok(p.token()); assert.deepEqual(plain(), [], '토큰이나 열쇠가 글 그대로 남음');
     let r = await p.run('open'); stays(r, '다시 켬'); assert.equal(r.refreshes, 0);
-    p.expire(); const was = p.token(); r = await p.run('open'); stays(r, '만료 뒤 다시 켬'); assert.equal(r.refreshes, 1); assert.notEqual(p.token(), was, '새 토큰을 저장하지 않음');
-    r = await p.run('logout'); assert.deepEqual([r.user, r.notice, p.read()[AUTH], p.read()['kickday.recovery']], [null, null, undefined, undefined]);
+    p.expire(); const was = p.token(); r = await p.run('open'); stays(r, '만료 뒤 다시 켬'); assert.equal(r.refreshes, 1); assert.notEqual(p.token(), was, '새 토큰을 저장하지 않음'); assert.deepEqual(plain(), []);
+    r = await p.run('logout'); assert.deepEqual([r.user, r.notice, p.read()[AUTH], p.read()['kickday.recovery']], [null, null, undefined, undefined]); assert.deepEqual(p.keys(), {}, '열쇠가 남음');
     r = await p.run('open'); assert.deepEqual([r.user, r.unreachable, r.notice], [null, false, null]); assert.ok(!r.shown.includes('home'));
   };
   for (const how of [...['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_banned'].flatMap((c) => [c, `${c}-old`]), 'foreign', 'older']) jobs[`서버가 거절(${how}) → 지우고 까닭을 말한다`] = async () => {
     const p = phone(how); await p.run('login', 'email'); p.expire();
     const r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, p.token()], [null, false, null]); assert.match(r.notice ?? '', /로그인이 만료됐어요/);
   };
-  for (const how of ['offline', '503', '429', '409', '401-no-code', 'page', 'page403', 'portal', 'hang', 'code403', 'code400', 'grant400', 'form400', 'code418', 'only', ...Array.from({ length: 8 }, (_, i) => `half${i}`)]) jobs[`잠깐의 장애(${how}) → 로그인을 지우지 않고, 돌아온 뒤 다시 시도하면 바로 홈`] = async () => {
+  jobs['예전 버전이 글 그대로 적어 둔 로그인 → 새 버전으로 켜도 홈, 봉인돼 남고, 만료돼 있어도 갱신한다'] = async () => {
+    for (const old of [false, true]) {
+      const p = phone(`plain${old}`); await p.run('login', 'email'); const s = { ...p.session(), ...(old && { expires_at: 1 }) };
+      p.write({ [AUTH]: JSON.stringify(s) }); fs.writeFileSync(path.join(dir, `plain${old}.json.keys`), '{}');
+      for (let i = 0; i < 2; i++) { const r = await p.run('open'); stays(r, '옮김'); assert.equal(r.refreshes, old && !i ? 1 : 0); assert.match(p.read()[AUTH], /^kd1:/); assert.ok(!JSON.stringify(p.read()).includes(s.refresh_token)); }
+    }
+  };
+  for (const how of ['없어짐', '바뀜']) jobs[`열쇠가 ${how} → 까닭을 말하고 로그인 화면, 다시 로그인하면 이어진다`] = async () => {
+    const p = phone(how); await p.run('login', 'email'); fs.writeFileSync(path.join(dir, `${how}.json.keys`), how === '바뀜' ? JSON.stringify({ [SERVICE + AUTH]: newKey() }) : '{}');
+    const r = await p.run('open'); assert.deepEqual([r.user, r.unreachable], [null, false]); assert.match(r.notice ?? '', /저장된 로그인을 열 수 없어요/);
+    await p.run('login', 'kakao'); stays(await p.run('open'), '다시 로그인하고 켬');
+  };
+  for (const how of ['locked', 'offline', '503', '429', '409', '401-no-code', 'page', 'page403', 'portal', 'hang', 'code403', 'code400', 'grant400', 'form400', 'code418', 'only', ...Array.from({ length: 8 }, (_, i) => `half${i}`)]) jobs[`잠깐의 장애(${how}) → 로그인을 지우지 않고, 돌아온 뒤 다시 시도하면 바로 홈`] = async () => {
     const p = phone(how); await p.run('login', 'email'); p.expire(); const was = p.token();
     const kept = p.read()[AUTH]; let r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.notice, p.token()], [null, true, null, was]); assert.equal(p.read()[AUTH], kept, '세션이 바뀜'); assert.ok(!r.shown.includes('login'));
     r = await p.run('retry', how); assert.equal(r.user, 'u1', '다시 시도가 먹지 않음'); assert.equal(r.unreachable, false);

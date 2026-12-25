@@ -5,7 +5,8 @@ import { Image, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, Vie
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
-import { Appear } from '../../../components/Appear';
+import { useHandoff } from '../../../lib/handoff';
+import { Appear, SkipAppear } from '../../../components/Appear';
 import { EmptyState } from '../../../components/EmptyState';
 import { Backdrop } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
@@ -100,6 +101,8 @@ function HeroSkeleton() {
 }
 
 export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
+  // 자료가 늦게 와도 로그인 직후에는 카드가 따로 올라오지 않는다.
+  const [fromLogin] = useState(() => useHandoff.getState().active);
   const compact = useWindowDimensions().height <= 680; // 짧은 화면 — 배너 제목이 탭바 위에 보이게 간격을 줄인다
   const activeTeam = useTeamStore((s) => s.activeTeam);
   const members = useTeamStore((s) => s.members);
@@ -235,6 +238,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
       <TabHeader title="홈" brand onTeamPress={showLoading || showError ? () => navigation.navigate('Team') : undefined} />
+      <SkipAppear.Provider value={fromLogin}>
       <ScrollView
         ref={homeScroll}
         contentContainerStyle={styles.content}
@@ -402,6 +406,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         )}
         <TabBarSpace />
       </ScrollView>
+      </SkipAppear.Provider>
       {next && showVenue && <VenueInfoSheet match={next} capacity={capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} onRecord={isAdmin ? () => isActiveTeamMatch(next.id) && navigation.navigate('Booking', { matchId: next.id }) : undefined} />}
     </SafeAreaView>
   );

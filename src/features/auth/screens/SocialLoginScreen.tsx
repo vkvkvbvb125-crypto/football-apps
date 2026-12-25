@@ -8,6 +8,7 @@ import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
+import { useHandoff } from '../../../lib/handoff';
 import { errorText, useLock } from '../../../lib/useLock';
 import { colors, font, size } from '../../../theme';
 import { knownSocials, readySocials, signInWithSocial, SOCIAL_NAME, type Social } from '../services/authService';
@@ -39,7 +40,7 @@ export function SocialLoginScreen({ navigation }: any) {
       } catch (e) {
         setNote({ text: errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요'), failed: true });
       } finally {
-        setAsking(null);
+        if (!useHandoff.getState().active) setAsking(null);
       }
     });
 

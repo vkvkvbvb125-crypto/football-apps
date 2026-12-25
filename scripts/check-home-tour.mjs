@@ -177,7 +177,7 @@ const blocks = [
   [() => showToast({ message: '팀을 만들었어요', duration: 99999 }), hideToast],
   [() => useOpenSheets.setState({ count: 1 }), () => useOpenSheets.setState({ count: 0 })],
   [() => keepInvite('abcd12345678'), clearInvite],
-  [() => useHandoff.setState({ flying: true }), () => useHandoff.setState({ flying: false })], // 로그인 → 홈 전환
+  [() => useHandoff.setState({ active: true }), () => useHandoff.setState({ active: false })], // 로그인 → 홈 전환
   [() => appState('inactive'), () => appState('active')],
 ];
 for (const [i, [on]] of blocks.entries()) { // 하나씩만 켠다 — 다음 것을 켠 뒤에 앞의 것을 끈다

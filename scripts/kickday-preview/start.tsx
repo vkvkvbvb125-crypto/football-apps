@@ -29,10 +29,13 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
   if (start !== 'fresh') localStorage.setItem('futsalclub:onboarding_seen', 'true');
   if (params.get('tour') !== '') localStorage.setItem('kickday.tour.u1', JSON.stringify(params.get('tour')?.split(',') ?? STEPS));
   let joined = start === 'done' || params.has('member'); // &member: 로그인하면 팀이 있는 사람
-  const enter = () => useAuthStore.setState({ session, initialized: true, unreachable: false, notice: null });
+  const enter = () => {
+    (globalThis as any).confirmedAt = performance.now();
+    useAuthStore.setState({ session, initialized: true, unreachable: false, notice: null });
+  };
   const reply = async (name: string, ok: () => unknown) => {
     calls[name] = (calls[name] ?? 0) + 1;
-    await new Promise((r) => setTimeout(r, 400));
+    await new Promise((r) => setTimeout(r, name === 'signIn' ? Number(params.get('authDelay') ?? 400) : 400));
     if (params.get('auth') === 'slow') await new Promise(() => {});
     const error = ({
       offline: { name: 'AuthRetryableFetchError', message: 'Failed to fetch', status: 0 },

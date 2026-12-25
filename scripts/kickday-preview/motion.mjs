@@ -25,7 +25,23 @@ async function open(query, reducedMotion = 'no-preference') {
   await page.addInitScript(() => { HTMLMediaElement.prototype.play = async () => {}; }); // 소리는 절대 내지 않는다 — 타이머(호루라기) 화면도 열지 않는다
   await page.addInitScript(() => { const T = Date; const off = new T(new URLSearchParams(location.search).get('now') ?? '2026-12-24T10:00:00+09:00') - T.now(); globalThis.Date = class extends T { constructor(...a) { a.length ? super(...a) : super(T.now() + off); } static now() { return T.now() + off; } }; });
   // 로그인 → 홈 전환이 덮고 있던 시간(ms)을 센다
-  await page.addInitScript(() => { const f = (globalThis.flights = []); let from = 0; new MutationObserver(() => { const on = !!document.querySelector('[data-testid=login-handoff]'); if (on && !from) { from = performance.now(); globalThis.onCover?.(); } if (!on && from) { f.push(Math.round(performance.now() - from)); from = 0; } }).observe(document, { childList: true, subtree: true }); });
+  await page.addInitScript(() => {
+    const f = globalThis.flights = [];
+    let from = 0;
+    new MutationObserver(() => {
+      const screen = document.querySelector('[data-testid=session-screen]');
+      if (screen && !globalThis.firstSession) {
+        globalThis.firstSession = {
+          confirmed: !!globalThis.confirmedAt,
+          y: screen.getBoundingClientRect().y,
+          opacity: +getComputedStyle(screen).opacity,
+        };
+      }
+      const on = !!document.querySelector('[data-testid=login-handoff]');
+      if (on && !from) { from = performance.now(); globalThis.onCover?.(); }
+      if (!on && from) { f.push(Math.round(performance.now() - from)); from = 0; }
+    }).observe(document, { childList: true, subtree: true });
+  });
   page.setDefaultTimeout(8000);
   await page.route((u) => !u.href.startsWith(origin), (r) => r.abort());
   await page.goto(`${origin}/?${query}`);
@@ -49,6 +65,9 @@ const range = (a) => `${Math.min(...a)}~${Math.max(...a)}`;
 const signIn = async (query, reduced, onCover) => {
   const page = await open(`start=login&member${query}`, reduced);
   if (onCover) await page.evaluate(`globalThis.onCover = ${onCover}`);
+  return submitEmail(page);
+};
+const submitEmail = async (page) => {
   await page.getByRole('button', { name: '이메일로 로그인' }).last().click();
   await page.getByRole('textbox', { name: '이메일' }).fill('kickday@example.com');
   await page.getByRole('textbox', { name: '비밀번호' }).fill('password1');
@@ -59,30 +78,63 @@ const signIn = async (query, reduced, onCover) => {
 const covering = (page) => page.locator('[data-testid=login-handoff]');
 const flights = (page) => page.evaluate(() => globalThis.flights);
 const tests = {
-  async '로그인 → 홈: 공이 카드에 내려앉고 1초 안에 걷힌다'() {
+  async '로그인 → 홈: 한 번만 감속하며 탭까지 함께 8px 올라온다'() {
     const page = await signIn('', undefined, () => {
-      const out = (globalThis.path = []); const step = () => {
-        const img = document.querySelector('[data-testid=login-handoff] img');
-        if (!img) return;
-        const r = img.parentElement.getBoundingClientRect(); out.push([r.x, r.y, r.width, r.height]); requestAnimationFrame(step);
-      }; step();
+      const frames = globalThis.path = [];
+      const step = () => {
+        const a = document.querySelector('[data-testid=login-screen]');
+        const b = document.querySelector('[data-testid=session-screen]');
+        if (!a || !b) return;
+        frames.push([+getComputedStyle(a).opacity, +getComputedStyle(b).opacity, b.getBoundingClientRect().y,
+          document.elementFromPoint(160, 320)?.dataset.testid]);
+        requestAnimationFrame(step);
+      };
+      step();
     });
     await page.waitForFunction(() => globalThis.flights.length);
     const path = await page.evaluate(() => globalThis.path);
-    const home = await page.evaluate(() => { const r = [...document.querySelectorAll('img')].filter((i) => /ball/.test(i.src)).map((i) => i.parentElement.getBoundingClientRect()).find((r) => r.width > 100 && r.width < 200); return [r.x, r.y, r.width, r.height]; });
-    const off = Math.max(...path.at(-1).map((v, i) => Math.abs(v - home[i])));
-    assert.ok(off < 6, `카드의 공과 어긋남 ${path.at(-1)} ↔ ${home}`);
+    assert.deepEqual(path[0].slice(0, 3), [1, 0, 8]);
+    assert.ok(path.length > 3 && path.at(-1)[2] < 1 && path.at(-1)[1] > 0.9);
+    path.forEach(([a, b, y, hit], i) => {
+      assert.equal(hit, 'login-handoff');
+      assert.ok(Math.min(a, b) < 0.3);
+      if (i) assert.ok(a <= path[i-1][0] && b >= path[i-1][1] && y <= path[i-1][2]);
+    });
     const [ms, ...more] = await flights(page);
-    assert.ok(ms < 1000 && !more.length, `${ms}ms`);
+    assert.ok(ms >= 250 && ms < 500 && !more.length, `${ms}ms`);
     assert.equal(await page.evaluate(() => globalThis.calls.signIn), 1, '두 번 눌러 두 번 로그인');
+    await page.getByTestId('session-screen').getByRole('tab', { name: '내 정보' }).waitFor();
     await page.getByRole('button', { name: /참석/ }).first().click({ trial: true });
-    return `${ms}ms, 마지막 어긋남 ${off.toFixed(1)}px, 두 번 눌러도 로그인 한 번`;
+    return `${ms}ms, ${path.length}프레임, 두 번 눌러도 로그인 한 번`;
+  },
+  async '로그인 → 홈: 인증 대기·뒤로 가기·로그아웃 후 재로그인'() {
+    const p = await open('start=login&member&authDelay=1100');
+    await p.getByRole('button', { name: '이메일로 로그인' }).last().click();
+    await p.getByRole('button', { name: '뒤로 가기' }).last().click();
+    await submitEmail(p);
+    await p.waitForTimeout(550);
+    assert.ok(!await p.evaluate(() => globalThis.firstSession || globalThis.flights.length));
+    await p.getByTestId('login-screen').waitFor();
+    await p.waitForFunction(() => globalThis.flights.length);
+    assert.ok(await p.evaluate(() => globalThis.firstSession.confirmed));
+    await p.getByRole('tab', { name: '내 정보' }).click();
+    await p.getByText('프로필과 팀 설정').click();
+    await p.getByRole('button', { name: '로그아웃', exact: true }).click();
+    await submitEmail(p);
+    await p.waitForFunction(() => globalThis.flights.length === 2);
+    assert.equal(await p.evaluate(() => globalThis.calls.signIn), 2);
+    return '확인 전 홈 노출 없음, 로그인 두 번에 전환 두 번';
   },
   async '로그인 → 홈: 어떤 경우에도 덮개가 남지 않는다'() {
     const out = [];
     const gone = async (page, name, text) => { await page.waitForFunction(() => globalThis.flights.length); const [ms] = await flights(page); assert.ok(ms < 1000, `${name} ${ms}ms`); if (text) await page.getByText(text).first().waitFor(); out.push(`${name} ${ms}`); };
     await Promise.all([
-      signIn('&home=2500').then((p) => gone(p, '홈 늦음', '다음 경기를 불러오고 있어요')),
+      signIn('&home=2500').then(async (p) => {
+        await gone(p, '홈 늦음', '다음 경기를 불러오고 있어요');
+        await p.getByText('20:00').first().waitFor();
+        await p.waitForTimeout(350);
+        assert.equal((await flights(p)).length, 1);
+      }),
       signIn('&teams=2500').then((p) => gone(p, '팀 늦음', '팀 일정을 불러오고 있어요')),
       signIn('', undefined, () => setTimeout(() => { Object.defineProperty(visualViewport, 'width', { value: 756 }); visualViewport.dispatchEvent(new Event('resize')); window.dispatchEvent(new Event('resize')); }, 60)).then((p) => cut(p, '화면 돌림')),
       signIn('', undefined, () => setTimeout(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden' }); Object.defineProperty(document, 'hidden', { value: true }); document.dispatchEvent(new Event('visibilitychange')); }, 60)).then((p) => cut(p, '앱을 나감')),
@@ -92,7 +144,10 @@ const tests = {
     return out.join(', ');
   },
   async '로그인 → 홈: 실패·취소·자동 로그인·동작 줄이기에는 없다'() {
-    const none = async (page, name, text) => { await page.getByText(text).first().waitFor(); await page.waitForTimeout(300); assert.deepEqual([await flights(page), await covering(page).count()], [[], 0], name); };
+    const none = async (page, name, text) => { await page.getByText(text).first().waitFor(); await page.waitForTimeout(300); assert.deepEqual([await flights(page), await covering(page).count()], [[], 0], name);
+      if (['틀림', '끊김'].includes(name)) assert.ok(!await page.evaluate(() => globalThis.firstSession));
+      if (name === '동작 줄이기') assert.deepEqual(await page.evaluate(() => globalThis.firstSession), { confirmed: true, y: 0, opacity: 1 });
+    };
     await Promise.all([
       signIn('&auth=wrong').then((p) => none(p, '틀림', /비밀번호.*(맞지|다시|확인)/)),
       signIn('&auth=offline').then((p) => none(p, '끊김', /인터넷|연결/)),

@@ -132,7 +132,7 @@ globalThis.__host = (name) => {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.(), retryRefresh = () => {}, loginLost = () => false;');
+    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.(), retryRefresh = () => {}, loginTrouble = () => null;');
     // 가짜로 두면 isAuthRetryableFetchError 가 늘 거짓이라 '끊겨서 모름'이 '로그아웃'으로 보인다
     if (real.auth && spec === '@supabase/supabase-js') return next(spec, { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href });
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');

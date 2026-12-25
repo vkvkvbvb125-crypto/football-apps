@@ -9,18 +9,20 @@ import { upcoming } from '../../lib/savedSchedule';
 import { useLock } from '../../lib/useLock';
 import { KickdayLogo } from '../../kickday/KickdayLogo';
 import { colors, font, size } from '../../theme';
+import { useAuthStore } from '../auth/stores/authStore';
 import { reconnect } from './reconnect';
 import { useMySchedule } from './useMySchedule';
 
 export function ConnectionErrorScreen({ navigation }: any) {
   const saved = useMySchedule();
   const lock = useLock();
+  const locked = useAuthStore((s) => s.unreachable && s.locked); // 연결이 아니라 기기에 저장된 로그인을 열지 못했다
   const hasSaved = upcoming(saved?.matches ?? []).length > 0;
   return (
     <SafeAreaView style={styles.root}>
       <View style={styles.head}><KickdayLogo /></View>
       <ScrollView contentContainerStyle={styles.body}>
-        <EmptyState large icon="cloud-off" title="일정을 불러오지 못했어요" subtitle={`잠시 후 다시 시도해 주세요.${hasSaved ? '\n저장해 둔 일정은 지금도 볼 수 있어요.' : ''}`} />
+        <EmptyState large icon={locked ? 'lock' : 'cloud-off'} title={locked ? '로그인 정보를 열지 못했어요' : '일정을 불러오지 못했어요'} subtitle={`${locked ? '로그아웃된 것은 아니에요. 휴대폰 잠금을 푼 뒤 다시 시도해 주세요.' : '잠시 후 다시 시도해 주세요.'}${hasSaved ? '\n저장해 둔 일정은 지금도 볼 수 있어요.' : ''}`} />
         <PrimaryButton icon="refresh-cw" label="다시 시도" loading={lock.busy('retry')} loadingLabel="불러오는 중" onPress={() => lock.run('retry', reconnect)} />
         {hasSaved && (
           <Pressable onPress={() => navigation.navigate('SavedSchedule')} accessibilityRole="button" style={styles.link}>

@@ -1,12 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
-import { forgetLogin, loginLost, retryRefresh, storedUserId, supabase } from '../../../lib/supabase';
+import { forgetLogin, loginTrouble, retryRefresh, storedUserId, supabase } from '../../../lib/supabase';
 import { errorText } from '../../../lib/useLock';
 import { tellTop } from '../../../components/Toast';
 import { askingLogin, loginAsked, useHandoff } from '../../../lib/handoff';
 import { refresh } from '../../../lib/online';
-import { LINK_EXPIRED, LOGIN_EXPIRED, LOGIN_LOST, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
+import { LINK_EXPIRED, LOGIN_EXPIRED, LOGIN_LOST, LOGIN_OLD, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
 import { completeRecovery, currentSession, signOut as signOutService, updatePassword as updatePasswordService } from '../services/authService';
 
 /** 비밀번호를 바꾸던 계정 — 끝내기 전에 앱이 꺼져도 다시 열면 재설정 화면부터 나온다 */
@@ -19,6 +19,8 @@ interface AuthState {
   initialized: boolean;
   /** 로그인은 돼 있지만 연결이 끊겨 확인하지 못했다 — 로그아웃한 것이 아니므로 로그인 화면으로 보내지 않는다 (시안 71) */
   unreachable: boolean;
+  /** unreachable 인 까닭이 연결이 아니라 기기 저장소다 (휴대폰 잠금 등) */
+  locked: boolean;
   /** 연결이 없어 세션을 확인하지 못하는 동안, 기기에 남은 로그인이 누구 것인지. undefined = 아직 안 읽음 */
   lastUserId: string | null | undefined;
   /** 로그인 상태를 다시 확인한다 */
@@ -79,14 +81,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
     const erased = await forgetLogin().then(() => true, () => false);
     if (target !== was) return; // 그사이 직접 로그인했다
     if (erased) {
-      await dropMark();
+      // 본문은 남고 열쇠만 지웠다 — 다시 켤 때 고장으로 알리지 않고 마저 지우게 표식을 남긴다
+      await (loginTrouble() ? aim(NOBODY) : dropMark());
       return set({ undeleted: null, notice: reason });
     }
     // 재설정하던 계정의 표시(계정 번호)는 그 계정을 막지 못한다. NOBODY 가 적힌 것을 읽어야만 막았다고 말한다
     await aim(NOBODY);
     const marked = (await AsyncStorage.getItem(RECOVERY_KEY).catch(() => null)) === NOBODY;
-    if (target === NOBODY) set({ undeleted: marked ? 'barred' : 'open', notice: reason === RECOVERY_LOST ? reason : null }); // 못 지웠으면 '로그아웃했어요'라고 하지 않는다
+    if (target === NOBODY) set({ undeleted: loginTrouble() === 'stuck' ? 'old' : marked ? 'barred' : 'open', notice: reason === RECOVERY_LOST ? reason : null }); // 못 지웠으면 '로그아웃했어요'라고 하지 않는다
   };
+  /** 저장된 로그인을 쓰지 못한 까닭을 로그인 화면에 알린다 */
+  const trouble = () => ({ lost: { notice: LOGIN_LOST, undeleted: null }, old: { notice: LOGIN_OLD, undeleted: null }, stuck: { undeleted: 'old' as const } })[loginTrouble() ?? ('' as 'lost')];
   const stopRecovery = () => shutOut(RECOVERY_LOST); // 확인한 계정이 아니다. 재설정 화면이 닫히므로 로그인 화면이 보여 준다
   /** 재설정하던 계정의 로그인이면 재설정 화면부터 이어 간다 */
   const resume = (session: Session | null) =>
@@ -98,7 +103,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       if (target === undefined) {
         // 표식을 읽지 못하면 막아야 할 로그인인지 모른다 — 들이지 않고 '다시 시도'(시안 71)로 둔다
         const kept = await AsyncStorage.getItem(RECOVERY_KEY).catch(() => undefined);
-        if (kept === undefined && target === undefined) return set({ initialized: true, unreachable: true });
+        if (kept === undefined && target === undefined) return set({ initialized: true, unreachable: true, locked: true });
         if (target === undefined) target = kept || null;
       }
       const checking = () => get().recovery === 'checking';
@@ -115,9 +120,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
         else await shutOut(target === NOBODY ? null : RECOVERY_LOST);
         return set({ initialized: true });
       }
-      set({ session, initialized: true, unreachable: !session && isAuthRetryableFetchError(error), ...(!session && loginLost() && { notice: LOGIN_LOST }), ...resume(session) });
+      set({ session, initialized: true, unreachable: !session && isAuthRetryableFetchError(error), locked: false, ...(!session && trouble()), ...resume(session) });
     } catch {
-      set({ initialized: true, unreachable: !get().session }); // 저장소가 답하지 않았다. 로그아웃한 것이 아니다
+      set({ initialized: true, unreachable: !get().session, locked: true }); // 저장소가 답하지 않았다. 로그아웃한 것이 아니다
     }
   };
   void checkSession();
@@ -145,6 +150,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     session: null,
     initialized: false,
     unreachable: false,
+    locked: false,
     lastUserId: undefined,
     checkSession,
     notice: null,

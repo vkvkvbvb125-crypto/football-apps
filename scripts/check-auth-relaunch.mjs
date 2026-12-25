@@ -29,9 +29,10 @@ async function launch() {
   const later = globalThis.setTimeout; // SDK 의 재시도 간격과 제한 시간을 줄인다
   globalThis.setTimeout = (fn, ms, ...a) => later(fn, ms >= 15_000 ? 300 : Math.min(ms ?? 0, 1), ...a);
 
-  process.on('unhandledRejection', (e) => { if (e.message !== 'locked') throw e; }); // SDK 의 onAuthStateChange 는 저장소 오류를 잡지 않는다 — 휴대폰에서는 경고일 뿐 꺼지지 않는다
-  let mode = arg, refreshes = 0;
+  // 아무도 잡지 않은 거부가 하나라도 있으면 Node 가 이 프로세스를 오류로 끝내고 그 줄은 FAIL 이 된다 — 여기서 걸러 내지 않는다
+  let mode = arg, refreshes = 0, calls = 0;
   const { getItemAsync } = globalThis.__secure; globalThis.__secure.getItemAsync = async (...a) => { if (mode === 'locked') throw new Error('locked'); return getItemAsync(...a); }; // 보안 저장소가 잠깐 답하지 않는다
+  for (const k of ['setItem', 'removeItem']) { const was = globalThis.__storage[k]; globalThis.__storage[k] = async (...a) => { if (mode === 'jam' && a[0] === AUTH) throw new Error('disk'); return was(...a); }; } // 로그인 자리를 지우지도 덮지도 못한다
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
   const session = () => { const exp = Math.floor(Date.now() / 1000) + 3600; return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', exp })}.c2ln`, refresh_token: `r${Date.now()}${Math.random()}`, expires_in: 3600, expires_at: exp, token_type: 'bearer', user: { id: 'u1' } }; };
   const refused = (status, body) => Response.json(body, { status });
@@ -47,6 +48,7 @@ async function launch() {
     foreign: () => refused(400, { code: 'validation_failed', message: 'Invalid Refresh Token: Not Issued By This Server' }), older: () => refused(400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token: Refresh Token Not Found' }),
   };
   globalThis.fetch = async (url) => {
+    calls++;
     if (mode === 'offline') throw new TypeError('Network request failed');
     if (/grant_type=refresh_token/.test(url)) { refreshes++; return answers[mode]?.() ?? Response.json(session()); }
     if (/logout/.test(url)) return new Response(null, { status: 204 });
@@ -65,6 +67,7 @@ async function launch() {
   if (step === 'login') { const a = await import('../src/features/auth/services/authService.ts'); await (arg === 'email' ? a.signInWithPassword('a@b.co', PW) : a.signInWithSocial(arg)); }
   if (step === 'logout') await useAuthStore.getState().signOut();
   if (step === 'retry') { mode = 'ok'; await useAuthStore.getState().checkSession(); }
+  if (step === 'erase') await useAuthStore.getState().retryErase();
   if (step === 'traces') { // 로그아웃·계정 전환 때 sessionCleanup 이 부르는 것들
     const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts'); const { forgetTours } = await import('../src/features/tour/tourStore.ts');
     if (arg === 'stuck') globalThis.__storage.removeItem = async () => { throw new Error('disk'); };
@@ -73,7 +76,7 @@ async function launch() {
   await flush();
   const s = useAuthStore.getState();
   save();
-  process.stdout.write(`\n${JSON.stringify({ shown: first, user: s.session?.user.id ?? null, unreachable: s.unreachable, notice: s.notice, refreshes, leaked: said.join().includes(PW) })}`, () => process.exit(0));
+  process.stdout.write(`\n${JSON.stringify({ shown: first, user: s.session?.user.id ?? null, unreachable: s.unreachable, notice: s.notice, undeleted: s.undeleted, locked: s.unreachable && s.locked, refreshes, calls, leaked: said.join().includes(PW) })}`, () => process.exit(0));
 }
 
 async function main() {
@@ -104,12 +107,26 @@ async function main() {
     const p = phone(how); await p.run('login', 'email'); p.expire();
     const r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, p.token()], [null, false, null]); assert.match(r.notice ?? '', /로그인이 만료됐어요/);
   };
-  jobs['예전 버전이 글 그대로 적어 둔 로그인 → 새 버전으로 켜도 홈, 봉인돼 남고, 만료돼 있어도 갱신한다'] = async () => {
-    for (const old of [false, true]) {
-      const p = phone(`plain${old}`); await p.run('login', 'email'); const s = { ...p.session(), ...(old && { expires_at: 1 }) };
-      p.write({ [AUTH]: JSON.stringify(s) }); fs.writeFileSync(path.join(dir, `plain${old}.json.keys`), '{}');
-      for (let i = 0; i < 2; i++) { const r = await p.run('open'); stays(r, '옮김'); assert.equal(r.refreshes, old && !i ? 1 : 0); assert.match(p.read()[AUTH], /^kd1:/); assert.ok(!JSON.stringify(p.read()).includes(s.refresh_token)); }
+  const OLD = /더 안전하게 저장하도록 바뀌었어요. 한 번만 다시 로그인/;
+  for (const by of ['email', 'kakao', 'naver', 'google']) jobs[`${by}: 예전 버전이 글 그대로 적어 둔 로그인 → 쓰지도 보내지도 않고 지운 뒤 까닭을 말하고, 다시 로그인하면 이어진다`] = async () => {
+    for (const expired of [false, true]) for (const jam of [false, true]) {
+      const n = `plain-${by}${expired}${jam}`, p = phone(n); await p.run('login', by); const s = { ...p.session(), ...(expired && { expires_at: 1 }) }, raw = JSON.stringify(s);
+      p.write({ [AUTH]: raw }); fs.writeFileSync(path.join(dir, `${n}.json.keys`), '{}');
+      if (jam) for (const step of ['open', 'open', 'retry', 'erase']) { // 지울 수 없는 채 거듭 켜고, 다시 확인하고, 다시 지운다
+        const r = await p.run(step, 'jam'); assert.deepEqual([r.user, r.unreachable, r.undeleted, r.notice, r.calls, p.read()[AUTH] === raw], [null, false, step === 'retry' ? null : 'old', step === 'retry' ? r.notice : null, 0, step !== 'retry'], step);
+        if (step === 'retry') { assert.match(r.notice, OLD); p.write({ [AUTH]: raw }); } // retry 는 저장소가 돌아온 뒤다
+      }
+      if (jam && expired) { const r = await p.run('erase', 'ok'); assert.deepEqual([r.user, r.undeleted, r.calls], [null, null, 0]); } // 저장소가 돌아오면 지워진다
+      else for (let i = 0; i < 2; i++) { const r = await p.run('open'); assert.deepEqual([r.user, r.unreachable, r.undeleted, r.calls], [null, false, null, 0]); if (jam) assert.equal(r.notice, null); /* 이미 듣고 다시 지우기를 눌렀다 */ else assert.match(r.notice ?? '', OLD); assert.ok(!r.shown.includes('home')); }
+      assert.ok(!JSON.stringify(p.read()).includes(s.refresh_token), '글 그대로인 토큰이 남음');
+      if (!jam) { await p.run('login', by); stays(await p.run('open'), '다시 로그인하고 켬'); p.expire(); const r = await p.run('open'); stays(r, '갱신'); assert.equal(r.refreshes, 1); assert.match(p.read()[AUTH], /^kd1:/); }
     }
+  };
+  jobs['로그아웃 때 본문은 못 지우고 열쇠만 지움 → 다시 켜면 까닭 없는 로그인 화면, 돌아오면 마저 지운다'] = async () => {
+    const p = phone('keyonly'); await p.run('login', 'email'); const body = p.read()[AUTH];
+    let r = await p.run('logout', 'jam'); assert.deepEqual([r.user, r.undeleted, r.notice, p.read()[AUTH], p.token()], [null, null, null, body, null]);
+    for (const how of ['jam', 'jam', 'ok']) { r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.undeleted, r.notice, r.calls], [null, false, null, null, 0], how); }
+    assert.equal(p.read()[AUTH], undefined); await p.run('login', 'google'); stays(await p.run('open'), '다시 로그인하고 켬');
   };
   for (const how of ['없어짐', '바뀜']) jobs[`열쇠가 ${how} → 까닭을 말하고 로그인 화면, 다시 로그인하면 이어진다`] = async () => {
     const p = phone(how); await p.run('login', 'email'); fs.writeFileSync(path.join(dir, `${how}.json.keys`), how === '바뀜' ? JSON.stringify({ [SERVICE + AUTH]: newKey() }) : '{}');
@@ -118,7 +135,7 @@ async function main() {
   };
   for (const how of ['locked', 'offline', '503', '429', '409', '401-no-code', 'page', 'page403', 'portal', 'hang', 'code403', 'code400', 'grant400', 'form400', 'code418', 'only', ...Array.from({ length: 8 }, (_, i) => `half${i}`)]) jobs[`잠깐의 장애(${how}) → 로그인을 지우지 않고, 돌아온 뒤 다시 시도하면 바로 홈`] = async () => {
     const p = phone(how); await p.run('login', 'email'); p.expire(); const was = p.token();
-    const kept = p.read()[AUTH]; let r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.notice, p.token()], [null, true, null, was]); assert.equal(p.read()[AUTH], kept, '세션이 바뀜'); assert.ok(!r.shown.includes('login'));
+    const kept = p.read()[AUTH]; let r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.locked, r.notice, p.token()], [null, true, how === 'locked', null, was]); assert.equal(p.read()[AUTH], kept, '세션이 바뀜'); assert.ok(!r.shown.includes('login'));
     r = await p.run('retry', how); assert.equal(r.user, 'u1', '다시 시도가 먹지 않음'); assert.equal(r.unreachable, false);
   };
   jobs['로그아웃하면 마지막 팀과 홈 안내 기록도 지우고, 올리지 못한 경기 기록과 기기 설정은 둔다'] = async () => {

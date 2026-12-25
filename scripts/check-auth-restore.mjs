@@ -1,4 +1,4 @@
-// 재설정하던 계정이 아닌 로그인이 되살아나지 않는지: node scripts/check-auth-restore.mjs (PLAIN=1 이면 예전 버전이 글 그대로 적어 둔 로그인에서 시작)
+// 재설정하던 계정이 아닌 로그인이 되살아나지 않는지: node scripts/check-auth-restore.mjs
 // lib/supabase·supabase-js(오류 판별 포함)·앱 코드는 진짜, 서버(fetch)와 기기 저장소만 가짜. boot() 는 저장소만 남기고 앱을 새로 켠다.
 import './no-match-load.mjs';
 import assert from 'node:assert/strict';
@@ -47,14 +47,13 @@ const AUTH = 'sb-server-auth-token', KEY = 'kickday.recovery';
 const SLOT = SERVICE + AUTH;
 const keep = (id, expired) => {
   const s = JSON.stringify({ ...session(id), expires_at: expired ? 1 : now() + 3600 });
-  if (process.env.PLAIN) return storage.set(AUTH, s);
   if (!secure.has(SLOT)) secure.set(SLOT, newKey());
   storage.set(AUTH, seal(AUTH, s, secure.get(SLOT)));
 };
 const stored = () => JSON.parse(unseal(AUTH, storage.get(AUTH), secure.get(SLOT)) ?? 'null')?.user.id ?? null;
 const settle = async () => { for (let i = 0; i < 20; i++) await flush(); };
-const { removeItem: remove, setItem: put } = globalThis.__storage, forget = globalThis.__secure.deleteItemAsync;
-const free = () => { Object.assign(globalThis.__storage, { removeItem: remove, setItem: put }); globalThis.__secure.deleteItemAsync = forget; };
+const { removeItem: remove, setItem: put } = globalThis.__storage, { deleteItemAsync: forget, setItemAsync: lockIn, getItemAsync: unlock } = globalThis.__secure;
+const free = () => { Object.assign(globalThis.__storage, { removeItem: remove, setItem: put }); Object.assign(globalThis.__secure, { deleteItemAsync: forget, setItemAsync: lockIn, getItemAsync: unlock }); };
 let n = 0, last;
 const boots = [];
 /** 앱을 켠다. homes: 재설정이 아닌데 로그인이 서 있던 순간(홈이 열리고 자료를 불러온다)의 계정들 */
@@ -79,6 +78,7 @@ const stuck = ({ silent, all } = {}) => {
   globalThis.__storage.removeItem = (k) => (k === AUTH || all ? fail() : remove(k));
   globalThis.__storage.setItem = (k, v) => (v === 'kd1.gone' ? fail() : put(k, v));
   globalThis.__secure.deleteItemAsync = fail;
+  globalThis.__secure.setItemAsync = (k, v, o) => (v === 'kd1.gone' ? fail() : lockIn(k, v, o));
 };
 /** 로그인은 기기에 남았지만(id) 앱에는 어디에도 없다 */
 const barred = (app, id, why, how = 'barred') => assert.deepEqual([app.state().initialized, app.state().session, app.state().recovery, app.state().lastUserId ?? null, app.state().unreachable, app.state().undeleted ?? null, stored()], [true, null, null, null, false, id && how, id], why);
@@ -320,6 +320,26 @@ Object.assign(blocks, {
       if (mark) barred(app, 'A'); else is(app, 'A', null);
       await clean();
     }
+  },
+  async '화면: 잠겨서 못 연 것, 끊긴 것, 예전 저장을 지운 것·못 지운 것을 서로 다르게 말한다'() {
+    const screen = async (path, app) => Object.values(await import(`../src/features/${path}.tsx${app.q}`))[0];
+    const says = async (app, path, yes, no) => { const r = await render(await screen(path, app), { navigation: { navigate() {} } }); for (const t of yes) assert.ok(shows(r, t), `'${t}' 이 없음: ${texts(r)}`); for (const t of no) assert.ok(!shows(r, t), `'${t}' 이 보임`); return r; };
+    const LOCKED = '로그인 정보를 열지 못했어요', SCHEDULE = '일정을 불러오지 못했어요', ERROR = 'offline/ConnectionErrorScreen', LOGIN = 'auth/screens/LoginScreen';
+    keep('A'); globalThis.__secure.getItemAsync = async () => { throw new Error('locked'); };
+    let app = await boot(); assert.deepEqual([app.state().session, app.state().unreachable, app.state().locked, stored()], [null, true, true, 'A']);
+    let r = await says(app, ERROR, [LOCKED, '로그아웃된 것은 아니에요', '휴대폰 잠금'], [SCHEDULE]); free();
+    await act(async () => { button(r, '다시 시도')(); await settle(); }); is(app, 'A', null, '풀린 뒤 다시 시도'); await act(async () => r.unmount());
+    keep('A', true); offline = true; app = await boot(); assert.deepEqual([app.state().unreachable, app.state().locked], [true, false]);
+    r = await says(app, ERROR, [SCHEDULE], [LOCKED, '휴대폰 잠금']); await act(async () => r.unmount()); online(); await clean();
+    const plain = JSON.stringify({ ...session('A'), expires_at: now() + 3600 }), NEW = '한 번만 다시 로그인', LEFT = '예전 방식으로 저장된 로그인 정보를 이 기기에서 지우지 못했어요', RISK = '로그인된 채로 열리거나';
+    storage.set(AUTH, plain); app = await boot(); assert.deepEqual([app.homes, app.state().session, storage.get(AUTH)], [[], null, 'kd1.old']);
+    r = await says(app, LOGIN, [NEW], [LEFT, '다시 지우기', RISK]); await act(async () => r.unmount()); await clean();
+    storage.set(AUTH, plain); stuck(); globalThis.__storage.setItem = async (k, v) => { if (k === AUTH) throw new Error('disk'); return put(k, v); };
+    app = await boot(); assert.deepEqual([app.homes, app.state().session, storage.get(AUTH)], [[], null, plain]);
+    r = await says(app, LOGIN, [LEFT, '앱은 이 정보로 로그인하지 않아요'], [NEW, RISK]);
+    await act(async () => { button(r, '다시 지우기')(); await settle(); }); assert.ok(shows(r, LEFT), '못 지웠는데 안내가 사라짐'); assert.equal(app.state().session, null);
+    free(); await act(async () => { button(r, '다시 지우기')(); await settle(); }); assert.ok(!shows(r, LEFT)); assert.ok(!storage.has(AUTH)); assert.deepEqual([app.homes, puts], [[], []]); await act(async () => r.unmount());
+    await app.login('a'); await settle(); is(await boot(), 'A', null, '다시 로그인하고 켬');
   },
   async '로그아웃하는 도중에 꺼져도 다시 켜면 로그아웃돼 있다'() {
     const app = await ready(); keep('A', true); let go; hold = new Promise((ok) => { go = ok; });

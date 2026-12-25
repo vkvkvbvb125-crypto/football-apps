@@ -10,7 +10,7 @@ const S = globalThis.__secure, A = globalThis.__storage, S0 = { ...S }, A0 = { .
 let n = 0, skew = 0;
 const clock = Date.now; Date.now = () => clock() + skew;
 /** 앱을 새로 켠다 — 저장소만 남는다 */
-const boot = async () => { const m = await import(`../src/lib/sessionStore.ts?boot=${++n}`); return { ...m.sessionStore, lost: () => m.sessionLost(N) }; };
+const boot = async () => { const m = await import(`../src/lib/sessionStore.ts?boot=${++n}`); return { ...m.sessionStore, trouble: () => m.sessionTrouble(N), lost: () => m.sessionTrouble(N) === 'lost' }; };
 const heal = () => { Object.assign(S, S0); Object.assign(A, A0); };
 const boom = async () => { throw new Error('locked'); };
 const text = (id, tag, extra = {}) => JSON.stringify({ access_token: `access-${tag}`, refresh_token: `refresh-${tag}`, user: { id, ...extra } });
@@ -36,41 +36,42 @@ const blocks = {
     const app = await boot(); await app.setItem(N, X); await app.getItem(N); await app.removeItem(N);
     assert.ok(seen.length >= 4); for (const o of seen) assert.deepEqual(o, { keychainService: 'kickday.session', keychainAccessible: S.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY });
   },
-  async '예전 버전의 글 그대로인 세션: 봉인해 확인한 뒤 같은 자리를 덮고, 이름마다 따로 둔다'() {
-    for (const v of [X, BIG]) {
-      storage.set(N, v); storage.set(`${N}-code-verifier`, '"abc/recovery"');
-      const app = await boot(); assert.equal(await app.getItem(N), v); assert.equal(disk(), v); assert.equal(await app.getItem(`${N}-code-verifier`), '"abc/recovery"');
-      clean('이전 뒤'); assert.ok(!JSON.stringify([...storage]).includes('recovery')); assert.equal(await (await boot()).getItem(N), v);
-      storage.clear(); secure.clear(); written = [];
-    }
-  },
-  async '이전이 안 되는 동안 예전 세션을 잃지 않고, 되면 봉인한다. 새 토큰은 글 그대로 적지 않는다'() {
-    const breaks = { '열쇠 적기 오류': () => { S.setItemAsync = boom; }, '열쇠가 조용히 안 적힘': () => { S.setItemAsync = async () => {}; }, '열쇠 읽기 오류': () => { S.getItemAsync = boom; }, '본문 적기 오류': () => { A.setItem = boom; } };
-    for (const [why, jam] of Object.entries(breaks)) for (const then of ['고쳐짐', '다시 켬', '갱신']) {
-      storage.set(N, X); jam(); const app = await boot();
-      assert.equal(await app.getItem(N), X, why); assert.equal(storage.get(N), X, `${why}: 이전하기 전에 지움`);
-      if (then === '고쳐짐') { heal(); later(); assert.equal(await app.getItem(N), X); assert.equal(disk(), X); clean(why); }
-      if (then === '다시 켬') { heal(); assert.equal(await (await boot()).getItem(N), X); clean(why); }
-      if (then === '갱신') {
-        if (A.setItem === boom) await assert.rejects(app.setItem(N, Y)); // 옛 글을 덮지 못했다 — 저장했다고 하지 않는다
-        else { await app.setItem(N, Y); assert.equal(await app.getItem(N), Y); clean(why); const cold = await boot(); assert.equal(await cold.getItem(N), null); assert.ok(cold.lost(), '까닭을 말하지 않음'); }
+  async '예전 버전의 글 그대로인 세션: 어떤 고장에서도 돌려주지 않고 지운다. 못 지우면 켤 때마다 다시 지운다'() {
+    const off = async () => {}, body = (f) => { A.setItem = f; A.removeItem = f; }, erasable = { '정상': () => {}, '열쇠 적기 오류': () => { S.setItemAsync = boom; }, '보안 저장소 전체 오류': () => { S.getItemAsync = S.setItemAsync = S.deleteItemAsync = boom; }, '덮기 오류': () => { A.setItem = boom; }, '덮기가 조용히 안 됨': () => { A.setItem = off; }, '지우기 오류': () => { A.removeItem = boom; } };
+    const jammed = { '덮기·지우기 오류': () => body(boom), '덮기·지우기가 조용히 안 됨': () => body(off) };
+    for (const v of [X, BIG]) for (const [why, jam] of Object.entries({ ...erasable, ...jammed })) {
+      storage.clear(); secure.clear(); written = []; storage.set(N, v); jam(); const stuck = why in jammed;
+      for (let i = 0; i < 3; i++) { // 고장 난 채 거듭 켠다
+        const app = await boot(); for (let r = 0; r < 3; r++) { assert.equal(await app.getItem(N), null, `${why}: 글 그대로인 세션을 돌려줌`); later(); }
+        assert.equal(storage.get(N) === v, stuck, why); if (!i || stuck || why !== '덮기 오류' && why !== '덮기가 조용히 안 됨') assert.equal(app.trouble(), stuck ? 'stuck' : 'old', why);
+        if (stuck) await assert.rejects(app.removeItem(N), '지우지 못했는데 지웠다고 함');
       }
-      heal(); storage.clear(); secure.clear(); written = [];
+      assert.equal(secure.size, 0, '예전 세션의 열쇠를 만듦'); heal();
+      const app = await boot(); assert.equal(await app.getItem(N), null); clean(`${why} 돌아온 뒤`); if (stuck) assert.equal(app.trouble(), 'old');
+      await app.setItem(N, Y); assert.equal(app.trouble(), null); const cold = await boot(); assert.equal(await cold.getItem(N), Y); assert.equal(cold.trouble(), null);
     }
   },
-  async '이전·저장이 어느 단계에서 꺼져도 다시 켜면 옛것 아니면 새것이고, 글 그대로 새로 적히지 않는다'() {
+  async '글 그대로인 세션이 남은 채로 로그인: 봉인하면 덮고, 덮지 못하면 저장했다고 하지 않는다'() {
+    storage.set(N, X); let app = await boot(); await app.setItem(N, Z); assert.equal(disk(), Z); clean();
+    storage.set(N, X); S.setItemAsync = boom; app = await boot(); await app.setItem(N, Z); assert.equal(await app.getItem(N), Z); clean(); heal();
+    storage.set(N, X); A.setItem = A.removeItem = boom; app = await boot(); await app.getItem(N); await assert.rejects(app.setItem(N, Z)); assert.equal(await app.getItem(N), null); assert.equal(await (await boot()).getItem(N), null);
+  },
+  async '지우기·저장이 어느 단계에서 꺼져도: 글 그대로인 것은 끝내 돌아오지 않고, 봉인된 것은 옛것 아니면 새것이다'() {
     for (const plain of [true, false]) for (let stop = 1; ; stop++) {
       storage.clear(); secure.clear(); written = [];
-      if (plain) storage.set(N, X); else { const a = await boot(); await a.setItem(N, X); }
-      let calls = 0, dead = false; const cut = (f) => (...a) => { if (dead || ++calls >= stop) { dead = true; return new Promise(() => {}); } return f(...a); }; // 여기서 앱이 꺼진다
-      const app = await boot(); if (!plain) await app.getItem(N);
-      for (const k of ['getItemAsync', 'setItemAsync', 'deleteItemAsync']) S[k] = cut(S0[k]);
-      for (const k of ['getItem', 'setItem', 'removeItem']) A[k] = cut(A[k]);
-      const job = plain ? app.getItem(N) : app.setItem(N, Y);
-      await Promise.race([job, new Promise((ok) => setTimeout(ok, 60))]); heal();
+      if (plain) storage.set(N, X); else await (await boot()).setItem(N, X);
+      let dead = false, died = false;
+      for (let again = 0; again < (plain ? 3 : 1); again++) { // 같은 데서 거듭 꺼진다
+        let calls = 0; dead = false; const cut = (f) => (...a) => { if (dead || ++calls >= stop) { dead = true; return new Promise(() => {}); } return f(...a); };
+        const app = await boot(); if (!plain) await app.getItem(N);
+        for (const k of ['getItemAsync', 'setItemAsync', 'deleteItemAsync']) S[k] = cut(S0[k]);
+        for (const k of ['getItem', 'setItem', 'removeItem']) A[k] = cut(A0[k]);
+        const got = await Promise.race([plain ? app.getItem(N) : app.setItem(N, Y), new Promise((ok) => setTimeout(ok, 40))]); heal();
+        died ||= dead; if (plain) assert.ok(!got);
+      }
       const got = await (await boot()).getItem(N);
-      assert.ok(got === X || (!plain && got === Y), `${stop}번째에서 꺼짐: 로그인을 잃음`); clean();
-      if (!dead) { assert.ok(stop > 4); break; }
+      if (plain) assert.equal(got, null, `${stop}번째에서 꺼짐: 되살아남`); else assert.ok(got === X || got === Y, `${stop}번째에서 꺼짐: 로그인을 잃음`);
+      clean(); if (!died) { assert.ok(stop > (plain ? 3 : 4)); break; }
     }
   },
   async '잠깐 열리지 않으면 로그아웃이 아니라 오류다. 세션은 그대로이고 풀리면 이어진다'() {
@@ -123,13 +124,15 @@ const blocks = {
     await app.setItem(N, Y); assert.notEqual(secure.get(K), old, '지난 설치의 열쇠를 이음'); assert.equal(await (await boot()).getItem(N), Y);
     storage.set(N, body); secure.clear(); app = await boot(); assert.deepEqual([await app.getItem(N), app.lost()], [null, true]);
   },
-  async '로그아웃: 본문이나 열쇠 하나라도 지워지면 되살아나지 않고, 둘 다 못 지우면 실패라고 한다'() {
-    const quiet = async () => {}, noBody = (f) => { A.removeItem = f; A.setItem = f; }, noKey = (f) => { S.deleteItemAsync = f; };
-    for (const plain of [false, true]) for (const f of [boom, quiet]) for (const [why, jam, ok] of [['다 됨', () => {}, true], ['열쇠만 못 지움', () => noKey(f), true], ['지우기만 안 됨', () => { A.removeItem = f; noKey(f); }, true], ['본문을 못 지움', () => noBody(f), !plain], ['둘 다', () => { noBody(f); noKey(f); }, false], ['읽지도 못함', () => { noBody(f); noKey(f); A.getItem = boom; }, false]]) {
-      storage.clear(); secure.clear(); const app = await boot(); if (plain) storage.set(N, X); else { await app.setItem(N, X); await app.getItem(N); }
-      jam(); const said = await app.removeItem(N).then(() => true, () => false); heal();
-      assert.equal(said, ok, `${why} plain=${plain}`);
-      if (ok) { assert.equal(await app.getItem(N), null, why); assert.equal(await (await boot()).getItem(N), null, `${why}: 다시 켜니 살아남`); }
+  async '로그아웃: 본문이나 열쇠 하나라도 지워지면 되살아나지 않고 다시 켜도 고장이라 하지 않는다. 둘 다 못 지우면 실패라고 한다'() {
+    const quiet = async () => {}, noBody = (f) => { A.removeItem = f; A.setItem = f; }, noKey = (f) => { S.deleteItemAsync = f; S.setItemAsync = f; };
+    // [고장, 로그아웃이 됐다고 하는가, 다시 켰을 때 까닭]
+    for (const f of [boom, quiet]) for (const [why, jam, ok, told] of [['다 됨', () => {}, true, null], ['열쇠만 못 지움', () => noKey(f), true, null], ['지우기만 안 됨', () => { A.removeItem = f; noKey(f); }, true, null], ['본문을 못 지움', () => noBody(f), true, null], ['본문을 못 지우고 열쇠는 지우기만 됨', () => { noBody(f); S.setItemAsync = f; }, true, 'lost'], ['본문을 못 지우고 열쇠는 덮기만 됨', () => { noBody(f); S.deleteItemAsync = f; }, true, null], ['둘 다', () => { noBody(f); noKey(f); }, false], ['읽지도 못함', () => { noBody(f); noKey(f); A.getItem = boom; }, false]]) {
+      storage.clear(); secure.clear(); const app = await boot(); await app.setItem(N, X);
+      jam(); const said = await app.removeItem(N).then(() => true, () => false);
+      assert.equal(said, ok, why);
+      if (ok) for (let i = 0; i < 3; i++) { if (i === 2) heal(); const cold = await boot(); assert.equal(await cold.getItem(N), null, `${why}: 다시 켜니 살아남`); assert.equal(cold.trouble(), told, `${why}: 다시 켰을 때 까닭`); }
+      heal(); if (told === null) assert.ok(!storage.has(N) || storage.get(N) === 'kd1.gone', `${why}: 남은 본문을 마저 지우지 않음`);
       await app.removeItem(N); assert.deepEqual([storage.has(N), secure.has(K)], [false, false], `${why}: 다시 지우기`);
       await app.setItem(N, Z); assert.equal(await (await boot()).getItem(N), Z);
     }

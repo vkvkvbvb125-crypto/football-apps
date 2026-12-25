@@ -13,6 +13,7 @@ import { useAuthStore } from '../features/auth/stores/authStore';
 import { useTeamStore } from '../features/team/stores/teamStore';
 import { clearInvite } from '../features/team/stores/pendingInviteStore';
 import { rememberVisit } from '../features/booking/bookingVisit';
+import { forgetTours } from '../features/tour/tourStore';
 import { clearSchedule } from './savedSchedule';
 import { commitDeletes, undoDeletes } from './deferredDelete';
 import { clearPushToken } from '../features/notifications/services/pushService';
@@ -20,10 +21,17 @@ import { clearPushToken } from '../features/notifications/services/pushService';
 const resetStore = <T,>(store: { setState: (s: T, replace: true) => void; getInitialState: () => T }) =>
   store.setState(store.getInitialState(), true);
 
-function clearSessionData() {
+/** 이 계정이 기기에 남긴 것 — 마지막으로 연 팀, 열어 본 예약, 홈 안내, 일정. 올리지 못한 경기 기록은 잃지 않게 그 계정 이름으로 둔다 */
+export function clearTraces() {
   useTeamStore.getState().reset();
-  clearInvite();
   rememberVisit(null);
+  void forgetTours();
+  void clearSchedule();
+}
+
+function clearSessionData() {
+  clearTraces();
+  clearInvite();
   undoDeletes(); // 이 계정으로 지우기로 한 것을 다음 계정으로 보내지 않는다
   resetStore(useAnnouncementsStore);
   resetStore(useAssignmentStore);
@@ -31,7 +39,6 @@ function clearSessionData() {
   resetStore(useOpenMatchStore);
   resetStore(useSettlementStore);
   resetStore(useNotificationsStore);
-  void clearSchedule();
   if (Platform.OS !== 'web') {
     Notifications.dismissAllNotificationsAsync().catch(() => {});
     Notifications.setBadgeCountAsync(0).catch(() => {});

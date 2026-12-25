@@ -46,8 +46,8 @@ import { ConnectionErrorScreen } from '../features/offline/ConnectionErrorScreen
 import { SavedScheduleScreen } from '../features/offline/SavedScheduleScreen';
 import { reconnect } from '../features/offline/reconnect';
 import { probe, useOnline } from '../lib/online';
-import { clearSchedule, keepScheduleIf } from '../lib/savedSchedule';
-import '../lib/sessionCleanup'; // 계정이 바뀌는 순간 이전 사람의 자료를 비우는 구독
+import { keepScheduleIf } from '../lib/savedSchedule';
+import { clearTraces } from '../lib/sessionCleanup'; // 계정이 바뀌는 순간 이전 사람의 자료를 비우는 구독
 import { LoadingScreen } from '../components/LoadingScreen';
 import { colors } from '../theme';
 import { useReduceMotion } from '../lib/motion';
@@ -124,7 +124,7 @@ export function RootNavigator() {
   }, [online]);
   // 앱을 열었더니 로그아웃된 상태 — 앞사람의 일정을 기기에 남기지 않는다 (연결이 안 돼 모르는 것이면 둔다)
   useEffect(() => {
-    if (authInitialized && !session && !unreachable) void clearSchedule();
+    if (authInitialized && !session && !unreachable) clearTraces();
   }, [authInitialized, session, unreachable]);
 
   // 푸시를 받거나 누르면 알림벨 목록·배지를 바로 새로 불러온다

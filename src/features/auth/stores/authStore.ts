@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js';
-import { forgetLogin, storedUserId, supabase } from '../../../lib/supabase';
+import { forgetLogin, retryRefresh, storedUserId, supabase } from '../../../lib/supabase';
 import { errorText } from '../../../lib/useLock';
 import { tellTop } from '../../../components/Toast';
 import { askingLogin, loginAsked, useHandoff } from '../../../lib/handoff';
-import { LINK_EXPIRED, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
+import { refresh } from '../../../lib/online';
+import { LINK_EXPIRED, LOGIN_EXPIRED, OFFLINE, RECOVERY_LOST, type UNDELETED } from '../authErrors';
 import { completeRecovery, currentSession, signOut as signOutService, updatePassword as updatePasswordService } from '../services/authService';
 
 /** 비밀번호를 바꾸던 계정 — 끝내기 전에 앱이 꺼져도 다시 열면 재설정 화면부터 나온다 */
@@ -105,6 +106,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // 끊겨 있으면 SDK 는 만료된 로그인이 누구 것인지 말해 주지 않는다 — 갱신되기 전에 기기에 적힌 것으로 막는다
       if ((stranger(stored) || target === NOBODY) && !checking() && !loggingIn()) return await shutOut(target === NOBODY ? null : RECOVERY_LOST);
       if (get().lastUserId === undefined) set({ lastUserId: stranger(stored) ? null : stored });
+      if (get().unreachable) retryRefresh();
       const { data, error } = await supabase.auth.getSession();
       const session = seen === changes ? data.session : latest;
       if (stranger(session?.user.id)) {
@@ -125,6 +127,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     latest = session;
     if (event !== 'SIGNED_OUT' && target === undefined) return; // 대상을 읽기 전 — 곧 checkSession 이 latest 로 정한다
     if (event === 'SIGNED_IN' && loggingIn()) forget();
+    const expired = event === 'SIGNED_OUT' && target !== NOBODY && refresh.refused; // 사용자가 나간 것이 아니다 — 까닭을 알린다
     if (event === 'SIGNED_OUT' && target !== NOBODY) forget(); // 로그아웃 버튼이면 signOut 이 지워진 것을 확인하고 뗀다
     if (stranger(session?.user.id)) {
       if (get().recovery === 'checking') missed = true;
@@ -133,7 +136,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     }
     set({
       session, initialized: true, unreachable: false, lastUserId: session?.user.id ?? null,
-      ...(session ? { notice: null, undeleted: null, ...resume(session) } : DONE),
+      ...(session ? { notice: null, undeleted: null, ...resume(session) } : { ...DONE, ...(expired && { notice: LOGIN_EXPIRED }) }),
     });
   });
 

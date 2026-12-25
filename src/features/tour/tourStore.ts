@@ -39,7 +39,12 @@ interface TourState {
   replay: () => void;
 }
 
-export const tourKey = (userId: string) => `kickday.tour.${userId}`;
+const PREFIX = 'kickday.tour.';
+export const tourKey = (userId: string) => PREFIX + userId;
+/** 로그아웃하면 지운다 — 이름에 계정 번호가 들어 있다. 다시 로그인하면 이미 본 계정으로 여긴다 */
+export const forgetTours = async () => {
+  for (const key of await AsyncStorage.getAllKeys().catch(() => [])) if (key.startsWith(PREFIX)) await AsyncStorage.removeItem(key).catch(() => {});
+};
 const me = () => useAuthStore.getState().session?.user.id;
 // 저장하지 못해도 안내는 진행한다. 기록이 없으면 다음에 열 때 이미 본 계정으로 여긴다
 const save = (seen: Step[]) => { const id = me(); if (id) void AsyncStorage.setItem(tourKey(id), JSON.stringify(seen)).catch(() => {}); };

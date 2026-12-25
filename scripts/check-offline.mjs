@@ -54,7 +54,7 @@ globalThis.fetch = ok;
   globalThis.fetch = (url, init) => (/health/.test(url) ? ok(url, init) : new Promise((_, fail) => init?.signal?.addEventListener('abort', () => fail(new DOMException('Aborted', 'AbortError')))));
   const hang = (path) => onlineFetch(`http://server${path}`, { method: 'POST' });
   const logins = ['/auth/v1/token?grant_type=password', '/auth/v1/token?grant_type=pkce', '/auth/v1/verify', '/auth/v1/user', '/auth/v1/signup', '/functions/v1/kakao-login', '/functions/v1/naver-login'].map(hang);
-  for (const path of ['/auth/v1/token?grant_type=refresh_token', '/functions/v1/notify-team', '/rest/v1/users']) void hang(path);
+  for (const path of ['/auth/v1/token?grant_type=refresh_token', '/functions/v1/notify-team', '/rest/v1/users']) void hang(path).catch(() => {}); // 토큰 갱신은 따로 15초
   await settle();
   assert.equal(limits.length, logins.length, '시간 제한이 로그인 요청에만 걸려야 함');
   limits.forEach((fn) => fn());

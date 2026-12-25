@@ -260,6 +260,8 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   reset: () => {
     membershipSeq++;
     unsure = null;
+    last = Promise.resolve(null); // 나간 사람이 보던 팀을 기기에 남기지 않는다
+    void AsyncStorage.removeItem(LAST_KEY).catch(() => {});
     set({ memberships: [], activeTeam: null, members: [], membersFailed: false, membershipsFailed: false, loaded: false, loading: false, error: null });
   },
 }));

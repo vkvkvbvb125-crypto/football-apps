@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
-import { onlineFetch } from './online';
+import { onlineFetch, useOnline } from './online';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -41,6 +41,15 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
   global: { fetch: onlineFetch },
+});
+
+/** supabase-js 는 갱신에 실패하면 60초 동안 서버에 묻지 않고 그 실패를 되풀이한다. 다시 시도를 눌렀거나 연결이 돌아왔으면 바로 다시 묻게 한다
+ * ponytail: SDK 안쪽 값(auth-js 2.110)이다. 이름이 바뀌면 예전처럼 최대 60초 늦을 뿐이다 — 점검: check-auth-relaunch */
+export const retryRefresh = () => { (supabase.auth as unknown as { lastRefreshFailure: null }).lastRefreshFailure = null; };
+useOnline.subscribe((now, prev) => {
+  if (!now.online || prev.online) return;
+  retryRefresh();
+  void supabase.auth.getSession(); // 끊긴 사이 만료됐으면 여기서 갱신된다
 });
 
 // 앱이 백그라운드로 가면 토큰 자동 갱신을 멈추고, 포그라운드로 돌아오면 재개 (Supabase RN 권장 패턴)

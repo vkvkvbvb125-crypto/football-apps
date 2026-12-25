@@ -1,0 +1,105 @@
+// 자동 로그인: 앱을 껐다 켜도 로그인이 이어지고, 서버가 거절할 때만 까닭과 함께 로그인 화면으로 가는지 — node scripts/check-auth-relaunch.mjs
+// 켤 때마다 새 프로세스다. 기기 저장소는 파일 하나, 서버(fetch)와 간편 로그인 창만 가짜이고 supabase-js·lib·authStore 는 진짜. 화면은 보지 않는다(상태만).
+import './no-match-load.mjs';
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import '@supabase/supabase-js'; // 틀의 가짜가 걸리기 전에 진짜를 불러 둔다
+
+const AUTH = 'sb-server-auth-token', PW = 'Sample-pw-7391!';
+const [step, file, arg] = process.argv.slice(2);
+
+if (step) await launch(); else await main();
+
+/** 앱을 한 번 켠다. 마지막 줄에 상태를 JSON 으로 적고 끝난다 */
+async function launch() {
+  const { flush, real, storage } = await import('./screen-harness.mjs');
+  real.auth = real.supabase = true;
+  Object.assign(process.env, { EXPO_PUBLIC_SUPABASE_URL: 'http://server', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'k', EXPO_PUBLIC_KAKAO_REST_API_KEY: 'k', EXPO_PUBLIC_NAVER_CLIENT_ID: 'k' });
+  const said = []; for (const k of ['log', 'warn', 'error']) console[k] = (...a) => said.push(a.join(' '));
+  for (const [k, v] of Object.entries(JSON.parse(fs.readFileSync(file, 'utf8')))) storage.set(k, v);
+  const save = () => fs.writeFileSync(file, JSON.stringify(Object.fromEntries(storage)));
+  for (const k of ['setItem', 'removeItem']) { const was = globalThis.__storage[k]; globalThis.__storage[k] = async (...a) => { await was(...a); save(); }; }
+  const later = globalThis.setTimeout; // SDK 의 재시도 간격과 제한 시간을 줄인다
+  globalThis.setTimeout = (fn, ms, ...a) => later(fn, ms >= 15_000 ? 300 : Math.min(ms ?? 0, 1), ...a);
+
+  let mode = arg, refreshes = 0;
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const session = () => { const exp = Math.floor(Date.now() / 1000) + 3600; return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', exp })}.c2ln`, refresh_token: `r${Date.now()}${Math.random()}`, expires_in: 3600, expires_at: exp, token_type: 'bearer', user: { id: 'u1' } }; };
+  const refused = (status, body) => Response.json(body, { status });
+  const answers = {
+    '503': () => refused(503, {}), '429': () => refused(429, { code: 'over_request_rate_limit' }), '409': () => refused(409, { code: 'conflict' }), '401-no-code': () => refused(401, { message: 'Invalid API key' }),
+    page: () => new Response('<html>'), page403: () => new Response('<html>', { status: 403 }), portal: () => Response.json({ login: true }), hang: () => new Promise(() => {}),
+    refused: () => refused(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }), 'refused-old': () => refused(400, { code: 400, error_code: 'refresh_token_already_used', msg: 'x' }), ended: () => refused(403, { code: 'session_not_found' }), older: () => refused(400, { error: 'invalid_grant' }),
+  };
+  globalThis.fetch = async (url) => {
+    if (mode === 'offline') throw new TypeError('Network request failed');
+    if (/grant_type=refresh_token/.test(url)) { refreshes++; return answers[mode]?.() ?? Response.json(session()); }
+    if (/logout/.test(url)) return new Response(null, { status: 204 });
+    if (/functions/.test(url)) return Response.json({ token_hash: 'h' });
+    return Response.json(/\/user\b/.test(url) ? session().user : session());
+  };
+  globalThis.__browser = { open: async (url) => { const q = new URL(url).searchParams, s = session(); return { type: 'success', url: q.get('provider') ? `kickday://auth-callback#access_token=${s.access_token}&refresh_token=${s.refresh_token}` : `kickday://auth-callback?code=c&state=${q.get('state')}` }; } };
+
+  const { useAuthStore } = await import('../src/features/auth/stores/authStore.ts');
+  const shown = new Set(); // 화면이 볼 수 있던 상태: 확인 중이 아닌데 로그인이 없고 끊긴 것도 아니면 로그인 화면이다
+  const see = (s) => shown.add(!s.initialized ? 'wait' : s.session ? 'home' : s.unreachable ? 'offline' : 'login');
+  see(useAuthStore.getState()); useAuthStore.subscribe(see);
+  const until = async (ok) => { for (let i = 0; i < 400 && !ok(useAuthStore.getState()); i++) { await flush(); await new Promise((r) => later(r, 5)); } };
+  await until((s) => s.initialized);
+  const first = [...shown];
+  if (step === 'login') { const a = await import('../src/features/auth/services/authService.ts'); await (arg === 'email' ? a.signInWithPassword('a@b.co', PW) : a.signInWithSocial(arg)); }
+  if (step === 'logout') await useAuthStore.getState().signOut();
+  if (step === 'retry') { mode = 'ok'; await useAuthStore.getState().checkSession(); }
+  if (step === 'traces') { // 로그아웃·계정 전환 때 sessionCleanup 이 부르는 것들
+    const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts'); const { forgetTours } = await import('../src/features/tour/tourStore.ts');
+    useTeamStore.getState().reset(); await forgetTours();
+  }
+  await flush();
+  const s = useAuthStore.getState();
+  save();
+  process.stdout.write(`\n${JSON.stringify({ shown: first, user: s.session?.user.id ?? null, unreachable: s.unreachable, notice: s.notice, refreshes, leaked: said.join().includes(PW) })}`, () => process.exit(0));
+}
+
+async function main() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kd-relaunch-'));
+  const phone = (name) => {
+    const disk = path.join(dir, `${name}.json`); fs.writeFileSync(disk, '{}');
+    const read = () => JSON.parse(fs.readFileSync(disk, 'utf8')), write = (o) => fs.writeFileSync(disk, JSON.stringify(o));
+    return {
+      read, write, token: () => JSON.parse(read()[AUTH] ?? 'null')?.refresh_token ?? null,
+      expire: () => { const d = read(), s = JSON.parse(d[AUTH]); s.expires_at = 1; write({ ...d, [AUTH]: JSON.stringify(s) }); },
+      run: (step, arg = 'ok') => new Promise((ok, no) => execFile(process.execPath, [fileURLToPath(import.meta.url), step, disk, arg], { timeout: 60_000 }, (e, out, err) => (e ? no(new Error(`${step} ${arg}: ${err || e.message}`.slice(0, 400))) : ok(JSON.parse(out.trim().split('\n').at(-1)))))),
+    };
+  };
+  const stays = (r, why) => { assert.equal(r.user, 'u1', why); assert.ok(!r.shown.includes('login'), `${why}: 로그인 화면 상태를 거침`); };
+  const jobs = {};
+  for (const by of ['email', 'kakao', 'naver', 'google']) jobs[`${by}: 로그인 → 끔 → 홈, 만료돼도 갱신해 홈, 로그아웃 → 끔 → 로그인 화면`] = async () => {
+    const p = phone(by); const a = await p.run('login', by);
+    assert.equal(a.user, 'u1'); assert.ok(!a.leaked && !JSON.stringify(p.read()).includes(PW), '비밀번호가 남음');
+    let r = await p.run('open'); stays(r, '다시 켬'); assert.equal(r.refreshes, 0);
+    p.expire(); const was = p.token(); r = await p.run('open'); stays(r, '만료 뒤 다시 켬'); assert.equal(r.refreshes, 1); assert.notEqual(p.token(), was, '새 토큰을 저장하지 않음');
+    r = await p.run('logout'); assert.deepEqual([r.user, r.notice, p.read()[AUTH], p.read()['kickday.recovery']], [null, null, undefined, undefined]);
+    r = await p.run('open'); assert.deepEqual([r.user, r.unreachable, r.notice], [null, false, null]); assert.ok(!r.shown.includes('home'));
+  };
+  for (const how of ['refused', 'refused-old', 'ended', 'older']) jobs[`서버가 거절(${how}) → 지우고 까닭을 말한다`] = async () => {
+    const p = phone(how); await p.run('login', 'email'); p.expire();
+    const r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, p.token()], [null, false, null]); assert.match(r.notice ?? '', /로그인이 만료됐어요/);
+  };
+  for (const how of ['offline', '503', '429', '409', '401-no-code', 'page', 'page403', 'portal', 'hang']) jobs[`잠깐의 장애(${how}) → 로그인을 지우지 않고, 돌아온 뒤 다시 시도하면 바로 홈`] = async () => {
+    const p = phone(how); await p.run('login', 'email'); p.expire(); const was = p.token();
+    let r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.notice, p.token()], [null, true, null, was]); assert.ok(!r.shown.includes('login'));
+    r = await p.run('retry', how); assert.equal(r.user, 'u1', '다시 시도가 먹지 않음'); assert.equal(r.unreachable, false);
+  };
+  jobs['로그아웃하면 마지막 팀과 홈 안내 기록도 지우고, 올리지 못한 경기 기록과 기기 설정은 둔다'] = async () => {
+    const p = phone('traces'), keep = { 'matchday:local:u1:t:m': '{}', 'futsalclub:onboarding_seen': 'true' };
+    p.write({ ...keep, 'kickday.team': 't', 'kickday.tour.u1': '[]' }); await p.run('traces'); assert.deepEqual(p.read(), keep);
+  };
+  let bad = 0; const q = Object.entries(jobs);
+  await Promise.all(Array.from({ length: 4 }, async () => { for (let j; (j = q.shift());) await j[1]().then(() => console.log('PASS', j[0]), (e) => { bad++; console.log('FAIL', j[0], '·', e.message.replace(/\s+/g, ' ').slice(0, 260)); }); }));
+  fs.rmSync(dir, { recursive: true, force: true });
+  process.exit(bad ? 1 : 0);
+}

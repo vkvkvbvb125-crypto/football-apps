@@ -18,8 +18,8 @@ registerHooks({ // 켤 때마다 앱 모듈을 새로 불러온다
   },
   load: (url, ctx, next) => next(/\.tsx\?boot=/.test(url) ? url.split('?')[0] : url, ctx), // 틀은 .tsx 로 끝나는 주소만 바꿔 준다
 });
-const realTimeout = globalThis.setTimeout; // SDK 의 재시도(최대 30초)와 20초 제한을 기다리지 않는다
-globalThis.setTimeout = (fn, ms, ...a) => (ms === 20_000 ? 0 : realTimeout(fn, Math.min(ms ?? 0, 1), ...a));
+const realTimeout = globalThis.setTimeout; // SDK 의 재시도(최대 30초)와 15·20초 제한을 기다리지 않는다
+globalThis.setTimeout = (fn, ms, ...a) => ([15_000, 20_000].includes(ms) ? 0 : realTimeout(fn, Math.min(ms ?? 0, 1), ...a));
 
 let skew = 0; // SDK 는 갱신에 실패하면 잠시 다시 묻지 않는다 — 시계를 넘긴다
 const clock = Date.now; Date.now = () => clock() + skew;

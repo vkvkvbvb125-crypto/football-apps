@@ -9,6 +9,8 @@ export const CREDENTIAL_MISMATCH = '이메일 또는 비밀번호가 맞지 않�
 export const OFFLINE = '인터넷에 연결되지 않았어요. 연결을 확인하고 다시 시도해 주세요';
 export const LINK_EXPIRED = '재설정 링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기에서 새 링크를 받아 주세요';
 
+/** 서버가 로그인 유지를 거절했다(오래 안 씀·다른 곳에서 모두 로그아웃·정지). 연결 문제에는 쓰지 않는다 */
+export const LOGIN_EXPIRED = '로그인이 만료됐어요. 다시 로그인해 주세요';
 export const RECOVERY_LOST = '계정이 바뀌어 비밀번호를 바꾸지 않았어요. 비밀번호 찾기에서 새 링크를 받아 주세요';
 /** 로그아웃했지만 기기에 로그인 정보가 남았다. barred: 표식이 적힌 것을 읽어 확인했다. open: 적지 못했거나 확인하지 못했다 */
 export const UNDELETED = {

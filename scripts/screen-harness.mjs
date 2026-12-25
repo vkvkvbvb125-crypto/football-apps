@@ -51,7 +51,7 @@ export const location = { permission: undefined, services: true, coords: null };
 globalThis.__location = location;
 export const keyboard = new Map(); // 키보드 알림을 듣는 함수 — keyboard.get('keyboardDidShow')()
 export const storage = new Map(); // 기기 저장소(AsyncStorage)
-globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k) };
+globalThis.__storage = { getItem: async (k) => storage.get(k) ?? null, setItem: async (k, v) => void storage.set(k, v), removeItem: async (k) => void storage.delete(k), getAllKeys: async () => [...storage.keys()] };
 globalThis.__fake = {
   notifyTeam: (...a) => (notices.push(a), notifyReply.fn()),
   supabase: { auth: { getUser: () => wait('auth', 'getUser'), signOut: async (o) => (authCalls.push(o), { error: null }), getSession: async () => ({ data: { session: { user: { id: 'u1' } } }, error: null }) }, channel, removeChannel: (c) => channels.splice(channels.indexOf(c), 1), from: query, rpc: (name, args) => (rpcCalls.push({ name, args }), wait(`rpc:${name}`, args?.p_match_id)) },
@@ -129,7 +129,7 @@ globalThis.__host = (name) => {
 const stub = (src) => ({ url: `data:text/javascript,${encodeURIComponent(src)}`, shortCircuit: true });
 registerHooks({
   resolve(spec, ctx, next) {
-    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.();');
+    if (/(\/lib|^\.)\/supabase$/.test(spec) && !real.supabase) return stub('const f = globalThis.__fake; export const supabase = f.supabase, storedUserId = async () => f.storedUserId?.() ?? null, forgetLogin = async () => f.forgetLogin?.(), retryRefresh = () => {};');
     // 가짜로 두면 isAuthRetryableFetchError 가 늘 거짓이라 '끊겨서 모름'이 '로그아웃'으로 보인다
     if (real.auth && spec === '@supabase/supabase-js') return next(spec, { ...ctx, parentURL: pathToFileURL(join(root, 'scripts', 'x.mjs')).href });
     if (/async-storage$/.test(spec)) return stub('export default globalThis.__storage;');
@@ -144,7 +144,7 @@ registerHooks({
     if (/placeService$/.test(spec)) return stub('export const searchPlaces = (q) => globalThis.__fake.searchPlaces(q);');
     // RootNavigator 점검은 어떤 화면이 걸려 있는지만 본다 — 화면 자체는 빈 것으로
     if (ctx.parentURL?.endsWith('/RootNavigator.tsx') && /Screen|MainTab/.test(spec)) return stub(`export const ${spec.split('/').pop()} = () => null;`);
-    if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub('export const usePushNavigation = () => {}; export const signOutWithCleanup = async () => {};');
+    if (/usePushNavigation$|sessionCleanup$/.test(spec)) return stub(`export { clearSchedule as clearTraces } from '${new URL('../src/lib/savedSchedule.ts', import.meta.url)}'; export const usePushNavigation = () => {}; export const signOutWithCleanup = async () => {};`);
     if (/onboardingStore$/.test(spec)) return stub('const s = { loaded: true, seen: true, askPermissions: false, checkSeen() {}, markSeen() {}, markAsked() {} }; export const useOnboardingStore = (sel) => sel(s);');
     if (/^expo-auth-session\/build\/QueryParams$/.test(spec)) return { url: pathToFileURL(join(root, 'node_modules', `${spec}.js`)).href, shortCircuit: true };
     if (/^expo-linking$/.test(spec)) return stub('export const createURL = (p) => `kickday://${p}`;');

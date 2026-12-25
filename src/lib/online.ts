@@ -49,26 +49,43 @@ export function probe(): Promise<boolean> {
 /** 자료를 바꾸는 요청 — 로그인(auth)은 막지 않는다 */
 const isWrite = (url: string, method: string) => !/^(GET|HEAD)$/i.test(method) && /\/(rest|functions)\/v1\//.test(url);
 
-/** 로그인 요청 — 답이 끝내 없으면 끊는다. 멈춘 요청 하나가 다음 로그인을 계속 막거나(askingLogin) 한참 뒤에 로그인시키지 않게 */
-const isLogin = (url: string) => /\/auth\/v1\/(token\?grant_type=(password|pkce)|verify|user)\b|\/functions\/v1\/(kakao|naver)-login\b/.test(url);
+/** 로그인·가입 요청 — 답이 끝내 없으면 끊는다. 멈춘 요청 하나가 다음 로그인을 계속 막거나(askingLogin) 한참 뒤에 로그인시키지 않게 */
+const isLogin = (url: string) => /\/auth\/v1\/(token\?grant_type=(password|pkce)|verify|user|signup)\b|\/functions\/v1\/(kakao|naver)-login\b/.test(url);
 const LOGIN_TIMEOUT_MS = 20_000;
+
+/**
+ * 본문까지 제한 시간 안에 다 받은 답만 넘긴다. 중단을 무시하는 요청이어도 시간이 되면 끝나고,
+ * 그 뒤에 온 답은 버린다 — supabase-js 는 답을 받으면 곧바로 세션을 바꾼다.
+ */
+async function loginFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  const ctl = new AbortController();
+  let stop: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    stop = setTimeout(() => { reject(new Error('Network request failed: login timeout')); ctl.abort(); }, LOGIN_TIMEOUT_MS);
+  });
+  const whole = async () => {
+    const res = await fetch(input, { ...init, signal: ctl.signal });
+    return new Response((await res.text()) || null, { status: res.status, statusText: res.statusText, headers: res.headers });
+  };
+  try {
+    return await Promise.race([whole(), late]);
+  } finally {
+    clearTimeout(stop);
+  }
+}
 
 /** supabase 클라이언트가 쓰는 fetch. 오프라인이면 저장을 보내지 않는다 — 언제 도착할지 모르는 저장을 남기지 않게 */
 export const onlineFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
   if (!isOnline() && isWrite(url, init?.method ?? 'GET') && !(await probe())) throw new Error(OFFLINE_MESSAGE);
-  const ctl = isLogin(url) && !init?.signal ? new AbortController() : null;
-  const stop = ctl && setTimeout(() => ctl.abort(), LOGIN_TIMEOUT_MS);
   try {
-    const res = await fetch(input, ctl ? { ...init, signal: ctl.signal } : init);
+    const res = await (isLogin(url) ? loginFetch : fetch)(input, init);
     answers++;
     setOnline(true);
     return res;
   } catch (err) {
     if (!init?.signal?.aborted) void probe();
     throw err;
-  } finally {
-    if (stop) clearTimeout(stop);
   }
 };
 

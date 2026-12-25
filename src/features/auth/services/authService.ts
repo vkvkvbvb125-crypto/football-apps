@@ -250,11 +250,11 @@ export async function signInWithPassword(email: string, password: string) {
  * 그건 실패가 아니라 "메일함을 확인하라"는 뜻이라 호출부가 구분할 수 있게 알려준다.
  */
 export async function signUpWithPassword(email: string, password: string, displayName: string, agreed: string[]): Promise<{ needsEmailConfirm: boolean }> {
-  const { data, error } = await supabase.auth.signUp({
+  const { data, error } = await askingLogin('join', () => supabase.auth.signUp({
     email: email.trim(),
     password,
     options: { data: signUpMetadata(displayName, agreed), emailRedirectTo: emailConfirmRedirectTo },
-  });
+  }));
   if (error) throw authError(error, '가입하지 못했어요. 잠시 뒤 다시 시도해 주세요');
   return { needsEmailConfirm: !data.session };
 }

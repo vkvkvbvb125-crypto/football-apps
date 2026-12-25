@@ -1,6 +1,7 @@
 // 이메일 로그인 (시안 11). 성공하면 세션이 서면서 RootNavigator 가 다음 화면으로 바꾼다.
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
+import { tell } from '../../../components/Toast';
 import { FormScreen } from '../../../components/FormScreen';
 import { Lead } from '../../../components/Lead';
 import { Pressable } from '../../../components/Pressable';
@@ -21,7 +22,8 @@ export function EmailLoginScreen({ navigation, route }: any) {
   const [social, setSocial] = useState(() => knownSocials().list.length > 0);
   const passwordRef = useRef<TextInput>(null);
   const lock = useLock();
-  const busy = useHandoff((s) => s.active || !!s.asking); // 간편 로그인의 답을 기다리는 중에도 막는다
+  const asking = useHandoff((s) => s.asking); // 간편 로그인이나 가입의 답을 기다리는 중에도 막는다
+  const busy = useHandoff((s) => s.active || !!s.asking);
   const wrong = error === CREDENTIAL_MISMATCH;
   useEffect(() => { void readySocials().then((list) => lock.alive() && setSocial(list.length > 0)); }, []);
 
@@ -30,7 +32,11 @@ export function EmailLoginScreen({ navigation, route }: any) {
     if (!isValidEmail(email) || !password || loginAsked()) return;
     void lock.run('login', async () => {
       setError('');
-      await signInWithPassword(email, password).catch((e) => setError(errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요')));
+      await signInWithPassword(email, password).catch((e) => {
+        const text = errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
+        if (navigation.isFocused() && lock.alive()) setError(text);
+        else tell(`이메일 로그인 실패 · ${text}`); // 다른 화면으로 갔으면 그 위에 알린다
+      });
     });
   };
   const edit = (set: (t: string) => void) => (t: string) => { set(t); setError(''); };
@@ -39,7 +45,7 @@ export function EmailLoginScreen({ navigation, route }: any) {
   );
 
   return (
-    <FormScreen title="이메일 로그인" leave="back" onLeave={navigation.goBack} submitLabel="로그인" submitting={busy || lock.busy('login')} submittingLabel="로그인하는 중" onSubmit={submit} error={error}
+    <FormScreen title="이메일 로그인" leave="back" onLeave={navigation.goBack} submitLabel="로그인" submitting={busy} submittingLabel={asking === 'join' ? '가입하는 중' : '로그인하는 중'} onSubmit={submit} error={error}
       footer={
         <View style={styles.links}>
           {link('이메일로 회원가입', 'SignUp')}

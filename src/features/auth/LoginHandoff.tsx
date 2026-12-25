@@ -18,7 +18,7 @@ export function LoginHandoff({ showLogin, login, children }: { showLogin: boolea
   useLayoutEffect(() => useAuthStore.subscribe((now, prev) => {
     if (!now.session) {
       if (useHandoff.getState().active) finish();
-    } else if (showLogin && !prev.session && loginAsked() && !reduceMotion()) {
+    } else if (showLogin && !prev.session && loginAsked() && useHandoff.getState().asking !== 'join' && !reduceMotion()) {
       progress.setValue(0);
       useHandoff.setState({ active: true });
     }

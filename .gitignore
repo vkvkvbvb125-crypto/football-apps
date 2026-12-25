@@ -29,10 +29,31 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+*.pfx
+*.keystore
+*.ppk
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_ecdsa_sk
+id_ed25519_sk
+GoogleService-Info.plist
+service-account*.json
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials.json
 
 # local env files
 .env
+.env.*
+.env-*
+.envrc
+.dev.vars
+.dev.vars.*
 .env*.local
+!.env.example
+google-services.json
 
 # typescript
 *.tsbuildinfo

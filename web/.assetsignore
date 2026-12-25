@@ -3,3 +3,33 @@
 README.md
 # 광고 게재 결정 전이라 공개하지 않는다. 광고를 켜는 배포에서 이 줄을 뺀다.
 app-ads.txt
+
+# Keep local configuration and signing keys out of public assets.
+.env
+.env.*
+.env-*
+.envrc
+.dev.vars
+.dev.vars.*
+.env*.local
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+google-services.json
+*.pfx
+*.keystore
+*.ppk
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_ecdsa_sk
+id_ed25519_sk
+GoogleService-Info.plist
+service-account*.json
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials.json

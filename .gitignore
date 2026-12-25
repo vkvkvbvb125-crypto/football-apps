@@ -29,10 +29,30 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+*.pfx
+*.keystore
+*.ppk
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+id_ecdsa_sk
+id_ed25519_sk
+GoogleService-Info.plist
+service-account*.json
+serviceAccount*.json
+*-firebase-adminsdk-*.json
+credentials.json
 
 # local env files
 .env
+.env.*
+.env-*
+.envrc
+.dev.vars
+.dev.vars.*
 .env*.local
+!.env.example
 
 # Firebase 설정 파일 (빌드에는 EAS 환경 변수 GOOGLE_SERVICES_JSON 으로 들어간다)
 google-services.json

@@ -49,8 +49,8 @@ export function probe(): Promise<boolean> {
 /** 자료를 바꾸는 요청 — 로그인(auth)은 막지 않는다 */
 const isWrite = (url: string, method: string) => !/^(GET|HEAD)$/i.test(method) && /\/(rest|functions)\/v1\//.test(url);
 
-/** 로그인·가입 요청 — 답이 끝내 없으면 끊는다. 멈춘 요청 하나가 다음 로그인을 계속 막거나(askingLogin) 한참 뒤에 로그인시키지 않게 */
-const isLogin = (url: string) => /\/auth\/v1\/(token\?grant_type=(password|pkce)|verify|user|signup)\b|\/functions\/v1\/(kakao|naver)-login\b/.test(url);
+/** 로그인·가입·로그아웃 요청 — 답이 끝내 없으면 끊는다. 멈춘 요청 하나가 다음 로그인을 계속 막거나(askingLogin) 한참 뒤에 로그인시키지 않게 */
+const isLogin = (url: string) => /\/auth\/v1\/(token\?grant_type=(password|pkce)|verify|user|signup|logout)\b|\/functions\/v1\/(kakao|naver)-login\b/.test(url);
 const LOGIN_TIMEOUT_MS = 20_000;
 
 /** 비밀번호 변경(PUT /user)에 실려야 하는 토큰. 확인한 계정의 것이 아니면 요청을 내보내지 않는다 — supabase-js 는 보내는 순간의 세션을 다시 읽는다 */

@@ -86,6 +86,8 @@ assert.match(String(await as('새사람', `select invite_code from teams`)), /pe
 await db.exec(draft('03-member-removal.sql'));
 await db.exec(draft('02-vote-cancel.sql'));
 await db.exec(draft('01-settlement-privacy.sql'));
+// 로그인 안 한 역할의 정산 납부 행 조회는 오류가 아니라 0행이어야 한다 — 오류면 실시간 서버의 권한 확인이 멈춰 모두의 실시간이 끊길 수 있다
+assert.deepEqual(await as('로그인안함', 'select id from settlement_shares'), []);
 await db.exec(sql);
 assert.deepEqual(await codes('팀장'), [code]);
 console.log('check-admin-only-columns OK — 역할별 조회·저장, 가입, 역할 변경, 실시간 칸 권한, 되돌리기·재실행, 01~03 과 함께');

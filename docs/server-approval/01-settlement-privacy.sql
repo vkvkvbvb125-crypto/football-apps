@@ -113,7 +113,9 @@ create trigger team_settings_stash_account before insert or update on team_setti
 -- 4. 납부 행: 팀장은 전원(기존 settlement_shares_write_admin 이 조회도 포함), 팀원은 자기 행만
 drop policy if exists "settlement_shares_select" on settlement_shares;
 drop policy if exists "settlement_shares_select_own" on settlement_shares;
-create policy "settlement_shares_select_own" on settlement_shares for select using (exists (
+-- to authenticated 를 빼면 안 된다: 04 가 로그인 안 한 역할(anon)의 team_members 읽기를 막은 뒤, 공개 키만으로 이 표를 구독한 사람이 하나라도 있으면
+-- 실시간 서버의 권한 확인(realtime.apply_rls)이 permission denied 로 끝나 모든 팀의 실시간이 멈출 수 있다
+create policy "settlement_shares_select_own" on settlement_shares for select to authenticated using (exists (
   select 1 from team_members tm where tm.id = settlement_shares.team_member_id and tm.user_id = auth.uid()
 ));
 -- 팀장이 다른 팀 사람을 자기 정산에 넣지 못하게 (create_settlement 는 이미 확인하지만 표에 직접 쓰는 길이 있었다)

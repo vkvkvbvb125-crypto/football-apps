@@ -84,6 +84,7 @@ function loadSvc(browserResult) {
       },
     },
     '../../../lib/handoff': { askingLogin: (_, job) => job() },
+    '../../../lib/online': { passwordFor: {} },
     '../authErrors': { OFFLINE: '', LINK_EXPIRED: '', isOffline: () => false, authError: (e) => e },
     '../authRedirects': { EMAIL_CONFIRM_REDIRECT: '', PASSWORD_RESET_REDIRECT: '', signUpMetadata: () => ({}) },
   };

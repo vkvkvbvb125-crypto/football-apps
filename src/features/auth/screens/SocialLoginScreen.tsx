@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BallArt, Glow, useAboveLogo } from '../../../components/Glow';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
-import { tell } from '../../../components/Toast';
+import { tellTop } from '../../../components/Toast';
 import { StackHeader } from '../../../components/StackHeader';
 import { Text } from '../../../components/nativeText';
 import { loginAsked, useHandoff } from '../../../lib/handoff';
@@ -41,7 +41,7 @@ export function SocialLoginScreen({ navigation }: any) {
       } catch (e) {
         const text = errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
         if (navigation.isFocused() && lock.alive()) setNote({ text, failed: true });
-        else tell(text); // 다른 화면으로 갔으면 그 위에 알린다
+        else tellTop(text); // 다른 화면으로 갔으면 그 위에 알린다
       }
     });
 

@@ -1,7 +1,7 @@
 // 이메일 로그인 (시안 11). 성공하면 세션이 서면서 RootNavigator 가 다음 화면으로 바꾼다.
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type TextInput } from 'react-native';
-import { tell } from '../../../components/Toast';
+import { tellTop } from '../../../components/Toast';
 import { FormScreen } from '../../../components/FormScreen';
 import { Lead } from '../../../components/Lead';
 import { Pressable } from '../../../components/Pressable';
@@ -35,7 +35,7 @@ export function EmailLoginScreen({ navigation, route }: any) {
       await signInWithPassword(email, password).catch((e) => {
         const text = errorText(e, '로그인하지 못했어요. 잠시 뒤 다시 시도해 주세요');
         if (navigation.isFocused() && lock.alive()) setError(text);
-        else tell(`이메일 로그인 실패 · ${text}`); // 다른 화면으로 갔으면 그 위에 알린다
+        else tellTop(`이메일 로그인 실패 · ${text}`); // 다른 화면으로 갔으면 그 위에 알린다
       });
     });
   };

@@ -17,6 +17,8 @@ interface ToastInput {
   onAction?: () => void;
   /** 보이는 시간(ms). 기본 2200 */
   duration?: number;
+  /** 머리 줄 바로 아래에 — 아래쪽에 버튼과 링크가 모인 로그인 화면들 */
+  top?: boolean;
 }
 type Shown = ToastInput & { id: number };
 interface ToastState {
@@ -39,6 +41,8 @@ const useToastStore = create<ToastState>((set, get) => ({
 export const showToast = (t: ToastInput) => useToastStore.getState().show(t);
 /** 시트가 닫힌 뒤 도착한 실패 — 안에 적을 곳이 없어 토스트로 알린다 */
 export const tell = (message: string) => showToast({ message, duration: 3500 });
+/** 로그인하기 전 화면용. 제목·그림 자리에 떠서 버튼과 링크를 가리지 않는다 */
+export const tellTop = (message: string) => showToast({ message, duration: 3500, top: true });
 export const hideToast = () => useToastStore.setState({ toast: null });
 
 /** 토스트가 떠 있는가 — 홈 안내가 겹쳐 뜨지 않게 본다 */
@@ -52,7 +56,7 @@ export function ToastHost() {
   const insets = useSafeAreaInsets();
   if (!toast && !undo) return null;
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: insets.bottom + 96 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, toast?.top && !undo ? { top: insets.top + 72 } : { bottom: insets.bottom + 96 }]}>
       {toast && <Bubble key={toast.id} toast={toast} onEnd={() => hide(toast.id)} />}
       {undo && <Bubble key={undo.id} toast={undo} />}
     </View>

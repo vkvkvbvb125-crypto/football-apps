@@ -53,6 +53,9 @@ const isWrite = (url: string, method: string) => !/^(GET|HEAD)$/i.test(method) &
 const isLogin = (url: string) => /\/auth\/v1\/(token\?grant_type=(password|pkce)|verify|user|signup)\b|\/functions\/v1\/(kakao|naver)-login\b/.test(url);
 const LOGIN_TIMEOUT_MS = 20_000;
 
+/** 비밀번호 변경(PUT /user)에 실려야 하는 토큰. 확인한 계정의 것이 아니면 요청을 내보내지 않는다 — supabase-js 는 보내는 순간의 세션을 다시 읽는다 */
+export const passwordFor: { token: string | null; refused: boolean } = { token: null, refused: false };
+
 /**
  * 본문까지 제한 시간 안에 다 받은 답만 넘긴다. 중단을 무시하는 요청이어도 시간이 되면 끝나고,
  * 그 뒤에 온 답은 버린다 — supabase-js 는 답을 받으면 곧바로 세션을 바꾼다.
@@ -77,6 +80,10 @@ async function loginFetch(input: RequestInfo | URL, init?: RequestInit): Promise
 /** supabase 클라이언트가 쓰는 fetch. 오프라인이면 저장을 보내지 않는다 — 언제 도착할지 모르는 저장을 남기지 않게 */
 export const onlineFetch: typeof fetch = async (input, init) => {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  if (/\/auth\/v1\/user\b/.test(url) && init?.method === 'PUT' && new Headers(init.headers).get('authorization') !== `Bearer ${passwordFor.token}`) {
+    passwordFor.refused = true;
+    throw new Error('password change for another account');
+  }
   if (!isOnline() && isWrite(url, init?.method ?? 'GET') && !(await probe())) throw new Error(OFFLINE_MESSAGE);
   try {
     const res = await (isLogin(url) ? loginFetch : fetch)(input, init);

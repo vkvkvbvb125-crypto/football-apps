@@ -6,7 +6,7 @@ import { FormScreen } from '../../../components/FormScreen';
 import { Lead } from '../../../components/Lead';
 import { ListGroup, SectionTitle } from '../../../components/ListGroup';
 import { SwitchRow } from '../../../components/SwitchRow';
-import { tell } from '../../../components/Toast';
+import { tellTop } from '../../../components/Toast';
 import { loginAsked, useHandoff } from '../../../lib/handoff';
 import { errorText, useLock } from '../../../lib/useLock';
 import { EmailField, FieldError, PasswordField } from '../components/AuthFields';
@@ -45,11 +45,11 @@ export function SignUpScreen({ navigation, route }: any) {
         const { needsEmailConfirm } = await signUpWithPassword(email, password, name, agreed);
         if (!needsEmailConfirm) return;
         if (here()) setSent(true);
-        else tell('가입 확인 메일을 보냈어요. 메일의 링크를 누른 다음 로그인해 주세요');
+        else tellTop('가입 확인 메일을 보냈어요. 메일의 링크를 누른 다음 로그인해 주세요');
       } catch (e) {
         const text = errorText(e, '가입하지 못했어요. 잠시 뒤 다시 시도해 주세요');
         if (here()) setError(text);
-        else tell(`회원가입 실패 · ${text}`);
+        else tellTop(`회원가입 실패 · ${text}`);
       }
     });
   };

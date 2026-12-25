@@ -1,5 +1,6 @@
-// 로그인·가입이 겹치거나 답이 늦을 때: node scripts/check-auth-race.mjs
+// 로그인·가입·비밀번호 재설정이 겹치거나 답이 늦을 때: node scripts/check-auth-race.mjs
 // supabase-js 와 앱 코드는 진짜, 서버(fetch)만 가짜. 실서비스 호출·소리·경기 화면 없음.
+import './no-match-load.mjs';
 import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import { act, browser, button, create, flush, nav, React, real, render, shows, storage, texts } from './screen-harness.mjs';
@@ -9,12 +10,12 @@ Object.assign(process.env, { EXPO_PUBLIC_SUPABASE_URL: 'http://server', EXPO_PUB
 console.warn = console.error = () => {};
 
 // ── 가짜 서버: 로그인 요청은 test 가 답할 때까지 기다리고, 중단 신호를 무시한다 ──
-const asked = []; // { path, answer(status, body), body(…) }
-globalThis.fetch = (url) => {
+const asked = []; // { path, method, token, answer(status, body) }
+globalThis.fetch = (url, init) => {
   const { pathname } = new URL(url);
   if (/health|settings/.test(pathname)) return Promise.resolve(Response.json({ external: { google: false } }));
   if (/logout/.test(pathname)) return Promise.resolve(new Response(null, { status: 204 }));
-  return new Promise((ok) => asked.push({ path: pathname.split('/').pop(), respond: ok, answer: (status, body) => ok(Response.json(body, { status })) }));
+  return new Promise((ok) => asked.push({ path: pathname.split('/').pop(), method: init?.method ?? 'GET', token: new Headers(init?.headers).get('authorization')?.slice(7), respond: ok, answer: (status, body) => ok(Response.json(body, { status })) }));
 };
 const limits = []; // 20초 제한 — 기다리지 않고 직접 울린다
 const realTimeout = globalThis.setTimeout;
@@ -28,9 +29,10 @@ globalThis.__fake.supabase = sb;
 
 const auth = await import('../src/features/auth/services/authService.ts');
 const { useAuthStore } = await import('../src/features/auth/stores/authStore.ts');
+const { handleIncomingUrl } = await import('../src/features/auth/incomingUrl.ts');
 const { OFFLINE } = await import('../src/features/auth/authErrors.ts');
 const { loginAsked, useHandoff } = await import('../src/lib/handoff.ts');
-const { hideToast, ToastHost } = await import('../src/components/Toast.tsx');
+const { hideToast, tell, tellTop, ToastHost } = await import('../src/components/Toast.tsx');
 const { LoginHandoff } = await import('../src/features/auth/LoginHandoff.tsx');
 const { EmailLoginScreen } = await import('../src/features/auth/screens/EmailLoginScreen.tsx');
 const { SignUpScreen } = await import('../src/features/auth/screens/SignUpScreen.tsx');
@@ -44,8 +46,21 @@ const login = (id) => quiet(auth.signInWithPassword(`${id}@b.co`, 'pw'));
 const join = (id) => quiet(auth.signUpWithPassword(`${id}@b.co`, 'Abcd1234!', id, TERMS.map((t) => t.key)));
 /** 끝나지 않으면 실패로 친다 */
 const soon = (p) => Promise.race([p, new Promise((_, no) => realTimeout(() => no(new assert.AssertionError({ message: '답이 끝나지 않음' })), 300))]);
+const state = () => useAuthStore.getState();
+const LOST = /비밀번호를 바꾸지 않았어요/;
+const link = (id) => `kickday://auth-callback#access_token=${jwt(id)}&refresh_token=r-${id}&type=recovery`;
+/** 비밀번호를 바꾸는 요청이 누구 토큰으로 나갔는지 */
+const puts = () => asked.filter((x) => x.method === 'PUT').map((x) => JSON.parse(Buffer.from(x.token.split('.')[1], 'base64url')).sub);
+/** 재설정 링크를 눌러 새 비밀번호 화면까지 */
+const ready = async (id) => {
+  const p = quiet(handleIncomingUrl(link(id)));
+  await settle();
+  asked.at(-1).answer(200, session(id).user);
+  await soon(p);
+  assert.equal(state().recovery, 'ready');
+};
 const BUSY = /다른 로그인을 확인하고 있어요/;
-const reset = async () => { await sb.auth.signOut({ scope: 'local' }); await settle(); asked.length = limits.length = 0; hideToast(); nav.isFocused = () => true; };
+const reset = async () => { await sb.auth.signOut({ scope: 'local' }); await settle(); asked.length = limits.length = 0; storage.delete('kickday.link'); storage.delete('kickday.recovery'); useAuthStore.setState({ notice: null, recovery: null }); hideToast(); nav.isFocused = () => true; };
 const ring = async () => { limits.splice(0).forEach((fn) => fn()); await settle(); };
 /** 움직임 없이 화면을 띄우고 누른다 */
 const press = (r, label) => act(async () => { button(r, label)(); await settle(); });
@@ -202,6 +217,9 @@ const blocks = {
     assert.deepEqual([said('이메일 로그인 실패 · 이메일 또는 비밀번호가 맞지 않아요'), shows(r, '맞지 않아요')], [1, false], '안내가 한 번이 아님');
     await act(async () => { hideToast(); r.unmount(); });
     assert.equal(said('맞지 않아요'), 0);
+    // 로그인 화면들은 아래에 버튼과 링크가 모여 있다 — 안내는 위에, 다른 화면의 토스트는 그대로 아래에
+    const spot = async (show) => { await act(async () => show('안내')); const [w] = [host.toJSON().props.style].flat(2).filter((s) => s && ('top' in s || 'bottom' in s)); await act(async () => hideToast()); return Object.keys(w).filter((k) => k !== 'left'); };
+    assert.ok((await spot(tellTop)).includes('top') && (await spot(tell)).includes('bottom'));
     // 간편 로그인 → 뒤로
     nav.isFocused = () => true;
     browser.open = agree;
@@ -240,6 +258,154 @@ const blocks = {
     await act(async () => r.unmount());
   },
 };
+Object.assign(blocks, {
+  async '재설정: 링크 → 새 비밀번호 저장, 다시 켜도 이어짐'() {
+    await ready('A');
+    assert.ok(!storage.get('kickday.link').includes('access_token'));
+    useAuthStore.setState({ recovery: null }); // 앱을 다시 켬
+    await state().checkSession();
+    assert.equal(state().recovery, 'ready');
+    // 켜면서 만료된 토큰을 새로 받아도(세션 알림이 먼저 온다) 이어진다
+    useAuthStore.setState({ recovery: null, recoveryFor: null });
+    storage.set('t', JSON.stringify({ ...session('A'), expires_at: 1 }));
+    const opening = state().checkSession();
+    await settle();
+    assert.equal(asked.at(-1).path, 'token');
+    asked.at(-1).answer(200, session('A'));
+    await soon(opening);
+    assert.deepEqual([state().recovery, state().recoveryFor], ['ready', 'A'], '토큰을 새로 받았더니 재설정을 건너뜀');
+    let save = quiet(state().finishRecovery('Abcd1234!'));
+    await settle();
+    assert.deepEqual(puts(), ['A']);
+    asked.at(-1).answer(422, { code: 'same_password', message: 'New password should be different from the old password.' });
+    await assert.rejects(soon(save), /지금 쓰던 비밀번호와 다르게/);
+    assert.equal(state().recovery, 'ready', '저장이 거절됐는데 재설정이 끝남');
+    save = quiet(state().finishRecovery('Abcd1234@'));
+    await settle();
+    asked.at(-1).answer(200, session('A').user);
+    await soon(save);
+    assert.deepEqual([puts(), state().recovery, storage.has('kickday.recovery'), loginAsked(), await who()], [['A', 'A'], null, false, false, ['A', 'A']]);
+    await state().checkSession();
+    assert.equal(state().recovery, null);
+  },
+  async '재설정: 로그인·가입과 한 번에 하나, 막힌 링크는 다시 쓸 수 있다'() {
+    let host;
+    await act(async () => { host = create(React.createElement(ToastHost)); });
+    for (const start of [login, join]) {
+      const b = start('B');
+      await settle();
+      await act(async () => { await soon(handleIncomingUrl(link('A'))); await settle(); });
+      assert.deepEqual([asked.map((x) => x.path).filter((x) => x === 'user'), state().recovery], [[], null], '로그인 중에 재설정 링크를 처리함');
+      assert.ok(shows(host, '메일의 링크를 다시 눌러 주세요'), '왜 안 되는지 말하지 않음');
+      assert.ok(!storage.has('kickday.link'), '못 쓴 링크를 다 쓴 것으로 적음');
+      asked.at(-1).answer(200, session('B'));
+      await b;
+      assert.deepEqual([await who(), state().recovery], [['B', 'B'], null]);
+      await act(async () => ready('A')); // 끝난 뒤 다시 누르면 된다
+      assert.deepEqual(await who(), ['A', 'A']);
+      await act(reset);
+    }
+    // 링크를 확인하는 중에는 로그인·가입이, 저장하는 중에는 새 링크가 막힌다
+    const opening = quiet(handleIncomingUrl(link('A')));
+    await settle();
+    assert.equal(state().recovery, 'checking');
+    await assert.rejects(soon(login('B')), BUSY);
+    await assert.rejects(soon(join('B')), BUSY);
+    asked[0].answer(200, session('A').user);
+    await soon(opening);
+    const save = quiet(state().finishRecovery('Abcd1234!'));
+    await settle();
+    await act(async () => { await soon(handleIncomingUrl(link('B'))); });
+    await assert.rejects(soon(login('B')), BUSY);
+    assert.deepEqual([asked.map((x) => `${x.method} ${x.path}`), state().recovery], [['GET user', 'PUT user'], 'ready']);
+    asked[1].answer(200, session('A').user);
+    await soon(save);
+    assert.equal(state().recovery, null);
+    await act(async () => { hideToast(); host.unmount(); });
+  },
+  async '재설정: 준비한 계정과 지금 계정이 다르면 변경 요청을 보내지 않는다'() {
+    const blocked = async (name) => {
+      await assert.rejects(soon(state().finishRecovery('Abcd1234!')), LOST, name);
+      assert.deepEqual([puts(), state().recovery, storage.has('kickday.recovery'), loginAsked()], [[], null, false, false], name);
+      await reset();
+    };
+    // SDK 세션이 다른 계정으로 바뀜 → 그 순간 준비가 풀리고 안내한다
+    await ready('A');
+    let leaked = false;
+    const off = useAuthStore.subscribe((s) => { if (s.session?.user.id === 'B' && s.recovery) leaked = true; });
+    const swap = sb.auth.setSession({ access_token: jwt('B'), refresh_token: 'r-B' });
+    await settle();
+    asked.at(-1).answer(200, session('B').user);
+    await swap;
+    off();
+    assert.deepEqual([leaked, state().recovery, storage.has('kickday.recovery')], [false, null, false], '계정이 바뀌었는데 재설정 준비가 남음');
+    assert.match(state().notice, LOST);
+    await blocked('세션 교체 뒤');
+    // 로그아웃
+    await ready('A');
+    await sb.auth.signOut({ scope: 'local' });
+    assert.equal(state().recovery, null);
+    await blocked('로그아웃 뒤');
+    // 앱만 다른 계정을 보고 있음
+    await ready('A');
+    useAuthStore.setState({ session: session('B') });
+    await blocked('앱 계정이 다름');
+    // SDK 만 다른 계정을 들고 있음 (알림 없이)
+    await ready('A');
+    storage.set('t', JSON.stringify({ ...session('B'), expires_at: Math.floor(Date.now() / 1000) + 3600 }));
+    await blocked('SDK 계정이 다름');
+    // 확인한 바로 뒤, 요청을 만들기 직전에 바뀜
+    await ready('A');
+    const real = sb.auth.updateUser;
+    sb.auth.updateUser = function (...a) { storage.set('t', JSON.stringify({ ...session('B'), expires_at: Math.floor(Date.now() / 1000) + 3600 })); return real.apply(this, a); };
+    await blocked('확인 직후 바뀜').finally(() => { sb.auth.updateUser = real; });
+    // 누구인지 모르는 준비 상태
+    useAuthStore.setState({ session: session('A'), recovery: 'ready', recoveryFor: null });
+    await blocked('대상을 모름');
+  },
+  async '재설정: 확인할 수 없으면 보내지 않고, 준비는 남긴다'() {
+    await ready('A');
+    const real = sb.auth.getSession;
+    sb.auth.getSession = async () => ({ data: { session: null }, error: Object.assign(new Error('Failed to fetch'), { name: 'AuthRetryableFetchError', status: 0 }) });
+    await assert.rejects(soon(state().finishRecovery('Abcd1234!')), { message: OFFLINE });
+    sb.auth.getSession = real;
+    assert.deepEqual([puts(), state().recovery, loginAsked()], [[], 'ready', false]);
+    // 링크를 확인한 뒤 SDK 가 다른 계정을 들고 있으면 준비로 넘어가지 않는다
+    await reset();
+    const opening = quiet(handleIncomingUrl(link('A')));
+    await settle();
+    sb.auth.getSession = async () => ({ data: { session: session('B') }, error: null });
+    asked[0].answer(200, session('A').user);
+    await soon(opening).finally(() => { sb.auth.getSession = real; });
+    assert.deepEqual([state().recovery, storage.has('kickday.recovery'), loginAsked()], [null, false, false]);
+    assert.match(state().notice, LOST);
+    // 늦게 끝난 세션 확인이 그사이 바뀐 계정을 되돌리지 않는다
+    await reset();
+    let old;
+    sb.auth.getSession = () => new Promise((ok) => { old = ok; });
+    const check = state().checkSession();
+    sb.auth.getSession = real;
+    await ready('A');
+    old({ data: { session: session('B') }, error: null });
+    await check;
+    assert.deepEqual([await who(), state().recovery], [['A', 'A'], 'ready'], '늦은 확인이 앱 계정을 되돌림');
+    // 20초 안에 답이 없는 링크: 풀리고, 늦은 답은 버리고, 링크는 다시 쓸 수 있다
+    await reset();
+    const slow = quiet(handleIncomingUrl(link('A')));
+    await settle();
+    await ring();
+    await soon(slow);
+    assert.deepEqual([state().recovery, state().notice, loginAsked(), storage.has('kickday.link')], [null, OFFLINE, false, false]);
+    asked[0].answer(200, session('A').user);
+    await settle();
+    assert.deepEqual(await who(), [null, null]);
+    // 간편 로그인 창을 기다리는데 재설정 링크가 돌아옴 → 그 계정으로 로그인시키지 않는다
+    sb.auth.signInWithOAuth = async () => ({ data: { url: 'https://example.com' }, error: null });
+    browser.open = async () => ({ type: 'success', url: link('A') });
+    await assert.rejects(soon(auth.signInWithSocial('google')), /로그인하지 못했어요/);
+    assert.deepEqual(await who(), [null, null]);
+  },
+});
 const only = process.argv[2] ?? '';
 let bad = 0;
 for (const [name, run] of Object.entries(blocks).filter(([n]) => n.includes(only) || /[\\/]/.test(only))) {

@@ -98,7 +98,7 @@ export function prepareStart(params: URLSearchParams, mine: any, members: any[])
         if (start === 'checking' || start === 'perm' || start === 'team' || start === 'done') enter();
         else useAuthStore.setState({ session: null, initialized: true });
         if (start === 'perm') useOnboardingStore.setState({ askPermissions: true });
-        if (start === 'recover') { enter(); useAuthStore.setState({ recovery: 'ready' }); }
+        if (start === 'recover') { enter(); useAuthStore.setState({ recovery: 'ready', recoveryFor: 'u1' }); }
         if (params.get('link')) await handleIncomingUrl(params.get('link'));
       }, 100);
       return () => clearTimeout(t);

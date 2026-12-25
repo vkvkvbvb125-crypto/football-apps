@@ -5,7 +5,8 @@ import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as Crypto from 'expo-crypto';
 import { supabase } from '../../../lib/supabase';
 import { askingLogin } from '../../../lib/handoff';
-import { authError, isOffline, LINK_EXPIRED, OFFLINE } from '../authErrors';
+import { passwordFor } from '../../../lib/online';
+import { authError, isOffline, LINK_EXPIRED, OFFLINE, RECOVERY_LOST } from '../authErrors';
 import { EMAIL_CONFIRM_REDIRECT, PASSWORD_RESET_REDIRECT, signUpMetadata } from '../authRedirects';
 
 // 웹에서 팝업으로 열린 카카오 인증 창이 리다이렉트 완료를 opener 창에 알리기 위해 필요 (네이티브에서는 no-op)
@@ -139,6 +140,7 @@ async function askProvider(url: string): Promise<Record<string, string> | null> 
     if (result.type !== 'success') throw new Error(`browser ${result.type}`);
     const { params, errorCode } = QueryParams.getQueryParams(result.url);
     if ([params.error, errorCode].includes('access_denied')) return null;
+    if (params.type === 'recovery') throw new Error('recovery link'); // 기다리는 사이 누른 재설정 링크 — 그 계정으로 로그인시키지 않는다
     if (params.error || errorCode) throw new Error(params.error_description || params.error || errorCode!);
     return params;
   } finally {
@@ -275,9 +277,20 @@ export async function completeRecovery(url: string): Promise<string> {
   throw new Error(LINK_EXPIRED); // 이미 쓴 링크와 만료된 링크는 서버가 같은 답을 준다
 }
 
-/** 재설정 화면에서 새 비밀번호를 저장한다 (세션이 이미 선 상태여야 한다) */
-export async function updatePassword(newPassword: string) {
-  const { error } = await supabase.auth.updateUser({ password: newPassword });
+/** supabase 가 지금 들고 있는 로그인. 연결이 끊겨 알 수 없으면 던진다 */
+export async function currentSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error && isOffline(error)) throw new Error(OFFLINE);
+  return data.session;
+}
+
+/** 재설정 화면에서 새 비밀번호를 저장한다. 지금 로그인이 userId 의 것일 때만 보낸다 */
+export async function updatePassword(newPassword: string, userId: string) {
+  const session = await currentSession();
+  if (session?.user.id !== userId) throw new Error(RECOVERY_LOST);
+  Object.assign(passwordFor, { token: session.access_token, refused: false });
+  const { error } = await supabase.auth.updateUser({ password: newPassword }).finally(() => { passwordFor.token = null; });
+  if (passwordFor.refused) throw new Error(RECOVERY_LOST);
   if (error) throw authError(error, '비밀번호를 바꾸지 못했어요. 잠시 뒤 다시 시도해 주세요');
 }
 

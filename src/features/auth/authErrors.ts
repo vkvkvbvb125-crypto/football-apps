@@ -9,6 +9,8 @@ export const CREDENTIAL_MISMATCH = '이메일 또는 비밀번호가 맞지 않�
 export const OFFLINE = '인터넷에 연결되지 않았어요. 연결을 확인하고 다시 시도해 주세요';
 export const LINK_EXPIRED = '재설정 링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기에서 새 링크를 받아 주세요';
 
+export const RECOVERY_LOST = '계정이 바뀌어 비밀번호를 바꾸지 않았어요. 비밀번호 찾기에서 새 링크를 받아 주세요';
+
 type Raw = { message?: string; code?: string; status?: number; name?: string };
 
 /** 서버의 답을 받지 못했다 */

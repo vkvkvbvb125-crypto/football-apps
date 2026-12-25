@@ -10,6 +10,9 @@ export const OFFLINE = '인터넷에 연결되지 않았어요. 연결을 확인
 export const LINK_EXPIRED = '재설정 링크가 만료됐거나 이미 사용됐어요. 비밀번호 찾기에서 새 링크를 받아 주세요';
 
 export const RECOVERY_LOST = '계정이 바뀌어 비밀번호를 바꾸지 않았어요. 비밀번호 찾기에서 새 링크를 받아 주세요';
+/** 로그아웃했지만 기기에 로그인이 남았다. 표식이 남아 있으면 다시 켜도 막힌다 */
+export const UNDELETED = '이 기기에 남은 로그인 정보를 지우지 못했어요. 다시 로그인하기 전에는 열리지 않게 막아 두었어요';
+export const UNDELETED_OPEN = '이 기기에 남은 로그인 정보를 지우지 못했어요. 앱을 다시 켜면 로그인된 채 열릴 수 있으니 다시 지워 주세요';
 
 type Raw = { message?: string; code?: string; status?: number; name?: string };
 

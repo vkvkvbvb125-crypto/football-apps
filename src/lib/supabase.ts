@@ -25,8 +25,12 @@ export const storedUserId = async (): Promise<string | null> => {
   }
 };
 
-/** 이 기기의 로그인을 지운다. SDK 의 signOut 은 만료된 채 끊겨 있으면 지우지 않고 오류만 준다. SDK 는 세션을 늘 저장소에서 읽고, 갱신 중에 지워졌으면 받은 토큰을 버린다 */
-export const forgetLogin = () => AsyncStorage.removeItem(AUTH_KEY);
+/** 이 기기의 로그인을 지운다. SDK 의 signOut 은 만료된 채 끊겨 있으면 지우지 않고 오류만 준다. SDK 는 세션을 늘 저장소에서 읽고, 갱신 중에 지워졌으면 받은 토큰을 버린다.
+ * 지워진 것을 다시 읽어 확인하고, 남아 있거나 읽지 못하면 던진다 */
+export const forgetLogin = async () => {
+  await AsyncStorage.removeItem(AUTH_KEY);
+  if (await AsyncStorage.getItem(AUTH_KEY)) throw new Error('login still stored');
+};
 
 export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {

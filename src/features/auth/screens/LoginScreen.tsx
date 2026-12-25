@@ -10,6 +10,7 @@ import { Text } from '../../../components/nativeText';
 import { GradientText } from '../../../components/GradientText';
 import { KickdayLogo, OPENING_LOGO } from '../../../kickday/KickdayLogo';
 import { colors, font, size } from '../../../theme';
+import { UNDELETED } from '../authErrors';
 import { TermsDocModal } from '../components/TermsDocModal';
 import { knownSocials, readySocials } from '../services/authService';
 import { useAuthStore } from '../stores/authStore';
@@ -20,7 +21,8 @@ const BELOW = 324;
 
 export function LoginScreen({ navigation }: any) {
   const { height } = useWindowDimensions();
-  const notice = useAuthStore((s) => s.notice);
+  const undeleted = useAuthStore((s) => s.undeleted);
+  const notice = useAuthStore((s) => s.notice) ?? (undeleted ? UNDELETED : null); // 다른 화면에 다녀와도 남긴다
   const [social, setSocial] = useState(() => knownSocials().list.length > 0);
   // 쓸 수 있는지 아직 모르면 자리만 잡아 둔다. 답이 '없음'이어도 이번에는 그대로 — 아래 버튼이 누르는 순간 움직이지 않게
   const [slot] = useState(() => social || !knownSocials().sure);
@@ -48,7 +50,8 @@ export function LoginScreen({ navigation }: any) {
           <View style={[styles.scene, { minHeight: above }]}><BallArt height={Math.min(264, Math.round(height * 0.35))} /></View>
           <KickdayLogo size={OPENING_LOGO} />
           <Text accessibilityRole="header" style={styles.title}>우리 팀의 <GradientText>매주 그 시간</GradientText></Text>
-          {!!notice && <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text>}
+          {!!notice && <Text accessibilityRole="alert" style={[styles.notice, undeleted && styles.close]}>{notice}</Text>}
+          {undeleted && <View style={styles.erase}>{link('다시 지우기', () => void useAuthStore.getState().retryErase())}</View>}
           <PrimaryButton label="이메일로 로그인" icon="mail" onPress={() => go('EmailLogin')} style={styles.button} />
           {slot && (
             <View style={[styles.slot, !social && styles.hidden]} pointerEvents={social ? 'auto' : 'none'} aria-hidden={!social} importantForAccessibility={social ? 'auto' : 'no-hide-descendants'}>
@@ -76,6 +79,8 @@ const styles = StyleSheet.create({
   scene: { alignSelf: 'stretch', justifyContent: 'flex-end', paddingBottom: 12 },
   title: { marginTop: 16, marginBottom: 32, color: colors.text, ...font.lead, fontSize: 28, letterSpacing: -0.9, textAlign: 'center' },
   notice: { marginBottom: 16, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },
+  close: { marginBottom: 0 },
+  erase: { marginBottom: 8 },
   button: { alignSelf: 'stretch', marginBottom: 12 },
   slot: { alignSelf: 'stretch' },
   hidden: { opacity: 0 },

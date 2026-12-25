@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import * as QueryParams from 'expo-auth-session/build/QueryParams';
 import * as Crypto from 'expo-crypto';
-import { forgetLogin, supabase } from '../../../lib/supabase';
+import { supabase } from '../../../lib/supabase';
 import { askingLogin } from '../../../lib/handoff';
 import { passwordFor } from '../../../lib/online';
 import { authError, isOffline, LINK_EXPIRED, OFFLINE, RECOVERY_LOST } from '../authErrors';
@@ -322,6 +322,7 @@ export async function resetPassword(email: string) {
  *
  * @returns serverRevoked — 서버 세션까지 무효화됐는가.
  *          false면 다른 기기의 로그인은 살아 있다.
+ *          이 기기에서 지워졌는지는 authStore.signOut 이 저장소를 읽어 확인한다.
  */
 export async function signOut(): Promise<{ serverRevoked: boolean }> {
   try {
@@ -339,7 +340,6 @@ export async function signOut(): Promise<{ serverRevoked: boolean }> {
   */
   try {
     await supabase.auth.signOut({ scope: 'local' });
-    await forgetLogin(); // 만료된 채 끊겨 있으면 위에서는 지워지지 않는다
   } catch (err) {
     console.warn('[auth] 로컬 세션도 지우지 못했다 —', err instanceof Error ? err.message : String(err));
   }

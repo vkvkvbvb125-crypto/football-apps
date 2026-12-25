@@ -41,9 +41,9 @@ interface TourState {
 
 const PREFIX = 'kickday.tour.';
 export const tourKey = (userId: string) => PREFIX + userId;
-/** 로그아웃하면 지운다 — 이름에 계정 번호가 들어 있다. 다시 로그인하면 이미 본 계정으로 여긴다 */
-export const forgetTours = async () => {
-  for (const key of await AsyncStorage.getAllKeys().catch(() => [])) if (key.startsWith(PREFIX)) await AsyncStorage.removeItem(key).catch(() => {});
+/** 로그아웃하면 지운다 — 이름에 계정 번호가 들어 있다. 다시 로그인하면 이미 본 계정으로 여긴다. 그때 지우지 못했으면 다음에 켜거나 로그인할 때(mine 만 남기고) 다시 지운다 */
+export const forgetTours = async (mine?: string) => {
+  for (const key of await AsyncStorage.getAllKeys().catch(() => [])) if (key.startsWith(PREFIX) && (!mine || key !== tourKey(mine))) await AsyncStorage.removeItem(key).catch(() => {});
 };
 const me = () => useAuthStore.getState().session?.user.id;
 // 저장하지 못해도 안내는 진행한다. 기록이 없으면 다음에 열 때 이미 본 계정으로 여긴다
@@ -93,6 +93,7 @@ useTeamStore.subscribe((s, prev) => {
   }
   const id = me();
   if (prev.activeTeam || !id) return;
+  void forgetTours(id);
   const joined = prev.loaded && !prev.membershipsFailed; // 팀이 없는 것을 확인한 뒤에 생겼다
   void AsyncStorage.getItem(tourKey(id)).catch(() => null).then((raw) => {
     if (me() !== id || !useTeamStore.getState().activeTeam || useTour.getState().seen) return;

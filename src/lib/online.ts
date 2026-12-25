@@ -58,17 +58,22 @@ const isRefresh = (url: string) => /\/auth\/v1\/token\?grant_type=refresh_token\
 const REFRESH_TIMEOUT_MS = 15_000;
 /** 마지막 갱신을 서버가 거절했다 — 로그인 화면이 까닭을 말할지 정한다 */
 export const refresh = { refused: false };
-/** 서버가 이 로그인을 더는 받지 않는다고 답했다. 까닭(코드) 없는 답과 잠시 뒤면 풀리는 답(동시 갱신·횟수 제한)은 거절이 아니다 */
+/** 인증 서버가 '이 로그인은 더 이어 갈 수 없다'고 판정한 답. 모두 400 이다 (supabase/auth internal/tokens/service.go). 예전 판은 코드 없이 문장만 온다 */
+const REFUSED = ['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_banned'];
 const refusal = (status: number, body: any) =>
-  status >= 400 && status < 500 && ![408, 409, 425, 429].includes(status) && (typeof body?.error_code === 'string' || typeof body?.code === 'string' || body?.error === 'invalid_grant');
-/** supabase-js 는 500번대 말고는 모두 거절로 알고 로그인을 지운다 — 새 토큰도 거절도 아닌 답(와이파이 로그인 페이지, 중간에서 막힘, 429)은 503 으로 바꿔 넘긴다 */
+  status === 400 && ([body?.error_code, body?.code].some((c) => REFUSED.includes(c)) || /^Invalid Refresh Token/.test(body?.message ?? body?.msg ?? body?.error_description ?? ''));
+/** 새 로그인으로 저장해도 되는 답 — 하나라도 빠지면 supabase-js 는 있던 로그인을 지우거나 못 쓰는 값으로 덮는다 */
+const renewed = (body: any) =>
+  /^[\w-]+\.[\w-]+\.[\w-]+$/.test(body?.access_token) && !!body.refresh_token && typeof body.refresh_token === 'string' && body.expires_in > 0 && !!body.user?.id && typeof body.user.id === 'string';
+/** supabase-js 는 500번대 말고는 모두 거절로 알고 로그인을 지운다 — 온전한 새 로그인도 인증 서버의 거절도 아닌 답(와이파이 로그인 페이지, 중간에서 막힘, 429)은 503 으로 바꿔 넘긴다 */
 async function refreshFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  refresh.refused = false;
   const res = await loginFetch(input, init, REFRESH_TIMEOUT_MS);
   const text = await res.text();
   let body: any = null;
   try { body = JSON.parse(text); } catch { /* 우리 서버의 답이 아니다 */ }
   refresh.refused = refusal(res.status, body);
-  if (refresh.refused || (res.ok && body?.access_token)) return new Response(text, { status: res.status, headers: res.headers });
+  if (refresh.refused || (res.ok && renewed(body))) return new Response(text, { status: res.status, headers: res.headers });
   return new Response(null, { status: 503 });
 }
 

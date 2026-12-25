@@ -33,7 +33,13 @@ async function launch() {
   const answers = {
     '503': () => refused(503, {}), '429': () => refused(429, { code: 'over_request_rate_limit' }), '409': () => refused(409, { code: 'conflict' }), '401-no-code': () => refused(401, { message: 'Invalid API key' }),
     page: () => new Response('<html>'), page403: () => new Response('<html>', { status: 403 }), portal: () => Response.json({ login: true }), hang: () => new Promise(() => {}),
-    refused: () => refused(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }), 'refused-old': () => refused(400, { code: 400, error_code: 'refresh_token_already_used', msg: 'x' }), ended: () => refused(403, { code: 'session_not_found' }), older: () => refused(400, { error: 'invalid_grant' }),
+    // 중간에서 붙인 코드, 인증 서버의 코드지만 갱신 판정이 아닌 것
+    code403: () => refused(403, { code: 'blocked', message: 'Forbidden' }), code400: () => refused(400, { error_code: 'waf_rule_12' }), grant400: () => refused(400, { error: 'invalid_grant' }), form400: () => refused(400, { code: 'validation_failed', message: 'bad body' }), code418: () => refused(418, { code: 'refresh_token_not_found' }),
+    // 새 토큰처럼 보이지만 모자란 200 — 하나씩 빠진 것
+    only: () => Response.json({ access_token: session().access_token }), ...Object.fromEntries([['refresh_token', undefined], ['refresh_token', 7], ['expires_in', undefined], ['expires_in', 0], ['user', undefined], ['user', {}], ['access_token', 'abc'], ['access_token', { a: 1 }]].map(([k, v], i) => [`half${i}`, () => Response.json({ ...session(), [k]: v })])),
+    // 인증 서버의 판정 (supabase/auth internal/tokens/service.go, 응답 모양은 API 판마다 둘)
+    ...Object.fromEntries(['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_banned'].flatMap((c) => [[c, () => refused(400, { code: c, message: 'Invalid Refresh Token: x' })], [`${c}-old`, () => refused(400, { code: 400, error_code: c, msg: 'Invalid Refresh Token: x' })]])),
+    foreign: () => refused(400, { code: 'validation_failed', message: 'Invalid Refresh Token: Not Issued By This Server' }), older: () => refused(400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token: Refresh Token Not Found' }),
   };
   globalThis.fetch = async (url) => {
     if (mode === 'offline') throw new TypeError('Network request failed');
@@ -56,6 +62,7 @@ async function launch() {
   if (step === 'retry') { mode = 'ok'; await useAuthStore.getState().checkSession(); }
   if (step === 'traces') { // 로그아웃·계정 전환 때 sessionCleanup 이 부르는 것들
     const { useTeamStore } = await import('../src/features/team/stores/teamStore.ts'); const { forgetTours } = await import('../src/features/tour/tourStore.ts');
+    if (arg === 'stuck') globalThis.__storage.removeItem = async () => { throw new Error('disk'); };
     useTeamStore.getState().reset(); await forgetTours();
   }
   await flush();
@@ -85,18 +92,19 @@ async function main() {
     r = await p.run('logout'); assert.deepEqual([r.user, r.notice, p.read()[AUTH], p.read()['kickday.recovery']], [null, null, undefined, undefined]);
     r = await p.run('open'); assert.deepEqual([r.user, r.unreachable, r.notice], [null, false, null]); assert.ok(!r.shown.includes('home'));
   };
-  for (const how of ['refused', 'refused-old', 'ended', 'older']) jobs[`서버가 거절(${how}) → 지우고 까닭을 말한다`] = async () => {
+  for (const how of [...['refresh_token_not_found', 'refresh_token_already_used', 'session_not_found', 'session_expired', 'user_banned'].flatMap((c) => [c, `${c}-old`]), 'foreign', 'older']) jobs[`서버가 거절(${how}) → 지우고 까닭을 말한다`] = async () => {
     const p = phone(how); await p.run('login', 'email'); p.expire();
     const r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, p.token()], [null, false, null]); assert.match(r.notice ?? '', /로그인이 만료됐어요/);
   };
-  for (const how of ['offline', '503', '429', '409', '401-no-code', 'page', 'page403', 'portal', 'hang']) jobs[`잠깐의 장애(${how}) → 로그인을 지우지 않고, 돌아온 뒤 다시 시도하면 바로 홈`] = async () => {
+  for (const how of ['offline', '503', '429', '409', '401-no-code', 'page', 'page403', 'portal', 'hang', 'code403', 'code400', 'grant400', 'form400', 'code418', 'only', ...Array.from({ length: 8 }, (_, i) => `half${i}`)]) jobs[`잠깐의 장애(${how}) → 로그인을 지우지 않고, 돌아온 뒤 다시 시도하면 바로 홈`] = async () => {
     const p = phone(how); await p.run('login', 'email'); p.expire(); const was = p.token();
-    let r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.notice, p.token()], [null, true, null, was]); assert.ok(!r.shown.includes('login'));
+    const kept = p.read()[AUTH]; let r = await p.run('open', how); assert.deepEqual([r.user, r.unreachable, r.notice, p.token()], [null, true, null, was]); assert.equal(p.read()[AUTH], kept, '세션이 바뀜'); assert.ok(!r.shown.includes('login'));
     r = await p.run('retry', how); assert.equal(r.user, 'u1', '다시 시도가 먹지 않음'); assert.equal(r.unreachable, false);
   };
   jobs['로그아웃하면 마지막 팀과 홈 안내 기록도 지우고, 올리지 못한 경기 기록과 기기 설정은 둔다'] = async () => {
     const p = phone('traces'), keep = { 'matchday:local:u1:t:m': '{}', 'futsalclub:onboarding_seen': 'true' };
-    p.write({ ...keep, 'kickday.team': 't', 'kickday.tour.u1': '[]' }); await p.run('traces'); assert.deepEqual(p.read(), keep);
+    const all = { ...keep, 'kickday.team': 't', 'kickday.tour.u1': '[]' };
+    p.write(all); await p.run('traces', 'stuck'); assert.deepEqual(p.read(), all, '지우기 실패'); await p.run('traces'); assert.deepEqual(p.read(), keep);
   };
   let bad = 0; const q = Object.entries(jobs);
   await Promise.all(Array.from({ length: 4 }, async () => { for (let j; (j = q.shift());) await j[1]().then(() => console.log('PASS', j[0]), (e) => { bad++; console.log('FAIL', j[0], '·', e.message.replace(/\s+/g, ' ').slice(0, 260)); }); }));

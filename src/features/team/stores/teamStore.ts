@@ -81,6 +81,10 @@ let membershipSeq = 0;
 const LAST_KEY = 'kickday.team';
 let last: Promise<string | null> | null = null;
 const lastTeam = () => (last ??= AsyncStorage.getItem(LAST_KEY).catch(() => null));
+const forgetLast = () => {
+  last = Promise.resolve(null);
+  void AsyncStorage.removeItem(LAST_KEY).catch(() => {}); // 지우지 못하면 로그아웃된 채 다시 켜거나 다른 계정으로 로그인할 때 다시 지운다
+};
 const remember = (teamId: string) => {
   last = Promise.resolve(teamId);
   void AsyncStorage.setItem(LAST_KEY, teamId).catch(() => {});
@@ -157,6 +161,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
       if (seq !== membershipSeq) return;
       const current = memberships.find((m) => isActiveTeam(m.team.id)); // 다시 읽어도 보던 팀 그대로
       set({ memberships, activeTeam: current ?? memberships.find((m) => m.team.id === wanted) ?? memberships[0] ?? null, loaded: true, membershipsFailed: false });
+      if (wanted && !memberships.some((m) => m.team.id === wanted) && (await lastTeam()) === wanted) forgetLast(); // 앞사람의 것이거나 나간 팀
       void keepScheduleIf((s) => memberships.some((m) => m.team.id === s.teamId && m.membershipId === s.membershipId)); // 나간 팀의 일정은 기기에서도 지운다
       void readMembers(false); // 방금 읽은 역할이니 명단과 달라도 되묻지 않는다
     } catch (err) {
@@ -260,8 +265,7 @@ export const useTeamStore = create<TeamState>((set, get) => ({
   reset: () => {
     membershipSeq++;
     unsure = null;
-    last = Promise.resolve(null); // 나간 사람이 보던 팀을 기기에 남기지 않는다
-    void AsyncStorage.removeItem(LAST_KEY).catch(() => {});
+    forgetLast(); // 나간 사람이 보던 팀을 기기에 남기지 않는다
     set({ memberships: [], activeTeam: null, members: [], membersFailed: false, membershipsFailed: false, loaded: false, loading: false, error: null });
   },
 }));

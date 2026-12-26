@@ -56,7 +56,7 @@ export function SavedScheduleScreen({ teamId }: { teamId?: string }) {
           <>
             <SectionTitle title="저장된 경기" />
             <ForestSurface style={styles.card}>
-              <View style={styles.dday}><Text style={styles.ddayText}>{dday === 0 ? 'TODAY' : dday > 0 ? `D-${dday}` : `D+${-dday}`}</Text></View>
+              <View style={styles.dday}><Text style={styles.ddayText}>{dday === 0 ? '오늘' : dday > 0 ? `D-${dday}` : `D+${-dday}`}</Text></View>
               <Text style={styles.time} maxFontSizeMultiplier={1.2}>{when.time}</Text>
               <Text style={styles.date}>{when.date}</Text>
               <Text style={styles.text}>{next.location ?? '장소 미정'}{next.opponent_name ? ` · ${next.opponent_name}` : ''}</Text>

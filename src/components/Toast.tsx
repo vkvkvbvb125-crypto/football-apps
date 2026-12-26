@@ -82,6 +82,7 @@ function Bubble({ toast, onEnd }: { toast: Shown; onEnd?: () => void }) {
       accessibilityLiveRegion="polite"
       style={[
         styles.toast,
+        !!toast.actionLabel && styles.withAction,
         { opacity: anim, transform: still ? [] : [{ translateY: anim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] },
       ]}
     >
@@ -111,8 +112,7 @@ const styles = StyleSheet.create({
     gap: 12,
     maxWidth: 480,
     minHeight: 48,
-    paddingLeft: 18,
-    paddingRight: 8,
+    paddingHorizontal: 16,
     paddingVertical: 6,
     borderRadius: radius.pill,
     backgroundColor: colors.cardAlt,
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
+  withAction: { paddingRight: 8 }, // 동작 버튼이 자기 여백을 갖고 있다
   message: { flexShrink: 1, color: colors.text, fontSize: 14, fontWeight: '700' },
   action: { paddingHorizontal: 12, justifyContent: 'center', alignItems: 'center' },
   actionText: { color: colors.green, fontSize: 14, fontWeight: '800' },

@@ -20,6 +20,9 @@ export function kstDate(day: string, hhmm: string): Date {
   return new Date(Date.UTC(y, mo - 1, d, h || 0, mi || 0) - KST_OFFSET_MS);
 }
 
+/** 실제 시각 Date → 한국 날짜 "YYYY-MM-DD" */
+export const kstDay = (d: Date) => kstFormat(d).slice(0, 10);
+
 /** 실제 시각 Date → KST 기준 "YYYY-MM-DD HH:MM" */
 export function kstFormat(d: Date): string {
   return new Date(d.getTime() + KST_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ');

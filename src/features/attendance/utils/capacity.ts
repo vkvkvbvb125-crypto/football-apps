@@ -62,6 +62,12 @@ export function resolveCapacity(
   };
 }
 
+/** 남은 자리 한 줄. unanswered 는 아직 아무 답도 하지 않은 팀원 수 — 명단을 못 읽었으면 음수라 빼고 적는다 */
+export function seatText(cap: CapacityResult, capacity: number, unanswered: number) {
+  const seats = !cap.isFull ? `${capacity - cap.attendCount}자리 남았어요` : cap.waitlist.length > 0 ? `정원이 찼어요 · 대기 ${cap.waitlist.length}명` : '정원이 찼어요';
+  return unanswered > 0 ? `${seats} · 미응답 ${unanswered}명` : seats;
+}
+
 /** 참석 버튼 라벨 — 정원이 찼으면 대기 신청/대기 N번으로 바뀐다 */
 export function attendButtonLabel(cap: CapacityResult, myVote?: AttendanceStatus | null) {
   if (cap.myWaitPosition > 0) return `대기 ${cap.myWaitPosition}번`;

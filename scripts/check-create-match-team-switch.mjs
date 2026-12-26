@@ -106,7 +106,7 @@ await switchTo('A', [favA]);
 }
 
 // ── (b) A팀 예약 시트 저장 응답이 B팀 전환 뒤 늦게 도착 ──
-const matchA = (id) => ({ id, team_id: 'A', attendance_votes: [] });
+const matchA = (id) => ({ id, team_id: 'A', status: 'open', match_date: new Date(Date.now() + 86_400_000).toISOString(), vote_deadline: null, votes: [], attendance_votes: [] });
 await switchTo('A', [favA], [matchA('matchA0'), matchA('matchA2')]);
 {
   // 대조: 전환이 없으면 응답이 A팀 캐시에 반영된다
@@ -223,7 +223,7 @@ await switchTo('A', [favA], [matchA('matchA3')]);
   await failAfterSwitch('updateMatch', () => attendance().updateMatch('matchA5', {}), 'updateMatch', 'matchA5');
   await failAfterSwitch('updateMatchStatus', () => attendance().updateMatchStatus('matchA5', 'closed'), 'updateMatchStatus', 'matchA5');
   await failAfterSwitch('deleteMatch', () => attendance().deleteMatch('matchA5'), 'deleteMatch', 'matchA5');
-  await failAfterSwitch('vote', () => attendance().vote('matchAv', 'attend'), 'castVote', 'matchAv');
+  await failAfterSwitch('vote', () => attendance().vote('matchA5', 'attend'), 'castVote', 'matchA5');
 
   // 대조: 전환이 없으면 실패 오류가 그 팀 화면에 뜨고 로딩이 끝난다
   await switchTo('A', [favA], [matchA('matchA5')]);
@@ -281,7 +281,7 @@ await switchTo('A', [favA], [matchA('matchA3')]);
   await successAfterSwitch('updateMatch', () => attendance().updateMatch('matchA5', {}), 'updateMatch', 'matchA5');
   await successAfterSwitch('updateMatchStatus', () => attendance().updateMatchStatus('matchA5', 'closed'), 'updateMatchStatus', 'matchA5');
   await successAfterSwitch('deleteMatch', () => attendance().deleteMatch('matchA5'), 'deleteMatch', 'matchA5');
-  await successAfterSwitch('vote', () => attendance().vote('matchAv', 'attend'), 'castVote', 'matchAv');
+  await successAfterSwitch('vote', () => attendance().vote('matchA5', 'attend'), 'castVote', 'matchA5');
 
   // 대조: 전환이 없으면 성공 뒤 그 팀 일정을 한 번 다시 불러온다
   await switchTo('A', [favA], [matchA('matchA5')]);

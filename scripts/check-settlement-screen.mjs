@@ -1,6 +1,6 @@
 // 정산 화면 점검: node scripts/check-settlement-screen.mjs   (Node 22.15+/24, 네트워크·DB 미접속)
 // 실제 정산·정산 만들기·계좌 등록 화면과 store 를 띄우고 서버 응답 시점만 조절한다. 만들기·송금 표시·입금 확인·완료·계좌 저장마다:
-//  두 번 누름 = 요청 1회 / 느린 응답 = 끝나기 전 성공 표시 없음 / 실패 = 성공 표시 없이 그대로, 다시 누르면 됨 / 저장 중 팀 전환 = 새 팀 화면에 안내·자료 없음
+//  두 번 누름 = 요청 1회 / 느린 응답 = 끝나기 전 성공 안내 없음(송금 표시와 입금 확인은 줄만 먼저 바뀐다) / 실패 = 성공 표시 없이 그대로, 다시 누르면 됨 / 저장 중 팀 전환 = 새 팀 화면에 안내·자료 없음
 // 화면의 1인당 금액·대상 = 서버로 보내는 값(서버 계산은 check-settlement-targets), 탭바 숫자는 팀원이면 자기 몫만, 계좌는 낼 사람에게만, 로그에 계좌 없음.
 import assert from 'node:assert/strict';
 import { React, act, alerts, button, create, flush, nav, navs, notices, notifyReply, pending, rpcCalls, shows, take, texts } from './screen-harness.mjs';
@@ -81,10 +81,12 @@ const cases = [
     prepare: async (r) => act(async () => button(r, '송금 방법 보기')()),
     label: '송금했어요', kind: 'update:settlement_shares', key: 's1', ok: { data: [{ id: 's1' }], error: null }, done: '팀장에게 송금했다고 알렸어요',
     result: () => assert.deepEqual(useSettlementStore.getState().current.shares.map((x) => x.markedPaid), [true, false]),
+    early: () => assert.equal(useSettlementStore.getState().current.shares[0].markedPaid, true),
     kept: () => assert.equal(useSettlementStore.getState().current.shares[0].markedPaid, false),
   },
   {
     name: '입금 확인', Screen: SettlementScreen, role: 'admin', state: { current: settlement([share(1), share(2, { markedPaid: true })]) },
+    early: () => assert.equal(useSettlementStore.getState().current.shares[1].paid, true),
     label: '팀원2 입금 확인', kind: 'update:settlement_shares', key: 's2', ok: { data: [{ id: 's2' }], error: null }, done: '팀원2님 입금을 확인했어요',
     result: () => assert.deepEqual(useSettlementStore.getState().current.shares.map((x) => x.paid), [false, true]),
     kept: () => assert.equal(useSettlementStore.getState().current.shares[1].paid, false),
@@ -99,7 +101,7 @@ const cases = [
   },
   {
     name: '정산 완료', Screen: SettlementScreen, role: 'admin', state: { current: settlement([share(1, { paid: true })]), others: [{ ...settlement([share(2)]), id: 'S2' }] },
-    label: '정산 완료', kind: 'update:settlements', key: 'S', ok: { data: [{ id: 'S' }], error: null }, done: '정산을 완료했어요',
+    label: '정산 완료', kind: 'update:settlements', key: 'S', ok: { data: [{ id: 'S' }], error: null }, done: '정산이 끝났어요!',
     result: () => { const s = useSettlementStore.getState(); assert.deepEqual([s.current.id, s.others.length, s.past.map((x) => x.id)], ['S2', 0, ['S']]); },
     kept: () => assert.equal(useSettlementStore.getState().current.id, 'S'),
   },
@@ -127,7 +129,7 @@ for (const c of cases) {
   assert.equal(count(c.kind), 1, `${c.name}: 두 번 눌러 요청이 여러 번 감`);
   c.sent?.();
   assert.ok(!shows(r, c.done), `${c.name}: 응답 전에 성공 표시`);
-  c.kept();
+  (c.early ?? c.kept)();
   await answer(c.kind, c.key, 'resolve', { data: null, error: { message: 'connection reset' } });
   assert.ok(!shows(r, c.done), `${c.name}: 실패했는데 성공 표시`);
   assert.ok(texts(r).some((t) => /못했어요/.test(t)) && !shows(r, 'connection'), `${c.name}: 실패 안내 없음`);

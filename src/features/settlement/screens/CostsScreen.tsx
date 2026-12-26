@@ -21,7 +21,7 @@ import { colors, font, size } from '../../../theme';
 import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
-import { daysUntil, matchWhen } from '../../attendance/utils/matchWhen';
+import { agoText, daysUntil, matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
 import { canSettle } from '../../matchday/utils/matchday';
 import { useTeamStore } from '../../team/stores/teamStore';
@@ -91,7 +91,7 @@ function Costs({ navigation }: any) {
         ) : match ? (
           <ThisMatch key={match.id} match={match} settlement={[...open, ...past].find((s) => s.matchId === match.id)} fee={fees[match.id]?.fee} pending={pendingMatches.some((p) => p.matchId === match.id)} unsure={!!feesError} navigation={navigation} toPay={toPay} toForm={toForm}>
             {/* 시안에는 없는 자리 — 이번 경기 말고도 돈 정리가 남은 것 */}
-            <Rest title="정산할 경기" rows={pendingMatches.filter((p) => p.matchId !== match.id).map((p) => ({ key: p.matchId, icon: 'calendar-days', title: p.label, sub: `${p.daysSince}일 지났어요`, go: () => toForm(p.matchId) }))} />
+            <Rest title="정산할 경기" rows={pendingMatches.filter((p) => p.matchId !== match.id).map((p) => ({ key: p.matchId, icon: 'calendar-days', title: p.label, sub: agoText(p.daysSince), go: () => toForm(p.matchId) }))} />
             <Rest title="입금 확인 중인 정산" rows={open.filter((s) => s.matchId !== match.id).map((s) => ({ key: s.id, icon: 'wallet', title: s.memo || '구장비 정산', sub: `확인 전 ${s.shares.filter((x) => !x.paid).length}명`, amount: s.totalAmount, go: () => toPay(s.id) }))} />
           </ThisMatch>
         ) : (
@@ -108,7 +108,7 @@ function Costs({ navigation }: any) {
     <ScreenGradient>
       <TabHeader title="정산" hideTeam hideBell right={<IconButton icon="settings" label="정산 계좌 설정" onPress={() => navigation.navigate('SettlementAccount')} />} />
       <ScrollView ref={scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
-        <Segmented solid options={[{ key: 'now', label: '이번 경기' }, { key: 'past', label: '내역' }] as const} value={tab} onChange={setTab} accessibilityLabel="정산 보기" />
+        <Segmented options={[{ key: 'now', label: '이번 경기' }, { key: 'past', label: '내역' }] as const} value={tab} onChange={setTab} accessibilityLabel="정산 보기" />
         {body}
         <TabBarSpace />
       </ScrollView>
@@ -157,10 +157,7 @@ function ThisMatch({ match, settlement, fee, pending, unsure, navigation, toPay,
       ) : cost.total === null ? (
         <PrimaryButton label="구장비 적기" icon="pencil" onPress={toBooking} />
       ) : (
-        <>
-          <Text style={styles.later}>경기가 시작되면 정산을 만들 수 있어요.</Text>
-          <PrimaryButton label="정산 만들기" icon="wallet" disabled onPress={() => {}} />
-        </>
+        <Text style={styles.later}>경기가 시작되면 정산을 만들 수 있어요.</Text>
       )}
     </>
   );
@@ -198,11 +195,11 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   when: { color: colors.text, ...font.cardTitle, ...font.num, lineHeight: 24 },
   place: { color: colors.textBody, ...font.sub, fontSize: 12, lineHeight: 16 },
-  ticket: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 7, backgroundColor: colors.greenFill },
-  ticketText: { color: colors.onGreen, fontSize: 12, lineHeight: 16, fontWeight: '800', ...font.num },
+  ticket: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 7, backgroundColor: colors.fillMuted },
+  ticketText: { color: colors.text, fontSize: 12, lineHeight: 16, fontWeight: '800', ...font.num },
   total: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 48, marginTop: 8 },
   totalLabel: { color: colors.text, ...font.section },
-  totalValue: { flexShrink: 1, color: colors.green, ...font.section, ...font.num, textAlign: 'right' },
+  totalValue: { flexShrink: 1, color: colors.text, ...font.section, ...font.num, textAlign: 'right' },
   kicker: { color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24 },
   price: { color: colors.text, fontSize: 32, lineHeight: 40, fontWeight: '800', letterSpacing: -1.6, ...font.num },
   amount: { color: colors.text, ...font.body, ...font.num, lineHeight: 24 },

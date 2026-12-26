@@ -8,6 +8,7 @@ import { EmptyState, LoadingState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ForestSurface } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
+import { ProgressBar } from '../../../components/ProgressBar';
 import { Pressable } from '../../../components/Pressable';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { ScreenGradient } from '../../../components/ScreenGradient';
@@ -25,7 +26,7 @@ import { colors, font, raised, size } from '../../../theme';
 import { TabBarSpace } from '../../../navigation/TabBarSpace';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
-import { matchWhen } from '../../attendance/utils/matchWhen';
+import { agoText, matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
@@ -48,6 +49,8 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadMatches = useAttendanceStore((s) => s.loadMatches);
   const { current, others, pendingMatches, loaded, error, load, pick } = useSettlementStore();
   const [refreshing, setRefreshing] = useState(false);
+  const [finished, setFinished] = useState<Settlement | null>(null); // 방금 끝낸 정산 — 닫을 때까지 축하 화면을 둔다
+  useEffect(() => setFinished(null), [activeTeam?.team.id, isAdmin]);
 
   useEffect(() => {
     if (!activeTeam) return;
@@ -64,7 +67,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
 
   // 아래쪽 '다른 진행 중 정산'을 누르거나 정산을 끝내면 내용이 통째로 바뀐다
   const scroll = useRef<ScrollView>(null);
-  useTopOnChange(current?.id ?? '', scroll);
+  useTopOnChange(`${finished?.id ?? ''} ${current?.id ?? ''}`, scroll);
 
   if (!activeTeam) {
     return (
@@ -104,7 +107,7 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
             {pendingMatches.map((p) => {
               const m = matches.find((x) => x.id === p.matchId);
               const n = m ? settlementTargetIds(m.votes, m.capacity).length : p.attendCount;
-              return <ListRow key={p.matchId} icon="calendar-days" title={p.label} sub={`참석 ${n}명 · ${p.daysSince > 0 ? `${p.daysSince}일 지났어요` : '오늘 끝난 경기'}`} onPress={() => toForm(p.matchId)} />;
+              return <ListRow key={p.matchId} icon="calendar-days" title={p.label} sub={`참석 ${n}명 · ${agoText(p.daysSince)}`} onPress={() => toForm(p.matchId)} />;
             })}
           </ListGroup>
         </>
@@ -140,10 +143,12 @@ export function SettlementScreen({ navigation }: BottomTabScreenProps<any>) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />}
       >
         {!!error && <ErrorRetry message="새 내용을 불러오지 못했어요" onRetry={reload} />}
-        {!current ? (
+        {finished ? (
+          <Finished s={finished} left={others.length + (current ? 1 : 0)} toPast={toPast} onClose={() => setFinished(null)} />
+        ) : !current ? (
           <None isAdmin={isAdmin} onCreate={() => toForm()} extra={extra} />
         ) : isAdmin ? (
-          <AdminSettlement key={current.id} s={current} team={activeTeam.team} navigation={navigation} toPast={toPast} extra={extra} />
+          <AdminSettlement key={current.id} s={current} team={activeTeam.team} navigation={navigation} toPast={toPast} extra={extra} onDone={setFinished} />
         ) : (
           <MySettlement key={current.id} s={current} navigation={navigation} extra={extra} />
         )}
@@ -161,7 +166,7 @@ function useAct() {
     return lock.run(key, async () => {
       try {
         const message = (await job()) || done;
-        if (isActiveTeam(teamId)) showToast({ message, duration: 3500 });
+        if (message && isActiveTeam(teamId)) showToast({ message, duration: 3500 }); // 문구가 비면 화면이 결과를 보여 준다
       } catch (e) {
         if (!isActiveTeam(teamId)) return;
         const message = errorText(e, failed);
@@ -175,7 +180,7 @@ function useAct() {
 
 const accountOf = (s: Settlement) => (s.accountNo ? { bankName: s.bankName ?? '', accountNo: s.accountNo, accountHolder: s.accountHolder ?? '' } : null);
 
-function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement; team: { id: string; name: string }; navigation: BottomTabScreenProps<any>['navigation']; toPast: () => void; extra: ReactNode }) {
+function AdminSettlement({ s, team, navigation, toPast, extra, onDone }: { onDone: (s: Settlement) => void; s: Settlement; team: { id: string; name: string }; navigation: BottomTabScreenProps<any>['navigation']; toPast: () => void; extra: ReactNode }) {
   const members = useTeamStore((x) => x.members);
   const fee = useBookingStore((x) => x.byMatch[s.matchId]?.fee);
   const confirmPaid = useSettlementStore((x) => x.confirmPaid);
@@ -192,7 +197,6 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
   const collected = by.paid.reduce((t, x) => t + x.amount, 0);
   // 1인당 금액을 10원 단위로 올려 실제로 모이는 돈은 총 금액보다 많을 수 있다
   const billed = s.shares.reduce((t, x) => t + x.amount, 0);
-  const percent = s.shares.length ? Math.floor((100 * by.paid.length) / s.shares.length) : 0;
   const allPaid = s.shares.length > 0 && by.paid.length === s.shares.length;
   const nameOf = (x: ShareRow) => x.guestName ?? members.find((m) => m.id === x.teamMemberId)?.displayName ?? x.name;
   // 게스트는 앱 계정이 없어 알림을 받을 수 없다
@@ -227,12 +231,10 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
           <GradientText style={styles.money}>{won(collected)}</GradientText>
           <Text style={styles.dim}>총 {won(s.totalAmount)} 중 입금 확인</Text>
           {billed > s.totalAmount && <Text style={styles.dim}>10원 단위로 올려 {won(billed - s.totalAmount)}이 더 모여요</Text>}
-          <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: s.shares.length, now: by.paid.length }}>
-            <View style={[styles.fill, { width: `${percent}%` }]} />
-          </View>
+          <ProgressBar now={by.paid.length} max={s.shares.length} style={styles.track} />
           <View style={styles.between}>
-            <Text style={styles.small}>{by.paid.length}명 완료 · 전체 {s.shares.length}명</Text>
-            <Text style={styles.percent}>{percent}%</Text>
+            <Text style={styles.leftMoney}>{allPaid ? '모두 모였어요' : `${won(billed - collected)} 남았어요`}</Text>
+            <Text style={styles.dim}>{s.shares.length}명 중 {by.paid.length}명 확인</Text>
           </View>
         </ForestSurface>
         <BookingLine fee={fee} s={s} />
@@ -262,15 +264,15 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
               {tab === 'paid' ? (
                 <>
                   <View style={styles.done}><Icon name="check" size={16} color={colors.green} /><Text style={styles.doneText}>완료</Text></View>
-                  {s.status === 'open' && <PrimaryButton compact quiet label="되돌리기" accessibilityLabel={`${nameOf(x)} 입금 확인 되돌리기`} loading={busy(x.id)} loadingLabel="저장 중" disabled={busy('complete')} onPress={() => undo(x)} />}
+                  {s.status === 'open' && <PrimaryButton compact quiet label="되돌리기" accessibilityLabel={`${nameOf(x)} 입금 확인 되돌리기`} loading={busy(x.id) || busy('all')} loadingLabel="저장 중" disabled={busy('complete')} onPress={() => undo(x)} />}
                 </>
               ) : (
                 <PrimaryButton
                   compact
-                  quiet={tab === 'unpaid'}
+                  quiet={tab === 'unpaid' || by.marked.length > 1}
                   label={tab === 'marked' ? '입금 확인' : '납부 처리'}
                   accessibilityLabel={`${nameOf(x)} ${tab === 'marked' ? '입금 확인' : '납부 처리'}`}
-                  loading={busy(x.id) || (tab === 'marked' && busy('all'))}
+                  loading={busy(x.id)}
                   loadingLabel="저장 중"
                   onPress={() => confirm(x)}
                 />
@@ -278,17 +280,14 @@ function AdminSettlement({ s, team, navigation, toPast, extra }: { s: Settlement
             </View>
           ))}
           {tab === 'marked' && by.marked.length > 1 && (
-            <Pressable onPress={confirmAll} disabled={busy('all')} accessibilityRole="button" style={styles.all}>
-              <Icon name="check-check" size={16} color={colors.green} />
-              <Text style={styles.allText}>{by.marked.length}명 모두 입금 확인</Text>
-            </Pressable>
+            <PrimaryButton icon="check-check" label={`${by.marked.length}명 모두 입금 확인`} loading={busy('all')} loadingLabel="저장 중" onPress={confirmAll} style={styles.all} />
           )}
         </View>
       </Appear>
       {extra}
       <View style={styles.space} />
       {allPaid ? (
-        <PrimaryButton label="정산 완료" icon="check-check" loading={busy('complete')} loadingLabel="저장하는 중" disabled={s.shares.some((x) => busy(x.id))} onPress={() => act('complete', () => complete(s.id), '정산을 완료했어요. 지난 내역에서 볼 수 있어요', '완료하지 못했어요. 다시 눌러 주세요')} />
+        <PrimaryButton label="정산 완료" icon="check-check" loading={busy('complete')} loadingLabel="저장하는 중" disabled={busy('all') || s.shares.some((x) => busy(x.id))} onPress={() => act('complete', async () => { await complete(s.id); if (isActiveTeam(team.id)) onDone(s); }, '', '완료하지 못했어요. 다시 눌러 주세요')} />
       ) : remindIds.length > 0 ? (
         <PrimaryButton quiet icon="bell" label={reminded ? '미납자에게 알림을 보냈어요' : `미납 ${remindIds.length}명에게만 알림 보내기`} done={reminded} disabled={reminded} loading={busy('remind')} loadingLabel="보내는 중" onPress={remind} />
       ) : (
@@ -338,7 +337,10 @@ function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: Bot
           {status === 'unpaid' ? (
             <PrimaryButton label="송금 방법 보기" icon="arrow-up-right" onPress={() => { setSendError(null); setSheet('send'); }} />
           ) : (
-            <Text style={styles.result}>{status === 'paid' ? '입금이 확인됐어요.' : status === 'marked' ? '팀장의 입금 확인을 기다려 주세요.' : '이번 정산에서는 낼 금액이 없어요.'}</Text>
+            <View style={styles.resultRow}>
+              {status === 'paid' && <Icon name="circle-check" size={24} color={colors.green} />}
+              <Text style={[styles.result, status === 'paid' && styles.resultPaid]}>{status === 'paid' ? '입금이 확인됐어요' : status === 'marked' ? '팀장의 입금 확인을 기다려 주세요.' : '이번 정산에서는 낼 금액이 없어요.'}</Text>
+            </View>
           )}
           {status === 'marked' && (
             <Pressable onPress={() => mark(false)} disabled={busy('mark')} accessibilityRole="button" style={styles.undo}><Text style={styles.undoText}>아직 안 보냈어요</Text></Pressable>
@@ -350,7 +352,7 @@ function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: Bot
           <>
             <SectionTitle title="입금 계좌" />
             <ListGroup>
-              <ListRow icon="landmark" title={`${account.bankName} · ${account.accountHolder}`} sub={account.accountNo} onPress={() => setSheet('account')} />
+              <ListRow icon="landmark" title={account.accountNo} sub={`${account.bankName} · ${account.accountHolder}`} onPress={() => setSheet('account')} />
             </ListGroup>
           </>
         )}
@@ -365,6 +367,20 @@ function MySettlement({ s, navigation, extra }: { s: Settlement; navigation: Bot
       <SendMoneySheet visible={sheet === 'send' && status === 'unpaid'} onClose={() => setSheet(null)} account={account} amount={mine?.amount ?? 0} saving={busy('mark')} error={sendError} onSent={() => { setSendError(null); void mark(true); }} />
       <AccountSheet visible={sheet === 'account' && !!account} onClose={() => setSheet(null)} account={account} />
     </>
+  );
+}
+
+/** 정산을 끝낸 직후 — 다 모은 돈과 사람 수를 크게 보여 주고 다음 할 일로 보낸다 */
+function Finished({ s, left, toPast, onClose }: { s: Settlement; left: number; toPast: () => void; onClose: () => void }) {
+  return (
+    <View style={styles.finished}>
+      <Image source={wallet} accessible={false} resizeMode="contain" style={styles.walletBig as ImageStyle} />
+      <Text accessibilityRole="header" style={styles.finishedTitle}>정산이 끝났어요!</Text>
+      <GradientText style={styles.finishedMoney}>{won(s.shares.reduce((t, x) => t + x.amount, 0))}</GradientText>
+      <Text style={styles.finishedText}>{titleOf(s)} · {s.shares.length}명이 모두 냈어요</Text>
+      <PrimaryButton label={left > 0 ? `남은 정산 ${left}건 보기` : '확인'} onPress={onClose} style={styles.finishedButton} />
+      <PrimaryButton quiet label="지난 내역 보기" onPress={() => { onClose(); toPast(); }} style={styles.finishedSecond} />
+    </View>
   );
 }
 
@@ -403,13 +419,14 @@ const styles = StyleSheet.create({
   money: { color: colors.text, fontSize: 27, lineHeight: 40, fontWeight: '800', letterSpacing: -1.5, ...font.num },
   price: { marginTop: 16, color: colors.text, fontSize: 32, lineHeight: 40, fontWeight: '800', letterSpacing: -1.6, ...font.num },
   dim: { color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24 },
-  track: { height: 8, marginTop: 16, marginBottom: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.13)' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: colors.green },
-  between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  track: { marginTop: 16, marginBottom: 8 },
+  between: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   small: { color: colors.textBody, fontSize: 12, lineHeight: 16, fontWeight: '500', letterSpacing: -0.4, ...font.num },
-  percent: { color: colors.green, fontSize: 14, lineHeight: 24, fontWeight: '700', ...font.num },
+  leftMoney: { color: colors.text, ...font.cardTitle, ...font.num, lineHeight: 24 },
   hr: { height: 1, marginVertical: 16, backgroundColor: 'rgba(255,255,255,0.09)' },
-  result: { color: colors.text, fontSize: 15, lineHeight: 24, fontWeight: '700', letterSpacing: -0.5 },
+  resultRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  resultPaid: { ...font.section, color: colors.green },
+  result: { flexShrink: 1, color: colors.text, fontSize: 15, lineHeight: 24, fontWeight: '700', letterSpacing: -0.5 },
   undo: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 },
   undoText: { color: colors.textBody, ...font.sub, lineHeight: 24, fontWeight: '700', textDecorationLine: 'underline' },
 
@@ -423,12 +440,18 @@ const styles = StyleSheet.create({
   line: { borderTopWidth: 1, borderTopColor: colors.border },
   done: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   doneText: { color: colors.green, ...font.cardTitle, lineHeight: 24 },
-  all: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48 },
-  allText: { color: colors.green, ...font.sub, lineHeight: 24, fontWeight: '700' },
+  all: { marginTop: 8 },
   none: { marginVertical: 24, color: colors.textMuted, ...font.body, lineHeight: 24, textAlign: 'center' },
   space: { flexGrow: 1, minHeight: 16 },
   status: { color: colors.textMuted, ...font.sub, lineHeight: 24, textAlign: 'center' },
   hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
+
+  finished: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 32 },
+  finishedTitle: { color: colors.text, ...font.lead, textAlign: 'center' },
+  finishedMoney: { marginTop: 16, fontSize: 40, lineHeight: 48, fontWeight: '800', letterSpacing: -2, textAlign: 'center', ...font.num },
+  finishedText: { marginTop: 8, color: colors.textBody, ...font.body, lineHeight: 24, textAlign: 'center' },
+  finishedButton: { alignSelf: 'stretch', marginTop: 32 },
+  finishedSecond: { alignSelf: 'stretch', marginTop: 8 },
 
   scene: { marginHorizontal: -16 },
   walletBig: { width: 144, height: 144, marginBottom: 16 },

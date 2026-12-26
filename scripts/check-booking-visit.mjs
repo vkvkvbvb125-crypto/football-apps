@@ -95,7 +95,7 @@ const sheet = async (match, props = {}) => {
 
   const r = await render(BookingScreen, { matchId: 'm1' });
   assert.ok(shows(r, '12월 31일') && shows(r, '20:00') && shows(r, '잠실 풋살장') && shows(r, '기록 전') && shows(r, '예약했다면 구장비를 확인하고 저장해 주세요'), texts(r).join('|'));
-  assert.deepEqual([field(r, '구장비 (원)').value, field(r, '예약 링크').value], ['150000', FAV]);
+  assert.deepEqual([field(r, '구장비 (원)').value, field(r, '예약 링크').value], ['150,000', FAV]);
   assert.equal(rpcCalls.length, 0);
   // 돌아올 때 다시 읽기가 실패해도 쓰던 칸은 그대로
   await type(r, '예약번호', 'K-77');
@@ -247,7 +247,7 @@ for (const swap of [false, true]) {
   await press(r, '구장, 구장 고르기');
   await press(r, '잠실 풋살장');
   await press(r, '예약하러 가기');
-  assert.deepEqual([field(r, '구장비 (원)').value, field(r, '예약 링크').value], ['150000', FAV]);
+  assert.deepEqual([field(r, '구장비 (원)').value, field(r, '예약 링크').value], ['150,000', FAV]);
   assert.equal(useBookingVisit.getState().visit.venueName, '잠실 풋살장');
   await press(r, '구장, 잠실 풋살장');
   await press(r, '뚝섬 풋살장');

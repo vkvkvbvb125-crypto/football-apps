@@ -24,14 +24,14 @@ import { colors, font, radius, raised } from '../../../theme';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { useAttendanceStore } from '../../attendance/stores/attendanceStore';
 import { settlementTargetIds } from '../../attendance/utils/capacity';
-import { matchWhen } from '../../attendance/utils/matchWhen';
+import { agoText, matchWhen } from '../../attendance/utils/matchWhen';
 import { useBookingStore } from '../../booking/bookingStore';
 import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { canSettle } from '../../matchday/utils/matchday';
 import { nextAccount, useSettlementStore } from '../stores/settlementStore';
-import { splitAmount } from '../utils/split';
+import { moneyDigits, moneyText, splitAmount } from '../utils/split';
 
 const kind = (m: { match_type?: string }) => (m.match_type === 'external' ? '대외전' : '자체전');
 
@@ -101,7 +101,7 @@ export function SettlementFormScreen({ navigation, route }: NativeStackScreenPro
       <Sheet visible={choosing} onClose={() => setChoosing(false)} title="정산할 경기">
         <ListGroup plain>
           {pending.map((p) => (
-            <ListRow key={p.matchId} icon="calendar-days" title={p.label} sub={p.daysSince > 0 ? `${p.daysSince}일 지났어요` : '오늘 끝난 경기'} onPress={() => { setPicked(p.matchId); setChoosing(false); }} />
+            <ListRow key={p.matchId} icon="calendar-days" title={p.label} sub={agoText(p.daysSince)} onPress={() => { setPicked(p.matchId); setChoosing(false); }} />
           ))}
         </ListGroup>
       </Sheet>
@@ -188,7 +188,7 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
       <FormScreen title="정산 만들기" leave="back" onLeave={navigation.goBack} submitLabel="정산 요청하기" submitIcon="send" submitting={saving} onSubmit={submit}>
         <ForestSurface>
           <View style={styles.top}>
-            <Text style={styles.eyebrow}>MATCH FEE</Text>
+            <Text style={styles.eyebrow}>경기 비용</Text>
             {onChoose && (
               <Pressable onPress={onChoose} disabled={saving} hitSlop={12} accessibilityRole="button" accessibilityLabel="다른 경기 고르기"><Text style={styles.change}>다른 경기</Text></Pressable>
             )}
@@ -199,7 +199,7 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
         <FieldLabel>정산 이름</FieldLabel>
         <Field value={name} onChangeText={setName} editable={!saving} maxLength={36} placeholder="예: 구장비 + 음료" accessibilityLabel="정산 이름" />
         <FieldLabel>총 금액 (원)</FieldLabel>
-        <Field value={totalText} onChangeText={(t) => setTyped(t.replace(/[^0-9]/g, ''))} editable={!saving} keyboardType="number-pad" maxLength={8} placeholder="예: 150000" accessibilityLabel="총 금액 (원)" style={font.num} />
+        <Field value={moneyText(totalText)} onChangeText={(t) => setTyped(moneyDigits(t))} editable={!saving} keyboardType="number-pad" placeholder="예: 150,000" accessibilityLabel="총 금액 (원)" style={font.num} />
         {!!fee && <Text style={styles.hint}>예약 기록의 구장비 {fee.toLocaleString()}원을 불러왔어요. 다른 비용이 있으면 더해 주세요.</Text>}
         <SectionTitle title="정산 대상" />
         <ListGroup>
@@ -251,8 +251,8 @@ function SettlementForm({ match, navigation, onFinishing, onChoose }: { match: M
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   top: { flexDirection: 'row', justifyContent: 'space-between' },
-  eyebrow: { color: colors.iconTile, fontSize: 11, lineHeight: 24, fontWeight: '800', letterSpacing: 1.2 },
-  change: { color: colors.textBody, ...font.sub, lineHeight: 24, fontWeight: '700' },
+  eyebrow: { color: colors.iconTile, fontSize: 11, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4 },
+  change: { color: colors.textBody, ...font.sub, lineHeight: 24, fontWeight: '700', textDecorationLine: 'underline' },
   match: { marginTop: 8, color: colors.text, ...font.section, fontSize: 18 },
   kicker: { color: colors.textBody, ...font.sub, lineHeight: 24 },
   hint: { marginTop: 8, color: colors.textMuted, ...font.sub, ...font.num, lineHeight: 24 },
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   shareLabel: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   amount: { flexShrink: 1, color: colors.green, fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -1, ...font.num },
   end: { alignSelf: 'center', justifyContent: 'center', minHeight: 48, marginTop: 8, paddingHorizontal: 16 },
-  endText: { color: colors.textMuted, ...font.sub, lineHeight: 24, fontWeight: '700' },
+  endText: { color: colors.textMuted, ...font.sub, lineHeight: 24, fontWeight: '700', textDecorationLine: 'underline' },
   sheetHint: { marginBottom: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },
   person: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56 },
   personName: { flex: 1, color: colors.text, ...font.body, lineHeight: 24 },

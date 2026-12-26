@@ -1,6 +1,10 @@
 // 정산 금액 계산 — 화면 미리보기·정산 생성·예약 시트가 같은 규칙을 쓴다.
 // 서버 create_settlement / save_match_booking 도 같은 규칙(10원 단위 올림)이다.
 
+/** 금액 칸 — 적은 글에서 숫자만 남긴다(최대 8자리). 저장하고 계산하는 값은 이것이고, 콤마는 보일 때만 붙인다 */
+export const moneyDigits = (text: string) => text.replace(/[^0-9]/g, '').replace(/^0+(?=\d)/, '').slice(0, 8);
+export const moneyText = (digits: string) => digits.replace(/\B(?=(\d{3})+$)/g, ',');
+
 /**
  * 총액 ÷ 인원, 1인당 금액은 10원 단위 올림. 올림으로 더 걷히는 돈은 surplus(차액).
  * 인원이 0명이면 나눌 수 없으니 1인당 0원·차액 0원 (화면은 "참석자가 정해지면 계산" 으로 안내).

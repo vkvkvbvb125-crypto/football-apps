@@ -197,7 +197,7 @@ const tests = {
         await p.getByRole('textbox', { name: '비밀번호' }).fill('password1');
         await p.waitForTimeout(500);
         await p.getByRole('button', { name: '로그인', exact: true }).last().click();
-        await p.getByRole('radio', { name: /팀 만들기/ }).click();
+        await p.getByRole('button', { name: /팀 만들기/ }).click();
         await p.getByPlaceholder('예: 킥데이 FC').fill('새 팀');
         await p.getByRole('button', { name: '팀 만들기', exact: true }).click();
         await apart(p, '1/4');
@@ -456,7 +456,7 @@ const tests = {
   async '투표 → 안내 줄·코트, 명단 칸 이동'() {
     const page = await open('role=admin');
     await page.getByRole('button', { name: '참석', exact: true }).click();
-    await page.getByText('참석으로 저장했어요').waitFor({ timeout: 3000 });
+    await page.getByText('참석이에요').waitFor({ timeout: 3000 });
     await page.getByRole('button', { name: '구장 정보 보기' }).waitFor({ timeout: 3000 });
     await page.getByRole('button', { name: '보류' }).click();
     await page.getByText('보류로 바꿨어요').waitFor({ timeout: 3000 });
@@ -519,7 +519,7 @@ const tests = {
     ].flatMap(([query, taps, fields, submit]) => fields.map((field) => [query, taps, field, submit]));
     const one = async ([query, taps, field, submit]) => {
       const page = await open(query);
-      for (const t of taps) { await page.getByRole(query === 'start=team' ? 'radio' : 'button', { name: t }).last().click(); await page.waitForTimeout(700); }
+      for (const t of taps) { await page.getByRole('button', { name: t }).last().click(); await page.waitForTimeout(700); }
       await page.getByRole('textbox', { name: field, exact: true }).click();
       await page.setViewportSize({ width: 360, height: 420 }); // 안드로이드 키보드(약 336)가 화면을 줄인 모양
       await page.waitForTimeout(900);
@@ -551,8 +551,8 @@ const tests = {
     await page.close();
     const last = await open('role=admin&tab=Settlement&settle=allpaid');
     await last.getByRole('button', { name: '정산 완료', exact: true }).click();
-    await last.getByText('진행 중인 정산이 없어요').waitFor({ timeout: 3000 });
-    await last.getByRole('button', { name: '지난 내역' }).click();
+    await last.getByText('정산이 끝났어요!').waitFor({ timeout: 3000 });
+    await last.getByRole('button', { name: '지난 내역 보기' }).click();
     await last.getByText('완료된 정산 5건').waitFor({ timeout: 3000 });
     return '100,001원 ÷ 9명 = 11,120원, 완료하면 지난 정산 5건';
   },
@@ -604,7 +604,7 @@ const tests = {
     await page.getByRole('textbox', { name: '예금주' }).fill('김범준');
     await tap('계좌 저장하고 돌아가기');
     await page.getByText('동네금고 123-456-7890').waitFor({ timeout: 3000 });
-    assert.equal(await page.getByRole('textbox', { name: '총 금액 (원)' }).last().inputValue(), '150000', '돌아왔더니 금액이 지워짐');
+    assert.equal(await page.getByRole('textbox', { name: '총 금액 (원)' }).last().inputValue(), '150,000', '돌아왔더니 금액이 지워짐');
     return '직접 적은 은행 저장, 돌아와도 입력한 금액 유지';
   },
   async '팀 설정: 지역 바꿔도 화면 유지, 저장, 실패'() {
@@ -829,14 +829,14 @@ const tests = {
   },
   async '팀 만들기·초대: 두 번 눌러도 한 팀, 초대가 로그인 뒤까지 이어짐'() {
     const page = await open('start=team');
-    await page.getByRole('radio', { name: /팀 만들기/ }).click();
+    await page.getByRole('button', { name: /팀 만들기/ }).click();
     await page.getByRole('textbox', { name: '팀 이름' }).fill('킥데이 FC');
     await page.getByRole('button', { name: '팀 만들기', exact: true }).evaluate((b) => { b.click(); b.click(); });
     await page.locator('[role=tablist]').locator('visible=true').first().waitFor();
     assert.equal(await page.evaluate(() => globalThis.calls.create_team), 1);
     // 답이 끊긴 사이 생긴 팀 — 묻기 전에는 들어가지도 또 만들지도 않고, 새로 만들기를 골라야 한 번 더 만든다
     const lost = await open('start=team&made=2');
-    await lost.getByRole('radio', { name: /팀 만들기/ }).click();
+    await lost.getByRole('button', { name: /팀 만들기/ }).click();
     await lost.getByRole('textbox', { name: '팀 이름' }).fill('킥데이 FC');
     await lost.getByRole('button', { name: '팀 만들기', exact: true }).click();
     await lost.getByText('방금 만든 팀인가요?').waitFor();
@@ -1032,7 +1032,7 @@ const tests = {
     await tap(/경기 만들고/);
     await tap('예약 기록하기');
     await form.getByText('기록 전', { exact: true }).locator('visible=true').waitFor({ timeout: 4000 });
-    assert.equal(await form.getByLabel('구장비 (원)').inputValue(), '150000');
+    assert.equal(await form.getByLabel('구장비 (원)').inputValue(), '150,000');
     return '상세 → 예약 → 기록 → 연결, 만들기 → 예약 → 기록';
   },
   // 진짜 손가락 자리를 눌러 본다 — 짚은 버튼도 하단 탭도 안내가 끝날 때까지 받지 않는다
@@ -1061,14 +1061,14 @@ const tests = {
         await page.waitForTimeout(150);
         assert.equal(await page.evaluate(() => globalThis.nav.getCurrentRoute().name), 'Home', `안내 중에 이동함 ${at}`);
         assert.ok(await bubble.getByText(`${i + 1}/4`, { exact: true }).isVisible(), `뒤를 눌렀더니 넘어감 ${at}`);
-        assert.equal(await page.getByText('참석으로 저장했어요', { exact: false }).count(), 0, `안내 중에 투표됨 ${at}`);
+        assert.equal(await page.getByText('참석이에요', { exact: false }).count(), 0, `안내 중에 투표됨 ${at}`);
         if (i === 0) assert.ok(await page.evaluate(() => !!document.querySelector('[role=tablist]').closest('[aria-hidden=true]')), '낭독기가 뒤 화면을 읽음');
         await bubble.getByRole('button', { name: i < 3 ? '다음' : '확인' }).click();
       }
       await bubble.waitFor({ state: 'detached' });
       assert.equal(await page.evaluate(() => !!document.querySelector('[role=tablist]').closest('[aria-hidden=true]')), false);
       await page.getByRole('button', { name: '참석', exact: true }).click(); // 끝나면 앱은 그대로 눌린다
-      await page.getByText('참석으로 저장했어요', { exact: false }).waitFor();
+      await page.getByText('참석이에요', { exact: false }).waitFor();
       await page.close();
       return `${w}x${h}`;
     }));
@@ -1077,7 +1077,7 @@ const tests = {
   async '홈 안내: 새로 만든 팀에서 한 번, 다시 열면 없음, 설정에서 다시 보기'() {
     const page = await open('start=team&tour');
     const bubble = page.getByRole('dialog', { name: '홈 안내' });
-    await page.getByRole('radio', { name: /팀 만들기/ }).click();
+    await page.getByRole('button', { name: /팀 만들기/ }).click();
     await page.getByPlaceholder('예: 킥데이 FC').fill('새 팀');
     await page.getByRole('button', { name: '팀 만들기', exact: true }).click();
     await page.getByText(/팀을 만들었어요/).waitFor();

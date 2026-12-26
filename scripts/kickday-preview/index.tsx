@@ -223,7 +223,7 @@ useSettlementStore.setState({
   current: settle === 'none' || settle === 'pending' ? null : settle === 'allpaid' ? { ...dues, shares: dues.shares.map((x) => ({ ...x, paid: true })) } : dues,
   others: settle === 'two' ? [{ ...dues, id: 's2', matchId: 'h1', memo: '12월 12일 구장비' }] : [],
   past: settle === 'none' || settle === 'pending' ? [] : pastDues,
-  pendingMatches: finished ? [{ matchId: 'g0', label: '12월 19일 (토) · 잠실 풋살파크 A구장', attendCount: 10, daysSince: 4 }] : [],
+  pendingMatches: finished ? [{ matchId: 'g0', label: '12월 19일 (토) · 잠실 풋살파크 A구장', attendCount: 10, daysSince: 5 }] : [],
   account: params.has('noaccount') ? null : bank, loadAccount: noop,
   saveAccount: (_t: string, account: typeof bank) => saved(() => useSettlementStore.setState({ account }))(),
   markPaid: (id: string, on: boolean) => saved(() => shares([id], { markedPaid: on }))(),

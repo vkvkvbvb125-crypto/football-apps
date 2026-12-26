@@ -47,7 +47,7 @@ export function AccountSheet({ visible, onClose, account, onChange }: { visible:
 const styles = StyleSheet.create({
   box: { padding: 16, borderRadius: 14, backgroundColor: colors.bgRoot },
   name: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
-  no: { color: colors.textMuted, ...font.sub, ...font.num, lineHeight: 16 },
+  no: { marginTop: 8, color: colors.text, ...font.sheetTitle, ...font.num, lineHeight: 24 }, // 옮겨 적는 번호라 크게. 은행마다 자리가 달라 등록한 그대로 보인다
   copy: { marginTop: 16 },
   failed: { marginTop: 8, color: colors.danger, ...font.sub, lineHeight: 24 },
   hint: { marginTop: 8, color: colors.textMuted, ...font.sub, lineHeight: 24 },

@@ -19,7 +19,7 @@ import type { MatchWithVotes } from '../attendance/services/attendanceService';
 import { useAttendanceStore } from '../attendance/stores/attendanceStore';
 import { resolveCapacity } from '../attendance/utils/capacity';
 import { matchWhen } from '../attendance/utils/matchWhen';
-import { splitAmount } from '../settlement/utils/split';
+import { moneyDigits, moneyText, splitAmount } from '../settlement/utils/split';
 import { useTeamStore } from '../team/stores/teamStore';
 import { httpsHost, knownBookingUrl } from './bookingLink';
 import { recordedHere, sameRecord } from './bookingRecord';
@@ -155,7 +155,7 @@ function BookingForm({ match, booking, goBack }: { match: MatchWithVotes; bookin
           </>
         )}
         <FieldLabel>구장비 (원)</FieldLabel>
-        <Field value={feeText} onChangeText={(t) => setFeeText(t.replace(/[^0-9]/g, ''))} keyboardType="number-pad" maxLength={8} placeholder="예: 150000" accessibilityLabel="구장비 (원)" style={font.num} />
+        <Field value={moneyText(feeText)} onChangeText={(t) => setFeeText(moneyDigits(t))} keyboardType="number-pad" placeholder="예: 150,000" accessibilityLabel="구장비 (원)" style={font.num} />
         <Text style={styles.hint}>
           {fee <= 0 ? '구장비를 넣으면 1인당 금액을 미리 보여 드려요.' : attend > 0 ? `지금 참석 ${attend}명이면 1인당 ${splitAmount(fee, attend).perPerson.toLocaleString()}원이에요.` : '참석자가 정해지면 1인당 금액이 계산돼요.'}
         </Text>

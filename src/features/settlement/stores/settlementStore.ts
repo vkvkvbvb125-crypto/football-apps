@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { afterId, readAll } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
+import { daysUntil } from '../../attendance/utils/matchWhen';
 import { canSettleQuery } from '../../matchday/utils/matchday';
 import { fetchTeamAccount, missingTable, upsertTeamSettings } from '../../team/services/teamSettingsService';
 import { isActiveTeam, isTeamAdmin, onRoleChange, onTeamSwitch, useTeamStore } from '../../team/stores/teamStore';
@@ -172,6 +173,44 @@ const patchShares = (ids: string[], patch: Partial<ShareRow>) => (s: State) => {
   return { current: s.current && fix(s.current), others: s.others.map(fix) };
 };
 
+/**
+ * 보내는 중인 입금 표시·확인. 화면을 먼저 바꾸고, 실패하면 그 줄만 원래대로 되돌린다.
+ * 답을 기다리는 줄은 다시 보내지 않는다. 저장이 끝나기 전에 떠난 조회(seq ≤ until)는 옛 값을 들고 오므로 그 위에 덧씌운다.
+ * 점검: node scripts/check-optimistic.mjs
+ */
+const writing = new Map<string, { patch: Partial<ShareRow>; until: number; job?: Promise<void> }>();
+const overlay = (seq: number) => (r: ShareRow): ShareRow => {
+  const w = writing.get(r.id);
+  if (w && seq > w.until) writing.delete(r.id);
+  return w && seq <= w.until ? { ...r, ...w.patch } : r;
+};
+async function writeShares(asked: string[], patch: Partial<ShareRow>, column: object) {
+  const going = asked.flatMap((id) => writing.get(id) ?? []).filter((w) => w.job);
+  if (going.some((w) => JSON.stringify(w.patch) !== JSON.stringify(patch))) throw new Error('앞서 누른 것을 저장하고 있어요. 잠시 뒤 다시 눌러 주세요');
+  const ids = asked.filter((id) => !writing.get(id)?.job);
+  await Promise.all([...going.map((w) => w.job), ids.length > 0 && sendShares(ids, patch, column)]); // 이미 보낸 줄은 그 결과를 함께 기다린다
+}
+function sendShares(ids: string[], patch: Partial<ShareRow>, column: object) {
+  const { current, others } = useSettlementStore.getState();
+  const before = (current ? [current, ...others] : others).flatMap((s) => s.shares).filter((r) => ids.includes(r.id));
+  const send = async () => {
+    try {
+      const { data, error } = await supabase.from('settlement_shares').update(column).in('id', ids).select('id');
+      if (error) throw error;
+      assertUpdated(data, ids.length);
+      for (const id of ids) writing.set(id, { patch, until: loadSeq });
+    } catch (e) {
+      for (const id of ids) writing.delete(id);
+      for (const { id, markedPaid, paid } of before) useSettlementStore.setState(patchShares([id], 'paid' in patch ? { paid } : { markedPaid }));
+      throw e;
+    }
+  };
+  useSettlementStore.setState(patchShares(ids, patch));
+  const job = send();
+  for (const id of ids) writing.set(id, { patch, until: Infinity, job });
+  return job;
+}
+
 export const useSettlementStore = create<State>((set, get) => ({
   pendingMatches: [],
   skipped: [],
@@ -204,6 +243,7 @@ export const useSettlementStore = create<State>((set, get) => ({
       await withAccounts(settlements, isAdmin ? [...openRows, ...(lastDone ? [lastDone] : [])] : openRows.filter((s) => s.settlement_shares?.length > 0));
 
       const mapped = settlements.map((s) => mapSettlement(s, myMemberId));
+      if (seq === loadSeq) for (const s of mapped) s.shares = s.shares.map(overlay(seq)); // 보내는 중인 입금 표시를 옛 값으로 덮지 않게
       const open = mapped.filter((s) => s.status === 'open');
       const past = mapped.filter((s) => s.status === 'done');
 
@@ -232,7 +272,7 @@ export const useSettlementStore = create<State>((set, get) => ({
               weekday: 'short',
             })}${m.location ? ` · ${m.location}` : ''}`,
             attendCount: (m.attendance_votes ?? []).filter((v: any) => v.status === 'attend').length,
-            daysSince: Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000)),
+            daysSince: Math.max(0, -daysUntil(m.match_date)),
           };
         });
 
@@ -293,26 +333,11 @@ export const useSettlementStore = create<State>((set, get) => ({
   },
 
   async markPaid(shareId, on) {
-    const { data, error } = await supabase
-      .from('settlement_shares')
-      .update({ marked_paid_at: on ? new Date().toISOString() : null })
-      .eq('id', shareId)
-      .select('id');
-    if (error) throw error;
-    assertUpdated(data, 1);
-    set(patchShares([shareId], { markedPaid: on }));
+    await writeShares([shareId], { markedPaid: on }, { marked_paid_at: on ? new Date().toISOString() : null });
   },
 
   async confirmPaid(shareIds) {
-    if (shareIds.length === 0) return;
-    const { data, error } = await supabase
-      .from('settlement_shares')
-      .update({ confirmed_at: new Date().toISOString() })
-      .in('id', shareIds)
-      .select('id');
-    if (error) throw error;
-    assertUpdated(data, shareIds.length);
-    set(patchShares(shareIds, { paid: true }));
+    await writeShares(shareIds, { paid: true }, { confirmed_at: new Date().toISOString() });
   },
 
   async undoPaid(settlementId, shareId) {
@@ -323,6 +348,7 @@ export const useSettlementStore = create<State>((set, get) => ({
     const { data, error } = await supabase.from('settlement_shares').update({ confirmed_at: null }).eq('id', shareId).select('id');
     if (error) throw error;
     assertUpdated(data, 1);
+    writing.delete(shareId); // 앞서 확인한 표시를 다시 덧씌우지 않게
     set(patchShares([shareId], { paid: false }));
   },
 

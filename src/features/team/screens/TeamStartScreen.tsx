@@ -89,8 +89,8 @@ export function TeamStartScreen({ navigation, route }: any) {
   };
   const leave = () => {
     if (busy) return;
+    if (way && !(pushed && invite)) return choose(null);
     if (pushed) return navigation.goBack();
-    if (way) return choose(null);
     confirmThen('로그아웃', '로그아웃하고 로그인 화면으로 갈까요?', '로그아웃', () => void lock.run('team', signOutWithCleanup));
   };
 
@@ -107,22 +107,21 @@ export function TeamStartScreen({ navigation, route }: any) {
         </>
       )}
     >
-      <Lead title="어떻게 시작할까요?" sub="팀에서 받은 코드가 있다면 바로 참여하세요." />
-      <View accessibilityRole="radiogroup">
-        {WAYS.map((w) => {
-          const on = way === w.key;
-          return (
-            <Pressable key={w.key} disabled={busy} onPress={() => choose(w.key)} accessibilityRole="radio" aria-checked={on} accessibilityLabel={`${w.title}, ${w.sub}`} scaleOnPress={false} style={[styles.choice, on && styles.choiceOn]}>
-              <View style={styles.mark}><Icon name={w.icon} size={20} color={colors.iconTile} /></View>
-              <View style={styles.grow}>
-                <Text style={styles.choiceTitle}>{w.title}</Text>
-                <Text style={styles.choiceSub}>{w.sub}</Text>
-              </View>
-              <Icon name={on ? 'circle-check' : 'chevron-right'} size={20} color={on ? colors.green : colors.textBody} />
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* 고른 뒤에는 고르는 칸을 치우고 적을 것만 남긴다. 뒤로 가면 다시 고른다 */}
+      <Text style={styles.step}>2단계 중 {way ? 2 : 1}단계</Text>
+      {way === 'create' ? <Lead title="어떤 팀인가요?" sub="이름만 적으면 바로 만들 수 있어요." />
+        : way === 'join' ? <Lead title="초대 코드를 적어 주세요" sub="코드만 맞으면 바로 팀에 들어가요." />
+        : <Lead title="어떻게 시작할까요?" sub="팀에서 받은 코드가 있다면 바로 참여하세요." />}
+      {!way && WAYS.map((w) => (
+        <Pressable key={w.key} disabled={busy} onPress={() => choose(w.key)} accessibilityRole="button" accessibilityLabel={`${w.title}, ${w.sub}`} scaleOnPress={false} style={styles.choice}>
+          <View style={styles.mark}><Icon name={w.icon} size={20} color={colors.iconTile} /></View>
+          <View style={styles.grow}>
+            <Text style={styles.choiceTitle}>{w.title}</Text>
+            <Text style={styles.choiceSub}>{w.sub}</Text>
+          </View>
+          <Icon name="chevron-right" size={20} color={colors.textBody} />
+        </Pressable>
+      ))}
       {way === 'create' && (
         <>
           <FieldLabel>팀 이름</FieldLabel>
@@ -186,9 +185,9 @@ function RegionPicker({ onPick, picked }: { onPick: (r: Region | null) => void; 
 
 const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
+  step: { marginTop: 8, marginBottom: -16, color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24 },
   // .choice
   choice: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, paddingVertical: 18, paddingHorizontal: 15, borderRadius: 19, borderWidth: 1, borderColor: colors.card, backgroundColor: colors.card },
-  choiceOn: { borderColor: colors.green, backgroundColor: colors.greenSurface },
   mark: { width: 40, height: 40, borderRadius: 13, backgroundColor: colors.heroTop, alignItems: 'center', justifyContent: 'center' },
   choiceTitle: { color: colors.text, ...font.cardTitle, fontSize: 15, lineHeight: 24 },
   choiceSub: { color: colors.textBody, ...font.sub, lineHeight: 24 },

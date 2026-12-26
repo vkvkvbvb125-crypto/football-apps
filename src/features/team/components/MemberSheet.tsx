@@ -134,7 +134,7 @@ function Body({ member, onClose }: { member: TeamMemberWithProfile; onClose: () 
       {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
       {canManage && !isMe && (
         <>
-          <PrimaryButton label={admin ? '팀원으로 변경' : '팀장으로 지정'} quiet={admin} loading={busy && !saving} loadingLabel="저장하는 중" onPress={changeRole} style={styles.action} />
+          <PrimaryButton label={admin ? '팀원으로 변경' : '팀장으로 지정'} quiet loading={busy && !saving} loadingLabel="저장하는 중" onPress={changeRole} style={styles.action} />
           <Pressable onPress={remove} disabled={busy} accessibilityRole="button" style={styles.remove}><Text style={styles.removeText}>팀에서 내보내기</Text></Pressable>
         </>
       )}

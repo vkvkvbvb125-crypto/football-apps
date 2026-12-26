@@ -48,6 +48,7 @@ const { fetchRemovalImpact } = await import('../src/features/team/services/teamS
 const { useBookingStore } = await import('../src/features/booking/bookingStore.ts');
 const { costOf, costRows } = await import('../src/features/settlement/utils/costs.ts');
 const { headCount } = await import('../src/features/settlement/utils/split.ts');
+const { daysUntil } = await import('../src/features/attendance/utils/matchWhen.ts');
 const { readAll } = await import('../src/lib/readAll.ts');
 
 // 경기 1300개(매일 하나), 경기마다 12명 참석 = 투표 15600줄. 나는 모든 경기에 나와 한 골 한 도움씩
@@ -101,7 +102,8 @@ for (const cap of [1000, 700]) { // 서버 상한이 우리가 묻는 크기보�
   server.tables = { ...all, matches: [m('early', 2, 'completed'), m('paid', 3, 'completed'), m('soon', 1, 'open'), m('locked', 1, 'locked'), m('on', -1, 'open'), m('auto', -5, 'open')], settlements: [{ ...all.settlements[0], match_id: 'paid' }] };
   await useSettlementStore.getState().load('A', 'm1');
   const ids = () => useSettlementStore.getState().pendingMatches.map((p) => [p.matchId, p.daysSince]);
-  assert.deepEqual(ids().sort(), [['auto', 0], ['early', 0], ['on', 0]], '정산할 경기 고르기');
+  const day = (h) => Math.max(0, -daysUntil(new Date(Date.now() + h * 3600_000).toISOString())); // 자정을 넘긴 새벽에는 어제 경기다
+  assert.deepEqual(ids().sort(), [['auto', day(-5)], ['early', 0], ['on', day(-1)]], '정산할 경기 고르기');
   server.broken = (table) => table === 'matches';
   await useSettlementStore.getState().load('A', 'm1');
   assert.ok(useSettlementStore.getState().error, '경기를 못 읽었는데 정산할 경기가 없다고 함');

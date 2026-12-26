@@ -192,7 +192,7 @@ function Detail({ match: m, navigation, reload, onLike }: { match: OpenMatch; na
       <KeyboardAvoidingView style={styles.fill} behavior="padding">
         <ScrollView ref={scroll} style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <MatchHero start={m.start} title={m.title} place={m.place} ticket={plain ? { label: days === 0 ? '오늘' : `D-${days}`, on: true } : ticket} tags={[`${m.size}v${m.size}`, m.region, m.approval ? '팀장 확인 후 참석' : '바로 참석']} />
-          <Segmented solid style={styles.tabs} accessibilityLabel="경기 상세 보기" value={tab} onChange={setTab} options={[{ key: 'people', label: `참여자 (${m.count}/${m.capacity})` }, { key: 'info', label: '정보' }, { key: 'chat', label: '채팅' }] as const} />
+          <Segmented style={styles.tabs} accessibilityLabel="경기 상세 보기" value={tab} onChange={setTab} options={[{ key: 'people', label: `참여자 (${m.count}/${m.capacity})` }, { key: 'info', label: '정보' }, { key: 'chat', label: '채팅' }] as const} />
 
           {tab === 'people' && (
             <>

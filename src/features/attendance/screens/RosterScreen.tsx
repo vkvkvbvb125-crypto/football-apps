@@ -7,6 +7,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Avatar } from '../../../components/Avatar';
 import { EmptyState } from '../../../components/EmptyState';
 import { ForestSurface } from '../../../components/ForestSurface';
+import { ProgressBar } from '../../../components/ProgressBar';
 import { PrimaryButton } from '../../../components/PrimaryButton';
 import { Segmented } from '../../../components/Segmented';
 import { StackHeader } from '../../../components/StackHeader';
@@ -19,8 +20,8 @@ import { notifyTeam } from '../../notifications/services/pushService';
 import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { useAttendanceStore } from '../stores/attendanceStore';
-import { resolveCapacity } from '../utils/capacity';
-import { matchWhen } from '../utils/matchWhen';
+import { resolveCapacity, seatText } from '../utils/capacity';
+import { closingText, isVoteClosed, matchWhen } from '../utils/matchWhen';
 import type { AttendanceStatus } from '../../../types/database';
 
 type TabKey = AttendanceStatus | 'pending';
@@ -63,6 +64,7 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
 
   const isAdmin = activeTeam.role === 'admin';
   const when = matchWhen(match.match_date);
+  const closed = isVoteClosed(match);
   const shown = lists[tab];
 
   const remindIds = lists.pending.map((m) => m.userId).filter((id) => id !== myUserId); // 내게는 보내지 않는다
@@ -89,9 +91,8 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
             <Text style={styles.confirmed}>참석 확정</Text>
             <Text style={styles.total}><Text style={styles.count}>{cap.attendCount}</Text> / {capacity}명</Text>
           </View>
-          <View style={styles.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: capacity, now: cap.attendCount }}>
-            <View style={[styles.fill, { width: `${Math.min(100, (cap.attendCount / Math.max(1, capacity)) * 100)}%` }]} />
-          </View>
+          <ProgressBar now={cap.attendCount} max={capacity} />
+          <Text style={styles.left}>{closed ? '투표 마감' : [seatText(cap, capacity, 0), closingText(match)].filter(Boolean).join(' · ')}</Text>
         </ForestSurface>
 
         <Segmented
@@ -121,14 +122,14 @@ export function RosterScreen({ navigation, route }: NativeStackScreenProps<any>)
         )}
       </ScrollView>
       <View style={styles.footer}>
-        {members.length === 0 ? null : lists.pending.length === 0 ? (
+        {members.length === 0 || closed ? null : lists.pending.length === 0 ? (
           <Text style={styles.done}>모든 팀원이 투표했어요.</Text>
         ) : !isAdmin ? null : remindIds.length === 0 ? (
           <Text style={styles.done}>나만 아직 투표하지 않았어요.</Text>
         ) : (
           <PrimaryButton
             icon="bell"
-            label="미응답자에게 알림 보내기"
+            label={remind === 'sent' ? '알림을 보냈어요' : `미응답 ${remindIds.length}명에게 알림 보내기`}
             loadingLabel="보내는 중"
             loading={remind === 'sending'}
             done={remind === 'sent'}
@@ -150,8 +151,7 @@ const styles = StyleSheet.create({
   confirmed: { color: colors.text, ...font.section, fontSize: 18 },
   total: { color: colors.text, ...font.body, lineHeight: 40 },
   count: { ...font.num, fontSize: 36, lineHeight: 40, fontWeight: '800', letterSpacing: -2 },
-  track: { height: 8, borderRadius: 4, backgroundColor: '#FFFFFF20', overflow: 'hidden', marginBottom: 8 },
-  fill: { height: '100%', borderRadius: 4, backgroundColor: colors.green },
+  left: { marginTop: 8, color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24 },
   tabs: { marginTop: 16, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 },
   names: { flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: 8 },

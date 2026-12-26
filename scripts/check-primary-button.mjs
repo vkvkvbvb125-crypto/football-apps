@@ -11,15 +11,15 @@ const NOT_BUTTON = {
   'components/PrimaryButton.tsx': ['mint'], // 주 버튼 그 자체
   'features/attendance/components/VoteButtons.tsx': ['main'], // 참석 투표 — 같은 면(MintFace)을 쓴다
   // 고른 상태: 체크·스위치·탭·날짜·시각·요일·등번호
-  'components/CheckBox.tsx': ['on'], 'components/SwitchRow.tsx': ['on'], 'components/Segmented.tsx': ['solid'], 'components/ListGroup.tsx': ['tileOn'],
+  'components/CheckBox.tsx': ['on'], 'components/SwitchRow.tsx': ['on'], 'components/ListGroup.tsx': ['tileOn'],
   'features/attendance/components/CalendarGrid.tsx': ['chosen', 'dot'], 'features/attendance/components/TimeWheelPicker.tsx': ['pillActive'],
   'features/team/components/RegularMatchSheet.tsx': ['dayOn'], 'features/assignment/components/TeamBoard.tsx': ['surnameOn'],
   // 작은 표시: 알림 점·D-day·도장·쪽 번호
   'components/TabHeader.tsx': ['dot'], 'features/notifications/NotificationsScreen.tsx': ['dot'], 'features/onboarding/screens/OnboardingScreen.tsx': ['dotOn', 'fill'],
-  'features/announcements/screens/AnnouncementsScreen.tsx': ['stamp'], 'features/attendance/screens/MatchDetailScreen.tsx': ['stamp'], 'features/matchday/components/Arena.tsx': ['stamp'],
-  'features/discover/components/MatchTile.tsx': ['ticket'], 'features/settlement/screens/CostsScreen.tsx': ['ticket'], 'features/home/components/MatchHero.tsx': ['dday'], 'features/offline/SavedScheduleScreen.tsx': ['dday'],
+  'features/announcements/screens/AnnouncementsScreen.tsx': ['stamp'], 'features/matchday/components/Arena.tsx': ['stamp'],
+  'features/discover/components/MatchTile.tsx': ['ticket'], 'features/home/components/MatchHero.tsx': ['dday'], 'features/offline/SavedScheduleScreen.tsx': ['dday'],
   // 막대
-  'features/attendance/screens/RosterScreen.tsx': ['fill'], 'features/profile/ProfileScreen.tsx': ['fill'], 'features/settlement/screens/SettlementScreen.tsx': ['fill'], 'features/profile/RecordsScreen.tsx': ['bar'], 'features/skill/BalanceCard.tsx': ['fill'],
+  'components/ProgressBar.tsx': ['fill'], 'features/profile/ProfileScreen.tsx': ['fill'], 'features/profile/RecordsScreen.tsx': ['bar'], 'features/skill/BalanceCard.tsx': ['fill'],
   // 아이콘 버튼: 채팅 보내기(둥근 화살표)
   'features/discover/screens/OpenMatchScreen.tsx': ['send'],
 };

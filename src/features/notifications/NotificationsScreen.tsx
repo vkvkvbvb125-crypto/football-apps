@@ -86,7 +86,7 @@ export function NotificationsScreen({ navigation }: any) {
         )}
       </ScrollView>
       {notifications.length > 0 && (
-        <View style={styles.foot}><PrimaryButton icon="settings" label="알림 설정" onPress={settings} /></View>
+        <View style={styles.foot}><PrimaryButton quiet icon="settings" label="알림 설정" onPress={settings} /></View>
       )}
     </SafeAreaView>
   );

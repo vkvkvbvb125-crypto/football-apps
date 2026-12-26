@@ -31,14 +31,17 @@ import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { matchTypeChip } from '../components/ScheduleRow';
+import { SeatProgress } from '../components/SeatProgress';
 import { VoteButtons } from '../components/VoteButtons';
 import type { MatchWithVotes } from '../services/attendanceService';
 import { fetchMatchWeather, type MatchWeather } from '../services/weatherService';
 import { isActiveTeamMatch, useAttendanceStore } from '../stores/attendanceStore';
 import { attendButtonLabel, resolveCapacity } from '../utils/capacity';
-import { daysUntil, isVoteClosed, matchWhen } from '../utils/matchWhen';
+import { daysUntil, isVoteClosed, matchWhen, voteDeadlineText } from '../utils/matchWhen';
 import { rainChance, shouldSuggestIndoor, weatherSummary } from '../utils/matchWeather';
 import { voteWithToast } from '../voteToast';
+
+const VOTE = { attend: '참석', undecided: '보류', absent: '불참' } as const;
 
 /** 좌표가 있고 곧 열릴 경기의 예보. 'none' = 좌표가 없거나 지난 경기라 보여 줄 것이 없다 */
 function useForecast(match?: MatchWithVotes): 'none' | 'early' | 'loading' | 'failed' | MatchWeather {
@@ -106,10 +109,10 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
   const type = matchTypeChip(match).label;
   const cap = resolveCapacity(match.votes, match.capacity, members.length, activeTeam.membershipId);
   const myVote = match.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status ?? null;
-  const locked = isVoteClosed(match) || deleting;
+  const closed = isVoteClosed(match);
+  const locked = closed || deleting;
   const people = cap.confirmed.map((id) => ({ id, name: members.find((m) => m.id === id)?.displayName ?? '' }));
   const hasVenue = !!match.location && !match.location_pending;
-  const deadline = match.vote_deadline ? matchWhen(match.vote_deadline) : null;
   const weather = typeof forecast === 'object' ? forecast : null;
   const rainy = isAdmin && shouldSuggestIndoor({ weather, isOutdoor: hasVenue && !match.place_category?.includes('실내'), daysUntil: daysUntil(match.match_date) });
   const rainDecision = rainDecisions.get(match.id);
@@ -201,12 +204,17 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
             </View>
             <AvatarStack people={people} max={locked ? 2 : 4} />
           </View>
-          <VoteButtons solid myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} disabled={locked} onVote={(status) => voteWithToast(match.id, status)} />
+          <SeatProgress match={match} memberCount={members.length} />
+          {closed ? (
+            <Text style={styles.mine}>{myVote ? `내 응답 · ${cap.myWaitPosition > 0 ? `대기 ${cap.myWaitPosition}번` : VOTE[myVote]}` : '이 경기에는 응답하지 않았어요'}</Text>
+          ) : (
+            <VoteButtons solid myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} disabled={locked} onVote={(status) => voteWithToast(match.id, status)} />
+          )}
         </ForestSurface>
 
         <SectionTitle title="경기 안내" action="참석 명단" onAction={() => go('Roster')} />
         <ListGroup>
-          <ListRow icon="alarm-clock" title="투표 마감" sub={deadline ? `${deadline.date} ${deadline.time}${isVoteClosed(match) ? ' · 마감됐어요' : ''}` : '마감 없이 받고 있어요'} />
+          <ListRow icon="alarm-clock" title="투표 마감" sub={voteDeadlineText(match)} />
           {forecast !== 'none' && <ListRow icon="cloud-sun" title="날씨" sub={weatherText} />}
           {hasVenue ? (
             <ListRow icon="map-pin" title="구장 정보" sub={match.location!} onPress={() => setVenueOpen(true)} />
@@ -270,8 +278,8 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bgRoot },
   content: { paddingHorizontal: size.inset, paddingBottom: 16 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 24 },
-  stamp: { flexShrink: 1, backgroundColor: colors.green, borderRadius: 6, paddingHorizontal: 8 },
-  stampText: { color: colors.onGreen, fontSize: 12, lineHeight: 24, fontWeight: '800', fontStyle: 'italic' },
+  stamp: { flexShrink: 1, backgroundColor: colors.fillMuted, borderRadius: 6, paddingHorizontal: 8 },
+  stampText: { color: colors.text, fontSize: 12, lineHeight: 24, fontWeight: '800', fontStyle: 'italic' },
   date: { color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24 },
   time: { alignSelf: 'flex-start', marginTop: 16, paddingRight: 8, color: colors.text, fontSize: 40, lineHeight: 40, fontWeight: '800', letterSpacing: -2.4, ...font.num },
   place: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginTop: 8 },
@@ -283,6 +291,7 @@ const styles = StyleSheet.create({
   countLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   countNum: { color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
   countTotal: { color: colors.textBody, fontSize: 13, fontWeight: '500', ...font.num },
+  mine: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   rain: { marginTop: 8, padding: 16, borderRadius: radius.card, backgroundColor: colors.card },
   rainTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   rainText: { color: colors.textMuted, ...font.sub, lineHeight: 24 },
@@ -292,6 +301,6 @@ const styles = StyleSheet.create({
   matchday: { marginTop: 16 },
   menuHint: { color: colors.textMuted, ...font.sub, ...font.num, lineHeight: 24, marginBottom: 8 },
   menuLine: { height: 1, backgroundColor: colors.border, marginTop: 8, marginBottom: 16 },
-  danger: { minHeight: size.controlLg, borderRadius: radius.button, alignItems: 'center', justifyContent: 'center', backgroundColor: '#42262A' },
+  danger: { alignSelf: 'center', minHeight: 48, paddingHorizontal: 24, alignItems: 'center', justifyContent: 'center' },
   dangerText: { color: colors.danger, ...font.button, lineHeight: 24 },
 });

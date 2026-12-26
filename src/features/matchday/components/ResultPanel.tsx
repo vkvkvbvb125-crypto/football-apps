@@ -57,12 +57,12 @@ export function ResultPanel({ v, match, isAdmin, me, confirmed, sideOf, settled,
   return (
     <>
       {auto && (
-        <View style={styles.note}>
+        <View style={[styles.note, !isAdmin && styles.noteAlone]}>
           <Text style={styles.noteText}>시작한 지 4시간이 지나 자동으로 끝났어요.</Text>
           {isAdmin && <Pressable onPress={onFix} accessibilityRole="button" style={styles.fix}><Text style={styles.fixText}>점수 수정</Text></Pressable>}
         </View>
       )}
-      <ScoreBoard sides={v.sides} scoreKey={v.scoreKey} top={<Text style={styles.eyebrow}>{auto ? 'AUTO SAVE' : 'FULL TIME'}</Text>}>
+      <ScoreBoard sides={v.sides} scoreKey={v.scoreKey} top={<Text style={styles.eyebrow}>{auto ? '자동 종료' : '경기 종료'}</Text>}>
         <Text style={[styles.outcome, !recorded && styles.blank]}>{!recorded ? '기록된 점수가 없어요' : winner ? `${v.sides.find((s) => s.key === winner)!.label} 승리` : '무승부'}</Text>
         <View style={styles.divider} />
         <Text style={styles.where}>{matchWhen(match.match_date).date} · {match.location || '장소 미정'}</Text>
@@ -70,9 +70,9 @@ export function ResultPanel({ v, match, isAdmin, me, confirmed, sideOf, settled,
 
       <SectionTitle title="오늘의 MVP" action={candidates.length === 0 ? undefined : myPick ? '변경' : '선택하기'} onAction={() => setPicking(true)} />
       <Pressable disabled={candidates.length === 0} onPress={() => setPicking(true)} accessibilityRole="button" scaleOnPress={false} style={styles.mvp}>
-        <Image source={trophy} accessible={false} resizeMode="contain" style={styles.trophy as ImageStyle} />
+        <Image source={trophy} accessible={false} resizeMode="contain" style={[styles.trophy, best.length > 0 && styles.trophyWon] as ImageStyle[]} />
         <View style={styles.mvpBody}>
-          <Text style={styles.mvpName}>{best.length > 0 ? best.map(v.nameOf).join(', ') : candidates.length > 0 ? 'MVP를 선택해 주세요' : '고를 참석자가 없어요'}</Text>
+          <Text style={[styles.mvpName, best.length > 0 && styles.mvpWon]}>{best.length > 0 ? best.map(v.nameOf).join(', ') : candidates.length > 0 ? 'MVP를 선택해 주세요' : '고를 참석자가 없어요'}</Text>
           <Text style={styles.mvpSub}>
             {best.length > 0 ? `${best.length > 1 ? '공동 ' : ''}${votesOf(best[0])}표 · ${myPick ? `나는 ${v.nameOf(myPick)} 선수를 골랐어요` : '아직 내 표가 없어요'}` : candidates.length > 0 ? '함께 뛴 사람 중 한 명을 고를 수 있어요.' : '참석한 사람이 있어야 고를 수 있어요.'}
           </Text>
@@ -129,18 +129,21 @@ export function ResultPanel({ v, match, isAdmin, me, confirmed, sideOf, settled,
 const styles = StyleSheet.create({
   // .little
   note: { paddingHorizontal: 16, paddingTop: 16, marginBottom: 16, borderRadius: 13, backgroundColor: colors.greenSurface },
+  noteAlone: { paddingBottom: 16 }, // 팀원에게는 아래 단추가 없어 여백을 직접 둔다
   noteText: { color: colors.green, ...font.sub, lineHeight: 24 },
   fix: { alignSelf: 'flex-start', minHeight: 44, marginTop: -8, // 누르는 칸은 44, 보이는 간격은 시안대로
     justifyContent: 'center' },
   fixText: { color: colors.green, ...font.sub, fontWeight: '800', lineHeight: 24 },
-  eyebrow: { color: colors.iconTile, fontSize: 11, lineHeight: 24, fontWeight: '800', letterSpacing: 1.2, textAlign: 'center' },
-  outcome: { color: colors.green, ...font.section, fontWeight: '800', textAlign: 'center', marginTop: 8 },
-  blank: { color: colors.textBody },
+  eyebrow: { color: colors.iconTile, fontSize: 11, lineHeight: 24, fontWeight: '800', letterSpacing: -0.4, textAlign: 'center' },
+  outcome: { color: colors.green, ...font.lead, textAlign: 'center', marginTop: 8 },
+  blank: { color: colors.textBody, ...font.section },
   divider: { height: 1, marginTop: 16, backgroundColor: '#ffffff17' },
   where: { marginTop: 8, color: colors.textBody, ...font.sub, ...font.num, lineHeight: 24, textAlign: 'center' },
   // .accountline + .cupArt
   mvp: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 16, borderRadius: 16, backgroundColor: colors.card },
   trophy: { width: 64, height: 64 },
+  trophyWon: { width: 88, height: 88 },
+  mvpWon: { ...font.lead },
   mvpBody: { flex: 1, minWidth: 0 },
   mvpName: { color: colors.text, fontSize: 16, lineHeight: 24, fontWeight: '700', letterSpacing: -0.6 },
   mvpSub: { color: colors.textMuted, fontSize: 12, lineHeight: 16, letterSpacing: -0.4, ...font.num },

@@ -90,7 +90,7 @@ export function DiscoverScreen({ navigation, route }: any) {
     const over = isMatchOver(m, now);
     const ticket: Ticket = over ? { label: '지난 경기', on: false }
       : now >= Date.parse(m.match_date) ? { label: '경기 중', on: true }
-      : { label: s.look === 'yes' ? '참석 예정' : s.label, on: s.look === 'yes' || s.label === '투표하기' };
+      : { label: s.look === 'yes' ? '참석 예정' : s.label, on: s.label === '투표하기' };
     const type = matchTypeChip(m).label;
     return { id: m.id, start: m.match_date, over, mine: s.look === 'yes' || s.label.startsWith('대기'), view: (
       <MatchTile start={m.match_date} place={m.location || '장소 미정'} ticket={ticket} tag={type} count={s.confirmed} capacity={m.capacity} name={type} onPress={() => navigation.navigate('MatchDetail', { matchId: m.id })} />
@@ -141,7 +141,7 @@ export function DiscoverScreen({ navigation, route }: any) {
           : <IconButton bare icon="calendar-days" label="월간 일정" onPress={() => navigation.navigate('Attendance')} />}
       />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.green} colors={[colors.green]} />}>
-        <Segmented solid options={tabs} value={tab} onChange={setTab} accessibilityLabel="경기 목록" />
+        <Segmented options={tabs} value={tab} onChange={setTab} accessibilityLabel="경기 목록" />
         {searching && <View style={styles.search}><SearchField autoFocus label="경기 검색" placeholder="경기 이름이나 구장" value={query} onChangeText={(t) => { setQuery(t); if (tab === 'mine') setTab('all'); }} maxLength={40} /></View>}
         {fromOpen && tab !== 'mine' ? (
           <View style={styles.strip}>

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { AttendanceStatus } from '../../../types/database';
 import { isOffline } from '../../auth/authErrors';
 import { isMatchOver } from '../../matchday/utils/matchday';
-import { matchWhen } from '../utils/matchWhen';
+import { isVoteClosed, matchWhen } from '../utils/matchWhen';
 import { isActiveTeam, useTeamStore } from '../../team/stores/teamStore';
 import { useAuthStore } from '../../auth/stores/authStore';
 import { notifyPromotion, notifyTeamOrTell } from '../../notifications/services/pushService';
@@ -73,6 +73,16 @@ function tellCancelled(team: { id: string; name: string }, m: CancelledMatch) {
  */
 const unsure = new Map<string, { team: { id: string; name: string }; match: CancelledMatch }>();
 
+type Vote = MatchWithVotes['votes'][number];
+/**
+ * 아직 서버 답을 기다리는 내 투표. 화면에는 고른 값(want)을 먼저 보이고, 실패하면 서버에 남은 표(kept)로 되돌린다.
+ * 한 경기에는 요청을 하나씩만 보낸다 — 이어서 누르면 앞 답을 받은 뒤 마지막에 고른 것만 보낸다. 점검: node scripts/check-optimistic.mjs
+ */
+interface Casting { matchId: string; memberId: string; want: AttendanceStatus; kept: Vote | undefined; at: string; done: Promise<void> }
+const casting = new Map<string, Casting>();
+const withVote = (m: MatchWithVotes, memberId: string, vote: Vote | undefined): MatchWithVotes => ({ ...m, votes: [...m.votes.filter((v) => v.team_member_id !== memberId), ...(vote ? [vote] : [])] });
+const wanted = (c: Casting) => (c.kept?.status === c.want ? c.kept : ({ ...c.kept, team_member_id: c.memberId, status: c.want, updated_at: c.at } as Vote));
+
 export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   teamId: null,
   matches: [],
@@ -91,7 +101,9 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
       // 활성 팀 경기만 쓴다
       if (!stillActive()) return;
       const mine = matches.filter((m) => m.team_id === teamId);
-      set({ teamId, matches: mine, loaded: true });
+      // 투표를 보내는 사이 도착한 일정이 방금 고른 것을 옛 표로 덮지 않게
+      const shown = [...casting.values()].reduce((list, c) => list.map((m) => (m.id === c.matchId ? withVote(m, c.memberId, wanted(c)) : m)), mine);
+      set({ teamId, matches: shown, loaded: true });
       for (const [id, c] of unsure) {
         if (c.team.id !== teamId || mine.some((m) => m.id === id)) continue;
         unsure.delete(id);
@@ -222,21 +234,48 @@ export const useAttendanceStore = create<AttendanceState>((set, get) => ({
   vote: async (matchId, status) => {
     const activeTeam = useTeamStore.getState().activeTeam;
     if (!activeTeam) return;
+    const memberId = activeTeam.membershipId;
     const match = get().matches.find((m) => m.id === matchId);
-    const current = match?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status;
-    if (current === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
-    try {
-      await castVoteRequest(matchId, activeTeam.membershipId, status);
-      // 참석을 취소했으면 서버에 승격 알림을 부탁한다. 누구에게 보낼지는 서버 기록(waitlist_promotions)이 정한다.
-      if (current === 'attend') {
-        notifyPromotion({ matchId }).catch(() => {
-          // 알림 실패는 조용히 무시 (투표 자체는 이미 성공)
-        });
-      }
-      if (isActiveTeam(activeTeam.team.id)) await get().loadMatches();
-    } catch (err) {
-      if (isActiveTeam(activeTeam.team.id)) set({ error: errorText(err, '투표에 실패했습니다.') });
+    if (!match) return;
+    if (isVoteClosed(match)) return set((s) => ({ matches: [...s.matches] })); // 화면을 켜 둔 사이 마감됐다 — 다시 그려 버튼을 잠근다
+    const kept = match.votes.find((v) => v.team_member_id === memberId);
+    if (kept?.status === status) return; // 같은 버튼을 다시 눌러도 대기 순번이 바뀌지 않게
+    const show = (c: Casting) => set((s) => ({ matches: s.matches.map((m) => (m.id === matchId ? withVote(m, memberId, wanted(c)) : m)) }));
+
+    const key = `${matchId} ${memberId}`;
+    const going = casting.get(key);
+    if (going) {
+      going.want = status;
+      going.at = new Date().toISOString();
+      show(going);
+      return going.done;
     }
+    const cast: Casting = { matchId, memberId, want: status, kept, at: new Date().toISOString(), done: Promise.resolve() };
+    casting.set(key, cast);
+    show(cast);
+    const send = async () => {
+      let unsure = false; // 답을 못 들은 요청은 서버에 저장됐을 수도 있다
+      while (unsure || cast.kept?.status !== cast.want) {
+        const sent = cast.want;
+        try {
+          await castVoteRequest(matchId, memberId, sent);
+          // 참석을 취소했으면 서버에 승격 알림을 부탁한다. 누구에게 보낼지는 서버 기록(waitlist_promotions)이 정한다.
+          if (cast.kept?.status === 'attend' && sent !== 'attend') notifyPromotion({ matchId }).catch(() => {}); // 알림 실패는 조용히 무시 (투표 자체는 이미 성공)
+          cast.kept = { ...cast.kept, team_member_id: memberId, status: sent, updated_at: cast.at } as Vote;
+          unsure = false;
+        } catch (err) {
+          unsure = true;
+          if (cast.want !== sent) continue; // 그 사이 다른 것을 골랐다 — 마지막에 고른 것으로 다시 보낸다
+          set((s) => ({ matches: s.matches.map((m) => (m.id === matchId ? withVote(m, memberId, cast.kept) : m)) }));
+          if (isActiveTeam(activeTeam.team.id)) set({ error: errorText(err, '투표에 실패했습니다.') });
+          return;
+        }
+        // 다시 불러오는 동안 또 누르면 한 번 더 돈다
+        if (cast.kept.status === cast.want && isActiveTeam(activeTeam.team.id)) await get().loadMatches();
+      }
+    };
+    cast.done = send().finally(() => casting.delete(key));
+    return cast.done;
   },
 }));
 

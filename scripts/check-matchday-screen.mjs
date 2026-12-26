@@ -126,7 +126,7 @@ await check('40 종료 — 확인 뒤 한 번만 저장, 실패하면 그대로,
   finishOk = true;
   await press(r, '결과 확정', 2);
   assert.deepEqual(statuses, [['g1', 'completed'], ['g1', 'completed']]);
-  assert.ok(shows(r, 'FULL TIME') && !shows(r, '경기를 종료할까요?'));
+  assert.ok(shows(r, '경기 종료') && !shows(r, '경기를 종료할까요?'));
   await press(r, '이 경기 정산하기');
   assert.deepEqual(navs.at(-1), ['SettlementForm', { matchId: 'g1' }]);
   stopped(); await close(r);
@@ -247,7 +247,7 @@ await check('자책골 — 저장되지 않는 구분을 저장되는 것처럼 
 });
 await check('40 팀원 — 결과는 보이고 정산하기·점수 수정은 없다', async () => {
   const r = await open('member', { match: matchAt(-2, { status: 'completed' }) });
-  assert.ok(shows(r, 'FULL TIME'));
+  assert.ok(shows(r, '경기 종료'));
   for (const b of ['정산하기', '점수 수정', '결과 확정']) assert.ok(!has(r, b), b);
   await close(r);
 });

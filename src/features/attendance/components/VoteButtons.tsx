@@ -35,7 +35,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, att
       {OPTIONS.map((o) => {
         const on = myVote === o.status;
         const wait = on && o.status === 'attend' && waiting;
-        const main = !wait && (on || (!myVote && !disabled && o.status === 'attend'));
+        const main = !wait && !disabled && (on || (!myVote && o.status === 'attend')); // 마감된 뒤에는 누를 곳이 아니라 민트를 쓰지 않는다
         const ink = main ? colors.onGreen : wait ? colors.gold : colors.text;
         return (
           <Pressable
@@ -47,7 +47,7 @@ export function VoteButtons({ myVote, attendLabel, waiting, disabled, solid, att
             accessibilityRole="button"
             aria-selected={on}
             accessibilityState={{ selected: on, disabled }}
-            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, main && !disabled && styles.glow, wait && styles.wait, disabled && !on && styles.disabled]}
+            style={[styles.btn, solid && styles.solid, o.status === 'attend' && styles.first, main && styles.main, main && styles.glow, wait && styles.wait, disabled && !on && styles.disabled]}
           >
             {main && <MintFace round={styles.btn.borderRadius} />}
             {on && !wait && <Icon name="check" size={16} color={ink} strokeWidth={2.6} />}

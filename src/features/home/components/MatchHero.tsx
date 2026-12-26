@@ -13,7 +13,7 @@ const art = { ball: require('../../../kickday/assets/ball.png'), venue: require(
 
 export function ddayLabel(iso: string) {
   const d = daysUntil(iso);
-  return d === 0 ? 'TODAY' : d > 0 ? `D-${d}` : `D+${-d}`;
+  return d === 0 ? '오늘' : d > 0 ? `D-${d}` : `D+${-d}`;
 }
 
 interface Props {
@@ -29,13 +29,15 @@ interface Props {
   /** 참석 수 옆 짧은 투표 안내 */
   note?: string;
   people: { id: string; name: string }[];
+  /** 참석 수 아래 남은 자리 (SeatProgress) */
+  seats?: ReactNode;
   onPress: () => void;
   /** 있으면 공 대신 코트를 보이고 누르면 연다 */
   onVenue?: () => void;
   children: ReactNode;
 }
 
-export function MatchHero({ home = false, iso, kind, place, rain, going, capacity, note, people, onPress, onVenue, children }: Props) {
+export function MatchHero({ home = false, iso, kind, place, rain, going, capacity, note, people, seats, onPress, onVenue, children }: Props) {
   const { width, fontScale } = useWindowDimensions();
   const styles = home ? homeStyles : baseStyles;
   // 시안의 시각 글자는 화면 폭을 따라 커진다 (theme.css clamp(45px, 폭 15%, 58px)). 52 = 360 폭에서 시안 PNG 와 같은 높이가 되는 크기
@@ -76,6 +78,7 @@ export function MatchHero({ home = false, iso, kind, place, rain, going, capacit
         </View>
         <AvatarStack people={people} max={note && width / fontScale < 350 ? 2 : 4} />
       </View>
+      {seats}
       {children}
     </ForestSurface>
   );

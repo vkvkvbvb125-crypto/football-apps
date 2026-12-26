@@ -3,14 +3,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Image, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type ImageStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useHandoff } from '../../../lib/handoff';
 import { Appear, SkipAppear } from '../../../components/Appear';
 import { EmptyState } from '../../../components/EmptyState';
-import { Backdrop } from '../../../components/ForestSurface';
 import { ListGroup, ListRow, SectionTitle } from '../../../components/ListGroup';
 import { Pressable } from '../../../components/Pressable';
+import { PrimaryButton } from '../../../components/PrimaryButton';
+import { ProgressBar } from '../../../components/ProgressBar';
 import { Pulse, Skeleton, SkeletonCards } from '../../../components/Skeleton';
 import { StatusNote } from '../../../components/StatusNote';
 import { TabHeader } from '../../../components/TabHeader';
@@ -31,16 +31,18 @@ import { useHidden } from '../../../lib/deferredDelete';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { fetchMatchWeather } from '../../attendance/services/weatherService';
 import { rainChance } from '../../attendance/utils/matchWeather';
+import { SeatProgress } from '../../attendance/components/SeatProgress';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
 import type { MatchWithVotes } from '../../attendance/services/attendanceService';
 import { attendButtonLabel, resolveCapacity } from '../../attendance/utils/capacity';
-import { daysUntil, isVoteClosed } from '../../attendance/utils/matchWhen';
+import { isVoteClosed } from '../../attendance/utils/matchWhen';
 import { SavedScheduleScreen } from '../../offline/SavedScheduleScreen';
 import { useLiveMatch } from '../../matchday/useLiveMatch';
 import { openMatches } from '../../discover/openMatchService';
 import { homeScroll, targets } from '../../tour/tourStore';
 import { useHomeTour } from '../../tour/useHomeTour';
+import { InviteSheet } from '../../team/components/InviteSheet';
 import { MatchHero } from '../components/MatchHero';
 import { VenueInfoSheet } from '../components/VenueInfoSheet';
 
@@ -125,6 +127,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const loadPolls = usePollsStore((s) => s.loadPolls);
   const live = useLiveMatch();
   const [venueOpen, setVenueOpen] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const loadAll = () =>
     activeTeam
       ? Promise.all([loadMatches(), loadMembers(), loadSettlements(activeTeam.team.id, activeTeam.membershipId), loadAnnouncements(), loadPolls()])
@@ -159,9 +162,6 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const myVote = next?.votes.find((v) => v.team_member_id === activeTeam.membershipId)?.status ?? null;
   const me = members.find((m) => m.id === activeTeam.membershipId);
   const locked = !!next && isVoteClosed(next);
-  // 아직 안 눌렀고 오늘·내일 닫히면 참석 수 옆에 짧게 알린다 (정확한 시각은 경기 상세)
-  const closing = next?.vote_deadline && !locked && !myVote ? ['오늘 마감', '내일 마감'][daysUntil(next.vote_deadline)] : undefined;
-  const voteNote = locked ? '투표 마감' : closing;
   const people = (cap?.confirmed ?? []).map((id) => ({ id, name: members.find((m) => m.id === id)?.displayName ?? '' }));
   // 참석했고 구장이 정해졌을 때만 공 대신 코트 (README: 장소가 비었거나 미정이면 공 유지)
   const showVenue = myVote === 'attend' && !!next?.location && !next.location_pending;
@@ -169,6 +169,9 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
   const showLoading = !matchesLoaded && matches.length === 0;
   const showError = !showLoading && !!matchesError && matches.length === 0;
   const showEmpty = !showLoading && !showError && !next;
+  // 막 만든 팀의 팀장 — 첫 경기까지 남은 일을 센다. 경기를 한 번이라도 만들었으면 보통의 빈 홈이다
+  const starting = isAdmin && matches.length === 0;
+  const invited = members.length > 1;
 
   const myShare = current?.shares.find((s) => s.isMe && !s.paid && !s.markedPaid) ?? null;
   const toConfirm = current?.shares.filter((s) => s.markedPaid && !s.paid).length ?? 0;
@@ -275,7 +278,18 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 spotRef={targets.attend}
               />
             </Appear>
-            {isAdmin && <Appear index={1}>
+            {starting && <Appear index={1}>
+              <SectionTitle title={`팀 준비 3단계 중 ${invited ? 2 : 1}단계 완료`} />
+              <ProgressBar now={invited ? 2 : 1} max={3} />
+              <Text style={styles.left}>{invited ? '첫 경기만 만들면 준비가 끝나요.' : '팀원 초대와 첫 경기 만들기가 남았어요.'}</Text>
+              <ListGroup>
+                <ListRow icon="circle-check" title="팀 만들기" value="완료" />
+                <ListRow icon={invited ? 'circle-check' : 'user-plus'} title="팀원 초대" value={invited ? '완료' : '남음'} />
+                <ListRow icon="calendar-plus" title="첫 경기 만들기" value="남음" />
+              </ListGroup>
+              {!invited && <PrimaryButton quiet icon="user-plus" label="이어서 팀원 초대하기" onPress={() => setInviting(true)} style={styles.go} />}
+            </Appear>}
+            {isAdmin && !starting && <Appear index={1}>
               <SectionTitle title="팀 준비" />
               <ListGroup>
                 <ListRow icon="user-plus" title="팀원 초대" sub="초대 코드를 전달해 보세요." onPress={() => navigation.navigate('Team')} />
@@ -306,7 +320,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               rain={rain}
               going={cap.attendCount}
               capacity={capacity}
-              note={voteNote}
+              note={locked ? '투표 마감' : undefined}
+              seats={<SeatProgress match={next} memberCount={members.length} />}
               people={people}
               onPress={() => navigation.navigate('MatchDetail', { matchId: next.id })}
               onVenue={showVenue ? () => setVenueOpen(true) : undefined}
@@ -324,8 +339,8 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               <View style={styles.note}>
                 <StatusNote
                   text={cap.myWaitPosition > 0
-                    ? `대기 ${cap.myWaitPosition}번으로 저장했어요. 자리가 나면 참석으로 바뀌어요.`
-                    : `참석으로 저장했어요.${showVenue ? ' 코트를 누르면 구장 정보를 볼 수 있어요.' : ''}`}
+                    ? `대기 ${cap.myWaitPosition}번이에요. 자리가 나면 참석으로 바뀌어요.`
+                    : showVenue ? '참석이에요. 코트를 누르면 구장 정보가 나와요.' : '참석이에요.'}
                 />
               </View>
             )}
@@ -341,7 +356,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 ] as [IconName, string, () => void, (typeof targets)['settle']?][]
               ).map(([icon, label, go, spot]) => (
                 <Pressable key={label} ref={spot} style={styles.quickTile} onPress={go} accessibilityRole="button">
-                  <EvenIcon name={icon} box={24} color={colors.green} />
+                  <EvenIcon name={icon} box={24} color={colors.text} />
                   <Text style={styles.quickText}>{label}</Text>
                 </Pressable>
               ))}
@@ -350,22 +365,12 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
             {belowBanner && banner && (
               <Appear index={1}>
                 <Pressable style={styles.cta} onPress={banner.go} accessibilityRole="button">
-                  <Backdrop>
-                    <Defs>
-                      <LinearGradient id="ctaLin" x1="0" y1="0" x2="1" y2="1">
-                        <Stop offset="0" stopColor={colors.greenSurface} />
-                        <Stop offset="1" stopColor={colors.card} />
-                      </LinearGradient>
-                    </Defs>
-                    <Rect width="100%" height="100%" fill="url(#ctaLin)" />
-                  </Backdrop>
-                  {/* 배경 SVG 위로 올라오게 View 로 감싼다 (웹은 위치가 정해진 요소가 위) */}
-                  <View><Icon name={banner.icon} size={28} color={colors.iconTint} /></View>
+                  <Icon name={banner.icon} size={24} color={colors.textBody} />
                   <View style={styles.ctaBody}>
                     <Text style={styles.ctaTitle} numberOfLines={2}>{banner.title}</Text>
                     <Text style={styles.ctaSub}>{banner.sub}</Text>
                   </View>
-                  <View><Icon name="chevron-right" size={16} color={colors.text} /></View>
+                  <Icon name="chevron-right" size={16} color={colors.textBody} />
                 </Pressable>
               </Appear>
             )}
@@ -381,6 +386,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
                 <Pressable key={label} ref={spot} style={styles.link} onPress={go} accessibilityRole="button">
                   <Icon name={icon} size={16} color={colors.textMuted} />
                   <Text style={styles.linkText}>{label}</Text>
+                  <Icon name="chevron-right" size={14} color={colors.textMuted} />
                 </Pressable>
               ))}
             </Appear>}
@@ -407,6 +413,7 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
         <TabBarSpace />
       </ScrollView>
       </SkipAppear.Provider>
+      {starting && <InviteSheet visible={inviting} onClose={() => setInviting(false)} />}
       {next && showVenue && <VenueInfoSheet match={next} capacity={capacity} visible={venueOpen} onClose={() => setVenueOpen(false)} onRecord={isAdmin ? () => isActiveTeamMatch(next.id) && navigation.navigate('Booking', { matchId: next.id }) : undefined} />}
     </SafeAreaView>
   );
@@ -432,6 +439,8 @@ const styles = StyleSheet.create({
   emptyTop: { flexGrow: 1, justifyContent: 'center', marginHorizontal: -16 },
   memberEmpty: { ...raised, marginVertical: 'auto', borderRadius: radius.hero, backgroundColor: colors.cardForest },
   memberArt: { width: '100%', maxWidth: 360, height: 168, marginBottom: 16 },
+  left: { marginVertical: 8, color: colors.textBody, ...font.body, lineHeight: 24 },
+  go: { marginTop: 16 },
   emptyArt: { width: 280, maxWidth: '89%', height: 144, marginBottom: 12 },
 
   quick: { flexDirection: 'row', gap: 8, marginTop: 16, marginBottom: 16 },
@@ -439,13 +448,13 @@ const styles = StyleSheet.create({
   quickTile: { ...raised, flex: 1, minHeight: 72, borderRadius: 14, backgroundColor: colors.cardAlt, alignItems: 'center', justifyContent: 'center', gap: 8 },
   quickText: { color: colors.textBody, fontSize: 14, lineHeight: 20, fontWeight: '600', letterSpacing: -0.3 },
 
-  cta: { minHeight: 72, borderRadius: 16, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, gap: 12, borderWidth: 1, borderColor: colors.heroBorder },
+  cta: { ...raised, minHeight: 72, borderRadius: 16, flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 16, gap: 16, backgroundColor: colors.card },
   ctaBody: { flex: 1, minWidth: 0 },
   ctaTitle: { color: colors.text, ...font.cardTitle, fontSize: 16, lineHeight: 24 },
   ctaSub: { color: colors.textBody, fontSize: 13, lineHeight: 20, fontWeight: '500', letterSpacing: -0.4 },
 
   rowLine: { borderTopWidth: 1, borderTopColor: colors.border },
-  links: { flexDirection: 'row', justifyContent: 'space-evenly', marginTop: 8 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', marginTop: 8 },
   link: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 8 },
-  linkText: { color: colors.textMuted, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
+  linkText: { color: colors.textBody, fontSize: 13, lineHeight: 24, fontWeight: '500', letterSpacing: -0.4 },
 });

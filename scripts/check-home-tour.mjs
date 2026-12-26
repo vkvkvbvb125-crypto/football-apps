@@ -197,15 +197,15 @@ assert.equal(step(), 'split');
 // 로그아웃하면 바로 사라지고, 앱을 껐다 켠 것처럼 다시 들어오면 남은 것부터. 다른 계정에는 옮겨 가지 않는다
 await out();
 assert.deepEqual([step(), useTour.getState().seen, cover().length], [null, null, 0]);
-signIn('other');
-await enter('admin', false);
-await later();
-assert.equal(step(), null, '다른 계정에 이어서 뜸');
-await out();
 signIn('busy');
 await enter('admin', false);
 await later();
 assert.equal(step(), 'settle', '남은 단계가 이어지지 않음');
+await out();
+signIn('other');
+await enter('admin', false);
+await later();
+assert.equal(step(), null, '다른 계정에 이어서 뜸');
 await close();
 
 // ── 7. 설정의 다시 보기: 본 사람도 처음부터 ──

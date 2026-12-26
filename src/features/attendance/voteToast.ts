@@ -4,6 +4,7 @@ import { showToast } from '../../components/Toast';
 import { OFFLINE_MESSAGE, useOnline } from '../../lib/online';
 import { useTeamStore } from '../team/stores/teamStore';
 import { useAttendanceStore } from './stores/attendanceStore';
+import { VOTE_CLOSED } from './utils/voteDeadline';
 import type { AttendanceStatus } from '../../types/database';
 
 const LABEL: Record<AttendanceStatus, string> = { attend: '참석', absent: '불참', undecided: '보류' };
@@ -20,5 +21,5 @@ export async function voteWithToast(matchId: string, status: AttendanceStatus, q
   if (useTeamStore.getState().activeTeam?.team.id !== team) return; // 그 사이 팀을 바꿨다 — 이전 팀 결과는 알리지 않는다
   const saved = myVote(matchId) === status;
   if (saved && quietOnSuccess) return; // 화면이 저장 결과를 따로 보여 준다
-  showToast({ message: saved ? `${LABEL[status]}${status === 'undecided' ? '로' : '으로'} 바꿨어요` : useOnline.getState().online ? '투표를 저장하지 못했어요. 다시 눌러 주세요' : OFFLINE_MESSAGE });
+  showToast({ message: saved ? `${LABEL[status]}${status === 'undecided' ? '로' : '으로'} 바꿨어요` : useAttendanceStore.getState().error === VOTE_CLOSED ? VOTE_CLOSED : useOnline.getState().online ? '투표를 저장하지 못했어요. 다시 눌러 주세요' : OFFLINE_MESSAGE });
 }

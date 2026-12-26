@@ -1,6 +1,9 @@
 // 'n일 전' 투표 마감. 점검: node scripts/check-vote-deadline.ts
 import { DAY_MS, kstDate, kstFormat } from '../../../lib/kst.ts';
 
+/** 서버가 투표를 받지 않았을 때(403) — 기기 시계가 늦거나 경기 시각이 바뀌어 화면은 아직 열려 있을 수 있다 */
+export const VOTE_CLOSED = '경기가 시작됐거나 마감 시각이 지나 투표가 마감됐어요';
+
 /** 경기 날짜 n일 전 23:59 */
 export const presetDeadline = (start: Date, days: number) => new Date(kstDate(kstFormat(start).slice(0, 10), '23:59').getTime() - days * DAY_MS);
 

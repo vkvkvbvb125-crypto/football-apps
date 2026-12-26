@@ -2,6 +2,7 @@ import { changedRows } from '../../../lib/changedRows';
 import { afterId, readAll, readAllIn } from '../../../lib/readAll';
 import { supabase } from '../../../lib/supabase';
 import type { AttendanceStatus, Database } from '../../../types/database';
+import { VOTE_CLOSED } from '../utils/voteDeadline';
 
 type MatchRow = Database['public']['Tables']['matches']['Row'];
 type VoteRow = Database['public']['Tables']['attendance_votes']['Row'];
@@ -58,10 +59,10 @@ export async function createMatch(input: CreateMatchInput): Promise<string> {
 }
 
 export async function castVote(matchId: string, teamMemberId: string, status: AttendanceStatus) {
-  const { error } = await supabase
+  const { error, status: http } = await supabase
     .from('attendance_votes')
     .upsert({ match_id: matchId, team_member_id: teamMemberId, status }, { onConflict: 'match_id,team_member_id' });
-  if (error) throw error;
+  if (error) throw http === 403 ? new Error(VOTE_CLOSED) : error;
 }
 
 export interface UpdateMatchInput {

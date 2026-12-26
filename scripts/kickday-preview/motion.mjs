@@ -188,7 +188,12 @@ const tests = {
       assert.deepEqual([(await flights(page)).length, await covering(page).count(), await page.evaluate(() => globalThis.both)], [1, 0, 0], '전환과 안내가 겹침');
     };
     await Promise.all([
-      signIn('&tour=attend', undefined, watch).then((p) => apart(p, '2/4')), // 보다 만 계정 — 홈이 바로 열린다
+      (async () => { // 이미 팀이 있는 계정 — 로그아웃된 채로 켜면 기기의 안내 기록을 지우므로(RootNavigator) 다시 로그인하면 본 계정으로 여긴다
+        const p = await signIn('&tour=attend', undefined, watch);
+        await p.getByRole('tab', { name: '홈' }).waitFor();
+        await p.waitForTimeout(3000);
+        assert.deepEqual([(await flights(p)).length, await covering(p).count(), await p.getByRole('dialog', { name: '홈 안내' }).count()], [1, 0, 0], '다시 로그인한 계정에 안내가 뜸');
+      })(),
       (async () => { // 처음 가입한 사람: 로그인 → 팀 만들기 → 홈
         const p = await open('start=login&tour');
         await p.evaluate(`globalThis.onCover = ${watch}`);
@@ -203,7 +208,7 @@ const tests = {
         await apart(p, '1/4');
       })(),
     ]);
-    return '첫 가입(팀 만들기)·보다 만 계정 모두 겹치지 않음';
+    return '첫 가입(팀 만들기)은 전환 뒤에, 다시 로그인한 계정에는 없음';
   },
   async '로딩 → 본 화면'() {
     const page = await open('state=loading');

@@ -69,7 +69,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 72, paddingHorizontal: size.inset },
   title: { flexShrink: 1, color: colors.text, ...font.screenTitle },
   skip: { alignItems: 'flex-end', justifyContent: 'center' },
-  skipText: { color: colors.textMuted, ...font.body, lineHeight: 24 },
+  skipText: { color: colors.textBody, ...font.body, lineHeight: 24, textDecorationLine: 'underline' },
   body: { flexGrow: 1, paddingHorizontal: size.inset, paddingBottom: 16 },
   emblem: { alignSelf: 'center', width: 72, height: 72, marginTop: 40, marginBottom: 16, borderRadius: 25, backgroundColor: colors.greenSurface, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-6deg' }] },
   upright: { transform: [{ rotate: '6deg' }] },

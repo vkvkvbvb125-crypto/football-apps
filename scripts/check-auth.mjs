@@ -1,5 +1,6 @@
 // 시작·로그인·초대·팀 만들기 점검: node scripts/check-auth.mjs — 로그인 서버와 팀 서비스만 가짜, 나머지는 실제 코드. 가입·메일·간편 로그인은 일어나지 않는다.
 import assert from 'node:assert/strict';
+import '@supabase/supabase-js'; // 틀의 가짜가 걸리기 전에 진짜를 불러 둔다
 import { act, browser, button, flush, pending, real, render, shows, storage, take } from './screen-harness.mjs';
 
 real.auth = true;

@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
   bar: { width: 1, height: 12, backgroundColor: colors.border },
   touch: { minHeight: size.touch, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  link: { color: colors.textMuted, ...font.body, fontWeight: '600', lineHeight: 24 },
+  link: { color: colors.textBody, ...font.body, fontWeight: '600', lineHeight: 24, textDecorationLine: 'underline' },
   inline: { textDecorationLine: 'underline' },
   terms: { minHeight: size.touch, marginTop: 16, paddingHorizontal: 8, justifyContent: 'center' },
   termsText: { color: colors.textMuted, ...font.sub, letterSpacing: -0.2, lineHeight: 20, textAlign: 'center' },

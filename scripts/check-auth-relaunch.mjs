@@ -13,7 +13,7 @@ import '@supabase/supabase-js'; // 틀의 가짜가 걸리기 전에 진짜를 �
 const AUTH = 'sb-server-auth-token', PW = 'Sample-pw-7391!';
 const [step, file, arg] = process.argv.slice(2);
 
-if (step) await launch(); else await main();
+if (step && file) await launch(); else await main();
 
 /** 앱을 한 번 켠다. 마지막 줄에 상태를 JSON 으로 적고 끝난다 */
 async function launch() {

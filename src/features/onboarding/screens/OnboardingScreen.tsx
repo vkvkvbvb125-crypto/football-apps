@@ -180,7 +180,7 @@ export function OnboardingScreen({ onDone, start = 0 }: { onDone: () => void; st
           <>
             <View style={styles.head}>
               <Text style={styles.counter} accessibilityLabel={`${PAGES.length}장 가운데 ${page}번째`}>0{page} / 0{PAGES.length}</Text>
-              <Pressable onPress={onDone} accessibilityRole="button" style={styles.skip}><Text style={styles.quiet}>건너뛰기</Text></Pressable>
+              <Pressable onPress={onDone} accessibilityRole="button" style={styles.skip}><Text style={[styles.quiet, styles.linked]}>건너뛰기</Text></Pressable>
             </View>
             <ScrollView key={page} contentContainerStyle={styles.page} showsVerticalScrollIndicator={false}>
               <Animated.View style={{ opacity: fade }}>
@@ -211,6 +211,7 @@ const styles = StyleSheet.create({
   // 3~8 소개
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, paddingHorizontal: size.inset },
   counter: { color: colors.textBody, ...font.meta, ...font.num, lineHeight: 24 },
+  linked: { textDecorationLine: 'underline' },
   skip: { alignItems: 'flex-end', justifyContent: 'center' },
   page: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: size.inset, paddingBottom: 16 },
   stage: { justifyContent: 'center' },

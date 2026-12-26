@@ -66,6 +66,6 @@ export function EmailLoginScreen({ navigation, route }: any) {
 const styles = StyleSheet.create({
   links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 16, marginTop: 8, marginBottom: -8 },
   touch: { minHeight: size.touch, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  link: { color: colors.textMuted, ...font.body, fontWeight: '600', lineHeight: 24 },
+  link: { color: colors.textBody, ...font.body, fontWeight: '600', lineHeight: 24, textDecorationLine: 'underline' },
   hint: { marginTop: 8, color: colors.textBody, ...font.sub, lineHeight: 24, textAlign: 'center' },
 });

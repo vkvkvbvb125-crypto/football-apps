@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 72, paddingHorizontal: size.inset },
   title: { flexShrink: 1, color: colors.text, ...font.screenTitle },
   cancel: { alignItems: 'flex-end', justifyContent: 'center' },
-  cancelText: { color: colors.textMuted, ...font.body, lineHeight: 24 },
+  cancelText: { color: colors.textBody, ...font.body, lineHeight: 24, textDecorationLine: 'underline' },
   body: { paddingHorizontal: size.inset, paddingBottom: 16 },
   footer: { paddingHorizontal: size.inset, paddingTop: 8, paddingBottom: 16 },
   error: { marginBottom: 8, color: colors.danger, ...font.sub, lineHeight: 24, textAlign: 'center' },

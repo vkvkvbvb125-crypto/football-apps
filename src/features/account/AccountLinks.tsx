@@ -11,16 +11,19 @@ import { DeleteAccountSheet } from './DeleteAccountSheet';
 export function AccountLinks() {
   const [doc, setDoc] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
-  const link = (label: string, onPress: () => void, danger = false) => (
+  const link = (label: string, onPress: () => void) => (
     <Pressable onPress={onPress} accessibilityRole="button" style={styles.touch}>
-      <Text style={[styles.link, danger && styles.danger]}>{label}</Text>
+      <Text style={styles.link}>{label}</Text>
     </Pressable>
   );
   return (
-    <View style={styles.row}>
-      {link('이용약관', () => setDoc('tos'))}
-      {link('개인정보처리방침', () => setDoc('privacy'))}
-      {link('회원 탈퇴', () => setLeaving(true), true)}
+    <View>
+      <View style={styles.row}>
+        {link('이용약관', () => setDoc('tos'))}
+        {link('개인정보처리방침', () => setDoc('privacy'))}
+      </View>
+      {/* 되돌릴 수 없는 일이라 약관 줄과 떨어뜨린다. 누르면 확인 시트가 먼저 뜬다 */}
+      <View style={[styles.row, styles.apart]}>{link('회원 탈퇴', () => setLeaving(true))}</View>
       <TermsDocModal doc={TERMS.find((t) => t.key === doc) ?? null} onClose={() => setDoc(null)} />
       {leaving && <DeleteAccountSheet onClose={() => setLeaving(false)} />}
     </View>
@@ -30,6 +33,6 @@ export function AccountLinks() {
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
   touch: { minHeight: size.touch, minWidth: size.touch, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  link: { color: colors.textDim, fontSize: 12, fontWeight: '600' },
-  danger: { color: colors.danger },
+  apart: { marginTop: 8 },
+  link: { color: colors.textMuted, fontSize: 12, lineHeight: 16, fontWeight: '600', textDecorationLine: 'underline' },
 });

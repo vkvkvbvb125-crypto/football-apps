@@ -143,6 +143,20 @@ for (const role of ['admin', 'member']) {
   await close();
 }
 
+// 투표가 마감된 경기: 누를 수 없는 버튼 대신 내 응답 한 줄. 안내는 그 줄을 짚고 끝까지 이어진다
+for (const role of ['admin', 'member']) for (const [status, line] of [['attend', '내 응답 · 참석'], ['absent', '내 응답 · 불참'], [null, '이 경기에는 응답하지 않았어요']]) {
+  const id = `shut-${role}-${status}`;
+  signIn(id);
+  await enter(role, true, [{ ...game, vote_deadline: new Date(Date.now() - 3600_000).toISOString(), votes: status ? [{ id: 'v1', match_id: 'g1', team_member_id: 'm1', status, updated_at: new Date(0).toISOString() }] : [] }]);
+  await open(); await later();
+  assert.ok(shows(r, line) && !texts(r).includes('보류'), `${id}: ${line}`);
+  assert.equal(step(), 'attend', '마감된 홈에서 첫 단계를 건너뜀');
+  says('attend', 'closed', role === 'admin');
+  for (let i = 0; i < 4; i++) await press(i < 3 ? '다음' : '확인');
+  assert.deepEqual([step(), cover().length, record(id)], [null, 0, STEPS]);
+  await close();
+}
+
 // ── 5. 찾지 못한 버튼은 건너뛰고, 모두 없으면 끝난다 ──
 signIn('gone');
 await enter('admin', true);
@@ -206,6 +220,12 @@ signIn('other');
 await enter('admin', false);
 await later();
 assert.equal(step(), null, '다른 계정에 이어서 뜸');
+assert.equal(record('busy'), null, '앞 계정의 기록이 남음');
+await out();
+signIn('busy'); // A → B → A: B 가 로그인할 때 지워졌으므로 이미 본 계정으로 여긴다
+await enter('admin', false);
+await later();
+assert.deepEqual([step(), record('busy')], [null, STEPS], '돌아온 계정에 다시 뜸');
 await close();
 
 // ── 7. 설정의 다시 보기: 본 사람도 처음부터 ──

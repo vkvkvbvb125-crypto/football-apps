@@ -31,6 +31,7 @@ import { notifyMessage } from '../../notifications/utils/notifyResult';
 import { useSettlementStore } from '../../settlement/stores/settlementStore';
 import { useTeamStore } from '../../team/stores/teamStore';
 import { matchTypeChip } from '../components/ScheduleRow';
+import { MyAnswer } from '../components/MyAnswer';
 import { SeatProgress } from '../components/SeatProgress';
 import { VoteButtons } from '../components/VoteButtons';
 import type { MatchWithVotes } from '../services/attendanceService';
@@ -41,7 +42,6 @@ import { daysUntil, isVoteClosed, matchWhen, voteDeadlineText } from '../utils/m
 import { rainChance, shouldSuggestIndoor, weatherSummary } from '../utils/matchWeather';
 import { voteWithToast } from '../voteToast';
 
-const VOTE = { attend: '참석', undecided: '보류', absent: '불참' } as const;
 
 /** 좌표가 있고 곧 열릴 경기의 예보. 'none' = 좌표가 없거나 지난 경기라 보여 줄 것이 없다 */
 function useForecast(match?: MatchWithVotes): 'none' | 'early' | 'loading' | 'failed' | MatchWeather {
@@ -206,7 +206,7 @@ export function MatchDetailScreen({ navigation, route }: NativeStackScreenProps<
           </View>
           <SeatProgress match={match} memberCount={members.length} />
           {closed ? (
-            <Text style={styles.mine}>{myVote ? `내 응답 · ${cap.myWaitPosition > 0 ? `대기 ${cap.myWaitPosition}번` : VOTE[myVote]}` : '이 경기에는 응답하지 않았어요'}</Text>
+            <MyAnswer myVote={myVote} waitPosition={cap.myWaitPosition} />
           ) : (
             <VoteButtons solid myVote={myVote} attendLabel={attendButtonLabel(cap, myVote)} waiting={cap.myWaitPosition > 0} disabled={locked} onVote={(status) => voteWithToast(match.id, status)} />
           )}
@@ -291,7 +291,6 @@ const styles = StyleSheet.create({
   countLabel: { color: colors.text, fontSize: 14, lineHeight: 32, fontWeight: '700', letterSpacing: -0.4 },
   countNum: { color: colors.green, fontSize: 18, lineHeight: 32, fontWeight: '800', ...font.num },
   countTotal: { color: colors.textBody, fontSize: 13, fontWeight: '500', ...font.num },
-  mine: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   rain: { marginTop: 8, padding: 16, borderRadius: radius.card, backgroundColor: colors.card },
   rainTitle: { color: colors.text, ...font.cardTitle, lineHeight: 24 },
   rainText: { color: colors.textMuted, ...font.sub, lineHeight: 24 },

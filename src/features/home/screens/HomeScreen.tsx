@@ -31,6 +31,7 @@ import { useHidden } from '../../../lib/deferredDelete';
 import { usePollsStore } from '../../polls/stores/pollsStore';
 import { fetchMatchWeather } from '../../attendance/services/weatherService';
 import { rainChance } from '../../attendance/utils/matchWeather';
+import { MyAnswer } from '../../attendance/components/MyAnswer';
 import { SeatProgress } from '../../attendance/components/SeatProgress';
 import { VoteButtons } from '../../attendance/components/VoteButtons';
 import { ScheduleRow, matchTypeChip } from '../../attendance/components/ScheduleRow';
@@ -326,16 +327,20 @@ export function HomeScreen({ navigation }: BottomTabScreenProps<any>) {
               onPress={() => navigation.navigate('MatchDetail', { matchId: next.id })}
               onVenue={showVenue ? () => setVenueOpen(true) : undefined}
             >
-              <VoteButtons
-                myVote={myVote}
-                attendLabel={attendButtonLabel(cap, myVote)}
-                waiting={cap.myWaitPosition > 0}
-                disabled={locked}
-                attendRef={targets.attend}
-                onVote={(status) => voteWithToast(next.id, status, status === 'attend')}
-              />
+              {locked ? (
+                <MyAnswer myVote={myVote} waitPosition={cap.myWaitPosition} spotRef={targets.attend} />
+              ) : (
+                <VoteButtons
+                  myVote={myVote}
+                  attendLabel={attendButtonLabel(cap, myVote)}
+                  waiting={cap.myWaitPosition > 0}
+                  attendRef={targets.attend}
+                  onVote={(status) => voteWithToast(next.id, status, status === 'attend')}
+                />
+              )}
             </MatchHero></Appear>
-            {myVote === 'attend' && (
+            {/* 마감되면 카드의 '내 응답'이 대신한다 */}
+            {myVote === 'attend' && !locked && (
               <View style={styles.note}>
                 <StatusNote
                   text={cap.myWaitPosition > 0

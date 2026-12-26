@@ -114,7 +114,7 @@ export function tourText(step: Step, scene: Scene, isAdmin: boolean): { title: s
           : { title: '참석 버튼은 여기에 생겨요', body: "팀장이 경기를 만들면 이 자리에 '참석' 버튼이 생겨요. 나머지 버튼도 그때 알려 드려요." };
       }
       return scene === 'closed'
-        ? { title: '참석은 여기서 알려요', body: '이번 경기는 투표가 마감돼 지금은 누를 수 없어요. 다음 경기부터 누르면 참석 인원에 바로 더해져요.' }
+        ? { title: '참석은 여기서 알려요', body: "이번 경기는 투표가 마감돼 내 응답만 보여요. 다음 경기부터 이 자리에 '참석' 버튼이 생기고, 누르면 참석 인원에 바로 더해져요." }
         : { title: '참석은 여기서 알려요', body: '누르면 이번 경기 참석 인원에 바로 더해져요. 정원이 찼으면 대기로 들어가고, 자리가 나면 참석으로 바뀌어요.' };
     case 'split':
       return isAdmin
